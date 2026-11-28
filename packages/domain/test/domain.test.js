@@ -8,6 +8,8 @@ import {
   isEmail,
   isIsoDate,
   isOtp,
+  maskPhone,
+  normaliseIndianMobile,
   relativeTime,
 } from '../src/index.js';
 
@@ -45,5 +47,26 @@ describe('domain rules', () => {
     expect(relativeTime(new Date('2026-10-01T10:00:00Z'), today)).toBe('2026-10-01');
     expect(formatCount(7)).toBe('7');
     expect(formatCount(250)).toBe('99+');
+  });
+});
+
+describe('normaliseIndianMobile (Phase 15A)', () => {
+  it.each([
+    ['9876543210', '+919876543210'],
+    ['+91 98765 43210', '+919876543210'],
+    ['0-9876543210', '+919876543210'],
+    ['919876543210', '+919876543210'],
+    ['(+91) 6000-000-000', '+916000000000'],
+  ])('accepts %s', (input, expected) => {
+    expect(normaliseIndianMobile(input)).toBe(expected);
+  });
+  it.each(['5876543210', '98765', '+1 2025550123', '98765432101', 'abc', ''])(
+    'refuses %s',
+    (input) => {
+      expect(normaliseIndianMobile(input)).toBeNull();
+    },
+  );
+  it('masks to the last four digits', () => {
+    expect(maskPhone('+919876543210')).toBe('+91 ••••• •3210');
   });
 });

@@ -3,12 +3,16 @@
 /**
  * Handles `user.banned.v1`: signs the user out everywhere, marks the account banned, and keeps
  * the email HMAC while the ban lasts, so an erased account cannot sign up again (Phase 10).
- * @param {{ clock: { now: () => Date } }} deps
+ * The revocation is announced from inside the inbox transaction (a consumer has no
+ * after-commit hook): if the transaction rolls back, the inbox retries and revokes again, so an
+ * early marker never outlives a ban that did not happen for longer than one retry (ADR 0031).
+ * @param {{ clock: { now: () => Date }, revocations?: import('../ports.js').Revocations }} deps
  * @returns {(payload: { userId: string, banId: string, expiresAt: string | null }, stores: import('../ports.js').IdentityStores) => Promise<void>}
  */
-export function makeOnUserBanned({ clock }) {
+export function makeOnUserBanned({ clock, revocations }) {
   return async ({ userId, banId, expiresAt }, stores) => {
-    await stores.sessions.revokeAllForUser(userId, clock.now());
+    const families = await stores.sessions.revokeAllForUser(userId, clock.now(), 'banned');
+    await revocations?.announce(families, 'banned');
     const user = /** @type {any} */ (await stores.users.findById(userId));
     if (!user) return;
     await stores.bannedEmails.insert({

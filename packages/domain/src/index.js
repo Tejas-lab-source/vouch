@@ -67,3 +67,22 @@ export function compareVersions(a, b) {
 
 /** A badge count: "99+" above 99. @param {number} n */
 export const formatCount = (n) => (n > 99 ? '99+' : String(Math.max(0, Math.trunc(n))));
+
+/**
+ * An Indian mobile number in E.164 (`+91` and 10 digits starting 6–9), or null (Phase 15A:
+ * Path 2 phone OTP is India only). Accepts spaces, dashes, a leading 0, `91` or `+91`.
+ * @param {string} input
+ * @returns {string | null}
+ */
+export function normaliseIndianMobile(input) {
+  let digits = String(input).replace(/[\s\-().]/g, '');
+  if (digits.startsWith('+91')) digits = digits.slice(3);
+  else if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
+  return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : null;
+}
+
+/** The last four digits for display (`+91 ••••• •1234`). @param {string} e164 */
+export function maskPhone(e164) {
+  return `+91 ••••• •${e164.slice(-4)}`;
+}

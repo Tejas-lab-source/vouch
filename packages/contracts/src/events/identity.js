@@ -15,6 +15,27 @@ export const userCreated = defineEvent({
     birthDate: IsoDate.describe('Copied into profiles for age filtering.'),
     status: z.enum(['pending', 'pending_review', 'active']),
     createdAt: Timestamp,
+    verificationMethod: z
+      .enum(['college_email', 'id_card'])
+      .optional()
+      .describe('Phase 15A: how the student proved enrolment.'),
+  }),
+});
+
+export const userSignedIn = defineEvent({
+  name: 'user.signed_in.v1',
+  producer: 'identity',
+  description:
+    'Phase 15A (ADR 0031): a sign-in completed. With `newDevice`, identity emails a login ' +
+    'alert and notifications pushes to the other devices. No IP, location or email here.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    deviceId: Uuidv7,
+    platform: z.enum(['ios', 'android', 'web']),
+    appVersion: z.string().max(40).nullable(),
+    newDevice: z.boolean(),
+    revokedSessions: z.int().min(0),
+    signedInAt: Timestamp,
   }),
 });
 
@@ -25,4 +46,4 @@ export const userDeleted = defineEvent({
   payload: z.strictObject({ userId: Uuidv7, deletedAt: Timestamp, eraseBy: Timestamp }),
 });
 
-export const identityEvents = [userCreated, userDeleted];
+export const identityEvents = [userCreated, userDeleted, userSignedIn];

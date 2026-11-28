@@ -21,5 +21,7 @@ export function createIdentityCrypto({ emailHmacSecret }) {
     randomCode: () => formatCode(randomInt(0, 1_000_000)),
     randomToken: () => randomBytes(32).toString('base64url'),
     randomPublicId: () => randomBytes(16).toString('base64url'),
+    hmacInstall: (userId, installId) =>
+      createHmac('sha256', emailHmacSecret).update(`install:${userId}:${installId}`).digest(),
   };
 }

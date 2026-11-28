@@ -8,7 +8,7 @@ import { createIdentityStores } from '../pg/stores.js';
 
 /**
  * Consumer of `user.banned.v1`. Runs in the inbox transaction, as `vouch_identity`.
- * @param {{ clock: { now: () => Date } }} deps
+ * @param {{ clock: { now: () => Date }, revocations?: import('../../ports.js').Revocations }} deps
  * @returns {import('../../../../platform/events/consume.js').EventHandler}
  */
 export function onUserBanned(deps) {

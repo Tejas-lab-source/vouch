@@ -20,6 +20,15 @@ export const en = Object.freeze({
 
   // Sign in
   'auth.title': 'Sign in with your college email',
+  'auth.signedInElsewhere': 'You were logged out because your account was used on another device.',
+  'auth.signedOutBanned': 'This account has been banned.',
+  'security.notMe.title': 'Secure your account',
+  'security.notMe.body':
+    'We will sign your account out on every device. Then sign in again with your email.',
+  'security.notMe.confirm': 'Sign out everywhere',
+  'security.notMe.done': 'Done. Every device is signed out. Sign in again to continue.',
+  'security.notMe.invalid':
+    'This link has expired or was already used. Sign in to check your account.',
   'auth.email.label': 'College email',
   'auth.email.placeholder': 'you@college.edu',
   'auth.email.invalid': 'Enter a valid email address.',

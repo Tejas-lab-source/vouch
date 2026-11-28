@@ -93,7 +93,7 @@ export const JOBS = Object.freeze(
         payload: z.strictObject({
           deliveryId: Uuidv7,
           userId: Uuidv7,
-          template: z.enum(['match.new', 'message.new', 'likes.digest']),
+          template: z.enum(['match.new', 'message.new', 'likes.digest', 'security.new_sign_in']),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),
       }),

@@ -14,6 +14,7 @@ import { SettingsPage } from '../pages/settings/SettingsPage.jsx';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage.jsx';
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage.jsx';
 import { SignInPage } from '../pages/sign-in/SignInPage.jsx';
+import { NotMePage } from '../pages/security/NotMePage.jsx';
 import { AppShell } from '../widgets/app-shell/AppShell.jsx';
 
 const UiKitPage = lazy(() => import('../pages/ui-kit/UiKitPage.jsx'));
@@ -120,6 +121,8 @@ export function createRouter(services) {
         { path: '/sign-in', element: <SignInRoute /> },
         // The privacy notice is public: it is read before an account exists (Phase 14).
         { path: '/privacy', element: <PrivacyPage backTo="/sign-in" /> },
+        // The login-alert email's "this wasn't me" link (Phase 15A): public, works signed out.
+        { path: '/security/not-me', element: <NotMePage /> },
         {
           path: '/ui-kit',
           element: (

@@ -38,6 +38,132 @@
     }
   ],
   "paths": {
+    "/v1/auth/security/not-me": {
+      "post": {
+        "operationId": "securityNotMe",
+        "summary": "\"This wasn’t me\" from a login alert: signs out everywhere and asks for re-verification.",
+        "description": "Phase 15A (ADR 0031). The token is the single-use link from the new-device email (24 hours). Every session of the account is revoked; the next sign-in must verify again. The response never says whose account it was.",
+        "tags": [
+          "identity"
+        ],
+        "security": [],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "SECURITY_LINK_INVALID",
+          "VALIDATION_FAILED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "\"This wasn’t me\" from a login alert: signs out everywhere and asks for re-verification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signedOut": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "signedOut"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: SECURITY_LINK_INVALID, VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/otp": {
       "post": {
         "operationId": "requestOtp",
@@ -302,6 +428,12 @@
                       "appVersion": {
                         "type": "string",
                         "maxLength": 40
+                      },
+                      "installId": {
+                        "description": "Phase 15A: a random id the app keeps for its installation. Only a hash is stored, to tell a new device from a known one (login alerts). Omitted: treated as a new device.",
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       }
                     },
                     "required": [
@@ -561,6 +693,7 @@
           "VALIDATION_FAILED",
           "REFRESH_TOKEN_INVALID",
           "REFRESH_TOKEN_REUSED",
+          "SIGNED_IN_ELSEWHERE",
           "ACCOUNT_BANNED",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
@@ -675,7 +808,7 @@
             }
           },
           "401": {
-            "description": "Error codes: REFRESH_TOKEN_INVALID, REFRESH_TOKEN_REUSED.",
+            "description": "Error codes: REFRESH_TOKEN_INVALID, REFRESH_TOKEN_REUSED, SIGNED_IN_ELSEWHERE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12033,6 +12166,8 @@
                   "ACCOUNT_PENDING_REVIEW",
                   "INVITE_CODE_REQUIRED",
                   "INVITE_CODE_INVALID",
+                  "SIGNED_IN_ELSEWHERE",
+                  "SECURITY_LINK_INVALID",
                   "UNKNOWN_SECTION_TYPE",
                   "PROFILE_INCOMPLETE",
                   "UNSUPPORTED_MEDIA_TYPE",

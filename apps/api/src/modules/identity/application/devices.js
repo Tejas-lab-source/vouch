@@ -6,7 +6,7 @@ import { makeSessionGuard } from './sessions.js';
  * Logout, device listing, remote device sign-out and push-token registration.
  * @param {import('../ports.js').IdentityDeps} deps
  */
-export function makeDeviceUseCases({ useCase, uow, read, clock }) {
+export function makeDeviceUseCases({ useCase, uow, read, clock, revocations }) {
   const { sensitive } = makeSessionGuard({ read });
   /** @param {import('../../../platform/use-case.js').CallContext} ctx */
   const actor = (ctx) => /** @type {import('../../../platform/auth.js').Principal} */ (ctx.actor);
@@ -15,10 +15,13 @@ export function makeDeviceUseCases({ useCase, uow, read, clock }) {
     'identity.logout',
     async (_input, ctx) => {
       const { sessionId } = actor(ctx);
-      await uow.run(async ({ stores }) => {
+      const families = await uow.run(async ({ stores }) => {
         const session = sessionId ? await stores.sessions.findById(sessionId) : null;
-        if (session) await stores.sessions.revokeFamily(session.familyId, clock.now());
+        return session
+          ? stores.sessions.revokeFamily(session.familyId, clock.now(), 'signed_out')
+          : [];
       });
+      await revocations.announce(families, 'signed_out');
       return { loggedOut: /** @type {const} */ (true) };
     },
     { idempotent: true },
@@ -50,14 +53,15 @@ export function makeDeviceUseCases({ useCase, uow, read, clock }) {
     /** @param {{ id: string }} input */
     sensitive(async (input, ctx) => {
       const { userId } = actor(ctx);
-      await uow.run(async ({ stores }) => {
+      const families = await uow.run(async ({ stores }) => {
         const device = await stores.devices.findForUser(input.id, userId);
         if (!device) throw new ServiceError('NOT_FOUND');
-        if (device.revokedAt) return;
+        if (device.revokedAt) return [];
         const now = clock.now();
         await stores.devices.revoke(device.id, now);
-        await stores.sessions.revokeAllForDevice(device.id, now);
+        return stores.sessions.revokeAllForDevice(device.id, now, 'device_removed');
       });
+      await revocations.announce(families, 'device_removed');
       return { revoked: /** @type {const} */ (true) };
     }),
   );

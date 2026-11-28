@@ -28,6 +28,10 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
     'Add your date of birth and accept the privacy notice to finish signing up.',
   UNDERAGE: 'You must be 18 or older to use Vouch.',
   REFRESH_TOKEN_INVALID: 'Your session has ended. Sign in again.',
+  SIGNED_IN_ELSEWHERE:
+    'You were logged out because your account was used on another device. Sign in again.',
+  SECURITY_LINK_INVALID:
+    'This link has expired or was already used. Sign in to check your account.',
   REFRESH_TOKEN_REUSED: 'Your session has ended. Sign in again.',
   ACCOUNT_BANNED: 'This account has been suspended.',
   CONFLICT: 'This conflicts with the current state. Refresh and try again.',

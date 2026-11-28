@@ -16,6 +16,10 @@ const envelope = (name, version, payload) => ({
 
 /** Socket fixtures, keyed `socket.<event>.payload` / `socket.<event>.ack`. @type {Fixtures} */
 export const socketFixtures = {
+  'socket.auth.revoked.payload': {
+    valid: [{ reason: 'signed_in_elsewhere' }, { reason: 'banned' }],
+    invalid: [{ reason: 'rotated' }, {}],
+  },
   'socket.message.send.payload': {
     valid: [{ conversationId: s.ID, clientMsgId: s.UUID4, kind: 'text', body: 'hello' }],
     invalid: [
@@ -96,6 +100,31 @@ export const eventFixtures = {
       }),
     ],
     invalid: [envelope('user.created.v1', 2, { userId: s.ID })],
+  },
+  'event.user.signed_in.v1': {
+    valid: [
+      envelope('user.signed_in.v1', 1, {
+        userId: s.ID,
+        deviceId: s.ID2,
+        platform: 'web',
+        appVersion: null,
+        newDevice: true,
+        revokedSessions: 1,
+        signedInAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('user.signed_in.v1', 1, {
+        userId: s.ID,
+        deviceId: s.ID2,
+        platform: 'web',
+        appVersion: null,
+        newDevice: true,
+        revokedSessions: 1,
+        signedInAt: s.TS,
+        email: 'a@example.com',
+      }),
+    ],
   },
   'event.user.deleted.v1': {
     valid: [envelope('user.deleted.v1', 1, { userId: s.ID, deletedAt: s.TS, eraseBy: s.TS })],
@@ -519,12 +548,27 @@ export const envFixtures = {
         MODERATION_API_KEY: 'mk',
         MODERATION_AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE',
         ADMIN_TOTP_KEY: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+        // Phase 15A: real SMS and face providers and the PII keys (placeholders, not secrets).
+        WEB_APP_URL: 'https://app.example.com',
+        PII_ENCRYPTION_KEY: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+        PHONE_HMAC_SECRET: 'p'.repeat(32),
+        SMS_PROVIDER: 'msg91',
+        MSG91_AUTH_KEY: 'msg91-placeholder',
+        MSG91_TEMPLATE_ID: 'tmpl',
+        DLT_ENTITY_ID: '1101000000000000000',
+        FACE_PROVIDER: 'rekognition',
+        FACE_AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE2',
+        FACE_AWS_SECRET_ACCESS_KEY: 'face-secret-placeholder',
+        FACE_LIVENESS_CLIENT_ROLE_ARN: 'arn:aws:iam::123456789012:role/vouch-liveness',
       },
     ],
     invalid: [
       { ...baseEnv, DATABASE_URL: 'mysql://x' },
       { ...baseEnv, EMAIL_HMAC_SECRET: 'short' },
       { ...baseEnv, NODE_ENV: 'production' },
+      { ...baseEnv, SMS_PROVIDER: 'msg91' },
+      { ...baseEnv, FACE_PROVIDER: 'rekognition' },
+      { ...baseEnv, PII_ENCRYPTION_KEY: 'too-short' },
       { ...baseEnv, EMAIL_PROVIDER: 'resend', EMAIL_FROM: 'a@example.com' },
       { ...baseEnv, R2_ENDPOINT: undefined },
       { ...baseEnv, IMAGE_WORKER_CONCURRENCY: '0' },

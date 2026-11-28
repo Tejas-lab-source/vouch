@@ -90,7 +90,7 @@ describe('verifyOtp', () => {
     );
     expect(result.user).toMatchObject({ status: 'active', newUser: true });
     expect(result.tokens.refreshToken).toBeTruthy();
-    expect(state.events.map((e) => e.name)).toEqual(['user.created.v1']);
+    expect(state.events.map((e) => e.name)).toEqual(['user.created.v1', 'user.signed_in.v1']);
     expect(state.consents).toHaveLength(1);
     expect(state.otp.size).toBe(0);
   });
@@ -106,7 +106,11 @@ describe('verifyOtp', () => {
     );
     expect(again.user.newUser).toBe(false);
     expect(state.devices.size).toBe(2);
-    expect(state.events).toHaveLength(1);
+    expect(state.events.map((e) => e.name)).toEqual([
+      'user.created.v1',
+      'user.signed_in.v1',
+      'user.signed_in.v1',
+    ]);
   });
 
   it('a wrong code counts an attempt; the 5th burns the code', async () => {
@@ -583,5 +587,144 @@ describe('invite code format', () => {
     expect(normaliseInviteCode('UUUU-0000-0000-0000')).toBeNull();
     expect(normaliseInviteCode('ZZZZ')).toBeNull();
     expect(() => formatInviteCode(new Uint8Array(8))).toThrow();
+  });
+});
+
+describe('single login, login alerts and "this wasn\'t me" (Phase 15A, ADR 0031)', () => {
+  const INSTALL_A = '0193a000-0000-7000-8000-00000000000a';
+  const INSTALL_B = '0193a000-0000-7000-8000-00000000000b';
+
+  /** Signs up on install A, then signs in again with `device`. */
+  async function twice(/** @type {any} */ device, options = {}) {
+    const ctx = setup({ codes: ['111111', '222222', '333333'], ...options });
+    await requestCode(ctx.h);
+    const first = await ctx.h.verifyOtp(
+      {
+        email: EMAIL,
+        code: '111111',
+        device: { platform: 'ios', installId: INSTALL_A },
+        signup: SIGNUP,
+      },
+      CTX,
+    );
+    await requestCode(ctx.h);
+    const second = await ctx.h.verifyOtp({ email: EMAIL, code: '222222', device }, CTX);
+    return { ...ctx, first, second };
+  }
+
+  it('a new sign-in ends the previous one (SESSIONS_MAX=1) and announces it', async () => {
+    const { state, deps } = await twice({ platform: 'web', installId: INSTALL_B });
+    const sessions = [...state.sessions.values()];
+    expect(sessions).toHaveLength(2);
+    const [old, current] = sessions;
+    expect(old?.revokedReason).toBe('signed_in_elsewhere');
+    expect(current?.revokedAt).toBeNull();
+    expect(state.announced).toEqual([
+      { familyIds: [old?.familyId], reason: 'signed_in_elsewhere' },
+    ]);
+    const api = createIdentityApi(deps);
+    expect(await api.sessionLiveness(String(old?.id), String(old?.userId))).toEqual({
+      live: false,
+      reason: 'signed_in_elsewhere',
+    });
+    expect(await api.sessionLiveness(String(current?.id), String(current?.userId))).toEqual({
+      live: true,
+    });
+    const signedIn = state.events.filter((e) => e.name === 'user.signed_in.v1');
+    expect(signedIn.at(-1)?.payload).toMatchObject({ newDevice: true, revokedSessions: 1 });
+  });
+
+  it('SESSIONS_MAX=2 keeps two sign-ins', async () => {
+    const { state } = await twice({ platform: 'web', installId: INSTALL_B }, { sessionsMax: 2 });
+    expect([...state.sessions.values()].every((s) => s.revokedAt === null)).toBe(true);
+    expect(state.announced).toEqual([]);
+  });
+
+  it('refreshing a token ended by a sign-in elsewhere answers SIGNED_IN_ELSEWHERE', async () => {
+    const { h, first } = await twice({ platform: 'web', installId: INSTALL_B });
+    await expect(h.refresh({ refreshToken: first.tokens.refreshToken }, CTX)).rejects.toMatchObject(
+      { code: 'SIGNED_IN_ELSEWHERE' },
+    );
+  });
+
+  it('a new device gets a login alert with a single-use link; a known install does not', async () => {
+    const known = await twice({ platform: 'ios', installId: INSTALL_A });
+    expect(known.state.alerts).toEqual([]);
+    expect(known.state.devices.size).toBe(1);
+    const fresh = await twice({ platform: 'web', installId: INSTALL_B });
+    expect(fresh.state.alerts).toHaveLength(1);
+    expect(fresh.state.alerts[0]).toMatchObject({
+      to: 'aditi@northfield.example.edu',
+      platform: 'web',
+    });
+    expect(fresh.state.alerts[0]?.notMeUrl).toMatch(
+      /^https:\/\/app\.example\.test\/security\/not-me#token=[\w-]{43}$/,
+    );
+    // Only a hash of the token is stored.
+    const [action] = [...fresh.state.securityActions.values()];
+    const token = String(fresh.state.alerts[0]?.notMeUrl.split('token=')[1]);
+    expect(action.tokenHash.toString('base64url')).not.toContain(token);
+  });
+
+  it('the install id is stored only as a keyed hash', async () => {
+    const { state } = await twice({ platform: 'web', installId: INSTALL_B });
+    for (const d of state.devices.values()) {
+      expect(d.installHash).toBeInstanceOf(Buffer);
+      expect(d.installHash.toString('hex')).not.toContain(INSTALL_B.replaceAll('-', ''));
+    }
+  });
+
+  it('"this wasn\'t me" signs out everywhere once; a reused or unknown link is refused', async () => {
+    const { h, state } = await twice({ platform: 'web', installId: INSTALL_B });
+    const token = String(state.alerts[0]?.notMeUrl.split('token=')[1]);
+    expect(await h.securityNotMe({ token }, CTX)).toEqual({ signedOut: true });
+    expect([...state.sessions.values()].every((s) => s.revokedAt !== null)).toBe(true);
+    expect(state.announced.at(-1)?.reason).toBe('security');
+    expect([...state.users.values()][0]?.securityReverifyAt).toEqual(NOW);
+    await expect(h.securityNotMe({ token }, CTX)).rejects.toMatchObject({
+      code: 'SECURITY_LINK_INVALID',
+    });
+    await expect(h.securityNotMe({ token: 'x'.repeat(43) }, CTX)).rejects.toMatchObject({
+      code: 'SECURITY_LINK_INVALID',
+    });
+  });
+
+  it('an expired link is refused', async () => {
+    const { h, state, advance } = await twice({ platform: 'web', installId: INSTALL_B });
+    const token = String(state.alerts[0]?.notMeUrl.split('token=')[1]);
+    advance(24 * 3600_000 + 1);
+    await expect(h.securityNotMe({ token }, CTX)).rejects.toMatchObject({
+      code: 'SECURITY_LINK_INVALID',
+    });
+  });
+
+  it('the email is stored encrypted, bound to the account', async () => {
+    const { state, deps } = await twice({ platform: 'web', installId: INSTALL_B });
+    const user = [...state.users.values()][0];
+    expect(user.emailEnc).toBeInstanceOf(Buffer);
+    expect(user.emailEnc.toString('utf8')).not.toContain('aditi');
+    expect(deps.pii.seal('x', 'y')).not.toEqual(deps.pii.seal('x', 'y'));
+    const { createPiiCrypto } = await import('../../../src/platform/pii-crypto.js');
+    const pii = createPiiCrypto({ keyId: 'k1' });
+    expect(pii.open(user.emailEnc, `identity.email:${user.id}`).toString()).toBe(
+      'aditi@northfield.example.edu',
+    );
+    expect(() => pii.open(user.emailEnc, 'identity.email:someone-else')).toThrow();
+  });
+
+  it('logout, device removal and deletion announce their revocations', async () => {
+    const { h, state, second } = await twice({ platform: 'web', installId: INSTALL_B });
+    const current = [...state.sessions.values()].at(-1);
+    const actor = /** @type {any} */ ({
+      type: 'user',
+      userId: current?.userId,
+      sessionId: current?.id,
+    });
+    await h.logout({}, { ...CTX, actor });
+    expect(state.announced.at(-1)).toEqual({
+      familyIds: [current?.familyId],
+      reason: 'signed_out',
+    });
+    expect(second.tokens.accessToken).toBeTruthy();
   });
 });

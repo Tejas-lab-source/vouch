@@ -113,6 +113,7 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
     const ashaSocket = await b.socket(asha.token);
     const closed = collect(ashaSocket, 'conversation.closed');
     const kabirClosed = collect(kabirSocket, 'conversation.closed');
+    const kabirRevoked = collect(kabirSocket, 'auth.revoked');
     const acted = await b.call('POST', `/v1/admin/reports/${report.body.reportId}/actions`, {
       token: adminToken,
       body: { action: 'ban', note: 'harassment confirmed' },
@@ -124,7 +125,13 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
     });
     await expect.poll(() => closed.length, { timeout: 20_000 }).toBe(1);
     expect(closed[0]).toEqual({ conversationId: matchId, reason: 'unmatched' });
-    expect(kabirClosed[0]).toEqual({ conversationId: matchId, reason: 'banned' });
+    // Phase 15A (ADR 0031): the ban ends kabir's sign-in at once, so his socket is told why and
+    // disconnected; it may or may not see the closure first (two independent consumers).
+    await expect.poll(() => kabirRevoked.length, { timeout: 20_000 }).toBe(1);
+    expect(kabirRevoked[0]).toEqual({ reason: 'banned' });
+    for (const event of kabirClosed) {
+      expect(event).toEqual({ conversationId: matchId, reason: 'banned' });
+    }
     await eventually(async () => {
       const [u] = await b.infra.admin`SELECT status FROM identity.users WHERE id = ${kabir.id}`;
       return u?.status === 'banned' || null;

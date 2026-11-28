@@ -3,21 +3,25 @@ import { makeAccountUseCases } from '../application/account.js';
 import { makeDeviceUseCases } from '../application/devices.js';
 import { makeRefresh } from '../application/refresh.js';
 import { makeRequestOtp } from '../application/request-otp.js';
+import { makeSecurityNotMe } from '../application/security.js';
 import { makeUserQueries } from '../application/users.js';
 import { makeVerifyOtp } from '../application/verify-otp.js';
 import { createDevCaptchaVerifier, createTurnstileVerifier } from './captcha/turnstile.js';
 import { INVITE_ONLY_FLAG } from '../domain/invite.js';
+import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { createIdentityCrypto } from './crypto/node-crypto.js';
 import { createConsoleEmailProvider } from './email/console.js';
 import { createResendEmailProvider } from './email/resend.js';
 import { createIdentityStores } from './pg/stores.js';
 import { createOtpStore } from './redis/otp-store.js';
+import { createRevocations } from './revocations/announce.js';
 import { createTokenIssuer } from './tokens/jose-issuer.js';
 
 /**
  * @typedef {object} IdentityOverrides  Test seams: replace external providers.
  * @property {import('../ports.js').EmailProvider} [email]
  * @property {import('../ports.js').CaptchaVerifier} [captcha]
+ * @property {import('../ports.js').Revocations} [revocations]
  */
 
 /**
@@ -86,6 +90,21 @@ export async function buildIdentityDeps(ctx) {
     idCardFallback: config.ID_CARD_FALLBACK,
     inviteOnly: (collegeId) => ctx.flags.isEnabled(INVITE_ONLY_FLAG, { collegeId }),
     exporters: ctx.exporters,
+    revocations:
+      overrides.revocations ??
+      createRevocations({ redis: redis.command, sockets: ctx.sockets ?? null, logger }),
+    sessionsMax: config.SESSIONS_MAX ?? 1,
+    logger,
+    pii: createPiiCrypto({
+      keyId: config.PII_KEY_ID ?? 'k1',
+      key: config.PII_ENCRYPTION_KEY,
+      retired: config.PII_RETIRED_KEYS ?? [],
+    }),
+    loginAlerts: {
+      enabled: config.LOGIN_ALERTS ?? true,
+      webAppUrl: config.WEB_APP_URL ?? config.CORS_ORIGINS?.at(0) ?? 'http://localhost:5173',
+      linkTtlMs: (config.SECURITY_LINK_TTL_HOURS ?? 24) * 3600 * 1000,
+    },
   };
 }
 
@@ -98,6 +117,7 @@ export function buildIdentityHandlers(deps) {
     requestOtp: makeRequestOtp(deps),
     verifyOtp: makeVerifyOtp(deps),
     refresh: makeRefresh(deps),
+    securityNotMe: makeSecurityNotMe(deps),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
     queries: makeUserQueries(deps),

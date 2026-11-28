@@ -16,6 +16,10 @@ const EXEMPT = new Map([
   ['identity.devices.user_id', 'revoked at deletion; purged by identity retention after 30 days'],
   ['identity.auth_sessions.user_id', 'revoked at deletion; purged after 30 days'],
   ['identity.consents.user_id', 'proof of consent, kept for the legal record (DPDP)'],
+  [
+    'identity.security_actions.user_id',
+    'single-use links that expire in 24 h; purged with sessions',
+  ],
   // Safety keeps moderation records (ADR 0020).
   ['safety.reports.reporter_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.reports.target_id', 'moderation record, evidence deleted 1 year after close'],

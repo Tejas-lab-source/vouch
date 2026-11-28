@@ -194,6 +194,54 @@ describe('api client', () => {
     expect(onSessionEnded).toHaveBeenCalledTimes(1);
   });
 
+  it('SIGNED_IN_ELSEWHERE ends the session at once, without a refresh (Phase 15A)', async () => {
+    const onSessionEnded = vi.fn();
+    const refresh = vi.fn(async () => 'x');
+    const { impl } = fakeFetch({
+      'GET /v1/config': () => [
+        401,
+        { error: { code: 'SIGNED_IN_ELSEWHERE', message: 'other device', requestId: 'r' } },
+      ],
+    });
+    const client = createApiClient({
+      baseUrl: BASE,
+      appVersion: '1.0.0',
+      fetch: impl,
+      tokens: { get: () => 't', refresh },
+      onSessionEnded,
+    });
+    await expect(getConfig(client)).rejects.toMatchObject({ code: 'SIGNED_IN_ELSEWHERE' });
+    expect(refresh).not.toHaveBeenCalled();
+    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it('the session keeps why it ended until the next sign-in', async () => {
+    const { impl } = fakeFetch({
+      'POST /v1/auth/refresh': () => [
+        401,
+        { error: { code: 'SIGNED_IN_ELSEWHERE', message: 'x', requestId: 'r' } },
+      ],
+    });
+    const session = createSession({
+      transport: 'cookie',
+      baseUrl: BASE,
+      appVersion: '1',
+      fetch: impl,
+    });
+    await session.accept({
+      accessToken: 'a',
+      accessTokenExpiresAt: new Date(Date.now() + 9e5).toISOString(),
+    });
+    await expect(session.refresh()).rejects.toMatchObject({ code: 'SIGNED_IN_ELSEWHERE' });
+    expect(session.accessToken()).toBeNull();
+    expect(session.endedReason()).toBe('signed_in_elsewhere');
+    await session.accept({
+      accessToken: 'b',
+      accessTokenExpiresAt: new Date(Date.now() + 9e5).toISOString(),
+    });
+    expect(session.endedReason()).toBeNull();
+  });
+
   it('other 401 codes (for example a pending review) are not retried', async () => {
     const refresh = vi.fn(async () => 'x');
     const { impl } = fakeFetch({

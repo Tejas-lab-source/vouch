@@ -13,6 +13,10 @@
  *   account (nobody can sign in to their old account again).
  * - ADMIN_TOTP_KEY encrypts staff TOTP secrets; changing it means every staff account must be
  *   enrolled again.
+ * - PII_ENCRYPTION_KEY (Phase 15A) encrypts contact data and verification images. Back it up
+ *   in a password manager: without it they cannot be read. Rotate it with a new PII_KEY_ID and
+ *   the old key in PII_RETIRED_KEYS (ADR 0030), never by replacing it.
+ * - PHONE_HMAC_SECRET (Phase 15A) links each phone number to one account, like EMAIL_HMAC_SECRET.
  * Rotate the JWT key with `rotate-jwt`, not by regenerating everything: the old key keeps
  * verifying tokens for the grace window (docs/OPERATIONS.md, "Rotate keys"):
  *
@@ -33,6 +37,8 @@ export function generateSecrets(environment) {
     COOKIE_SECRET: randomBytes(32).toString('base64url'),
     ADMIN_TOTP_KEY: randomBytes(32).toString('base64'),
     METRICS_SCRAPE_TOKEN: randomBytes(32).toString('base64url'),
+    PII_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
+    PHONE_HMAC_SECRET: randomBytes(32).toString('base64url'),
   };
 }
 

@@ -87,6 +87,11 @@ export const httpFixtures = {
   },
   'registerDevice.response': { valid: [{ registered: true }], invalid: [{}] },
   'logout.body': { valid: [{}], invalid: [{ everywhere: true }] },
+  'securityNotMe.body': {
+    valid: [{ token: 'x'.repeat(43) }],
+    invalid: [{ token: 'short' }, { token: 'x'.repeat(43), userId: 'u' }],
+  },
+  'securityNotMe.response': { valid: [{ signedOut: true }], invalid: [{ signedOut: false }] },
   'logout.response': { valid: [{ loggedOut: true }], invalid: [{ loggedOut: false }] },
   'listDevices.response': {
     valid: [

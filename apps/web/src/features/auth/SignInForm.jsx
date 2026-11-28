@@ -1,6 +1,6 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
-import { errorKey, useConfig, useServices } from '@vouch/features-core';
+import { endedNoticeKey, errorKey, useConfig, useServices } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import { Button, Icon, Input, Lock, Mail, Modal, OtpInput, ShieldCheck } from '@vouch/ui-web';
@@ -13,7 +13,9 @@ import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeTe
  * shown through i18n keys.
  */
 export function SignInForm() {
-  const { auth } = useServices();
+  const { auth, session } = useServices();
+  // Why the last session ended (another device signed in), shown once above the form.
+  const [endedNotice] = useState(() => endedNoticeKey(session));
   const config = useConfig();
   const [state, setState] = useState(/** @type {any} */ ({ step: 'signedOut' }));
   const [email, setEmail] = useState('');
@@ -53,6 +55,11 @@ export function SignInForm() {
         }}
       >
         <StepIcon icon={Mail} />
+        {endedNotice ? (
+          <p className="w-notice" role="alert">
+            {t(endedNotice)}
+          </p>
+        ) : null}
         <h2 className="w-title">{t('auth.title')}</h2>
         <Input
           label={t('auth.email.label')}

@@ -5,7 +5,8 @@ import { findCollegeForDomain, normaliseEmail } from '../domain/email.js';
 import { normaliseInviteCode } from '../domain/invite.js';
 import { judgeAttempt } from '../domain/otp.js';
 import { orUnavailable } from './errors.js';
-import { startSession, tokenPair } from './sessions.js';
+import { afterSignIn, signIn } from './sign-in.js';
+import { tokenPair } from './sessions.js';
 
 const MINUTE = 60 * 1000;
 
@@ -13,7 +14,7 @@ const MINUTE = 60 * 1000;
  * @typedef {object} VerifyInput
  * @property {string} email
  * @property {string} code
- * @property {{ platform: 'ios' | 'android' | 'web', appVersion?: string }} device
+ * @property {import('./sign-in.js').SignInDevice} device
  * @property {{ birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } }} [signup]
  * @property {'college_email' | 'id_card'} [verification]
  */
@@ -143,16 +144,24 @@ export function makeVerifyOtp(deps) {
           throw new ServiceError('FORBIDDEN', { message: 'This account is being deleted.' });
         }
         if (existing.status === 'banned') throw new ServiceError('ACCOUNT_BANNED');
-        const session = await uow.run(async ({ stores }) => {
-          const deviceId = newId();
-          await stores.devices.insert({
-            id: deviceId,
+        const session = await uow.run(async ({ stores, emit }) => {
+          // Contact data is kept encrypted from the next sign-in on (ADR 0030).
+          if (!existing.emailEnc) {
+            await stores.users.setEmailEnc(
+              existing.id,
+              deps.pii.seal(normalised.address, `identity.email:${existing.id}`),
+            );
+          }
+          return signIn(stores, emit, deps, {
             userId: existing.id,
-            platform: input.device.platform,
-            appVersion: input.device.appVersion ?? null,
-            at: clock.now(),
+            device: input.device,
+            newUser: false,
           });
-          return startSession(stores, deps, { userId: existing.id, deviceId });
+        });
+        await afterSignIn(deps, session, {
+          address: normalised.address,
+          emailHmac,
+          platform: input.device.platform,
         });
         return {
           tokens: await tokenPair(tokens, {
@@ -194,20 +203,14 @@ export function makeVerifyOtp(deps) {
           gradYear: signup.gradYear ?? null,
           createdAt: now,
           inviteCodeId,
+          verificationMethod: viaIdCard ? 'id_card' : 'college_email',
+          emailEnc: deps.pii.seal(normalised.address, `identity.email:${userId}`),
         });
         await stores.consents.insert({
           id: newId(),
           userId,
           noticeVersion: signup.consent.noticeVersion,
           purposes: signup.consent.purposes,
-          at: now,
-        });
-        const deviceId = newId();
-        await stores.devices.insert({
-          id: deviceId,
-          userId,
-          platform: input.device.platform,
-          appVersion: input.device.appVersion ?? null,
           at: now,
         });
         await emit(userCreated, {
@@ -217,9 +220,10 @@ export function makeVerifyOtp(deps) {
           clusterId: college.clusterId,
           birthDate: signup.birthDate,
           status,
+          verificationMethod: viaIdCard ? 'id_card' : 'college_email',
           createdAt: now.toISOString(),
         });
-        return startSession(stores, deps, { userId, deviceId });
+        return signIn(stores, emit, deps, { userId, device: input.device, newUser: true });
       });
       return {
         tokens: await tokenPair(tokens, {

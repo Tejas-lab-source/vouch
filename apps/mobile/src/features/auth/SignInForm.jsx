@@ -1,6 +1,6 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
-import { errorKey, useConfig, useServices } from '@vouch/features-core';
+import { endedNoticeKey, errorKey, useConfig, useServices } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import {
@@ -22,7 +22,9 @@ import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeTe
 
 /** Sign-in on mobile: the same steps and rules as the web (shared flow in features-core). */
 export function SignInForm() {
-  const { auth } = useServices();
+  const { auth, session } = useServices();
+  // Why the last session ended (another device signed in), shown above the form (Phase 15A).
+  const [endedNotice] = useState(() => endedNoticeKey(session));
   const config = useConfig();
   const { colors, space } = useTheme();
 
@@ -56,6 +58,11 @@ export function SignInForm() {
   if (state.step === 'signedOut') {
     return (
       <View>
+        {endedNotice ? (
+          <Text accessibilityRole="alert" style={{ textAlign: 'center', marginBottom: space[3] }}>
+            {t(endedNotice)}
+          </Text>
+        ) : null}
         <StepHead icon={Mail} title={t('auth.title')} />
         <Input
           label={t('auth.email.label')}

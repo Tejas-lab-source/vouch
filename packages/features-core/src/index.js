@@ -5,7 +5,13 @@ export {
   noAnalytics,
   sanitizeProps,
 } from './analytics/index.js';
-export { createAuthFlow, errorKey } from './auth.js';
+export {
+  createAuthFlow,
+  createInstallId,
+  endedNoticeKey,
+  errorKey,
+  INSTALL_ID_KEY,
+} from './auth.js';
 export {
   mergeMessages,
   messageState,

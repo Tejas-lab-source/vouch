@@ -30,6 +30,8 @@ const EXPECTED_MIGRATIONS = [
   '20261123100300_platform_backup_runs',
   '20261123100400_platform_outbox_notify',
   '20261123100500_identity_invite_codes',
+  '20261128100000_platform_pii_access_log',
+  '20261128100100_identity_trust',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -46,6 +48,7 @@ const EXPECTED_TABLES = [
   'identity.consents',
   'identity.devices',
   'identity.invite_codes',
+  'identity.security_actions',
   'identity.users',
   'matching.matches',
   'matching.swipes',
@@ -59,6 +62,7 @@ const EXPECTED_TABLES = [
   'platform.feature_flags',
   'platform.inbox',
   'platform.outbox',
+  'platform.pii_access_log',
   'profiles.photos',
   'profiles.profile_sections',
   'profiles.profiles',

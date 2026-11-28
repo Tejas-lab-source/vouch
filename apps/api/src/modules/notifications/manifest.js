@@ -40,6 +40,7 @@ export default defineModule({
     'user.blocked.v1': consumer((c) => c.onUserBlocked),
     'report.created.v1': consumer((c) => c.onReportCreated),
     'user.deleted.v1': consumer((c) => c.onUserDeleted),
+    'user.signed_in.v1': consumer((c) => c.onUserSignedIn),
   },
   jobs: {
     queue: 'external',

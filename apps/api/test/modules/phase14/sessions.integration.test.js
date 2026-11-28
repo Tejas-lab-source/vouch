@@ -32,15 +32,16 @@ describe('session revocation (Phase 14)', () => {
     ['DELETE', '/v1/me', {}],
   ];
 
-  it('a signed-out session cannot use sensitive routes, though its access token is still valid', async () => {
+  it('a signed-out session cannot use any route at once, though its access token has not expired (ADR 0031)', async () => {
     const user = await b.signUp();
     const other = await b.signUp();
     expect((await b.call('GET', '/v1/me/export', { token: user.token })).status).toBe(200);
     const out = await b.call('POST', '/v1/auth/logout', { token: user.token, body: {} });
     expect(out.status).toBe(200);
 
-    // Non-sensitive routes accept the token until it expires (stateless JWT, by design).
-    expect((await b.call('GET', '/v1/me/profile', { token: user.token })).status).toBe(200);
+    // Phase 15A: every route checks the session (revocation marker, then Postgres), so the
+    // unexpired access token stops working on non-sensitive routes too.
+    expect((await b.call('GET', '/v1/me/profile', { token: user.token })).status).toBe(401);
     for (const [method, path, extra] of sensitive(other)) {
       const res = await b.call(/** @type {any} */ (method), /** @type {string} */ (path), {
         token: user.token,
@@ -72,13 +73,16 @@ describe('session revocation (Phase 14)', () => {
     }
   });
 
-  it('deleting an account twice answers the same result (the repeat needs no live session)', async () => {
+  it('deleting an account signs out at once: the same token cannot repeat the call (ADR 0031)', async () => {
     const user = await b.signUp();
     const first = await b.call('DELETE', '/v1/me', { token: user.token });
     expect(first.status).toBe(202);
     const again = await b.call('DELETE', '/v1/me', { token: user.token });
-    expect(again.status).toBe(202);
-    expect(again.body).toEqual(first.body);
+    expect(again.status).toBe(401);
+    // The deletion itself is still recorded exactly once.
+    const rows = await b.infra
+      .admin`SELECT 1 FROM platform.outbox WHERE name = 'user.deleted.v1' AND payload->>'userId' = ${user.id}`;
+    expect(rows).toHaveLength(1);
   });
 
   it('admin logout revokes the session at once; other sessions keep working', async () => {

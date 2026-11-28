@@ -6,7 +6,7 @@
  * knows (conversation and match ids), never internal user ids.
  * @typedef {object} PushTemplate
  * @property {string} name
- * @property {'pushMatches' | 'pushMessages' | 'pushLikesDigest'} pref  The preference that turns it off.
+ * @property {'pushMatches' | 'pushMessages' | 'pushLikesDigest' | null} pref  The preference that turns it off; null for security notices, which cannot be turned off or held for quiet hours (Phase 15A).
  * @property {(params: Record<string, string>) => { title: string, body: string, data: Record<string, string> }} render
  */
 
@@ -40,6 +40,17 @@ export const V1_TEMPLATES = [
           ? 'Someone liked your profile.'
           : `${Number(p.count) > 99 ? '99+' : Number(p.count)} people liked your profile.`,
       data: { type: 'likes.digest' },
+    }),
+  },
+  {
+    // Phase 15A (ADR 0031): a new-device sign-in. No device name, place or time on the lock
+    // screen; the email has the "this wasn't me" link.
+    name: 'security.new_sign_in',
+    pref: null,
+    render: () => ({
+      title: 'New sign-in',
+      body: 'Your account was signed in on another device. If this wasn’t you, check your email.',
+      data: { type: 'security.new_sign_in' },
     }),
   },
 ];

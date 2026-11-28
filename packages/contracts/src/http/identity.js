@@ -62,6 +62,13 @@ const VerificationMethod = z
 const DeviceInfo = z.strictObject({
   platform: Platform,
   appVersion: z.string().max(40).optional(),
+  installId: z
+    .uuid()
+    .optional()
+    .describe(
+      'Phase 15A: a random id the app keeps for its installation. Only a hash is stored, to ' +
+        'tell a new device from a known one (login alerts). Omitted: treated as a new device.',
+    ),
 });
 
 /** Access token plus (in `body` transport) the rotated refresh token. */
@@ -167,6 +174,7 @@ export const refreshTokens = defineEndpoint({
     'REFRESH_TOKEN_REUSED',
     'ACCOUNT_BANNED',
     'TEMPORARILY_UNAVAILABLE',
+    'SIGNED_IN_ELSEWHERE',
   ],
 });
 
@@ -262,7 +270,25 @@ export const revokeDevice = defineEndpoint({
   errors: ['NOT_FOUND'],
 });
 
+export const securityNotMe = defineEndpoint({
+  id: 'securityNotMe',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/security/not-me',
+  auth: 'public',
+  summary:
+    '"This wasn’t me" from a login alert: signs out everywhere and asks for re-verification.',
+  description:
+    'Phase 15A (ADR 0031). The token is the single-use link from the new-device email ' +
+    '(24 hours). Every session of the account is revoked; the next sign-in must verify again. ' +
+    'The response never says whose account it was.',
+  body: z.strictObject({ token: z.string().min(20).max(100) }),
+  response: { status: 200, schema: z.strictObject({ signedOut: z.literal(true) }) },
+  errors: ['SECURITY_LINK_INVALID', 'RATE_LIMITED'],
+});
+
 export const identityEndpoints = [
+  securityNotMe,
   requestOtp,
   verifyOtp,
   refreshTokens,

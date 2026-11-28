@@ -259,6 +259,166 @@ export const EnvSchema = z
     DISCOVERY_EXPOSURE_CAP: z.coerce.number().int().min(1).max(100_000).default(300),
     DISCOVERY_MAX_NEW_USERS_TOP10: z.coerce.number().int().min(0).max(10).default(3),
 
+    // Phase 15A — Trust & Verification. Secrets are typed into Render / .env only, never
+    // committed. Each says where it comes from (docs/phases/PHASE-15A.md section 5).
+    WEB_APP_URL: z
+      .url()
+      .optional()
+      .describe('Public origin of the web app, for links in emails. Required in production.'),
+    SESSIONS_MAX: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10)
+      .default(1)
+      .describe('Live sign-ins per account across web and mobile (ADR 0031). 1: one at a time.'),
+    SESSION_REVOCATION_CACHE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(5)
+      .max(900)
+      .default(60)
+      .describe(
+        'How long a "session is live" answer is cached in Redis (revocations are instant).',
+      ),
+    PII_ENCRYPTION_KEY: z
+      .string()
+      .regex(/^[A-Za-z0-9+/]{43}=$/)
+      .optional()
+      .describe(
+        'Base64 32-byte AES-256-GCM key for contact data and verification images (ADR 0030). ' +
+          'Generate with scripts/gen-secrets.js; back it up in a password manager. Required in production.',
+      ),
+    PII_KEY_ID: z
+      .string()
+      .regex(/^[a-z0-9]{1,8}$/)
+      .default('k1')
+      .describe('Id stored with every ciphertext; change it when rotating PII_ENCRYPTION_KEY.'),
+    PII_RETIRED_KEYS: csv
+      .pipe(z.array(z.string().regex(/^[a-z0-9]{1,8}:[A-Za-z0-9+/]{43}=$/)))
+      .default([])
+      .describe('Retired keys still able to decrypt, as `id:base64key` (rotation; ADR 0030).'),
+    PHONE_HMAC_SECRET: secret
+      .optional()
+      .describe('HMAC secret for phone uniqueness (gen-secrets.js). Required in production.'),
+    LOGIN_ALERTS: z.stringbool().default(true).describe('Email and push on a new-device sign-in.'),
+    SECURITY_LINK_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(24),
+
+    // SMS (Path 2 phone OTP; ADR 0032). MSG91 + TRAI DLT ids from the owner's MSG91 dashboard.
+    SMS_PROVIDER: z.enum(['dev', 'msg91']).default('dev'),
+    MSG91_AUTH_KEY: z.string().min(1).optional().describe('MSG91 dashboard → API keys. Secret.'),
+    MSG91_TEMPLATE_ID: z.string().min(1).optional().describe('MSG91 OTP template id (DLT-linked).'),
+    DLT_ENTITY_ID: z.string().min(1).optional().describe('TRAI DLT Principal Entity id.'),
+    SMS_SENDER_ID: z
+      .string()
+      .regex(/^[A-Z]{6}$/)
+      .optional()
+      .describe('DLT header (6 letters).'),
+    SMS_ENDPOINT: z.url().optional().describe('Test-only endpoint override.'),
+    SMS_DAILY_CAP: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(2000)
+      .describe('Most OTP SMS per UTC day; past it, phone OTPs fail closed and an alert fires.'),
+    RATE_LIMIT_PHONE_OTP_HOUR: z.coerce.number().int().min(1).default(3),
+    RATE_LIMIT_PHONE_OTP_DAY: z.coerce.number().int().min(1).default(6),
+
+    // Face verification (Path 2 and verification requests; ADR 0032). A separate IAM user from
+    // moderation (owner item V1), least privilege, ap-south-1 only.
+    FACE_PROVIDER: z.enum(['dev', 'rekognition']).default('dev'),
+    FACE_AWS_ACCESS_KEY_ID: z.string().min(1).optional().describe('IAM user vouch-face (V1).'),
+    FACE_AWS_SECRET_ACCESS_KEY: z
+      .string()
+      .min(1)
+      .optional()
+      .describe('IAM user vouch-face. Secret.'),
+    FACE_AWS_REGION: z.string().min(1).default('ap-south-1'),
+    FACE_COLLECTION_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9_.-]{1,255}$/)
+      .default('vouch-faces'),
+    FACE_LIVENESS_CLIENT_ROLE_ARN: z
+      .string()
+      .regex(/^arn:aws:iam::\d{12}:role\/[\w+=,.@/-]+$/)
+      .optional()
+      .describe('Role allowed only rekognition:StartFaceLivenessSession (owner item V2).'),
+    FACE_ENDPOINT: z.url().optional().describe('Test-only endpoint override.'),
+    FACE_MATCH_SIMILARITY: z.coerce.number().min(50).max(100).default(95),
+    FACE_DUPLICATE_SIMILARITY: z.coerce.number().min(50).max(100).default(90),
+    LIVENESS_MIN_CONFIDENCE: z.coerce.number().min(50).max(100).default(90),
+    FACE_CHECK_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).max(20).default(3),
+    FACE_WEB_FALLBACK_TTL_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+    PENDING_FRAME_MAX_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(30)
+      .default(30)
+      .describe('The best liveness frame is deleted at the decision, or after this many days.'),
+
+    // Path 1 graduation re-verification (ADR 0038)
+    GRADUATION_DATE: z
+      .string()
+      .regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+      .default('07-01')
+      .describe('MM-DD in the graduation year after which a profile needs re-verification.'),
+    GRADUATION_REMINDER_DAYS: z.coerce.number().int().min(1).max(120).default(30),
+    SIGNUP_REQUIRE_GRAD_YEAR: z
+      .stringbool()
+      .default(true)
+      .describe('New college-email accounts must give a graduation year.'),
+
+    // Safety (ADRs 0033–0035). Timelines follow the IT Amendment Rules 2026 (lawyer to confirm).
+    REPORT_INVESTIGATE_REPORTERS: z.coerce.number().int().min(1).max(100).default(5),
+    REPORT_INVESTIGATE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    REPORTER_MIN_ACCOUNT_DAYS: z.coerce.number().int().min(0).max(90).default(3),
+    REPORT_BURST_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    REPORT_BURST_LINKED: z.coerce.number().int().min(2).max(50).default(3),
+    PRIORITY_REVIEW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    PRIORITY_ALERT_HOURS: csv
+      .transform((items) => items.map(Number))
+      .pipe(z.array(z.number().int().min(1).max(168)))
+      .default([12, 20])
+      .describe('Alerts for open priority cases (not NCII; NCII uses NCII_ALERT_HOURS).'),
+    NCII_ACTION_HOURS: z.coerce.number().int().min(1).max(48).default(2),
+    NCII_ALERT_HOURS: z.coerce.number().int().min(1).max(48).default(1),
+    TAKEDOWN_ORDER_HOURS: z.coerce.number().int().min(1).max(72).default(3),
+    URGENT_COMPLAINT_HOURS: z.coerce.number().int().min(1).max(168).default(36),
+    FALSE_REPORT_WARN_AFTER: z.coerce.number().int().min(1).max(50).default(2),
+    FALSE_REPORT_LIMIT_AFTER: z.coerce.number().int().min(1).max(50).default(3),
+    REQUEST_VERIFICATION_DAYS: z.coerce.number().int().min(1).max(60).default(10),
+    APPEAL_TOKEN_TTL_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
+    CHAT_SCAN: z
+      .stringbool()
+      .default(true)
+      .describe('Rule-based scan of sent messages (ADR 0034).'),
+
+    // Grievances, takedowns and lawful requests (ADRs 0036–0037)
+    GRIEVANCE_ACK_HOURS: z.coerce.number().int().min(1).max(72).default(24),
+    GRIEVANCE_RESOLVE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+    GRIEVANCE_OFFICER_NAME: z
+      .string()
+      .min(1)
+      .max(100)
+      .default('[Grievance officer name]')
+      .describe('Owner item C1; shown on the grievance page and the notice.'),
+    GRIEVANCE_OFFICER_EMAIL: z
+      .string()
+      .min(1)
+      .max(254)
+      .default('[grievance@vouch.example]')
+      .describe('Owner item C1.'),
+    LAWFUL_EXPORT_APPROVERS: z.coerce.number().int().min(1).max(5).default(2),
+    LAWFUL_EXPORT_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(24),
+    LEGAL_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3650)
+      .default(180)
+      .describe('Contact data and verification records kept after deletion (lawyer to set).'),
+
     // Observability
     SENTRY_DSN: z.url().optional(),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
@@ -292,6 +452,17 @@ export const EnvSchema = z
     if (env.MODERATION_PROVIDER === 'rekognition' && !env.MODERATION_AWS_ACCESS_KEY_ID) {
       fail('MODERATION_AWS_ACCESS_KEY_ID', 'required for rekognition');
     }
+    if (env.SMS_PROVIDER === 'msg91') {
+      if (!env.MSG91_AUTH_KEY) fail('MSG91_AUTH_KEY', 'required for msg91');
+      if (!env.MSG91_TEMPLATE_ID) fail('MSG91_TEMPLATE_ID', 'required for msg91');
+      if (!env.DLT_ENTITY_ID) fail('DLT_ENTITY_ID', 'required for msg91');
+    }
+    if (env.FACE_PROVIDER === 'rekognition') {
+      const why = 'required for rekognition face verification';
+      if (!env.FACE_AWS_ACCESS_KEY_ID) fail('FACE_AWS_ACCESS_KEY_ID', why);
+      if (!env.FACE_AWS_SECRET_ACCESS_KEY) fail('FACE_AWS_SECRET_ACCESS_KEY', why);
+      if (!env.FACE_LIVENESS_CLIENT_ROLE_ARN) fail('FACE_LIVENESS_CLIENT_ROLE_ARN', why);
+    }
     if (env.MODERATION_REVIEW_CONFIDENCE > env.MODERATION_REJECT_CONFIDENCE) {
       fail('MODERATION_REVIEW_CONFIDENCE', 'must not exceed MODERATION_REJECT_CONFIDENCE');
     }
@@ -304,6 +475,13 @@ export const EnvSchema = z
     if (!env.ADMIN_TOTP_KEY) fail('ADMIN_TOTP_KEY', 'required in production');
     if (env.MODERATION_ENDPOINT) fail('MODERATION_ENDPOINT', 'the endpoint override is test-only');
     if (env.R2_ENDPOINT) fail('R2_ENDPOINT', 'the local S3 endpoint is development-only');
+    if (!env.PII_ENCRYPTION_KEY) fail('PII_ENCRYPTION_KEY', 'required in production');
+    if (!env.PHONE_HMAC_SECRET) fail('PHONE_HMAC_SECRET', 'required in production');
+    if (!env.WEB_APP_URL) fail('WEB_APP_URL', 'required in production (links in emails)');
+    if (env.SMS_PROVIDER === 'dev') fail('SMS_PROVIDER', 'dev is development-only');
+    if (env.FACE_PROVIDER === 'dev') fail('FACE_PROVIDER', 'dev is development-only');
+    if (env.SMS_ENDPOINT) fail('SMS_ENDPOINT', 'the endpoint override is test-only');
+    if (env.FACE_ENDPOINT) fail('FACE_ENDPOINT', 'the endpoint override is test-only');
   });
 
 /** @typedef {z.output<typeof EnvSchema>} Env */

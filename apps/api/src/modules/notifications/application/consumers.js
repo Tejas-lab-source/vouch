@@ -80,6 +80,25 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `user.signed_in.v1` (Phase 15A): a sign-in on a new device pushes a security notice to
+     * the account's devices. Identity emails the "this wasn't me" link itself.
+     * @param {{ userId: string, deviceId: string, newDevice: boolean }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onUserSignedIn(payload, { tx }) {
+      if (!payload.newDevice || !settings.loginAlerts) return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'security.new_sign_in',
+          params: {},
+          dedupeKey: `sign-in:${payload.deviceId}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
      * `user.deleted.v1`: preferences and the delivery log go.
      * @param {{ userId: string }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context

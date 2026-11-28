@@ -31,7 +31,7 @@ export default defineModule({
   subscribe: {
     'user.banned.v1': async (/** @type {any} */ ctx) => {
       const { onUserBanned } = await import('./adapters/events/on-user-banned.js');
-      return onUserBanned({ clock: ctx.clock });
+      return onUserBanned({ clock: ctx.clock, revocations: (await depsOf(ctx)).revocations });
     },
     'user.unbanned.v1': async () => {
       const { onUserUnbanned } = await import('./adapters/events/on-user-banned.js');

@@ -8,6 +8,7 @@ import {
   registerDevice,
   requestOtp,
   revokeDevice,
+  securityNotMe,
   verifyOtp,
 } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
@@ -34,6 +35,7 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} registerDevice
  * @property {import('../../../../platform/use-case.js').Handler} deleteAccount
  * @property {import('../../../../platform/use-case.js').Handler} exportData
+ * @property {import('../../../../platform/use-case.js').Handler} securityNotMe
  */
 
 /**
@@ -128,6 +130,12 @@ export function identityRoutes(handlers) {
 
     app.route(
       contractRoute(exportData, async (request) => handlers.exportData({}, contextOf(request))),
+    );
+
+    app.route(
+      contractRoute(securityNotMe, async (request) =>
+        handlers.securityNotMe(request.body, contextOf(request)),
+      ),
     );
   };
 }

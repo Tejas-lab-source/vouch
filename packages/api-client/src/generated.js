@@ -429,6 +429,15 @@ export const revokeDevice = (client, input) =>
   client.call(ENDPOINTS.revokeDevice, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/auth/security/not-me — "This wasn’t me" from a login alert: signs out everywhere and asks for re-verification.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').securityNotMe.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').securityNotMe.response.schema>>}
+ */
+export const securityNotMe = (client, input) =>
+  client.call(ENDPOINTS.securityNotMe, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/id-card — Submit the uploaded ID and selfie for review.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitIdCard.body>, signal?: AbortSignal }} input
@@ -806,6 +815,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/me/devices/{id}',
     auth: 'user',
     idempotency: 'none',
+  },
+  securityNotMe: {
+    id: 'securityNotMe',
+    method: 'POST',
+    path: '/v1/auth/security/not-me',
+    auth: 'public',
+    idempotency: 'header',
   },
   submitIdCard: {
     id: 'submitIdCard',

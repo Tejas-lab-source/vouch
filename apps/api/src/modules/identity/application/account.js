@@ -7,7 +7,7 @@ import { makeSessionGuard } from './sessions.js';
  * Account deletion and personal-data export (DPDP erasure and access rights).
  * @param {import('../ports.js').IdentityDeps} deps
  */
-export function makeAccountUseCases({ useCase, uow, read, clock, exporters }) {
+export function makeAccountUseCases({ useCase, uow, read, clock, exporters, revocations }) {
   // Deletion and export are sensitive: a revoked session's access token cannot use them.
   const { sensitive, requireLiveSession } = makeSessionGuard({ read });
   /** @param {import('../../../platform/use-case.js').CallContext} ctx */
@@ -24,13 +24,15 @@ export function makeAccountUseCases({ useCase, uow, read, clock, exporters }) {
     // changes nothing, so only a first deletion needs a live session.
     const existing = await read((stores) => stores.users.findById(userId));
     if (existing?.status !== 'deleted') await requireLiveSession(ctx);
-    return uow.run(async ({ stores, emit }) => {
+    /** @type {string[]} */
+    let revoked = [];
+    const result = await uow.run(async ({ stores, emit }) => {
       const user = await stores.users.findById(userId);
       const deletedAt = user?.deletedAt ?? clock.now();
       const eraseBy = new Date(deletedAt.getTime() + ERASURE_DELAY_MS);
       if (user && user.status !== 'deleted') {
         await stores.users.markDeleted(userId, deletedAt);
-        await stores.sessions.revokeAllForUser(userId, deletedAt);
+        revoked = await stores.sessions.revokeAllForUser(userId, deletedAt, 'deleted');
         await emit(userDeleted, {
           userId,
           deletedAt: deletedAt.toISOString(),
@@ -39,6 +41,8 @@ export function makeAccountUseCases({ useCase, uow, read, clock, exporters }) {
       }
       return { deleted: /** @type {const} */ (true), erasureDueBy: eraseBy.toISOString() };
     });
+    await revocations.announce(revoked, 'deleted');
+    return result;
   });
 
   /** Identity's own data plus every module's `exports` hook. Email is not stored, so not exported. */

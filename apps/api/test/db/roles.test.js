@@ -26,7 +26,15 @@ const PLATFORM_GRANTS_FOR_MODULES = new Map([
 ]);
 
 /** Extra grants beyond the defaults (Phase 10: admins edit feature flags, ADR 0018). */
-const EXTRA_GRANTS = new Map([['admin platform.feature_flags', ['SELECT', 'INSERT', 'UPDATE']]]);
+const EXTRA_GRANTS = new Map([
+  ['admin platform.feature_flags', ['SELECT', 'INSERT', 'UPDATE']],
+  // Phase 15A (ADR 0030): modules that decrypt personal data record each read; only admin and
+  // safety (lawful requests, appeals, reviews) can read the log. Nobody can edit it.
+  ['identity platform.pii_access_log', ['INSERT']],
+  ['notifications platform.pii_access_log', ['INSERT']],
+  ['safety platform.pii_access_log', ['SELECT', 'INSERT']],
+  ['admin platform.pii_access_log', ['SELECT', 'INSERT']],
+]);
 
 /** Tables whose rows may be added and purged but never edited. */
 const APPEND_ONLY = new Set(['admin.audit_log']);

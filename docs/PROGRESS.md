@@ -23,6 +23,139 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md |
 | 15A | Trust & Verification (inserted before launch)                           | Plan sent   | —                        | —                  | phases/PHASE-15A.md     |
 
+## Phase 15A run (owner, 2026-11-28)
+
+**Approval:** "Approved: start Phase 15A". PR #11 is merged (`main` = `61557a2`, which contains
+the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 starts from it.
+
+**How the phase runs (owner):**
+
+- Build **all stages 1–6 in one run**, without stopping between stages.
+- **Do not stop for accounts or keys.** The owner adds every key as an environment variable
+  (local `.env`, Render env), never in code, never in chat:
+  - Build the real adapters (Rekognition liveness, compare and collections with scoped STS;
+    MSG91 with the DLT ids) completely, reading only from env vars.
+  - Add every new variable to `.env.example` and the env contract, empty, with a comment on
+    where to get it.
+  - Dev adapters stay the default when keys are missing; production refuses to start
+    without the real keys.
+  - Real-provider tests run when the keys are present and are skipped otherwise. They are
+    listed in the report under "Owner checks after adding keys", with the exact command.
+- **Other blockers do not stop the run.** Pick the most secure, privacy-preserving and simplest
+  option, record it in an ADR, list it under "Decisions taken without the owner", and continue:
+  - legal questions: the stricter option, marked for the lawyer
+  - a breaking contract or destructive migration: find an additive alternative
+  - a check still red after 3 serious attempts: record it as a blocker, finish everything
+    else, and fix it at the end
+- **Never:** merge to main, force-push, rewrite history, touch production. CI green after each
+  stage.
+- **Stop only** when every feature in the brief and this approval is built and tested: send the
+  report, a feature-by-feature checklist (done / skipped-needs-keys / blocked, with the test
+  that proves it) and a PR "Phase 15A — Trust & Verification".
+
+**Answers to the Start Plan's section 9:**
+
+1. **Timelines (IT Amendment Rules 2026 defaults, pending the lawyer):**
+   - `NCII_ACTION_HOURS=2`
+   - takedown orders 3 hours
+   - `GRIEVANCE_RESOLVE_DAYS=7`
+   - specified urgent complaints 36 hours
+   - grievance acknowledgement stays at 24 hours (the stricter reading)
+
+   Changes:
+   - **a) Disable first, review after.** An `intimate_image` report (in the app or through the
+     public grievance and takedown form) at once disables the reported content (the named photos
+     and/or messages) and hides the profile, with no human in the loop. The time is recorded,
+     and the SLA timer proves it was under 2 hours. A moderator reviews afterwards and can
+     restore. Wrongful restores are tracked per reporter: repeated false reports get a warning,
+     then a rate limit. Tests: disabled in under 1 minute; restore works; audit entries.
+   - **b) New category `impersonation`** (someone using my photos or identity): the same 2-hour
+     immediate hide and the public-form route (the victim may not be a user). It maps from
+     `fake_profile` when the reporter says the photos are theirs.
+   - **c) NCII alert at 1 hour** if not yet actioned. The 12 and 20 hour alerts no longer apply
+     to NCII.
+
+2. **Liveness:** AWS Rekognition Face Liveness (oval and light challenge) in `ap-south-1`;
+   HyperVerge is the fallback behind the same port. Product wording: "a short live face check".
+   - **Web fallback:** if the native module fails to load or errors, the app offers "Finish
+     your face check on the web" through a single-use deep link (15 minutes, bound to this user
+     and this attempt) to the web verification page. Sign-up is never blocked by the native
+     module. Tested.
+   - An EAS build check in CI; the Amplify versions pinned.
+3. **Best liveness frame:** keep only that one frame, encrypted, until the moderator decides,
+   then delete it (30 days at most while pending). The same for `request_verification` of
+   Path 1 users.
+4. **Banned users' face templates:** kept while the ban is active (and under legal hold);
+   deleted immediately on unban or a successful appeal. The consent and notice text say so.
+5. **Lawful exports:** a configurable number of approvers (`LAWFUL_EXPORT_APPROVERS=2`); the
+   approver must be a different admin from the requester. With fewer admins than that, the tool
+   refuses decrypted exports with a clear message, and the runbook says to handle the request
+   manually with the lawyer. Exports expire in 24 hours and are watermarked.
+6. **Dependencies approved exactly as listed:**
+   - `@aws-sdk/client-sts@3.1169.0`
+   - `@aws-amplify/ui-react-liveness@3.7.0`, `aws-amplify@6.22.1` and
+     `@aws-amplify/ui-react@6.15.6` (lazy-loaded on the web verification route only)
+   - `expo-screen-capture@58.0.6`
+   - the Amplify liveness Swift and Android packages in `apps/mobile/modules/face-liveness`,
+     pinned
+
+**Also accepted from section 7:**
+
+- Biometric withdrawal deletes the template and reference photo and returns the account to
+  `pending_review` (with a warning first).
+- Chat-scanning rules are versioned in code, with tests and per-rule precision in admin.
+- `SESSIONS_MAX` config, default 1.
+- "Only my college" is off by default.
+- Existing Path 1 users are asked for `gradYear` at their next app open; nothing is hidden until
+  it is given.
+- The web screenshot warning text.
+- `FLAG_SECURE` only on chat, profile and photo screens.
+- `SMS_DAILY_CAP`, failing closed, with a Grafana alert.
+
+**Extra requirements:**
+
+- **SMS fallback:** the `SmsSender` port must also allow a provider that needs no DLT
+  registration of our own (for example Firebase Phone Auth, or a provider using its own
+  registered templates). It is **not built now**; it is documented in the SMS ADR as the
+  fallback, with what it would need (dependencies, client changes, cost to confirm).
+- **Face AWS key (V1):** a separate IAM user from the moderation key, least privilege, limited
+  to `ap-south-1` resources; rotation documented.
+- **Mumbai Face Liveness price:** confirm from the AWS pricing page during Stage 3 and update
+  the cost table.
+- **SGI (AI-generated content) rules:** a short note for the lawyer on whether any apply to
+  Vouch (we generate no content). Nothing is built for it.
+
+**Three clarifications, each built and tested:**
+
+1. **Path 2 login:** Path 2 accounts sign in with their personal-email OTP (the email used at
+   sign-up). Personal emails are accepted for login only if they belong to a Path 2 account;
+   they can never create or log into a Path 1 account.
+2. **No-face profile photos:** photo moderation must not reject or hold a profile photo because
+   it has no face. Only nudity and unsafe content are blocked. Any rule that needs a face is
+   removed, with a test.
+3. **Victim help:** the help screen shows the 1930 cyber-crime helpline, cybercrime.gov.in and
+   the guidance "don't pay, don't delete the chat, take screenshots, block and report", on web
+   and mobile, in English and Hindi (Hindi marked for review).
+
+### Phase 15A stage log
+
+- **Stage 1 — sessions, PII crypto, phone helpers (done):**
+  - Single login (`SESSIONS_MAX`, default 1). Every request and socket event checks the
+    session: Redis marker, then cache, then Postgres. Sockets are kicked with `auth.revoked`.
+    `SIGNED_IN_ELSEWHERE` comes with the owner's message.
+  - Login alert email with a single-use "this wasn't me" link, plus a push.
+  - `POST /v1/auth/security/not-me` and the web page `/security/not-me`.
+  - `installId` hashed per user.
+  - Emails sealed with AES-256-GCM at sign-up and at the next sign-in.
+  - `platform.pii_access_log`, which is append-only.
+  - India phone helpers in `@vouch/domain`.
+  - `gen-secrets.js` makes `PII_ENCRYPTION_KEY` and `PHONE_HMAC_SECRET`.
+  - ADRs 0030 and 0031, amending 0017 and 0026.
+  - Deviation, recorded in ADR 0031: there is no `session.revoked.v1` event. Identity kicks
+    sockets directly after commit.
+  - Behaviour change: a revoked token is refused on every route, and a repeated
+    `DELETE /v1/me` with the same token answers 401.
+
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 
 **Approval:** the design update is approved ("Approved: the design update (PR #11 is merged)").

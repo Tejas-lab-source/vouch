@@ -2,6 +2,9 @@
 
 - Status: Accepted (taken under the owner's batch authorisation for Phases 9–13; listed in the
   Phase 9 report under "Decisions taken without the owner")
+- Amended by ADR 0031 (Phase 15A): sockets join a room per sign-in (`fam:{familyId}`), are
+  checked before every client event, and are told `auth.revoked` and disconnected when their
+  sign-in is revoked.
 - Phase: 9
 
 ## Context

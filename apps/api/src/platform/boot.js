@@ -16,6 +16,7 @@ import { createIdempotencyStore } from './idempotency.js';
 import { createJobs, QUEUE_POLICIES } from './jobs.js';
 import { configRoute } from './config-route.js';
 import { createSemaphore } from './semaphore.js';
+import { createSessionLiveness } from './session-liveness.js';
 import { CONSISTENCY_CRON, createConsistencyCheck } from './jobs/consistency.js';
 import { createMetrics, createOpsGauges, startMetricsServer } from './metrics.js';
 import { createPipelines } from './pipelines.js';
@@ -236,12 +237,22 @@ export async function startRole({
     logger,
     redis: platform.redis.command,
   });
+  // Live session checks on every authenticated request and socket event (ADR 0031). Identity
+  // answers from Postgres; Redis caches the answer and carries revocations to every process.
+  const identityApi = /** @type {any} */ (boot.apis.get('identity'));
+  const sessions = createSessionLiveness({
+    redis: platform.redis.command,
+    ttlSeconds: config.SESSION_REVOCATION_CACHE_SECONDS,
+    check: identityApi?.sessionLiveness ?? null,
+    logger,
+  });
   const http = await buildHttpServer({
     pressure,
     ops,
     config,
     logger,
     verifier: platform.verifier,
+    sessions,
     redis: platform.redis.command,
     readiness,
     metrics: platform.metrics,
@@ -270,6 +281,7 @@ export async function startRole({
         config,
         logger,
         verifier: platform.verifier,
+        sessions,
         redis: platform.redis,
         clock: platform.clock,
         pressure,

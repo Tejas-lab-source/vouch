@@ -16,6 +16,13 @@
  * @property {Date} createdAt
  * @property {Date | null} deletedAt
  * @property {string | null} [inviteCodeId]  The invite code that admitted the account (Phase 15).
+ * @property {'college_email' | 'id_card'} [verificationMethod]  How the account proved it is a student (Phase 15A).
+ * @property {Buffer | null} [emailEnc]  The email, sealed (ADR 0030); null until the next sign-in for older accounts.
+ */
+
+/**
+ * Why sessions were revoked (`identity.auth_sessions.revoked_reason`, ADR 0031).
+ * @typedef {'signed_out' | 'signed_in_elsewhere' | 'device_removed' | 'reuse_detected' | 'banned' | 'deleted' | 'security'} RevokeReason
  */
 
 /**
@@ -27,6 +34,7 @@
  * @property {string | null} replacedBy
  * @property {Date} expiresAt
  * @property {Date | null} revokedAt
+ * @property {RevokeReason | 'rotated' | null} [revokedReason]
  */
 
 /**
@@ -48,7 +56,9 @@
  *   findById(id: string): Promise<UserRecord | null>,
  *   findManyByIds(ids: readonly string[]): Promise<UserRecord[]>,
  *   findManyByPublicIds(publicIds: readonly string[]): Promise<UserRecord[]>,
- *   insert(user: { id: string, publicId: string, collegeId: string, emailHmac: Buffer, status: 'active' | 'pending_review', birthDate: string, gradYear: number | null, createdAt: Date, inviteCodeId?: string | null }): Promise<void>,
+ *   insert(user: { id: string, publicId: string, collegeId: string, emailHmac: Buffer, status: 'active' | 'pending_review', birthDate: string, gradYear: number | null, createdAt: Date, inviteCodeId?: string | null, verificationMethod?: 'college_email' | 'id_card', emailEnc?: Buffer | null }): Promise<void>,
+ *   setEmailEnc(id: string, emailEnc: Buffer): Promise<void>,
+ *   setSecurityReverify(id: string, at: Date): Promise<void>,
  *   deletedBefore(cutoff: Date, limit: number): Promise<UserRecord[]>,
  *   markDeleted(id: string, at: Date): Promise<void>,
  *   setStatus(id: string, status: UserRecord['status']): Promise<void>,
@@ -59,13 +69,17 @@
  *   findById(id: string): Promise<SessionRecord | null>,
  *   findByIdForUpdate(id: string): Promise<SessionRecord | null>,
  *   isLive(id: string, userId: string): Promise<boolean>,
+ *   liveness(id: string, userId: string): Promise<{ live: boolean, reason: RevokeReason | 'rotated' | null }>,
  *   markRotated(id: string, replacedBy: string, at: Date): Promise<void>,
- *   revokeFamily(familyId: string, at: Date): Promise<number>,
- *   revokeAllForUser(userId: string, at: Date): Promise<number>,
- *   revokeAllForDevice(deviceId: string, at: Date): Promise<number>,
+ *   revokeFamily(familyId: string, at: Date, reason: RevokeReason): Promise<string[]>,
+ *   revokeAllForUser(userId: string, at: Date, reason: RevokeReason): Promise<string[]>,
+ *   revokeAllForDevice(deviceId: string, at: Date, reason: RevokeReason): Promise<string[]>,
+ *   revokeOlderFamilies(userId: string, currentFamilyId: string, keep: number, at: Date, reason: RevokeReason): Promise<string[]>,
  * }} sessions
  * @property {{
- *   insert(device: { id: string, userId: string, platform: DeviceRecord['platform'], appVersion: string | null, at: Date }): Promise<void>,
+ *   insert(device: { id: string, userId: string, platform: DeviceRecord['platform'], appVersion: string | null, at: Date, installHash?: Buffer | null }): Promise<void>,
+ *   findByInstall(userId: string, installHash: Buffer): Promise<DeviceRecord | null>,
+ *   hasAny(userId: string): Promise<boolean>,
  *   listActive(userId: string): Promise<DeviceRecord[]>,
  *   findForUser(id: string, userId: string): Promise<DeviceRecord | null>,
  *   revoke(id: string, at: Date): Promise<void>,
@@ -88,6 +102,11 @@
  *   insert(consent: { id: string, userId: string, noticeVersion: string, purposes: string[], at: Date }): Promise<void>,
  *   listForUser(userId: string): Promise<{ noticeVersion: string, purposes: string[], grantedAt: Date, withdrawnAt: Date | null }[]>,
  * }} consents
+ * @property {{
+ *   insert(action: { id: string, userId: string, kind: 'not_me', tokenHash: Buffer, deviceId: string | null, at: Date, expiresAt: Date }): Promise<void>,
+ *   findByTokenHashForUpdate(tokenHash: Buffer): Promise<{ id: string, userId: string, kind: 'not_me', deviceId: string | null, expiresAt: Date, usedAt: Date | null } | null>,
+ *   markUsed(id: string, at: Date): Promise<void>,
+ * }} securityActions  Single-use "this wasn't me" links (Phase 15A); only token hashes are stored.
  */
 
 /**
@@ -122,16 +141,19 @@
  * @property {() => string} randomCode  6 digits from `crypto.randomInt`.
  * @property {() => string} randomToken  32 random bytes, base64url.
  * @property {() => string} randomPublicId  16 random bytes, base64url (22 characters).
+ * @property {(userId: string, installId: string) => Buffer} hmacInstall  Keyed hash of a client installation id, per user (ADR 0031).
  */
 
 /**
  * @typedef {object} TokenIssuer
- * @property {(claims: { userId: string, sessionId: string, pendingReview?: boolean }) => Promise<{ token: string, expiresAt: Date }>} issueAccessToken
+ * @property {(claims: { userId: string, sessionId: string, familyId?: string, pendingReview?: boolean }) => Promise<{ token: string, expiresAt: Date }>} issueAccessToken
  */
 
 /**
  * @typedef {object} EmailProvider
  * @property {(message: { to: string, code: string, emailHmac: Buffer }) => Promise<void>} sendOtp
+ * @property {(message: { to: string, emailHmac: Buffer, platform: string, at: Date, notMeUrl: string }) => Promise<void>} [sendLoginAlert]
+ *   A new-device sign-in (Phase 15A). The link signs out everywhere.
  */
 
 /**
@@ -170,6 +192,18 @@
  * @property {boolean} idCardFallback  Sign-up with any email plus a reviewed student ID (Phase 10).
  * @property {(collegeId: string) => Promise<boolean>} inviteOnly  Whether new sign-ups at this college need an invite code (the `beta.invite_only` flag, Phase 15).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters
+ * @property {Revocations} revocations  Announces committed revocations to every process (ADR 0031).
+ * @property {number} sessionsMax  Sign-ins a user may have at once (`SESSIONS_MAX`, default 1).
+ * @property {{ seal: (plaintext: string, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path.
+ * @property {{ enabled: boolean, webAppUrl: string, linkTtlMs: number }} loginAlerts
+ * @property {{ warn: (obj: object, msg: string) => void }} [logger]
+ */
+
+/**
+ * Called after a revocation commits: writes the Redis revocation markers and ends the
+ * revoked sign-ins' sockets. Never throws (a failure is logged; Postgres still refuses).
+ * @typedef {object} Revocations
+ * @property {(familyIds: readonly string[], reason: RevokeReason) => Promise<void>} announce
  */
 
 /**
