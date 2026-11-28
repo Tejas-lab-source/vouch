@@ -3,23 +3,48 @@
 Status values: `Not started`, `Plan sent`, `In progress`, `Report sent`, `Approved`.
 See `docs/ROADMAP.md` Part A for the approval protocol.
 
-| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report             |
-| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | ------------------ |
-| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md |
-| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md |
-| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md |
-| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md |
-| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md |
-| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md |
-| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md |
-| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md |
-| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md |
-| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md |
-| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md |
-| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md |
-| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md |
-| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md |
-| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md |
+| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                  |
+| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | ----------------------- |
+| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md      |
+| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md      |
+| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md      |
+| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md      |
+| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md      |
+| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md      |
+| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md      |
+| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md      |
+| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md      |
+| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md      |
+| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md      |
+| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md      |
+| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md      |
+| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md      |
+| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md      |
+| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md |
+| 15A | Trust & Verification (inserted before launch)                           | Plan sent   | —                        | —                  | phases/PHASE-15A.md     |
+
+## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
+
+**Approval:** the design update is approved ("Approved: the design update (PR #11 is merged)").
+At the 2026-11-28 check, PR #11 was still open on GitHub with a clean, fast-forward merge; the
+merge itself is the owner's.
+
+**Decisions the owner was asked for:**
+
+- `expo-updates`: **approved** as a new dependency (the roadmap's over-the-air channels). It is
+  added when Phase 15 resumes, with the EAS update channels.
+- `react-native-web` and `react-dom`: **kept** as mobile dev-only dependencies (they exist only
+  for the Expo web export used by the design screenshots).
+
+**Phase 15:** paused, waiting for the owner's account items (A1, B1, B2, C5; then C1–C4).
+
+**Phase 15A — Trust & Verification** is inserted before launch. The Start Plan is
+`docs/phases/PHASE-15A.md`; nothing is built until "Approved: start Phase 15A". After approval
+it is built in six stages with the Phase 9–13 batch rules: local checks and CI green after each
+stage; decide by the most secure, privacy-preserving and simplest option and record it in an
+ADR; additive contracts only. Stop only for a real account or key, a breaking contract or
+destructive migration, CI red after three serious attempts, or a legal question for the owner.
+Every outside provider is built behind a port with a dev/fake adapter.
 
 ## Phase 15 run (owner, 2026-11-23)
 
