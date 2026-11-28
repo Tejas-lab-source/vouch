@@ -17,6 +17,8 @@ export function profileEventHandlers(consumers) {
   return {
     'user.created.v1': (payload, context) => consumers.onUserCreated(payload, scopeOf(context)),
     'user.deleted.v1': (payload, context) => consumers.onUserDeleted(payload, scopeOf(context)),
+    'user.graduation_changed.v1': (payload, context) =>
+      consumers.onGraduationChanged(payload, scopeOf(context)),
     'photo.uploaded.v1': (payload, context) => consumers.onPhotoUploaded(payload, scopeOf(context)),
     'photo.approved.v1': (payload, context) =>
       consumers.onPhotoResult(payload, 'approved', scopeOf(context)),

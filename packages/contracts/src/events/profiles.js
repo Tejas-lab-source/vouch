@@ -21,6 +21,7 @@ export const profileUpdated = defineEvent({
           'photos',
           'sections',
           'status',
+          'onlyMyCollege',
         ]),
       )
       .min(1),

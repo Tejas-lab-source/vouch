@@ -28,9 +28,18 @@ const sectionView = (s) => ({
  *   sections: readonly import('../ports.js').SectionRecord[],
  *   url: (key: string) => string,
  *   now: Date,
+ *   graduation?: { gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed' | 'needs_grad_year' | 'not_applicable', dueAt: string | null } | null,
  * }} input
  */
-export function ownProfileView({ profile, publicId, photos, sections, url, now }) {
+export function ownProfileView({
+  profile,
+  publicId,
+  photos,
+  sections,
+  url,
+  now,
+  graduation = null,
+}) {
   const visible = photos.filter((p) => p.status !== 'deleted');
   const approved = visible.filter((p) => p.status === 'approved').length;
   return {
@@ -51,6 +60,8 @@ export function ownProfileView({ profile, publicId, photos, sections, url, now }
     })),
     sections: sections.map(sectionView),
     missing: missingRequirements(profile, approved),
+    onlyMyCollege: profile.onlyMyCollege ?? false,
+    ...(graduation ? { graduation } : {}),
   };
 }
 
@@ -65,9 +76,21 @@ export function ownProfileView({ profile, publicId, photos, sections, url, now }
  *   sections: readonly import('../ports.js').SectionRecord[],
  *   url: (key: string) => string,
  *   now: Date,
+ *   collegeShortName?: string | null,
+ *   verification?: 'college' | 'id',
  * }} input
  */
-export function cardView({ profile, publicId, collegeName, photos, sections, url, now }) {
+export function cardView({
+  profile,
+  publicId,
+  collegeName,
+  collegeShortName = null,
+  verification = 'college',
+  photos,
+  sections,
+  url,
+  now,
+}) {
   const urls = photos.map((p) => urlsOf(p, url)).filter((u) => u !== null);
   if (!profile.name || profile.gender === null || urls.length === 0) return null;
   return {
@@ -79,5 +102,18 @@ export function cardView({ profile, publicId, collegeName, photos, sections, url
     bio: profile.bio,
     photos: urls.slice(0, 6),
     sections: sections.map(sectionView),
+    // Phase 15A (ADR 0029): how the student was verified, and the chip's short name.
+    verification,
+    collegeShortName: collegeShortName ?? shortNameOf(collegeName),
   };
+}
+
+/**
+ * A short name for the college chip when none is configured: the name up to the first comma
+ * or dash, cut at 40 characters.
+ * @param {string} name
+ */
+export function shortNameOf(name) {
+  const head = name.split(/[,–—]| - /)[0]?.trim() || name;
+  return head.length <= 40 ? head : `${head.slice(0, 39).trimEnd()}…`;
 }

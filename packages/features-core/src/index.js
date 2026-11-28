@@ -42,7 +42,15 @@ export {
   useReorderPhotos,
   xhrPut,
 } from './photos/index.js';
-export { useMyProfile, useUpdateProfile } from './profile/index.js';
+export {
+  collegeChip,
+  gradYearChoices,
+  graduationNotice,
+  useGraduation,
+  useMyProfile,
+  useUpdateProfile,
+  verificationKey,
+} from './profile/index.js';
 export {
   AppServicesProvider,
   Slot,

@@ -1,7 +1,14 @@
 // @ts-check
 
 /** Profile changes that can change who someone should see. */
-const ELIGIBILITY_FIELDS = new Set(['gender', 'interestedIn', 'ageRange', 'status', 'photos']);
+const ELIGIBILITY_FIELDS = new Set([
+  'gender',
+  'interestedIn',
+  'ageRange',
+  'status',
+  'photos',
+  'onlyMyCollege',
+]);
 
 /**
  * Event consumers. Decks are disposable Redis state, so these only edit or rebuild decks.

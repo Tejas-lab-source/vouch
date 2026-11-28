@@ -420,6 +420,24 @@ export const requestOtp = (client, input) =>
   client.call(ENDPOINTS.requestOtp, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/me/reverify/otp — Phase 15A: send a code to a college email to confirm you are still a student.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestReverifyOtp.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').requestReverifyOtp.response.schema>>}
+ */
+export const requestReverifyOtp = (client, input) =>
+  client.call(ENDPOINTS.requestReverifyOtp, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/reverify — Phase 15A: confirm the college-email code and the new graduation year.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').reverify.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').reverify.response.schema>>}
+ */
+export const reverify = (client, input) =>
+  client.call(ENDPOINTS.reverify, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/me/devices/{id} — Sign out one device remotely: revokes its sessions and push token.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').revokeDevice.params>, signal?: AbortSignal }} input
@@ -436,6 +454,15 @@ export const revokeDevice = (client, input) =>
  */
 export const securityNotMe = (client, input) =>
   client.call(ENDPOINTS.securityNotMe, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/grad-year — Phase 15A: give the graduation year (older accounts are asked once).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').setGradYear.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').setGradYear.response.schema>>}
+ */
+export const setGradYear = (client, input) =>
+  client.call(ENDPOINTS.setGradYear, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/verification/id-card — Submit the uploaded ID and selfie for review.
@@ -809,6 +836,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'public',
     idempotency: 'header',
   },
+  requestReverifyOtp: {
+    id: 'requestReverifyOtp',
+    method: 'POST',
+    path: '/v1/me/reverify/otp',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  reverify: {
+    id: 'reverify',
+    method: 'POST',
+    path: '/v1/me/reverify',
+    auth: 'user',
+    idempotency: 'header',
+  },
   revokeDevice: {
     id: 'revokeDevice',
     method: 'DELETE',
@@ -821,6 +862,13 @@ export const ENDPOINTS = Object.freeze({
     method: 'POST',
     path: '/v1/auth/security/not-me',
     auth: 'public',
+    idempotency: 'header',
+  },
+  setGradYear: {
+    id: 'setGradYear',
+    method: 'POST',
+    path: '/v1/me/grad-year',
+    auth: 'user',
     idempotency: 'header',
   },
   submitIdCard: {

@@ -27,6 +27,23 @@ export function createIdentityStores(tx) {
         await tx`INSERT INTO identity.users (id, public_id, college_id, email_hmac, status, birth_date, grad_year, created_at, updated_at, invite_code_id, verification_method, email_enc)
           VALUES (${u.id}, ${u.publicId}, ${u.collegeId}, ${u.emailHmac}, ${u.status}, ${u.birthDate}, ${u.gradYear}, ${u.createdAt}, ${u.createdAt}, ${u.inviteCodeId ?? null}, ${u.verificationMethod ?? 'college_email'}, ${u.emailEnc ?? null})`;
       },
+      setGraduation: async (id, { gradYear, status, verifiedAt }) => {
+        await tx`UPDATE identity.users SET grad_year = ${gradYear}, graduation_status = ${status},
+          graduation_verified_at = COALESCE(${verifiedAt}, graduation_verified_at), updated_at = now()
+          WHERE id = ${id}`;
+      },
+      // College-email accounts whose reminder window has begun and that are not lapsed yet.
+      graduationCandidates: async (now, rules, limit) => {
+        const [month, day] = rules.date.split('-').map(Number);
+        return (
+          await tx`SELECT * FROM identity.users
+            WHERE verification_method = 'college_email' AND status = 'active'
+              AND grad_year IS NOT NULL AND graduation_status <> 'lapsed'
+              AND (make_date(grad_year, ${month}, ${day})::timestamp AT TIME ZONE 'Asia/Kolkata')
+                - make_interval(days => ${rules.reminderDays}) <= ${now}
+            ORDER BY grad_year, id LIMIT ${limit}`
+        ).map(user);
+      },
       setSecurityReverify: async (id, at) => {
         await tx`UPDATE identity.users SET security_reverify_at = ${at}, updated_at = ${at} WHERE id = ${id}`;
       },

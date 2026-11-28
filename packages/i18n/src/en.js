@@ -20,6 +20,26 @@ export const en = Object.freeze({
 
   // Sign in
   'auth.title': 'Sign in with your college email',
+  'card.verified.college': 'College verified',
+  'card.verified.id': 'ID verified',
+  'settings.onlyMyCollege': 'Only my college',
+  'settings.onlyMyCollege.hint':
+    'Show me only students from my college, and show my profile only to them.',
+  'auth.signup.gradYear': 'Graduation year',
+  'auth.signup.gradYear.hint': 'The year your course ends. We ask you to confirm it then.',
+  'graduation.needsYear': 'When do you graduate? Add your graduation year.',
+  'graduation.dueSoon':
+    'Your graduation year is ending. Confirm with your college email to keep your profile visible.',
+  'graduation.lapsed':
+    'Your profile is paused because your graduation year ended. Confirm with your college email to show it again.',
+  'graduation.year': 'Graduation year',
+  'graduation.saveYear': 'Save',
+  'graduation.email': 'College email',
+  'graduation.sendCode': 'Send code',
+  'graduation.code': 'Code from the email',
+  'graduation.newYear': 'New graduation year',
+  'graduation.confirm': 'Confirm',
+  'graduation.done': 'Thanks, you are verified again.',
   'auth.signedInElsewhere': 'You were logged out because your account was used on another device.',
   'auth.signedOutBanned': 'This account has been banned.',
   'security.notMe.title': 'Secure your account',

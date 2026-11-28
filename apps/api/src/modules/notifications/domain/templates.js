@@ -53,4 +53,17 @@ export const V1_TEMPLATES = [
       data: { type: 'security.new_sign_in' },
     }),
   },
+  {
+    // Phase 15A (ADR 0038): graduation re-verification. An account notice, not marketing.
+    name: 'graduation.reminder',
+    pref: null,
+    render: (p) => ({
+      title: p.status === 'lapsed' ? 'Your profile is paused' : 'Still a student?',
+      body:
+        p.status === 'lapsed'
+          ? 'Confirm with your college email to show your profile again.'
+          : 'Confirm with your college email to keep your profile visible after graduation.',
+      data: { type: 'graduation.reminder' },
+    }),
+  },
 ];

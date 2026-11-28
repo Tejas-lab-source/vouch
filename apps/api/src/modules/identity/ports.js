@@ -17,6 +17,7 @@
  * @property {Date | null} deletedAt
  * @property {string | null} [inviteCodeId]  The invite code that admitted the account (Phase 15).
  * @property {'college_email' | 'id_card'} [verificationMethod]  How the account proved it is a student (Phase 15A).
+ * @property {'ok' | 'due_soon' | 'lapsed'} [graduationStatus]  Phase 15A (ADR 0038).
  * @property {Buffer | null} [emailEnc]  The email, sealed (ADR 0030); null until the next sign-in for older accounts.
  */
 
@@ -59,6 +60,8 @@
  *   insert(user: { id: string, publicId: string, collegeId: string, emailHmac: Buffer, status: 'active' | 'pending_review', birthDate: string, gradYear: number | null, createdAt: Date, inviteCodeId?: string | null, verificationMethod?: 'college_email' | 'id_card', emailEnc?: Buffer | null }): Promise<void>,
  *   setEmailEnc(id: string, emailEnc: Buffer): Promise<void>,
  *   setSecurityReverify(id: string, at: Date): Promise<void>,
+ *   setGraduation(id: string, graduation: { gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed', verifiedAt: Date | null }): Promise<void>,
+ *   graduationCandidates(now: Date, rules: { date: string, reminderDays: number }, limit: number): Promise<UserRecord[]>,
  *   deletedBefore(cutoff: Date, limit: number): Promise<UserRecord[]>,
  *   markDeleted(id: string, at: Date): Promise<void>,
  *   setStatus(id: string, status: UserRecord['status']): Promise<void>,
@@ -197,6 +200,7 @@
  * @property {{ seal: (plaintext: string, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path.
  * @property {{ enabled: boolean, webAppUrl: string, linkTtlMs: number }} loginAlerts
  * @property {{ warn: (obj: object, msg: string) => void }} [logger]
+ * @property {{ date: string, reminderDays: number, requireAtSignup: boolean }} graduation  ADR 0038.
  */
 
 /**

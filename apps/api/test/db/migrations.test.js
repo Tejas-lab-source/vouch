@@ -32,6 +32,9 @@ const EXPECTED_MIGRATIONS = [
   '20261123100500_identity_invite_codes',
   '20261128100000_platform_pii_access_log',
   '20261128100100_identity_trust',
+  '20261128200000_platform_college_short_names',
+  '20261128200100_profiles_trust',
+  '20261128200200_identity_graduation',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

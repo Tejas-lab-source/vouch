@@ -99,6 +99,25 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `user.graduation_changed.v1` (Phase 15A): a reminder when re-verification is due soon,
+     * and when the profile was paused for it. One per state change.
+     * @param {{ userId: string, status: 'ok' | 'due_soon' | 'lapsed', changedAt: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onGraduationChanged(payload, { tx }) {
+      if (payload.status === 'ok') return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'graduation.reminder',
+          params: { status: payload.status },
+          dedupeKey: `graduation:${payload.userId}:${payload.status}:${payload.changedAt.slice(0, 10)}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
      * `user.deleted.v1`: preferences and the delivery log go.
      * @param {{ userId: string }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context

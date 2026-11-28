@@ -30,6 +30,7 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   REFRESH_TOKEN_INVALID: 'Your session has ended. Sign in again.',
   SIGNED_IN_ELSEWHERE:
     'You were logged out because your account was used on another device. Sign in again.',
+  GRAD_YEAR_ALREADY_SET: 'Your graduation year is already set. Re-verify to change it.',
   SECURITY_LINK_INVALID:
     'This link has expired or was already used. Sign in to check your account.',
   REFRESH_TOKEN_REUSED: 'Your session has ended. Sign in again.',

@@ -23,7 +23,7 @@ const base = {
 
 describe('endpoint definitions', () => {
   it('every path is under /v1 and every id and route is unique', () => {
-    expect(ENDPOINTS.length).toBe(54);
+    expect(ENDPOINTS.length).toBe(57);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);
@@ -74,7 +74,7 @@ describe('endpoint definitions', () => {
 });
 
 describe('events', () => {
-  it('defines the 17 v1 events, all named noun.verb.vN', () => {
+  it('defines the 18 v1 events, all named noun.verb.vN', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(
       [
         'audit.recorded.v1',
@@ -91,6 +91,7 @@ describe('events', () => {
         'user.blocked.v1',
         'user.created.v1',
         'user.deleted.v1',
+        'user.graduation_changed.v1',
         'user.signed_in.v1',
         'user.unbanned.v1',
         'verification.decided.v1',

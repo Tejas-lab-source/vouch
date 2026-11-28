@@ -287,7 +287,70 @@ export const securityNotMe = defineEndpoint({
   errors: ['SECURITY_LINK_INVALID', 'RATE_LIMITED'],
 });
 
+const GradYear = z.int().min(2000).max(2100);
+
+export const setGradYear = defineEndpoint({
+  id: 'setGradYear',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/grad-year',
+  auth: 'user',
+  summary: 'Phase 15A: give the graduation year (older accounts are asked once).',
+  description:
+    'Only when none is set yet (GRAD_YEAR_ALREADY_SET otherwise); a later year comes through ' +
+    're-verification. A year already past graduation day starts the re-verification at once.',
+  body: z.strictObject({ gradYear: GradYear }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ gradYear: GradYear, status: z.enum(['ok', 'due_soon', 'lapsed']) }),
+  },
+  errors: ['GRAD_YEAR_ALREADY_SET', 'VALIDATION_FAILED'],
+});
+
+export const requestReverifyOtp = defineEndpoint({
+  id: 'requestReverifyOtp',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/reverify/otp',
+  auth: 'user',
+  summary: 'Phase 15A: send a code to a college email to confirm you are still a student.',
+  description:
+    'The address must belong to the account’s own college (EMAIL_DOMAIN_NOT_ALLOWED). It may ' +
+    'be the same address as before. Rate-limited like sign-in codes.',
+  body: z.strictObject({ email: Email }),
+  response: { status: 200, schema: z.strictObject({ sent: z.literal(true) }) },
+  errors: ['EMAIL_DOMAIN_NOT_ALLOWED', 'RATE_LIMITED', 'TEMPORARILY_UNAVAILABLE'],
+});
+
+export const reverify = defineEndpoint({
+  id: 'reverify',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/reverify',
+  auth: 'user',
+  summary: 'Phase 15A: confirm the college-email code and the new graduation year.',
+  description:
+    'The profile comes back when it was hidden for graduation. The year must be this year or ' +
+    'later.',
+  body: z.strictObject({ email: Email, code: OtpCode, gradYear: GradYear }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ gradYear: GradYear, status: z.literal('ok') }),
+  },
+  errors: [
+    'OTP_INVALID',
+    'OTP_EXPIRED',
+    'OTP_ATTEMPTS_EXHAUSTED',
+    'EMAIL_DOMAIN_NOT_ALLOWED',
+    'VALIDATION_FAILED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
 export const identityEndpoints = [
+  setGradYear,
+  requestReverifyOtp,
+  reverify,
   securityNotMe,
   requestOtp,
   verifyOtp,

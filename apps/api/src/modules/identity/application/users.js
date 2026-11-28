@@ -15,6 +15,7 @@ export function makeUserQueries({ read }) {
     birthDate: user.birthDate,
     createdAt: user.createdAt,
     deletedAt: user.deletedAt ?? null,
+    verificationMethod: user.verificationMethod ?? 'college_email',
   });
 
   return {

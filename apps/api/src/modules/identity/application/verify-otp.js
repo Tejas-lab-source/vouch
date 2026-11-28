@@ -3,6 +3,7 @@ import { ServiceError, userCreated } from '@vouch/contracts';
 import { isAdult } from '../domain/age.js';
 import { findCollegeForDomain, normaliseEmail } from '../domain/email.js';
 import { normaliseInviteCode } from '../domain/invite.js';
+import { acceptableGradYear } from '../domain/graduation.js';
 import { judgeAttempt } from '../domain/otp.js';
 import { orUnavailable } from './errors.js';
 import { afterSignIn, signIn } from './sign-in.js';
@@ -136,6 +137,19 @@ export function makeVerifyOtp(deps) {
       // A new account: its college and, if the college is invite-only, the invite, both
       // checked before the code is used up.
       const admission = existing ? null : await admit(normalised.domain, input);
+      // Phase 15A (ADR 0038): college-email accounts give a graduation year that is still ahead.
+      if (admission && !admission.viaIdCard && deps.graduation.requireAtSignup) {
+        const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
+        const now = clock.now();
+        if (signup.gradYear === undefined) {
+          throw new ServiceError('VALIDATION_FAILED', { message: 'Add your graduation year.' });
+        }
+        if (!acceptableGradYear(signup.gradYear, now, deps.graduation)) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Your graduation year must still be ahead.',
+          });
+        }
+      }
       if (!(await orUnavailable(() => otpStore.consume(key))))
         throw new ServiceError('OTP_INVALID');
 

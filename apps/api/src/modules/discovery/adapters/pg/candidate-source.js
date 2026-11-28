@@ -15,6 +15,7 @@ const toCandidate = (row) => ({
   lastActiveAt: row.lastActiveAt.toISOString(),
   createdAt: row.createdAt.toISOString(),
   approvedPhotos: row.approvedPhotos,
+  onlyMyCollege: row.onlyMyCollege ?? false,
 });
 
 /**
@@ -34,7 +35,8 @@ export function createCandidateSource({ db }) {
         (tx) => tx`
           SELECT c.user_id, c.college_id, c.cluster_id, c.gender, c.interested_in,
             date_part('year', age(${day(today)}::date, c.birth_date))::int AS age,
-            c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int
+            c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
+            c.only_my_college
           FROM profiles.candidates_v c
           JOIN identity.active_users_v u ON u.id = c.user_id
           WHERE c.user_id = ${userId}`,
@@ -49,7 +51,8 @@ export function createCandidateSource({ db }) {
           (
             await tx`
               SELECT c.user_id, c.college_id, c.gender, c.interested_in, a.age,
-                c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int
+                c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
+                c.only_my_college
               FROM profiles.candidates_v c
               JOIN identity.active_users_v u ON u.id = c.user_id
               CROSS JOIN LATERAL (
@@ -61,6 +64,8 @@ export function createCandidateSource({ db }) {
                 AND ${viewer.gender}::smallint = ANY(c.interested_in)
                 AND a.age BETWEEN ${viewer.minAge} AND ${viewer.maxAge}
                 AND ${viewer.age} BETWEEN c.min_age AND c.max_age
+                AND (NOT ${viewer.onlyMyCollege ?? false}::boolean OR c.college_id = ${viewer.collegeId})
+                AND (NOT c.only_my_college OR c.college_id = ${viewer.collegeId})
                 AND NOT EXISTS (SELECT 1 FROM matching.seen_v s
                   WHERE s.swiper_id = ${viewer.userId} AND s.target_id = c.user_id)
                 AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
@@ -70,6 +75,22 @@ export function createCandidateSource({ db }) {
           ).map(toCandidate),
         { replica: true },
       ),
+
+    // Read time (Phase 15A): people in `ids` the viewer may no longer see because of
+    // "only my college" (either side), even from a deck built before the setting changed.
+    otherCollegeOnlyAmong: async (viewer, ids) =>
+      ids.length === 0
+        ? new Set()
+        : new Set(
+            (
+              await db.read(
+                'discovery',
+                (tx) => tx`SELECT c.user_id FROM profiles.candidates_v c
+                  WHERE c.user_id = ANY(${ids}) AND c.college_id <> ${viewer.collegeId}
+                    AND (c.only_my_college OR ${viewer.onlyMyCollege ?? false}::boolean)`,
+              )
+            ).map((row) => /** @type {string} */ (row.userId)),
+          ),
 
     swipedAmong: async (viewerId, ids) =>
       ids.length === 0

@@ -14,6 +14,8 @@
  * @property {(viewer: Viewer, today: Date, limit: number) => Promise<Candidate[]>} candidates
  *   Eligible people in the viewer's cluster only, most recently active first.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
+ * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
+ *   Phase 15A: ids hidden from the viewer by "only my college".
  */
 
 /**

@@ -155,6 +155,21 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
     sockets directly after commit.
   - Behaviour change: a revoked token is refused on every route, and a repeated
     `DELETE /v1/me` with the same token answers 401.
+- **Stage 2 — Path 1 (done):**
+  - Cards carry `verification` and `collegeShortName`, with the badge and chip on web and
+    mobile.
+  - "Only my college" (off by default, both ways; query, pipeline step and read-time check;
+    a Settings toggle).
+  - Graduation: the year at sign-up (checked before the code is used); `POST /v1/me/grad-year`
+    for older accounts; a daily job to `due_soon` and `lapsed` with
+    `user.graduation_changed.v1`.
+  - Profiles hides with the reason `graduation`. `hidden_reasons` means one reason never
+    lifts another.
+  - Reminder pushes. Re-verification by a code to any address of the same college.
+  - The banner in Matches and Chats.
+  - ADRs 0029 and 0038.
+  - Deviation, recorded in ADR 0038: the event is `user.graduation_changed.v1` from identity,
+    not `profile.graduation_due.v1`.
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 

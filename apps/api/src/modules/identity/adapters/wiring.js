@@ -4,6 +4,7 @@ import { makeDeviceUseCases } from '../application/devices.js';
 import { makeRefresh } from '../application/refresh.js';
 import { makeRequestOtp } from '../application/request-otp.js';
 import { makeSecurityNotMe } from '../application/security.js';
+import { makeGraduation } from '../application/graduation.js';
 import { makeUserQueries } from '../application/users.js';
 import { makeVerifyOtp } from '../application/verify-otp.js';
 import { createDevCaptchaVerifier, createTurnstileVerifier } from './captcha/turnstile.js';
@@ -94,6 +95,11 @@ export async function buildIdentityDeps(ctx) {
       overrides.revocations ??
       createRevocations({ redis: redis.command, sockets: ctx.sockets ?? null, logger }),
     sessionsMax: config.SESSIONS_MAX ?? 1,
+    graduation: {
+      date: config.GRADUATION_DATE ?? '07-01',
+      reminderDays: config.GRADUATION_REMINDER_DAYS ?? 30,
+      requireAtSignup: config.SIGNUP_REQUIRE_GRAD_YEAR ?? true,
+    },
     logger,
     pii: createPiiCrypto({
       keyId: config.PII_KEY_ID ?? 'k1',
@@ -118,8 +124,14 @@ export function buildIdentityHandlers(deps) {
     verifyOtp: makeVerifyOtp(deps),
     refresh: makeRefresh(deps),
     securityNotMe: makeSecurityNotMe(deps),
+    ...pickGraduation(makeGraduation(deps)),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
     queries: makeUserQueries(deps),
   };
+}
+
+/** The graduation use cases served over HTTP. @param {ReturnType<typeof makeGraduation>} g */
+function pickGraduation({ setGradYear, requestReverifyOtp, reverify }) {
+  return { setGradYear, requestReverifyOtp, reverify };
 }

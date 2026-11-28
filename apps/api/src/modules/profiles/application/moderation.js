@@ -12,21 +12,47 @@ import { applyChange } from './changes.js';
  */
 export function makeProfileModeration({ uow, read, cards, clock }) {
   /**
+   * Hides with a reason, or lifts reasons. A profile stays hidden while any reason remains
+   * (Phase 15A): re-verifying a graduation never undoes a report hide.
    * @param {string} userId
-   * @param {boolean} hidden
+   * @param {{ add?: import('../ports.js').HiddenReason, remove?: readonly import('../ports.js').HiddenReason[] }} change
    * @param {import('../../../platform/uow.js').AuditTrail | null} [trail]
    * @param {string} [targetId]  The id shown in the audit log (the public id).
    * @returns {Promise<{ status: string } | null>} null when the user has no profile
    */
-  async function setHidden(userId, hidden, trail = null, targetId = userId) {
-    const result = await uow.run(async ({ stores, emit }) => {
+  async function setHidden(userId, change, trail = null, targetId = userId) {
+    const result = await uow.run((scope) => applyHidden(scope, userId, change, trail, targetId));
+    if (result) await cards.invalidate(userId);
+    return result;
+  }
+
+  /**
+   * The same change inside the caller's transaction (event consumers).
+   * @param {import('./changes.js').ChangeScope} scope
+   * @param {string} userId
+   * @param {{ add?: import('../ports.js').HiddenReason, remove?: readonly import('../ports.js').HiddenReason[] }} change
+   * @param {import('../../../platform/uow.js').AuditTrail | null} [trail]
+   * @param {string} [targetId]
+   */
+  async function applyHidden({ stores, emit }, userId, change, trail = null, targetId = userId) {
+    {
       const profile = await stores.profiles.findForUpdate(userId);
       if (!profile) return null;
-      if (hidden === (profile.status === 'hidden')) return { status: profile.status };
-      if (hidden) {
+      const current = profile.status === 'hidden' ? (profile.hiddenReasons ?? []) : [];
+      const reasons = [...new Set([...current, ...(change.add ? [change.add] : [])])].filter(
+        (r) => !(change.remove ?? []).includes(r),
+      );
+      if (profile.status === 'hidden' && reasons.length > 0) {
+        if (reasons.join() !== current.join()) {
+          await stores.profiles.setHiddenReasons(userId, reasons);
+        }
+        return { status: profile.status };
+      }
+      if (profile.status !== 'hidden' && reasons.length === 0) return { status: profile.status };
+      if (reasons.length > 0) {
         const next = await applyChange(
           { stores, emit },
-          { ...profile, status: 'hidden' },
+          { ...profile, status: 'hidden', hiddenReasons: reasons },
           ['status'],
           clock.now(),
         );
@@ -38,16 +64,17 @@ export function makeProfileModeration({ uow, read, cards, clock }) {
       const status = missingRequirements(profile, approved).length === 0 ? 'active' : 'pending';
       const next = await applyChange(
         { stores, emit },
-        { ...profile, status },
+        { ...profile, status, hiddenReasons: [] },
         ['status'],
         clock.now(),
       );
       await recordAudit(emit, trail, { action: 'profile.unhide', targetType: 'user', targetId });
       return { status: next.status };
-    });
-    if (result) await cards.invalidate(userId);
-    return result;
+    }
   }
+
+  /** Reasons a moderator's unhide lifts: reports. Graduation and verification stay. */
+  const STAFF_LIFTS = /** @type {const} */ (['report', 'priority_report']);
 
   return {
     /**
@@ -55,12 +82,23 @@ export function makeProfileModeration({ uow, read, cards, clock }) {
      * @param {{ trail?: import('../../../platform/uow.js').AuditTrail, targetId?: string }} [staff]
      *   A staff action: audited in the same transaction (ADR 0025), with `targetId` the public id.
      */
-    hide: (userId, staff = {}) => setHidden(userId, true, staff.trail ?? null, staff.targetId),
+    hide: (
+      userId,
+      staff = {},
+      reason = /** @type {import('../ports.js').HiddenReason} */ ('report'),
+    ) => setHidden(userId, { add: reason }, staff.trail ?? null, staff.targetId),
     /**
      * @param {string} userId
      * @param {{ trail?: import('../../../platform/uow.js').AuditTrail, targetId?: string }} [staff]
      */
-    unhide: (userId, staff = {}) => setHidden(userId, false, staff.trail ?? null, staff.targetId),
+    unhide: (userId, staff = {}) =>
+      setHidden(userId, { remove: STAFF_LIFTS }, staff.trail ?? null, staff.targetId),
+    /**
+     * Lifts one reason (graduation re-verified, a verification request passed).
+     * @param {string} userId @param {import('../ports.js').HiddenReason} reason
+     */
+    lift: (userId, reason) => setHidden(userId, { remove: [reason] }),
+    applyHidden,
     minApprovedPhotos: MIN_APPROVED_PHOTOS,
     /** @param {string} userId */
     statusOf: async (userId) =>

@@ -126,6 +126,24 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.user.graduation_changed.v1': {
+    valid: [
+      envelope('user.graduation_changed.v1', 1, {
+        userId: s.ID,
+        status: 'lapsed',
+        gradYear: 2027,
+        changedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('user.graduation_changed.v1', 1, {
+        userId: s.ID,
+        status: 'graduated',
+        gradYear: 2027,
+        changedAt: s.TS,
+      }),
+    ],
+  },
   'event.user.deleted.v1': {
     valid: [envelope('user.deleted.v1', 1, { userId: s.ID, deletedAt: s.TS, eraseBy: s.TS })],
     invalid: [envelope('user.deleted.v2', 1, { userId: s.ID, deletedAt: s.TS, eraseBy: s.TS })],
@@ -367,6 +385,7 @@ export const eventFixtures = {
 
 /** Job payloads, keyed `job.<name>`. @type {Fixtures} */
 export const jobFixtures = {
+  'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],
     invalid: [{ userId: s.ID, reason: 'because' }],

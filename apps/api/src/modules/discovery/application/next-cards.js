@@ -13,18 +13,22 @@ export function makeNextCards(deps) {
 
   /**
    * Pops up to `count` ids and keeps those that can be shown, as cards.
-   * @param {string} viewerId
+   * @param {import('../ports.js').Viewer} viewer
    * @param {number} count
    */
-  async function take(viewerId, count) {
+  async function take(viewer, count) {
+    const viewerId = viewer.userId;
     const ids = await decks.pop(viewerId, count);
     if (ids === null) return null;
     if (ids.length === 0) return { cards: [], shown: [] };
-    const [blocked, banned] = await Promise.all([
+    const [blocked, banned, otherCollege] = await Promise.all([
       safety.blockPolicy.blockedAmong(viewerId, ids),
       safety.bannedAmong(ids),
+      source.otherCollegeOnlyAmong?.(viewer, ids) ?? new Set(),
     ]);
-    const allowed = ids.filter((id) => !blocked.has(id) && !banned.has(id));
+    const allowed = ids.filter(
+      (id) => !blocked.has(id) && !banned.has(id) && !otherCollege.has(id),
+    );
     const cards = await profiles.getCards(allowed);
     const internal = await identity.getUsersByPublicIds(cards.map((card) => card.userId));
     const byPublicId = new Map(internal.map((u) => [u.publicId, u.id]));
@@ -43,7 +47,7 @@ export function makeNextCards(deps) {
     const viewer = await source.viewer(viewerId, now);
     if (!viewer) throw new ServiceError('PROFILE_INCOMPLETE');
 
-    const first = await take(viewerId, DECK.page);
+    const first = await take(viewer, DECK.page);
     if (first === null) {
       // No deck yet (or it expired): build one in the background, never on this request.
       await builds.enqueueBuild(viewerId, 'initial');
@@ -52,7 +56,7 @@ export function makeNextCards(deps) {
     let { cards, shown } = first;
     if (cards.length < DECK.page) {
       // Some ids were dropped at read time: one more pop to fill the page.
-      const more = await take(viewerId, DECK.page - cards.length);
+      const more = await take(viewer, DECK.page - cards.length);
       if (more) {
         cards = [...cards, ...more.cards];
         shown = [...shown, ...more.shown];

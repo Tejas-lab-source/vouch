@@ -3,7 +3,7 @@ import { profileUpdated } from '@vouch/contracts';
 import { missingRequirements, nextStatus } from '../domain/profile.js';
 
 /**
- * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status'} ChangedField
+ * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege'} ChangedField
  */
 
 /**

@@ -41,6 +41,7 @@ export default defineModule({
     'report.created.v1': consumer((c) => c.onReportCreated),
     'user.deleted.v1': consumer((c) => c.onUserDeleted),
     'user.signed_in.v1': consumer((c) => c.onUserSignedIn),
+    'user.graduation_changed.v1': consumer((c) => c.onGraduationChanged),
   },
   jobs: {
     queue: 'external',

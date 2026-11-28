@@ -1,6 +1,12 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
-import { endedNoticeKey, errorKey, useConfig, useServices } from '@vouch/features-core';
+import {
+  endedNoticeKey,
+  errorKey,
+  gradYearChoices,
+  useConfig,
+  useServices,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import { Button, Icon, Input, Lock, Mail, Modal, OtpInput, ShieldCheck } from '@vouch/ui-web';
@@ -22,6 +28,8 @@ export function SignInForm() {
   const [code, setCode] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
+  const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
@@ -127,6 +135,7 @@ export function SignInForm() {
               code: state.code,
               signup: {
                 birthDate,
+                gradYear,
                 consent: { noticeVersion, purposes: ['matching'] },
                 ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
               },
@@ -144,6 +153,27 @@ export function SignInForm() {
           onChange={(event) => setBirthDate(event.target.value)}
           required
         />
+        <div className="v-field">
+          <label className="v-field__label" htmlFor="signup-grad-year">
+            {t('auth.signup.gradYear')}
+          </label>
+          <select
+            id="signup-grad-year"
+            className="v-input"
+            aria-describedby="signup-grad-year-hint"
+            value={gradYear}
+            onChange={(event) => setGradYear(Number(event.target.value))}
+          >
+            {gradYearChoices().map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+          <p id="signup-grad-year-hint" className="v-field__hint">
+            {t('auth.signup.gradYear.hint')}
+          </p>
+        </div>
         <Input
           label={t('auth.signup.invite')}
           hint={t('auth.signup.invite.hint')}

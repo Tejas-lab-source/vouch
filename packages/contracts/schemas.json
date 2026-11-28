@@ -26,6 +26,7 @@
     "INVITE_CODE_INVALID": 422,
     "SIGNED_IN_ELSEWHERE": 401,
     "SECURITY_LINK_INVALID": 400,
+    "GRAD_YEAR_ALREADY_SET": 409,
     "UNKNOWN_SECTION_TYPE": 404,
     "PROFILE_INCOMPLETE": 409,
     "UNSUPPORTED_MEDIA_TYPE": 415,
@@ -42,6 +43,238 @@
     "IP_NOT_ALLOWED": 403
   },
   "http": {
+    "setGradYear": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/me/grad-year",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "GRAD_YEAR_ALREADY_SET",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "gradYear": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            }
+          },
+          "required": [
+            "gradYear"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "gradYear": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "due_soon",
+              "lapsed"
+            ]
+          }
+        },
+        "required": [
+          "gradYear",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "requestReverifyOtp": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/me/reverify/otp",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "EMAIL_DOMAIN_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string",
+              "maxLength": 254,
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+              "description": "College email address; never stored in clear."
+            }
+          },
+          "required": [
+            "email"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "reverify": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/me/reverify",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "OTP_EXPIRED",
+        "OTP_INVALID",
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "EMAIL_DOMAIN_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "OTP_ATTEMPTS_EXHAUSTED",
+        "RATE_LIMITED",
+        "INTERNAL",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "string",
+              "maxLength": 254,
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+              "description": "College email address; never stored in clear."
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^\\d{6}$",
+              "description": "6-digit code from the email; valid 10 minutes, 5 attempts."
+            },
+            "gradYear": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            }
+          },
+          "required": [
+            "email",
+            "code",
+            "gradYear"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "gradYear": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "status": {
+            "type": "string",
+            "const": "ok"
+          }
+        },
+        "required": [
+          "gradYear",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
     "securityNotMe": {
       "module": "identity",
       "method": "POST",
@@ -1308,6 +1541,56 @@
               ]
             },
             "description": "Empty when the profile is complete."
+          },
+          "onlyMyCollege": {
+            "description": "Phase 15A: show me only to, and only show me, students of my college.",
+            "type": "boolean"
+          },
+          "graduation": {
+            "type": "object",
+            "properties": {
+              "gradYear": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "due_soon",
+                  "lapsed",
+                  "needs_grad_year",
+                  "not_applicable"
+                ],
+                "description": "`needs_grad_year`: ask for it (nothing is hidden). `due_soon`: re-verify before `dueAt`. `lapsed`: the profile is hidden until re-verified. `not_applicable`: ID-verified accounts."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gradYear",
+              "status",
+              "dueAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1408,6 +1691,10 @@
               "type": "integer",
               "minimum": 18,
               "maximum": 99
+            },
+            "onlyMyCollege": {
+              "description": "Phase 15A; off by default.",
+              "type": "boolean"
             }
           },
           "additionalProperties": false
@@ -1603,6 +1890,56 @@
               ]
             },
             "description": "Empty when the profile is complete."
+          },
+          "onlyMyCollege": {
+            "description": "Phase 15A: show me only to, and only show me, students of my college.",
+            "type": "boolean"
+          },
+          "graduation": {
+            "type": "object",
+            "properties": {
+              "gradYear": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "due_soon",
+                  "lapsed",
+                  "needs_grad_year",
+                  "not_applicable"
+                ],
+                "description": "`needs_grad_year`: ask for it (nothing is hidden). `due_soon`: re-verify before `dueAt`. `lapsed`: the profile is hidden until re-verified. `not_applicable`: ID-verified accounts."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gradYear",
+              "status",
+              "dueAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1953,6 +2290,56 @@
               ]
             },
             "description": "Empty when the profile is complete."
+          },
+          "onlyMyCollege": {
+            "description": "Phase 15A: show me only to, and only show me, students of my college.",
+            "type": "boolean"
+          },
+          "graduation": {
+            "type": "object",
+            "properties": {
+              "gradYear": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "due_soon",
+                  "lapsed",
+                  "needs_grad_year",
+                  "not_applicable"
+                ],
+                "description": "`needs_grad_year`: ask for it (nothing is hidden). `due_soon`: re-verify before `dueAt`. `lapsed`: the profile is hidden until re-verified. `not_applicable`: ID-verified accounts."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gradYear",
+              "status",
+              "dueAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -2212,6 +2599,56 @@
               ]
             },
             "description": "Empty when the profile is complete."
+          },
+          "onlyMyCollege": {
+            "description": "Phase 15A: show me only to, and only show me, students of my college.",
+            "type": "boolean"
+          },
+          "graduation": {
+            "type": "object",
+            "properties": {
+              "gradYear": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "due_soon",
+                  "lapsed",
+                  "needs_grad_year",
+                  "not_applicable"
+                ],
+                "description": "`needs_grad_year`: ask for it (nothing is hidden). `due_soon`: re-verify before `dueAt`. `lapsed`: the profile is hidden until re-verified. `not_applicable`: ID-verified accounts."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gradYear",
+              "status",
+              "dueAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -2550,6 +2987,20 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "verification": {
+                  "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                  "type": "string",
+                  "enum": [
+                    "college",
+                    "id"
+                  ]
+                },
+                "collegeShortName": {
+                  "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
                 }
               },
               "required": [
@@ -2835,6 +3286,20 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "verification": {
+                      "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                      "type": "string",
+                      "enum": [
+                        "college",
+                        "id"
+                      ]
+                    },
+                    "collegeShortName": {
+                      "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
                     }
                   },
                   "required": [
@@ -3168,6 +3633,20 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "verification": {
+                      "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                      "type": "string",
+                      "enum": [
+                        "college",
+                        "id"
+                      ]
+                    },
+                    "collegeShortName": {
+                      "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
                     }
                   },
                   "required": [
@@ -5273,6 +5752,20 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "verification": {
+                        "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                        "type": "string",
+                        "enum": [
+                          "college",
+                          "id"
+                        ]
+                      },
+                      "collegeShortName": {
+                        "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
                       }
                     },
                     "required": [
@@ -5642,6 +6135,20 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "verification": {
+                        "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                        "type": "string",
+                        "enum": [
+                          "college",
+                          "id"
+                        ]
+                      },
+                      "collegeShortName": {
+                        "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
                       }
                     },
                     "required": [
@@ -7633,6 +8140,7 @@
                         "INVITE_CODE_INVALID",
                         "SIGNED_IN_ELSEWHERE",
                         "SECURITY_LINK_INVALID",
+                        "GRAD_YEAR_ALREADY_SET",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -7883,6 +8391,7 @@
                         "INVITE_CODE_INVALID",
                         "SIGNED_IN_ELSEWHERE",
                         "SECURITY_LINK_INVALID",
+                        "GRAD_YEAR_ALREADY_SET",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -8011,6 +8520,7 @@
                         "INVITE_CODE_INVALID",
                         "SIGNED_IN_ELSEWHERE",
                         "SECURITY_LINK_INVALID",
+                        "GRAD_YEAR_ALREADY_SET",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -8243,6 +8753,20 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "verification": {
+                  "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                  "type": "string",
+                  "enum": [
+                    "college",
+                    "id"
+                  ]
+                },
+                "collegeShortName": {
+                  "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
                 }
               },
               "required": [
@@ -8523,6 +9047,51 @@
         "additionalProperties": false
       }
     },
+    "user.graduation_changed.v1": {
+      "producer": "identity",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "due_soon",
+              "lapsed"
+            ]
+          },
+          "gradYear": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 2000,
+                "maximum": 2100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "status",
+          "gradYear",
+          "changedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
     "profile.updated.v1": {
       "producer": "profiles",
       "payload": {
@@ -8554,7 +9123,8 @@
                 "ageRange",
                 "photos",
                 "sections",
-                "status"
+                "status",
+                "onlyMyCollege"
               ]
             }
           },
@@ -9328,7 +9898,8 @@
               "match.new",
               "message.new",
               "likes.digest",
-              "security.new_sign_in"
+              "security.new_sign_in",
+              "graduation.reminder"
             ]
           },
           "params": {
@@ -9385,6 +9956,14 @@
       }
     },
     "platform.consistencyCheck": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "identity.graduationTick": {
       "queue": "bulk",
       "payload": {
         "type": "object",
@@ -9559,6 +10138,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
+              },
+              "onlyMyCollege": {
+                "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -9644,6 +10227,10 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "onlyMyCollege": {
+                  "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -9740,6 +10327,10 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 9007199254740991
+                },
+                "onlyMyCollege": {
+                  "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -9859,6 +10450,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
+              },
+              "onlyMyCollege": {
+                "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -9941,6 +10536,10 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
+              },
+              "onlyMyCollege": {
+                "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -10079,6 +10678,7 @@
                   "INVITE_CODE_INVALID",
                   "SIGNED_IN_ELSEWHERE",
                   "SECURITY_LINK_INVALID",
+                  "GRAD_YEAR_ALREADY_SET",
                   "UNKNOWN_SECTION_TYPE",
                   "PROFILE_INCOMPLETE",
                   "UNSUPPORTED_MEDIA_TYPE",
@@ -10413,6 +11013,20 @@
               ],
               "additionalProperties": false
             }
+          },
+          "verification": {
+            "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+            "type": "string",
+            "enum": [
+              "college",
+              "id"
+            ]
+          },
+          "collegeShortName": {
+            "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
           }
         },
         "required": [
@@ -10526,6 +11140,20 @@
               ],
               "additionalProperties": false
             }
+          },
+          "verification": {
+            "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+            "type": "string",
+            "enum": [
+              "college",
+              "id"
+            ]
+          },
+          "collegeShortName": {
+            "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
           }
         },
         "required": [

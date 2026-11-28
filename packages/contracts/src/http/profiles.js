@@ -33,6 +33,7 @@ export const updateMyProfile = defineEndpoint({
       bio: z.string().max(500).nullable().optional(),
       minAge: Age.optional(),
       maxAge: Age.optional(),
+      onlyMyCollege: z.boolean().optional().describe('Phase 15A; off by default.'),
     })
     .refine((body) => Object.keys(body).length > 0, 'send at least one field')
     .refine(

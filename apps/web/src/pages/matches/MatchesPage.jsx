@@ -14,6 +14,7 @@ import {
 } from '@vouch/ui-web';
 import { useNavigate } from 'react-router';
 import { UnmatchButton } from '../../features/unmatch/UnmatchButton.jsx';
+import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
 /** @param {number} count */
 const likesLine = (count) => (count === 1 ? t('matches.likesOne') : t('matches.likes', { count }));
@@ -35,6 +36,7 @@ export function MatchesPage() {
   return (
     <div className="w-page">
       <h1 className="w-title">{t('matches.title')}</h1>
+      <GraduationBanner />
       {likes.data ? (
         <p className="w-likes">
           <Icon icon={Heart} size={20} />

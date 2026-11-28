@@ -44,6 +44,8 @@ function setup() {
       find: async () => (state.profile ? { ...state.profile } : null),
       findForUpdate: async () => (state.profile ? { ...state.profile } : null),
       update: async (_id, fields) => void Object.assign(state.profile, fields),
+      setHiddenReasons: async (_id, hiddenReasons) =>
+        void Object.assign(state.profile, { hiddenReasons }),
       findActiveMany: async () => [],
       remove: async () => {
         state.profile = null;

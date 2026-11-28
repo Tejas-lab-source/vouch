@@ -59,6 +59,7 @@ export function fakeDeps({
       insert: async (u) =>
         void state.users.set(u.id, {
           verificationMethod: 'college_email',
+          graduationStatus: 'ok',
           emailEnc: null,
           securityReverifyAt: null,
           ...u,
@@ -68,6 +69,22 @@ export function fakeDeps({
         const u = state.users.get(id);
         if (u && !u.emailEnc) u.emailEnc = emailEnc;
       },
+      setGraduation: async (id, { gradYear, status, verifiedAt }) =>
+        void Object.assign(state.users.get(id), {
+          gradYear,
+          graduationStatus: status,
+          ...(verifiedAt ? { graduationVerifiedAt: verifiedAt } : {}),
+        }),
+      graduationCandidates: async (_now, _rules, limit) =>
+        [...state.users.values()]
+          .filter(
+            (u) =>
+              u.verificationMethod === 'college_email' &&
+              u.status === 'active' &&
+              u.gradYear !== null &&
+              u.graduationStatus !== 'lapsed',
+          )
+          .slice(0, limit),
       setSecurityReverify: async (id, at) =>
         void Object.assign(state.users.get(id), { securityReverifyAt: at }),
       markDeleted: async (id, at) =>
@@ -315,6 +332,7 @@ export function fakeDeps({
     sessionsMax,
     pii: createPiiCrypto({ keyId: 'k1' }),
     loginAlerts: { enabled: true, webAppUrl: 'https://app.example.test', linkTtlMs: 24 * 3600_000 },
+    graduation: { date: '07-01', reminderDays: 30, requireAtSignup: true },
   };
   return { deps, state, advance };
 }

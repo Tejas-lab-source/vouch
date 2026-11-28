@@ -1,6 +1,7 @@
 // @ts-check
 import { makeSessionGuard, publicRevokeReason } from './application/sessions.js';
 import { makeUserQueries } from './application/users.js';
+import { makeGraduation } from './application/graduation.js';
 
 /**
  * Public in-process API of identity. Other modules call only this.
@@ -15,9 +16,11 @@ import { makeUserQueries } from './application/users.js';
  *   sensitive routes of other modules (Phase 14).
  * - `sessionLiveness(sessionId, userId)`: `{ live, reason }` from Postgres, for the platform's
  *   per-request session check (ADR 0031). `reason` is what the client is told.
- * @param {Pick<import('./ports.js').IdentityDeps, 'read' | 'uow'>} deps
+ * - `graduationOf(userId)`: `{ gradYear, status, dueAt }` (Phase 15A).
+ * @param {import('./ports.js').IdentityDeps} deps
  */
 export function createIdentityApi(deps) {
+  const graduation = makeGraduation(/** @type {any} */ (deps));
   return {
     ...makeUserQueries(deps),
     requireLiveSession: makeSessionGuard(deps).requireLiveSession,
@@ -28,6 +31,8 @@ export function createIdentityApi(deps) {
         ? { live: true }
         : { live: false, reason: publicRevokeReason(answer.reason) };
     },
+    /** Graduation state for the user's own profile (ADR 0038). @param {string} userId */
+    graduationOf: (userId) => graduation.graduationFor(userId),
     /** @param {string} userId */
     pushTokensOf: (userId) => deps.read((stores) => stores.devices.pushTokensOf(userId)),
     /** @param {string} token */

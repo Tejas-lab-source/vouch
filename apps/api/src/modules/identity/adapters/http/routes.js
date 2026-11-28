@@ -8,7 +8,10 @@ import {
   registerDevice,
   requestOtp,
   revokeDevice,
+  requestReverifyOtp,
+  reverify,
   securityNotMe,
+  setGradYear,
   verifyOtp,
 } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
@@ -36,6 +39,9 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} deleteAccount
  * @property {import('../../../../platform/use-case.js').Handler} exportData
  * @property {import('../../../../platform/use-case.js').Handler} securityNotMe
+ * @property {import('../../../../platform/use-case.js').Handler} setGradYear
+ * @property {import('../../../../platform/use-case.js').Handler} requestReverifyOtp
+ * @property {import('../../../../platform/use-case.js').Handler} reverify
  */
 
 /**
@@ -135,6 +141,21 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(securityNotMe, async (request) =>
         handlers.securityNotMe(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(setGradYear, async (request) =>
+        handlers.setGradYear(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(requestReverifyOtp, async (request) =>
+        handlers.requestReverifyOtp(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(reverify, async (request) =>
+        handlers.reverify(request.body, contextOf(request)),
       ),
     );
   };

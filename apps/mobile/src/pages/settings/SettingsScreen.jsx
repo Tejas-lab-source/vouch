@@ -18,6 +18,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
+import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
 
 /** A section title with its icon. @param {{ text: string, icon: any }} props */
@@ -75,6 +76,7 @@ export function SettingsScreen() {
       <Card>
         <Heading icon={Lock} text={t('settings.privacy.chat.title')} />
         <ReadReceiptsSetting />
+        <OnlyMyCollegeSetting />
       </Card>
       <Card>
         <Heading icon={Ban} text={t('settings.blocked.title')} />

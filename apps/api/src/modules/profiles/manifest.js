@@ -37,6 +37,8 @@ export default defineModule({
   subscribe: {
     'user.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.created.v1'),
     'user.deleted.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.deleted.v1'),
+    'user.graduation_changed.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'user.graduation_changed.v1'),
     'photo.uploaded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.uploaded.v1'),
     'photo.approved.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.approved.v1'),
     'photo.rejected.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.rejected.v1'),

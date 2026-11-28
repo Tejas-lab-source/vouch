@@ -1,6 +1,12 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
-import { endedNoticeKey, errorKey, useConfig, useServices } from '@vouch/features-core';
+import {
+  endedNoticeKey,
+  errorKey,
+  gradYearChoices,
+  useConfig,
+  useServices,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import {
@@ -19,6 +25,7 @@ import { useState } from 'react';
 import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
 import { ScrollView, Switch, View } from 'react-native';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
+import { YearPicker } from '../../shared/ui/YearPicker.jsx';
 
 /** Sign-in on mobile: the same steps and rules as the web (shared flow in features-core). */
 export function SignInForm() {
@@ -33,6 +40,8 @@ export function SignInForm() {
   const [code, setCode] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
+  const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
@@ -127,6 +136,7 @@ export function SignInForm() {
           onChangeText={setBirthDate}
           error={error}
         />
+        <YearPicker label={t('auth.signup.gradYear')} value={gradYear} onChange={setGradYear} />
         <Input
           label={t('auth.signup.invite')}
           hint={t('auth.signup.invite.hint')}
@@ -184,6 +194,7 @@ export function SignInForm() {
                 code: state.code,
                 signup: {
                   birthDate,
+                  gradYear,
                   consent: { noticeVersion, purposes: ['matching'] },
                   ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
                 },

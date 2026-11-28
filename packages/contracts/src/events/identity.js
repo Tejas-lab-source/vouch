@@ -39,6 +39,21 @@ export const userSignedIn = defineEvent({
   }),
 });
 
+export const userGraduationChanged = defineEvent({
+  name: 'user.graduation_changed.v1',
+  producer: 'identity',
+  description:
+    'Phase 15A (ADR 0038): a college-email account’s graduation state changed. `lapsed`: ' +
+    'profiles hides the profile and notifications reminds; `ok`: re-verified, profiles shows it ' +
+    'again; `due_soon`: notifications reminds.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    status: z.enum(['ok', 'due_soon', 'lapsed']),
+    gradYear: z.int().min(2000).max(2100).nullable(),
+    changedAt: Timestamp,
+  }),
+});
+
 export const userDeleted = defineEvent({
   name: 'user.deleted.v1',
   producer: 'identity',
@@ -46,4 +61,4 @@ export const userDeleted = defineEvent({
   payload: z.strictObject({ userId: Uuidv7, deletedAt: Timestamp, eraseBy: Timestamp }),
 });
 
-export const identityEvents = [userCreated, userDeleted, userSignedIn];
+export const identityEvents = [userCreated, userDeleted, userSignedIn, userGraduationChanged];

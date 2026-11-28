@@ -62,7 +62,7 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
      * Verifies the code. A new account answers SIGNUP_DETAILS_REQUIRED (the code is kept) and
      * the flow asks for the birth date, consent and (at invite-only colleges) an invite code.
      * An invite error keeps the step: the code is still valid, so the user fixes the invite.
-     * @param {{ email: string, code: string, signup?: { birthDate: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } } }} input
+     * @param {{ email: string, code: string, signup?: { birthDate: string, gradYear?: number, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } } }} input
      * @returns {Promise<AuthState>}
      */
     async verify({ email, code, signup }) {

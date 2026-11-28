@@ -1,6 +1,7 @@
 // @ts-check
+import { collegeChip, verificationKey } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Chip, GraduationCap, Text, useTheme } from '@vouch/ui-native';
+import { Button, Chip, GraduationCap, StatusBadge, Text, useTheme } from '@vouch/ui-native';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -71,7 +72,9 @@ export function ProfileCard({ card, badges = null, actions = null }) {
       <View style={{ padding: space[4], gap: space[2] }}>
         <Text variant="h2">{label}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-          <Chip icon={GraduationCap}>{card.collegeName}</Chip>
+          <Chip icon={GraduationCap}>{collegeChip(card)}</Chip>
+          {/* Phase 15A (ADR 0029): every card says how the student was verified. */}
+          <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>
           {badges}
         </View>
         {card.bio && !open ? <Text numberOfLines={2}>{card.bio}</Text> : null}

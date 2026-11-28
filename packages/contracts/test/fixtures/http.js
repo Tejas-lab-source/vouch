@@ -87,6 +87,24 @@ export const httpFixtures = {
   },
   'registerDevice.response': { valid: [{ registered: true }], invalid: [{}] },
   'logout.body': { valid: [{}], invalid: [{ everywhere: true }] },
+  'setGradYear.body': { valid: [{ gradYear: 2028 }], invalid: [{ gradYear: 1999 }, {}] },
+  'setGradYear.response': {
+    valid: [{ gradYear: 2028, status: 'ok' }],
+    invalid: [{ gradYear: 2028, status: 'needs_grad_year' }],
+  },
+  'requestReverifyOtp.body': {
+    valid: [{ email: 'a@northfield.example.edu' }],
+    invalid: [{ email: 'not-an-email' }],
+  },
+  'requestReverifyOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
+  'reverify.body': {
+    valid: [{ email: 'a@northfield.example.edu', code: '123456', gradYear: 2029 }],
+    invalid: [{ email: 'a@northfield.example.edu', code: '12345', gradYear: 2029 }],
+  },
+  'reverify.response': {
+    valid: [{ gradYear: 2029, status: 'ok' }],
+    invalid: [{ gradYear: 2029, status: 'lapsed' }],
+  },
   'securityNotMe.body': {
     valid: [{ token: 'x'.repeat(43) }],
     invalid: [{ token: 'short' }, { token: 'x'.repeat(43), userId: 'u' }],
