@@ -7,7 +7,13 @@ import modules from '../../src/modules/index.js';
 import { createPlatform, startRole } from '../../src/platform/boot.js';
 import { loadConfig } from '../../src/platform/config.js';
 import { createLogger } from '../../src/platform/logger.js';
-import { HOOK_TIMEOUT_MS, makeKeys, startInfra, testEnv } from '../platform/helpers.js';
+import {
+  HOOK_TIMEOUT_MS,
+  liveSessionId,
+  makeKeys,
+  startInfra,
+  testEnv,
+} from '../platform/helpers.js';
 
 const PAIRS = 1000;
 /** Pairs swiped at the same time: 40 concurrent like requests. */
@@ -83,7 +89,7 @@ describe('invariant: simultaneous likes create exactly one match (1,000 fresh pa
             async (/** @type {any} */ u) =>
               /** @type {[string, string]} */ ([
                 u.id,
-                await keys.sign({ sub: u.id, sid: randomUUID() }),
+                await keys.sign({ sub: u.id, sid: await liveSessionId(infra.admin, u.id) }),
               ]),
           ),
       ),
