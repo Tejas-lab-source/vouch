@@ -17,6 +17,7 @@
  * @property {StoreGroup} verifications  Phase 10.
  * @property {StoreGroup} rejections  Phase 10.
  * @property {StoreGroup} erasure  Phase 10.
+ * @property {StoreGroup} path2  Phase 15A (ADR 0032): reference photos, face checks, templates, links.
  */
 
 /**
@@ -28,6 +29,22 @@
  * @property {(a: string, b: string) => Promise<void>} forget  Drops both sets (they reload).
  * @property {(userId: string) => Promise<Set<string> | null>} members  Null when not loaded or unavailable.
  * @property {(userId: string, others: readonly string[]) => Promise<void>} load
+ */
+
+/**
+ * Liveness, the 1:1 face match and one-face-one-account search (Phase 15A, ADR 0032). Dev
+ * adapter by default; Rekognition (Mumbai) with the owner's `vouch-face` key.
+ * @typedef {object} FaceVerification
+ * @property {string} name
+ * @property {() => Promise<{ sessionId: string }>} createLivenessSession
+ * @property {(sessionId: string) => Promise<{ status: 'CREATED' | 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED', confidence: number, referenceImage: Buffer | null }>} getLivenessResult
+ *   `referenceImage`: the best frame of the check (kept encrypted only until the decision).
+ * @property {(source: Buffer, target: Buffer) => Promise<{ similarity: number }>} compareFaces  0–100.
+ * @property {(image: Buffer, threshold: number) => Promise<{ faceId: string, externalId: string, similarity: number }[]>} searchFace
+ * @property {(image: Buffer, externalId: string) => Promise<{ faceId: string }>} indexFace  A face vector, not an image.
+ * @property {(faceId: string) => Promise<void>} deleteFace
+ * @property {() => Promise<{ region: string, accessKeyId: string, secretAccessKey: string, sessionToken: string, expiration: string }>} clientCredentials
+ *   15-minute credentials allowed only to start a liveness stream.
  */
 
 /**
@@ -56,6 +73,11 @@
  * @property {import('./domain/moderation.js').ModerationThresholds} thresholds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger
+ * @property {FaceVerification} [face]  Phase 15A (ADR 0032).
+ * @property {import('../../platform/pii-crypto.js').PiiCrypto} [pii]
+ * @property {import('./application/path2.js').Path2Settings} [path2]
+ * @property {any} [path2Flow]  Set by the wiring: the Path 2 steps moderation calls into.
+ * @property {{ randomToken: () => string, hash: (token: string) => Buffer }} [tokens]  Single-use link tokens (32 random bytes; SHA-256 stored).
  */
 
 export {};

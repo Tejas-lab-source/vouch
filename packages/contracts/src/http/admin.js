@@ -152,6 +152,57 @@ export const VerificationReview = z.strictObject({
     .describe('Phase 10: the selfie, compared with the ID photo; same lifetime as idImageUrl.'),
   submittedAt: Timestamp,
   decidedAt: Timestamp.nullable(),
+  // Phase 15A (ADR 0032): Path 2 reviews. Images are encrypted: fetch each with
+  // adminGetVerificationImage (every view is logged).
+  path: z.enum(['id_card', 'path2']).optional(),
+  images: z
+    .array(z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']))
+    .optional()
+    .describe('Which encrypted images this review still has.'),
+  faceMatch: z.number().min(0).max(100).nullable().optional(),
+  livenessConfidence: z.number().min(0).max(100).nullable().optional(),
+  phoneVerified: z.boolean().optional(),
+  stated: z
+    .strictObject({
+      collegeName: z.string().max(200).nullable(),
+      gradYear: z.int().nullable(),
+      age: z.int().nullable(),
+    })
+    .optional()
+    .describe('What the student said at sign-up, to check against the ID card.'),
+  possibleDuplicates: z
+    .array(
+      z.strictObject({
+        userId: PublicUserId.nullable().describe('Null when the account is gone.'),
+        similarity: z.number().min(0).max(100),
+        banned: z.boolean(),
+      }),
+    )
+    .optional()
+    .describe('Other accounts with the same face (one face, one account; banned faces).'),
+});
+
+export const getVerificationImage = defineEndpoint({
+  id: 'adminGetVerificationImage',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-reviews/{id}/images/{kind}',
+  auth: 'admin',
+  summary: 'Phase 15A: one decrypted verification image, for the moderator. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `verification_review`) and the audit log.',
+  params: z.strictObject({
+    id: ReviewId,
+    kind: z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']),
+  }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+      base64: z.string().max(16_000_000),
+    }),
+  },
+  errors: ['NOT_FOUND'],
 });
 
 export const listVerificationReviews = defineEndpoint({
@@ -431,6 +482,7 @@ export const unblockUsers = defineEndpoint({
 });
 
 export const adminEndpoints = [
+  getVerificationImage,
   adminLogin,
   adminLogout,
   listPanels,

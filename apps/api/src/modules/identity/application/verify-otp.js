@@ -16,7 +16,7 @@ const MINUTE = 60 * 1000;
  * @property {string} email
  * @property {string} code
  * @property {import('./sign-in.js').SignInDevice} device
- * @property {{ birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } }} [signup]
+ * @property {{ birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] }, biometricConsent?: true }} [signup]
  * @property {'college_email' | 'id_card'} [verification]
  */
 
@@ -133,10 +133,26 @@ export function makeVerifyOtp(deps) {
           throw new ServiceError('ACCOUNT_BANNED');
         }
       }
+      if (
+        existing &&
+        (existing.verificationMethod ?? 'college_email') === 'college_email' &&
+        !findCollegeForDomain(normalised.domain, await colleges.all())
+      ) {
+        // Phase 15A: a personal email signs in only to a Path 2 (ID-card) account. A
+        // college-email account's address is always on a college domain, so this only
+        // happens when that domain was removed; nobody gets in through a personal address.
+        throw new ServiceError('EMAIL_DOMAIN_NOT_ALLOWED');
+      }
       if (!existing && !input.signup) throw new ServiceError('SIGNUP_DETAILS_REQUIRED');
       // A new account: its college and, if the college is invite-only, the invite, both
       // checked before the code is used up.
       const admission = existing ? null : await admit(normalised.domain, input);
+      // Phase 15A (ADR 0032): a Path 2 sign-up needs the separate biometric consent.
+      if (admission?.viaIdCard && input.signup?.biometricConsent !== true) {
+        throw new ServiceError('VALIDATION_FAILED', {
+          message: 'Agree to the live face check to continue.',
+        });
+      }
       // Phase 15A (ADR 0038): college-email accounts give a graduation year that is still ahead.
       if (admission && !admission.viaIdCard && deps.graduation.requireAtSignup) {
         const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
@@ -224,7 +240,7 @@ export function makeVerifyOtp(deps) {
           id: newId(),
           userId,
           noticeVersion: signup.consent.noticeVersion,
-          purposes: signup.consent.purposes,
+          purposes: viaIdCard ? [...signup.consent.purposes, 'biometric'] : signup.consent.purposes,
           at: now,
         });
         await emit(userCreated, {

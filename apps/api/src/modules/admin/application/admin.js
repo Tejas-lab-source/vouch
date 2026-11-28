@@ -340,6 +340,14 @@ export function makeAdmin(deps) {
       moderation.decideVerification(id, body, staff.id, trail),
   );
 
+  const getVerificationImage = action(
+    'getVerificationImage',
+    'moderator',
+    /** @param {{ id: string, kind: 'id_front' | 'id_back' | 'selfie' | 'reference' | 'liveness' }} input */
+    async ({ id, kind }, staff, trail) =>
+      /** @type {any} */ (moderation).verificationImage(id, kind, staff.id, trail),
+  );
+
   const listBans = reader(
     'listBans',
     'moderator',
@@ -454,6 +462,7 @@ export function makeAdmin(deps) {
     decidePhoto,
     listVerificationReviews,
     decideVerification,
+    getVerificationImage,
     listBans,
     createBan,
     liftBan,

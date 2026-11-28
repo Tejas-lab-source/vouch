@@ -27,6 +27,10 @@
     "SIGNED_IN_ELSEWHERE": 401,
     "SECURITY_LINK_INVALID": 400,
     "GRAD_YEAR_ALREADY_SET": 409,
+    "PHONE_IN_USE": 409,
+    "FACE_CHECK_FAILED": 422,
+    "FACE_CHECK_LIMIT": 429,
+    "VERIFICATION_STEP_MISSING": 409,
     "UNKNOWN_SECTION_TYPE": 404,
     "PROFILE_INCOMPLETE": 409,
     "UNSUPPORTED_MEDIA_TYPE": 415,
@@ -43,6 +47,156 @@
     "IP_NOT_ALLOWED": 403
   },
   "http": {
+    "requestPhoneOtp": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/auth/phone/otp",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FORBIDDEN",
+        "PHONE_IN_USE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "phone": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 20,
+              "description": "An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed."
+            }
+          },
+          "required": [
+            "phone"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "sent": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "sent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "verifyPhone": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/auth/phone/verify",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "OTP_EXPIRED",
+        "OTP_INVALID",
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "PHONE_IN_USE",
+        "APP_VERSION_UNSUPPORTED",
+        "OTP_ATTEMPTS_EXHAUSTED",
+        "RATE_LIMITED",
+        "INTERNAL",
+        "TEMPORARILY_UNAVAILABLE"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "phone": {
+              "type": "string",
+              "minLength": 6,
+              "maxLength": 20,
+              "description": "An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed."
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^\\d{6}$",
+              "description": "6-digit code from the email; valid 10 minutes, 5 attempts."
+            }
+          },
+          "required": [
+            "phone",
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "phoneVerified": {
+            "type": "boolean",
+            "const": true
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 30,
+            "description": "Masked, for example \"+91 ••••• •3210\"."
+          }
+        },
+        "required": [
+          "phoneVerified",
+          "phone"
+        ],
+        "additionalProperties": false
+      }
+    },
     "setGradYear": {
       "module": "identity",
       "method": "POST",
@@ -557,6 +711,11 @@
                     "purposes"
                   ],
                   "additionalProperties": false
+                },
+                "biometricConsent": {
+                  "description": "Phase 15A (ADR 0032): required for a Path 2 (ID-card) sign-up. Separate, explicit consent to the live face check and its face template.",
+                  "type": "boolean",
+                  "const": true
                 },
                 "collegeId": {
                   "description": "Required for an ID-card sign-up (any email); ignored for a college email.",
@@ -4046,6 +4205,930 @@
         "additionalProperties": false
       }
     },
+    "createIdDocumentUploads": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/id-documents/uploads",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FORBIDDEN",
+        "CONFLICT",
+        "VERIFICATION_STEP_MISSING",
+        "FILE_TOO_LARGE",
+        "UNSUPPORTED_MEDIA_TYPE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "front": {
+              "type": "object",
+              "properties": {
+                "contentType": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                  ]
+                },
+                "sizeBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                }
+              },
+              "required": [
+                "contentType",
+                "sizeBytes"
+              ],
+              "additionalProperties": false
+            },
+            "back": {
+              "type": "object",
+              "properties": {
+                "contentType": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                  ]
+                },
+                "sizeBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                }
+              },
+              "required": [
+                "contentType",
+                "sizeBytes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "front",
+            "back"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "front": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "method": {
+                "type": "string",
+                "const": "PUT"
+              },
+              "headers": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Headers the upload request must send."
+              }
+            },
+            "required": [
+              "url",
+              "method",
+              "headers"
+            ],
+            "additionalProperties": false
+          },
+          "back": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "method": {
+                "type": "string",
+                "const": "PUT"
+              },
+              "headers": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Headers the upload request must send."
+              }
+            },
+            "required": [
+              "url",
+              "method",
+              "headers"
+            ],
+            "additionalProperties": false
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "submissionId",
+          "front",
+          "back",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getVerificationStatus": {
+      "module": "safety",
+      "method": "GET",
+      "path": "/v1/verification/status",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "phoneVerified": {
+            "type": "boolean"
+          },
+          "referencePhoto": {
+            "type": "boolean"
+          },
+          "faceCheck": {
+            "type": "string",
+            "enum": [
+              "none",
+              "passed",
+              "failed"
+            ]
+          },
+          "faceChecksLeftToday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "idCard": {
+            "type": "string",
+            "enum": [
+              "none",
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "rekognition"
+            ]
+          }
+        },
+        "required": [
+          "phoneVerified",
+          "referencePhoto",
+          "faceCheck",
+          "faceChecksLeftToday",
+          "idCard",
+          "provider"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createReferencePhotoUpload": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/reference-photo/uploads",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FORBIDDEN",
+        "VERIFICATION_STEP_MISSING",
+        "FILE_TOO_LARGE",
+        "UNSUPPORTED_MEDIA_TYPE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "photo": {
+              "type": "object",
+              "properties": {
+                "contentType": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                  ]
+                },
+                "sizeBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                }
+              },
+              "required": [
+                "contentType",
+                "sizeBytes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "photo"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "photo": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "method": {
+                "type": "string",
+                "const": "PUT"
+              },
+              "headers": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Headers the upload request must send."
+              }
+            },
+            "required": [
+              "url",
+              "method",
+              "headers"
+            ],
+            "additionalProperties": false
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "uploadId",
+          "photo",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "submitReferencePhoto": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/reference-photo",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "UPLOAD_NOT_UPLOADED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "uploadId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "uploadId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "stored": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "stored"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "startFaceCheck": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/face-check",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FORBIDDEN",
+        "VERIFICATION_STEP_MISSING",
+        "APP_VERSION_UNSUPPORTED",
+        "FACE_CHECK_LIMIT",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "faceCheckId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The liveness session, for the SDK."
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "rekognition"
+            ]
+          },
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "accessKeyId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "secretAccessKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "sessionToken": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "expiration": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              }
+            },
+            "required": [
+              "region",
+              "accessKeyId",
+              "secretAccessKey",
+              "sessionToken",
+              "expiration"
+            ],
+            "additionalProperties": false,
+            "description": "Short-lived (15 minutes), allowed only to stream this liveness check."
+          }
+        },
+        "required": [
+          "faceCheckId",
+          "sessionId",
+          "provider",
+          "credentials"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "completeFaceCheck": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/face-check/{id}/result",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "NOT_FOUND",
+        "FACE_CHECK_FAILED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "simulate": {
+              "description": "Development provider only (ignored otherwise): what the simulated check shows.",
+              "type": "string",
+              "enum": [
+                "pass",
+                "spoof",
+                "other_face"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed"
+            ]
+          },
+          "attemptsLeftToday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "status",
+          "attemptsLeftToday"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createFaceCheckWebLink": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/face-check/web-link",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "VERIFICATION_STEP_MISSING",
+        "APP_VERSION_UNSUPPORTED",
+        "FACE_CHECK_LIMIT",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "url",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "startFaceCheckFromLink": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/face-check/link/start",
+      "auth": "public",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "SECURITY_LINK_INVALID",
+        "VALIDATION_FAILED",
+        "APP_VERSION_UNSUPPORTED",
+        "FACE_CHECK_LIMIT",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "token"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "faceCheckId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The liveness session, for the SDK."
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "dev",
+              "rekognition"
+            ]
+          },
+          "credentials": {
+            "type": "object",
+            "properties": {
+              "region": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "accessKeyId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "secretAccessKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "sessionToken": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "expiration": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              }
+            },
+            "required": [
+              "region",
+              "accessKeyId",
+              "secretAccessKey",
+              "sessionToken",
+              "expiration"
+            ],
+            "additionalProperties": false,
+            "description": "Short-lived (15 minutes), allowed only to stream this liveness check."
+          }
+        },
+        "required": [
+          "faceCheckId",
+          "sessionId",
+          "provider",
+          "credentials"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "completeFaceCheckFromLink": {
+      "module": "safety",
+      "method": "POST",
+      "path": "/v1/verification/face-check/link/result",
+      "auth": "public",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "SECURITY_LINK_INVALID",
+        "VALIDATION_FAILED",
+        "NOT_FOUND",
+        "FACE_CHECK_FAILED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "token": {
+              "type": "string",
+              "minLength": 20,
+              "maxLength": 100
+            },
+            "faceCheckId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "simulate": {
+              "description": "Development provider only (ignored otherwise): what the simulated check shows.",
+              "type": "string",
+              "enum": [
+                "pass",
+                "spoof",
+                "other_face"
+              ]
+            }
+          },
+          "required": [
+            "token",
+            "faceCheckId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed"
+            ]
+          },
+          "attemptsLeftToday": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "status",
+          "attemptsLeftToday"
+        ],
+        "additionalProperties": false
+      }
+    },
     "blockUser": {
       "module": "safety",
       "method": "POST",
@@ -4810,6 +5893,88 @@
           "pushLikesDigest",
           "quietHours",
           "timezone"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetVerificationImage": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/verification-reviews/{id}/images/{kind}",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Verification review id (UUIDv7, admin API only)."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "id_front",
+                "id_back",
+                "selfie",
+                "reference",
+                "liveness"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "base64": {
+            "type": "string",
+            "maxLength": 16000000
+          }
+        },
+        "required": [
+          "contentType",
+          "base64"
         ],
         "additionalProperties": false
       }
@@ -6619,6 +7784,137 @@
                       "type": "null"
                     }
                   ]
+                },
+                "path": {
+                  "type": "string",
+                  "enum": [
+                    "id_card",
+                    "path2"
+                  ]
+                },
+                "images": {
+                  "description": "Which encrypted images this review still has.",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "id_front",
+                      "id_back",
+                      "selfie",
+                      "reference",
+                      "liveness"
+                    ]
+                  }
+                },
+                "faceMatch": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "livenessConfidence": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "phoneVerified": {
+                  "type": "boolean"
+                },
+                "stated": {
+                  "description": "What the student said at sign-up, to check against the ID card.",
+                  "type": "object",
+                  "properties": {
+                    "collegeName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "gradYear": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "age": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "collegeName",
+                    "gradYear",
+                    "age"
+                  ],
+                  "additionalProperties": false
+                },
+                "possibleDuplicates": {
+                  "description": "Other accounts with the same face (one face, one account; banned faces).",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "userId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Null when the account is gone."
+                      },
+                      "similarity": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "banned": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "userId",
+                      "similarity",
+                      "banned"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
@@ -6788,6 +8084,137 @@
                 "type": "null"
               }
             ]
+          },
+          "path": {
+            "type": "string",
+            "enum": [
+              "id_card",
+              "path2"
+            ]
+          },
+          "images": {
+            "description": "Which encrypted images this review still has.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "id_front",
+                "id_back",
+                "selfie",
+                "reference",
+                "liveness"
+              ]
+            }
+          },
+          "faceMatch": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "livenessConfidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phoneVerified": {
+            "type": "boolean"
+          },
+          "stated": {
+            "description": "What the student said at sign-up, to check against the ID card.",
+            "type": "object",
+            "properties": {
+              "collegeName": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "gradYear": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "age": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "collegeName",
+              "gradYear",
+              "age"
+            ],
+            "additionalProperties": false
+          },
+          "possibleDuplicates": {
+            "description": "Other accounts with the same face (one face, one account; banned faces).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null when the account is gone."
+                },
+                "similarity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "banned": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "similarity",
+                "banned"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -8141,6 +9568,10 @@
                         "SIGNED_IN_ELSEWHERE",
                         "SECURITY_LINK_INVALID",
                         "GRAD_YEAR_ALREADY_SET",
+                        "PHONE_IN_USE",
+                        "FACE_CHECK_FAILED",
+                        "FACE_CHECK_LIMIT",
+                        "VERIFICATION_STEP_MISSING",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -8392,6 +9823,10 @@
                         "SIGNED_IN_ELSEWHERE",
                         "SECURITY_LINK_INVALID",
                         "GRAD_YEAR_ALREADY_SET",
+                        "PHONE_IN_USE",
+                        "FACE_CHECK_FAILED",
+                        "FACE_CHECK_LIMIT",
+                        "VERIFICATION_STEP_MISSING",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -8521,6 +9956,10 @@
                         "SIGNED_IN_ELSEWHERE",
                         "SECURITY_LINK_INVALID",
                         "GRAD_YEAR_ALREADY_SET",
+                        "PHONE_IN_USE",
+                        "FACE_CHECK_FAILED",
+                        "FACE_CHECK_LIMIT",
+                        "VERIFICATION_STEP_MISSING",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -10679,6 +12118,10 @@
                   "SIGNED_IN_ELSEWHERE",
                   "SECURITY_LINK_INVALID",
                   "GRAD_YEAR_ALREADY_SET",
+                  "PHONE_IN_USE",
+                  "FACE_CHECK_FAILED",
+                  "FACE_CHECK_LIMIT",
+                  "VERIFICATION_STEP_MISSING",
                   "UNKNOWN_SECTION_TYPE",
                   "PROFILE_INCOMPLETE",
                   "UNSUPPORTED_MEDIA_TYPE",

@@ -37,13 +37,21 @@ export default defineModule({
         onPhotoRejected(payload, createSafetyStores(tx), emit);
     },
     'user.deleted.v1': async (/** @type {any} */ ctx) => (await handlersOf(ctx)).eraseUser,
+    // Phase 15A: a lifted ban (or a won appeal) deletes the face templates kept for it.
+    'user.unbanned.v1': async (/** @type {any} */ ctx) => {
+      const { onUnbanned } = await handlersOf(ctx);
+      return (/** @type {any} */ payload) => onUnbanned(payload);
+    },
   },
   jobs: {
     queue: 'bulk',
     handlers: {
       'safety.retentionTick': async (/** @type {any} */ ctx) => {
-        const { retention } = await handlersOf(ctx);
-        return () => retention();
+        const { retention, path2Retention } = await handlersOf(ctx);
+        return async () => {
+          await path2Retention();
+          return retention();
+        };
       },
     },
   },

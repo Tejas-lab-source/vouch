@@ -35,6 +35,13 @@ const SignupDetails = z.strictObject({
   birthDate: IsoDate.describe('Must make the user at least 18 today; otherwise UNDERAGE.'),
   gradYear: z.int().min(2000).max(2100).optional(),
   consent: Consent,
+  biometricConsent: z
+    .literal(true)
+    .optional()
+    .describe(
+      'Phase 15A (ADR 0032): required for a Path 2 (ID-card) sign-up. Separate, explicit consent ' +
+        'to the live face check and its face template.',
+    ),
   collegeId: CollegeId.optional().describe(
     'Required for an ID-card sign-up (any email); ignored for a college email.',
   ),
@@ -347,7 +354,62 @@ export const reverify = defineEndpoint({
   ],
 });
 
+const PhoneInput = z
+  .string()
+  .min(6)
+  .max(20)
+  .describe('An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed.');
+
+export const requestPhoneOtp = defineEndpoint({
+  id: 'requestPhoneOtp',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/phone/otp',
+  auth: 'user',
+  summary: 'Phase 15A (Path 2): send a code by SMS to confirm a phone number.',
+  description:
+    'Only for ID-card (Path 2) accounts. One account per number (PHONE_IN_USE). Rate-limited ' +
+    'per number and per account; a daily cap on all SMS fails closed (TEMPORARILY_UNAVAILABLE).',
+  body: z.strictObject({ phone: PhoneInput }),
+  response: { status: 200, schema: z.strictObject({ sent: z.literal(true) }) },
+  errors: [
+    'VALIDATION_FAILED',
+    'PHONE_IN_USE',
+    'FORBIDDEN',
+    'RATE_LIMITED',
+    'ACCOUNT_BANNED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
+export const verifyPhone = defineEndpoint({
+  id: 'verifyPhone',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/phone/verify',
+  auth: 'user',
+  summary: 'Phase 15A (Path 2): confirm the SMS code. The number is stored encrypted.',
+  body: z.strictObject({ phone: PhoneInput, code: OtpCode }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      phoneVerified: z.literal(true),
+      phone: z.string().max(30).describe('Masked, for example "+91 ••••• •3210".'),
+    }),
+  },
+  errors: [
+    'OTP_INVALID',
+    'OTP_EXPIRED',
+    'OTP_ATTEMPTS_EXHAUSTED',
+    'PHONE_IN_USE',
+    'VALIDATION_FAILED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
 export const identityEndpoints = [
+  requestPhoneOtp,
+  verifyPhone,
   setGradYear,
   requestReverifyOtp,
   reverify,

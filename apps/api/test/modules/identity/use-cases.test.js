@@ -374,7 +374,7 @@ describe('ID-card fallback and bans (Phase 10)', () => {
         code: '123456',
         device: DEVICE,
         verification: ID_CARD,
-        signup: { ...SIGNUP, collegeId: COLLEGE.id },
+        signup: { ...SIGNUP, biometricConsent: true, collegeId: COLLEGE.id },
       },
       CTX,
     );
@@ -394,7 +394,11 @@ describe('ID-card fallback and bans (Phase 10)', () => {
           code: '123456',
           device: DEVICE,
           verification: ID_CARD,
-          signup: { ...SIGNUP, collegeId: '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e99' },
+          signup: {
+            ...SIGNUP,
+            biometricConsent: true,
+            collegeId: '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e99',
+          },
         },
         CTX,
       ),
@@ -457,7 +461,7 @@ describe('ID-card fallback and bans (Phase 10)', () => {
         code: '123456',
         device: DEVICE,
         verification: ID_CARD,
-        signup: { ...SIGNUP, collegeId: COLLEGE.id },
+        signup: { ...SIGNUP, biometricConsent: true, collegeId: COLLEGE.id },
       },
       CTX,
     );
@@ -726,5 +730,122 @@ describe('single login, login alerts and "this wasn\'t me" (Phase 15A, ADR 0031)
       reason: 'signed_out',
     });
     expect(second.tokens.accessToken).toBeTruthy();
+  });
+});
+
+describe('Path 2 identity (Phase 15A)', () => {
+  const PERSONAL = 'Asha.K@personal.example.com';
+  const ID_CARD = /** @type {const} */ ('id_card');
+
+  /** A Path 2 account and its signed-in context. */
+  async function pathTwo(options = {}) {
+    const ctx = setup({ codes: ['111111', '222222', '333333', '444444'], ...options });
+    await ctx.h.requestOtp({ email: PERSONAL, turnstileToken: 'ok', verification: ID_CARD }, CTX);
+    await ctx.h.verifyOtp(
+      {
+        email: PERSONAL,
+        code: '111111',
+        device: DEVICE,
+        verification: ID_CARD,
+        signup: { ...SIGNUP, biometricConsent: true, collegeId: COLLEGE.id },
+      },
+      CTX,
+    );
+    const user = [...ctx.state.users.values()][0];
+    const session = [...ctx.state.sessions.values()].at(-1);
+    const actor = /** @type {any} */ ({ type: 'user', userId: user.id, sessionId: session?.id });
+    return { ...ctx, user, uctx: { ...CTX, actor } };
+  }
+
+  it('a Path 2 sign-up needs the separate biometric consent, recorded with the consent', async () => {
+    const { h, state } = setup();
+    await h.requestOtp({ email: PERSONAL, turnstileToken: 'ok', verification: ID_CARD }, CTX);
+    const without = { ...SIGNUP, collegeId: COLLEGE.id };
+    await expect(
+      h.verifyOtp(
+        { email: PERSONAL, code: '123456', device: DEVICE, verification: ID_CARD, signup: without },
+        CTX,
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    const { state: s2 } = await pathTwo();
+    expect(s2.consents.at(0)?.purposes).toEqual(['matching', 'biometric']);
+    expect(state.users.size).toBe(0);
+  });
+
+  it('a personal email signs back in to its Path 2 account, never to a college-email one', async () => {
+    const { h, user } = await pathTwo();
+    await h.requestOtp({ email: PERSONAL, turnstileToken: 'ok', verification: ID_CARD }, CTX);
+    const again = await h.verifyOtp(
+      { email: PERSONAL, code: '222222', device: DEVICE, verification: ID_CARD },
+      CTX,
+    );
+    expect(again.user).toMatchObject({ userId: user.publicId, newUser: false });
+    // A college-email account whose address is not on a college domain any more is refused.
+    user.verificationMethod = 'college_email';
+    await h.requestOtp({ email: PERSONAL, turnstileToken: 'ok', verification: ID_CARD }, CTX);
+    await expect(
+      h.verifyOtp({ email: PERSONAL, code: '333333', device: DEVICE, verification: ID_CARD }, CTX),
+    ).rejects.toMatchObject({ code: 'EMAIL_DOMAIN_NOT_ALLOWED' });
+  });
+
+  it('verifies a phone by SMS; the number is stored only as an HMAC and sealed', async () => {
+    const { h, state, user, uctx } = await pathTwo();
+    expect(await h.requestPhoneOtp({ phone: '098765 43210' }, uctx)).toEqual({ sent: true });
+    expect(state.sms.at(-1)?.to).toBe('+919876543210');
+    const code = String(state.sms.at(-1)?.code);
+    await expect(
+      h.verifyPhone({ phone: '9876543210', code: '000000' }, uctx),
+    ).rejects.toMatchObject({ code: 'OTP_INVALID' });
+    expect(await h.verifyPhone({ phone: '+91 98765 43210', code }, uctx)).toEqual({
+      phoneVerified: true,
+      phone: '+91 ••••• •3210',
+    });
+    expect(user.phoneHmac).toBeInstanceOf(Buffer);
+    expect(user.phoneEnc.toString('utf8')).not.toContain('9876543210');
+  });
+
+  it('refuses a number used by another account, a banned number, and Path 1 accounts', async () => {
+    const one = await pathTwo();
+    await one.h.requestPhoneOtp({ phone: '9876543210' }, one.uctx);
+    await one.h.verifyPhone(
+      { phone: '9876543210', code: String(one.state.sms.at(-1)?.code) },
+      one.uctx,
+    );
+    // A second account in the same store.
+    const second = { ...one.user, id: '01936f3e-0000-7000-8000-0000000000ff', phoneHmac: null };
+    one.state.users.set(second.id, second);
+    const ctx2 = { ...CTX, actor: /** @type {any} */ ({ type: 'user', userId: second.id }) };
+    await expect(one.h.requestPhoneOtp({ phone: '9876543210' }, ctx2)).rejects.toMatchObject({
+      code: 'PHONE_IN_USE',
+    });
+    one.state.bannedPhones.set('ban1', {
+      banId: 'ban1',
+      phoneHmac: one.deps.crypto.hmacPhone('+919000000001'),
+      expiresAt: null,
+    });
+    await expect(one.h.requestPhoneOtp({ phone: '9000000001' }, ctx2)).rejects.toMatchObject({
+      code: 'ACCOUNT_BANNED',
+    });
+    second.verificationMethod = 'college_email';
+    await expect(one.h.requestPhoneOtp({ phone: '9000000002' }, ctx2)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+  });
+
+  it('the daily SMS cap fails closed and sends nothing', async () => {
+    const { h, deps, state, uctx } = await pathTwo();
+    const hit = deps.rateLimiter.hit;
+    deps.rateLimiter.hit = async (limits, options) => {
+      if (limits.some((l) => l.key === 'identity:sms:all')) {
+        throw Object.assign(new Error('limited'), { code: 'RATE_LIMITED' });
+      }
+      return hit(limits, options);
+    };
+    const handlers = buildIdentityHandlers(deps);
+    await expect(handlers.requestPhoneOtp({ phone: '9876543210' }, uctx)).rejects.toMatchObject({
+      code: 'TEMPORARILY_UNAVAILABLE',
+    });
+    expect(state.sms).toHaveLength(0);
+    expect(h).toBeTruthy();
   });
 });

@@ -35,6 +35,9 @@ const EXPECTED_MIGRATIONS = [
   '20261128200000_platform_college_short_names',
   '20261128200100_profiles_trust',
   '20261128200200_identity_graduation',
+  '20261128300000_safety_path2',
+  '20261128300100_identity_banned_phones',
+  '20261128300200_platform_path2_user_data_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -48,6 +51,7 @@ const EXPECTED_TABLES = [
   'chat.read_cursors',
   'identity.auth_sessions',
   'identity.banned_emails',
+  'identity.banned_phones',
   'identity.consents',
   'identity.devices',
   'identity.invite_codes',
@@ -71,7 +75,11 @@ const EXPECTED_TABLES = [
   'profiles.profiles',
   'safety.bans',
   'safety.blocks',
+  'safety.face_checks',
+  'safety.face_links',
+  'safety.face_templates',
   'safety.photo_rejections',
+  'safety.reference_photos',
   'safety.reports',
   'safety.verification_reviews',
 ];

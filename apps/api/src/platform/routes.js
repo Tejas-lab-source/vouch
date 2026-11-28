@@ -14,6 +14,17 @@ export const PENDING_REVIEW_ROUTES = new Set([
   'deleteAccount',
   'exportData',
   'getConfig',
+  // Phase 15A, Path 2: the steps an account waiting for review still has to do.
+  'requestPhoneOtp',
+  'verifyPhone',
+  'getVerificationStatus',
+  'createReferencePhotoUpload',
+  'submitReferencePhoto',
+  'startFaceCheck',
+  'completeFaceCheck',
+  'createFaceCheckWebLink',
+  'createIdDocumentUploads',
+  'securityNotMe',
 ]);
 
 /**

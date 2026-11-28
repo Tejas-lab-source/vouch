@@ -20,6 +20,15 @@ export function makeOnUserBanned({ clock, revocations }) {
       emailHmac: user.emailHmac,
       expiresAt: expiresAt ? new Date(expiresAt) : null,
     });
+    // Phase 15A: a Path 2 account's phone is banned with it (ban evasion by phone).
+    const phoneHmac = /** @type {any} */ (user).phoneHmac;
+    if (phoneHmac) {
+      await stores.bannedPhones.insert({
+        banId,
+        phoneHmac,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+      });
+    }
     if (user.status !== 'deleted') await stores.users.setStatus(userId, 'banned');
   };
 }
@@ -32,6 +41,7 @@ export function makeOnUserBanned({ clock, revocations }) {
 export function makeOnUserUnbanned() {
   return async ({ userId, banId }, stores) => {
     await stores.bannedEmails.removeByBan(banId);
+    await stores.bannedPhones.removeByBan(banId);
     const user = await stores.users.findById(userId);
     if (user?.status === 'banned') await stores.users.setStatus(userId, 'active');
   };

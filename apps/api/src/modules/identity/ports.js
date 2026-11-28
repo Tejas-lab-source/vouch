@@ -60,6 +60,8 @@
  *   insert(user: { id: string, publicId: string, collegeId: string, emailHmac: Buffer, status: 'active' | 'pending_review', birthDate: string, gradYear: number | null, createdAt: Date, inviteCodeId?: string | null, verificationMethod?: 'college_email' | 'id_card', emailEnc?: Buffer | null }): Promise<void>,
  *   setEmailEnc(id: string, emailEnc: Buffer): Promise<void>,
  *   setSecurityReverify(id: string, at: Date): Promise<void>,
+ *   findByPhoneHmac(phoneHmac: Buffer): Promise<UserRecord | null>,
+ *   setPhone(id: string, phone: { phoneHmac: Buffer, phoneEnc: Buffer, at: Date }): Promise<void>,
  *   setGraduation(id: string, graduation: { gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed', verifiedAt: Date | null }): Promise<void>,
  *   graduationCandidates(now: Date, rules: { date: string, reminderDays: number }, limit: number): Promise<UserRecord[]>,
  *   deletedBefore(cutoff: Date, limit: number): Promise<UserRecord[]>,
@@ -96,6 +98,11 @@
  *   removeByBan(banId: string): Promise<void>,
  *   isBanned(emailHmac: Buffer, now: Date): Promise<boolean>,
  * }} bannedEmails
+ * @property {{
+ *   insert(ban: { banId: string, phoneHmac: Buffer, expiresAt: Date | null }): Promise<void>,
+ *   removeByBan(banId: string): Promise<void>,
+ *   isBanned(phoneHmac: Buffer, now: Date): Promise<boolean>,
+ * }} bannedPhones  Phase 15A: ban evasion by phone.
  * @property {{
  *   insert(code: { id: string, codeHash: Buffer, collegeId: string, label: string, maxUses: number | null, expiresAt: Date | null, at: Date }): Promise<void>,
  *   findUsable(codeHash: Buffer, collegeId: string, now: Date): Promise<string | null>,
@@ -144,6 +151,7 @@
  * @property {() => string} randomCode  6 digits from `crypto.randomInt`.
  * @property {() => string} randomToken  32 random bytes, base64url.
  * @property {() => string} randomPublicId  16 random bytes, base64url (22 characters).
+ * @property {(e164: string) => Buffer} hmacPhone  HMAC-SHA256 with PHONE_HMAC_SECRET (Phase 15A).
  * @property {(userId: string, installId: string) => Buffer} hmacInstall  Keyed hash of a client installation id, per user (ADR 0031).
  */
 
@@ -160,6 +168,15 @@
  */
 
 /**
+ * SMS for phone codes (Phase 15A, ADR 0039): the dev console, or MSG91 with the owner's DLT
+ * registration. A provider without its own DLT registration (for example Firebase Phone Auth)
+ * would sit behind the same port.
+ * @typedef {object} SmsSender
+ * @property {string} name
+ * @property {(message: { to: string, code: string }) => Promise<void>} sendOtp  `to` is E.164.
+ */
+
+/**
  * @typedef {object} CaptchaVerifier
  * @property {(token: string, ip: string) => Promise<boolean>} verify
  */
@@ -173,6 +190,9 @@
  * @property {number} verifyIp15m
  * @property {number} refreshSessionHour
  * @property {number} refreshReuseGraceMs  A rotated token may be retried this long (ADR 0011).
+ * @property {number} phoneOtpHour  SMS codes per number per hour (Phase 15A).
+ * @property {number} phoneOtpDay  SMS codes per number, and per account, per day.
+ * @property {number} smsDailyCap  All SMS per day; past it, sending fails closed.
  */
 
 /**
@@ -195,6 +215,7 @@
  * @property {boolean} idCardFallback  Sign-up with any email plus a reviewed student ID (Phase 10).
  * @property {(collegeId: string) => Promise<boolean>} inviteOnly  Whether new sign-ups at this college need an invite code (the `beta.invite_only` flag, Phase 15).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters
+ * @property {SmsSender} sms  Phase 15A (ADR 0039).
  * @property {Revocations} revocations  Announces committed revocations to every process (ADR 0031).
  * @property {number} sessionsMax  Sign-ins a user may have at once (`SESSIONS_MAX`, default 1).
  * @property {{ seal: (plaintext: string, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path.

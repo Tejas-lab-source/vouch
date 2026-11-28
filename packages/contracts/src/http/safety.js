@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ReportContext, ReportReason } from '../common/codes.js';
 import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
 import { ConversationId, PublicUserId, ReportId, Timestamp, Uuidv7 } from '../common/ids.js';
-import { defineEndpoint } from './endpoint.js';
+import { defineEndpoint, EmptyBody } from './endpoint.js';
 
 export const blockUser = defineEndpoint({
   id: 'blockUser',
@@ -97,6 +97,185 @@ export const submitIdCard = defineEndpoint({
   errors: ['FORBIDDEN', 'CONFLICT', 'NOT_FOUND', 'UPLOAD_NOT_UPLOADED'],
 });
 
+// --- Phase 15A, Path 2 (ADR 0032) ------------------------------------------------------
+
+const FaceCheckId = Uuidv7;
+const LivenessCredentials = z.strictObject({
+  region: z.string().min(1).max(30),
+  accessKeyId: z.string().min(1).max(200),
+  secretAccessKey: z.string().min(1).max(200),
+  sessionToken: z.string().min(1).max(4000),
+  expiration: Timestamp,
+});
+const FaceCheckStart = z.strictObject({
+  faceCheckId: FaceCheckId,
+  sessionId: z.string().min(1).max(200).describe('The liveness session, for the SDK.'),
+  provider: z.enum(['dev', 'rekognition']),
+  credentials: LivenessCredentials.describe(
+    'Short-lived (15 minutes), allowed only to stream this liveness check.',
+  ),
+});
+const FaceCheckResult = z.strictObject({
+  status: z.enum(['passed', 'failed']),
+  attemptsLeftToday: z.int().min(0),
+});
+const DevSimulation = z
+  .enum(['pass', 'spoof', 'other_face'])
+  .optional()
+  .describe('Development provider only (ignored otherwise): what the simulated check shows.');
+
+export const createIdDocumentUploads = defineEndpoint({
+  id: 'createIdDocumentUploads',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/id-documents/uploads',
+  auth: 'user',
+  summary: 'Phase 15A (Path 2): presigned URLs for the front and back of the student ID.',
+  description:
+    'After a passed face check (VERIFICATION_STEP_MISSING). Submit with `submitIdCard`. On submit ' +
+    'the images are encrypted and the plain uploads deleted; they go 30 days after the decision.',
+  body: z.strictObject({ front: ImageFile, back: ImageFile }),
+  response: {
+    status: 201,
+    schema: z.strictObject({
+      submissionId: Uuidv7,
+      front: UploadTarget,
+      back: UploadTarget,
+      expiresAt: Timestamp,
+    }),
+  },
+  errors: [
+    'FORBIDDEN',
+    'CONFLICT',
+    'UNSUPPORTED_MEDIA_TYPE',
+    'FILE_TOO_LARGE',
+    'VERIFICATION_STEP_MISSING',
+  ],
+});
+
+export const getVerificationStatus = defineEndpoint({
+  id: 'getVerificationStatus',
+  module: 'safety',
+  method: 'GET',
+  path: '/v1/verification/status',
+  auth: 'user',
+  summary: 'Phase 15A: where a Path 2 sign-up stands, step by step.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      phoneVerified: z.boolean(),
+      referencePhoto: z.boolean(),
+      faceCheck: z.enum(['none', 'passed', 'failed']),
+      faceChecksLeftToday: z.int().min(0),
+      idCard: z.enum(['none', 'pending', 'approved', 'rejected']),
+      provider: z.enum(['dev', 'rekognition']),
+    }),
+  },
+});
+
+export const createReferencePhotoUpload = defineEndpoint({
+  id: 'createReferencePhotoUpload',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/reference-photo/uploads',
+  auth: 'user',
+  summary: 'Phase 15A: a presigned URL for the reference photo (a clear photo of your face).',
+  description:
+    'Private and never shown on the profile. On submit it is encrypted and the plain upload is ' +
+    'deleted; the live face check is matched against it.',
+  body: z.strictObject({ photo: ImageFile }),
+  response: {
+    status: 201,
+    schema: z.strictObject({ uploadId: Uuidv7, photo: UploadTarget, expiresAt: Timestamp }),
+  },
+  errors: ['FORBIDDEN', 'UNSUPPORTED_MEDIA_TYPE', 'FILE_TOO_LARGE', 'VERIFICATION_STEP_MISSING'],
+});
+
+export const submitReferencePhoto = defineEndpoint({
+  id: 'submitReferencePhoto',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/reference-photo',
+  auth: 'user',
+  summary: 'Phase 15A: store the uploaded reference photo (encrypted).',
+  body: z.strictObject({ uploadId: Uuidv7 }),
+  response: { status: 201, schema: z.strictObject({ stored: z.literal(true) }) },
+  errors: ['FORBIDDEN', 'NOT_FOUND', 'UPLOAD_NOT_UPLOADED'],
+});
+
+export const startFaceCheck = defineEndpoint({
+  id: 'startFaceCheck',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/face-check',
+  auth: 'user',
+  summary: 'Phase 15A: start a short live face check.',
+  description:
+    'Needs a verified phone, biometric consent and a reference photo (VERIFICATION_STEP_MISSING). ' +
+    '`FACE_CHECK_ATTEMPTS_PER_DAY` attempts a day (FACE_CHECK_LIMIT).',
+  body: EmptyBody,
+  response: { status: 201, schema: FaceCheckStart },
+  errors: ['FORBIDDEN', 'VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT'],
+});
+
+export const completeFaceCheck = defineEndpoint({
+  id: 'completeFaceCheck',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/face-check/{id}/result',
+  auth: 'user',
+  summary: 'Phase 15A: read the face check result on the server (never trusted from the client).',
+  description:
+    'Passes when liveness and the 1:1 match with the reference photo both pass. A possible ' +
+    'duplicate account is not refused here: it goes to the moderator with the review. A result ' +
+    'is read once; a replay answers the stored outcome.',
+  params: z.strictObject({ id: FaceCheckId }),
+  body: z.strictObject({ simulate: DevSimulation }),
+  response: { status: 200, schema: FaceCheckResult },
+  errors: ['NOT_FOUND', 'FACE_CHECK_FAILED'],
+});
+
+export const createFaceCheckWebLink = defineEndpoint({
+  id: 'createFaceCheckWebLink',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/face-check/web-link',
+  auth: 'user',
+  summary: 'Phase 15A: "Finish your face check on the web" when the app cannot run it.',
+  description:
+    'A single-use link valid `FACE_WEB_FALLBACK_TTL_MINUTES` (15), bound to this account and one ' +
+    'attempt. The token is in the URL fragment.',
+  body: EmptyBody,
+  response: { status: 201, schema: z.strictObject({ url: z.url(), expiresAt: Timestamp }) },
+  errors: ['VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT'],
+});
+
+const LinkToken = z.string().min(20).max(100);
+
+export const startFaceCheckFromLink = defineEndpoint({
+  id: 'startFaceCheckFromLink',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/face-check/link/start',
+  auth: 'public',
+  summary: 'Phase 15A: start the face check from a web-fallback link (no sign-in on that browser).',
+  body: z.strictObject({ token: LinkToken }),
+  response: { status: 201, schema: FaceCheckStart },
+  errors: ['SECURITY_LINK_INVALID', 'FACE_CHECK_LIMIT', 'RATE_LIMITED'],
+});
+
+export const completeFaceCheckFromLink = defineEndpoint({
+  id: 'completeFaceCheckFromLink',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/verification/face-check/link/result',
+  auth: 'public',
+  summary: 'Phase 15A: the result of a face check started from a web-fallback link.',
+  body: z.strictObject({ token: LinkToken, faceCheckId: FaceCheckId, simulate: DevSimulation }),
+  response: { status: 200, schema: FaceCheckResult },
+  errors: ['SECURITY_LINK_INVALID', 'NOT_FOUND', 'FACE_CHECK_FAILED', 'RATE_LIMITED'],
+});
+
 /** Someone the caller blocked (Phase 13 settings). */
 export const BlockedUser = z.strictObject({
   userId: PublicUserId,
@@ -130,6 +309,15 @@ export const unblockUser = defineEndpoint({
 });
 
 export const safetyEndpoints = [
+  createIdDocumentUploads,
+  getVerificationStatus,
+  createReferencePhotoUpload,
+  submitReferencePhoto,
+  startFaceCheck,
+  completeFaceCheck,
+  createFaceCheckWebLink,
+  startFaceCheckFromLink,
+  completeFaceCheckFromLink,
   blockUser,
   reportUser,
   createIdCardUploads,

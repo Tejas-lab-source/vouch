@@ -31,6 +31,28 @@ export function createIdentityApi(deps) {
         ? { live: true }
         : { live: false, reason: publicRevokeReason(answer.reason) };
     },
+    /**
+     * What safety needs to run Path 2 (Phase 15A): how the account verifies, whether its phone
+     * is verified, and whether it gave the biometric consent (and has not withdrawn it).
+     * @param {string} userId
+     */
+    verificationFacts: async (userId) =>
+      deps.read(async (stores) => {
+        const user = await stores.users.findById(userId);
+        if (!user) return null;
+        const consents = await stores.consents.listForUser(userId);
+        return {
+          status: user.status,
+          verificationMethod: user.verificationMethod ?? 'college_email',
+          phoneVerified: Boolean(/** @type {any} */ (user).phoneVerifiedAt),
+          biometricConsent: consents.some(
+            (c) => c.purposes.includes('biometric') && c.withdrawnAt === null,
+          ),
+          collegeId: user.collegeId,
+          gradYear: user.gradYear,
+          birthDate: user.birthDate,
+        };
+      }),
     /** Graduation state for the user's own profile (ADR 0038). @param {string} userId */
     graduationOf: (userId) => graduation.graduationFor(userId),
     /** @param {string} userId */

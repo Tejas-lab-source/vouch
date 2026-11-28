@@ -360,6 +360,141 @@ export const httpFixtures = {
     valid: [{ reportId: s.ID, status: 'open' }],
     invalid: [{ reportId: s.ID, status: 'closed' }],
   },
+  // Phase 15A, Path 2
+  'requestPhoneOtp.body': { valid: [{ phone: '+91 98765 43210' }], invalid: [{ phone: '12' }] },
+  'requestPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
+  'verifyPhone.body': {
+    valid: [{ phone: '9876543210', code: '123456' }],
+    invalid: [{ phone: '9876543210', code: '12a456' }],
+  },
+  'verifyPhone.response': {
+    valid: [{ phoneVerified: true, phone: '+91 ••••• •3210' }],
+    invalid: [{ phoneVerified: false, phone: 'x' }],
+  },
+  'getVerificationStatus.response': {
+    valid: [
+      {
+        phoneVerified: true,
+        referencePhoto: true,
+        faceCheck: 'passed',
+        faceChecksLeftToday: 2,
+        idCard: 'pending',
+        provider: 'dev',
+      },
+    ],
+    invalid: [
+      {
+        phoneVerified: true,
+        referencePhoto: true,
+        faceCheck: 'maybe',
+        faceChecksLeftToday: 2,
+        idCard: 'pending',
+        provider: 'dev',
+      },
+    ],
+  },
+  'createReferencePhotoUpload.body': {
+    valid: [{ photo: { contentType: 'image/jpeg', sizeBytes: 1000 } }],
+    invalid: [{ photo: { contentType: 'image/gif', sizeBytes: 1000 } }],
+  },
+  'createReferencePhotoUpload.response': {
+    valid: [
+      {
+        uploadId: s.ID,
+        photo: { url: 'https://r2.example.com/a', method: 'PUT', headers: {} },
+        expiresAt: s.TS,
+      },
+    ],
+    invalid: [{ uploadId: s.ID, expiresAt: s.TS }],
+  },
+  'submitReferencePhoto.body': { valid: [{ uploadId: s.ID }], invalid: [{ uploadId: 'x' }] },
+  'submitReferencePhoto.response': { valid: [{ stored: true }], invalid: [{ stored: false }] },
+  'startFaceCheck.body': { valid: [{}], invalid: [{ simulate: 'pass' }] },
+  'startFaceCheck.response': {
+    valid: [
+      {
+        faceCheckId: s.ID,
+        sessionId: 'a1b2c3d4-0000-4000-8000-000000000000',
+        provider: 'rekognition',
+        credentials: {
+          region: 'ap-south-1',
+          accessKeyId: 'ASIAEXAMPLE',
+          secretAccessKey: 'placeholder',
+          sessionToken: 'placeholder-token',
+          expiration: s.TS,
+        },
+      },
+    ],
+    invalid: [{ faceCheckId: s.ID, sessionId: 'x', provider: 'other', credentials: {} }],
+  },
+  'completeFaceCheck.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'completeFaceCheck.body': {
+    valid: [{}, { simulate: 'spoof' }],
+    invalid: [{ simulate: 'trust-me' }],
+  },
+  'completeFaceCheck.response': {
+    valid: [{ status: 'passed', attemptsLeftToday: 1 }],
+    invalid: [{ status: 'maybe', attemptsLeftToday: 1 }],
+  },
+  'createFaceCheckWebLink.body': { valid: [{}], invalid: [{ ttl: 60 }] },
+  'createFaceCheckWebLink.response': {
+    valid: [{ url: 'https://app.example.com/verify/face#token=abc', expiresAt: s.TS }],
+    invalid: [{ url: 'not a url', expiresAt: s.TS }],
+  },
+  'startFaceCheckFromLink.body': { valid: [{ token: 'x'.repeat(43) }], invalid: [{ token: 'x' }] },
+  'startFaceCheckFromLink.response': {
+    valid: [
+      {
+        faceCheckId: s.ID,
+        sessionId: 'dev-1',
+        provider: 'dev',
+        credentials: {
+          region: 'dev',
+          accessKeyId: 'DEV',
+          secretAccessKey: 'DEV',
+          sessionToken: 'DEV',
+          expiration: s.TS,
+        },
+      },
+    ],
+    invalid: [{}],
+  },
+  'completeFaceCheckFromLink.body': {
+    valid: [{ token: 'x'.repeat(43), faceCheckId: s.ID }],
+    invalid: [{ token: 'x'.repeat(43) }],
+  },
+  'completeFaceCheckFromLink.response': {
+    valid: [{ status: 'failed', attemptsLeftToday: 0 }],
+    invalid: [{ status: 'failed', attemptsLeftToday: -1 }],
+  },
+  'createIdDocumentUploads.body': {
+    valid: [
+      {
+        front: { contentType: 'image/jpeg', sizeBytes: 1000 },
+        back: { contentType: 'image/png', sizeBytes: 1000 },
+      },
+    ],
+    invalid: [{ front: { contentType: 'image/jpeg', sizeBytes: 1000 } }],
+  },
+  'createIdDocumentUploads.response': {
+    valid: [
+      {
+        submissionId: s.ID,
+        front: { url: 'https://r2.example.com/a', method: 'PUT', headers: {} },
+        back: { url: 'https://r2.example.com/b', method: 'PUT', headers: {} },
+        expiresAt: s.TS,
+      },
+    ],
+    invalid: [{ submissionId: s.ID, front: { url: 'x', method: 'PUT', headers: {} } }],
+  },
+  'adminGetVerificationImage.params': {
+    valid: [{ id: s.ID, kind: 'reference' }],
+    invalid: [{ id: s.ID, kind: 'passport' }],
+  },
+  'adminGetVerificationImage.response': {
+    valid: [{ contentType: 'image/jpeg', base64: 'AAAA' }],
+    invalid: [{ contentType: 'image/gif', base64: 'AAAA' }],
+  },
   'createIdCardUploads.body': {
     valid: [
       {

@@ -30,6 +30,10 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   REFRESH_TOKEN_INVALID: 'Your session has ended. Sign in again.',
   SIGNED_IN_ELSEWHERE:
     'You were logged out because your account was used on another device. Sign in again.',
+  PHONE_IN_USE: 'This phone number is already used by another account.',
+  FACE_CHECK_FAILED: 'The face check did not pass. Try again in good light, facing the camera.',
+  FACE_CHECK_LIMIT: 'You have used today’s face checks. Try again tomorrow.',
+  VERIFICATION_STEP_MISSING: 'Finish the earlier verification step first.',
   GRAD_YEAR_ALREADY_SET: 'Your graduation year is already set. Re-verify to change it.',
   SECURITY_LINK_INVALID:
     'This link has expired or was already used. Sign in to check your account.',

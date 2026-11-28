@@ -43,6 +43,7 @@ const EXTENSIONS = new Map([
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {import('pino').Logger} logger
+ * @property {any} [path2Flow]  Phase 15A: the Path 2 steps (see application/path2.js).
  */
 
 /**
@@ -426,16 +427,25 @@ export function makeModeration(deps) {
       const submission = raw ? JSON.parse(raw) : null;
       if (!submission || submission.userId !== userId) throw new ServiceError('NOT_FOUND');
       await assertAwaitingReview(userId);
-      for (const k of [submission.idKey, submission.selfieKey]) {
-        if (!(await media.privateObjects.exists(k))) throw new ServiceError('UPLOAD_NOT_UPLOADED');
+      /** @type {Record<string, unknown>} */
+      let fields;
+      if (submission.path === 'path2') {
+        // Phase 15A: both sides of the ID are sealed; the face check's evidence moves over.
+        fields = await /** @type {any} */ (deps).path2Flow.sealSubmission(submission);
+      } else {
+        for (const k of [submission.idKey, submission.selfieKey]) {
+          if (!(await media.privateObjects.exists(k))) {
+            throw new ServiceError('UPLOAD_NOT_UPLOADED');
+          }
+        }
+        fields = { idImageKey: submission.idKey, selfieImageKey: submission.selfieKey };
       }
       await uow.run(async ({ stores }) => {
         const inserted = await stores.verifications
           .insert({
             id: input.submissionId,
             userId,
-            idImageKey: submission.idKey,
-            selfieImageKey: submission.selfieKey,
+            ...fields,
             submittedAt: clock.now(),
           })
           .catch((/** @type {any} */ err) => {
@@ -454,12 +464,19 @@ export function makeModeration(deps) {
     reviewId: row.id,
     userId: pub(row.userId),
     status: row.status,
-    idImageUrl: row.idImageKey ? await media.privateObjects.signedUrl(row.idImageKey) : null,
+    // A sealed (Phase 15A) image has no URL: the moderator fetches it decrypted and logged.
+    idImageUrl:
+      row.idImageKey && !row.imagesSealed
+        ? await media.privateObjects.signedUrl(row.idImageKey)
+        : null,
     selfieImageUrl: row.selfieImageKey
       ? await media.privateObjects.signedUrl(row.selfieImageKey)
       : null,
     submittedAt: row.submittedAt.toISOString(),
     decidedAt: row.decidedAt?.toISOString() ?? null,
+    .../** @type {any} */ (
+      deps.path2Flow ? await /** @type {any} */ (deps).path2Flow.reviewExtras(row) : {}
+    ),
   });
 
   /** @param {{ status: string, cursor?: string, limit: number }} query */
@@ -510,7 +527,17 @@ export function makeModeration(deps) {
       });
       return { ...found, status, decidedAt: now };
     });
-    return reviewView(row, await publicIdsOf([row.userId]));
+    // Phase 15A: an approved face joins the collection; the liveness frame goes either way.
+    await /** @type {any} */ (deps).path2Flow
+      ?.afterDecision(row, row.status)
+      .catch((/** @type {unknown} */ err) =>
+        logger.error({ err, reviewId: id }, 'face template step after decision failed'),
+      );
+    const fresh = (await read((stores) => stores.verifications.find(id))) ?? row;
+    return reviewView(
+      { ...fresh, status: row.status, decidedAt: row.decidedAt },
+      await publicIdsOf([row.userId]),
+    );
   }
 
   // --- Photo review queue ---------------------------------------------------------------
@@ -626,7 +653,7 @@ export function makeModeration(deps) {
       stores.verifications.imagesDecidedBefore(new Date(now.getTime() - 30 * DAY_MS), 500),
     );
     const keys = images.flatMap((/** @type {any} */ r) =>
-      [r.idImageKey, r.selfieImageKey].filter(Boolean),
+      [r.idImageKey, r.selfieImageKey, r.idBackImageKey, r.livenessFrameKey].filter(Boolean),
     );
     await media.privateObjects.remove(keys);
     const counts = await uow.run(async ({ stores }) => {

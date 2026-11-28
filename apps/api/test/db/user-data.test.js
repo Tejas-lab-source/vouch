@@ -24,6 +24,10 @@ const EXEMPT = new Map([
   ['safety.reports.reporter_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.reports.target_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.bans.user_id', 'an active ban stays so the account cannot come back'],
+  [
+    'safety.face_templates.user_id',
+    'face vectors kept only while a ban is active (ban evasion); deleted on unban',
+  ],
 ]);
 
 /**

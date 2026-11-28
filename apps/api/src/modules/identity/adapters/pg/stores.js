@@ -44,6 +44,12 @@ export function createIdentityStores(tx) {
             ORDER BY grad_year, id LIMIT ${limit}`
         ).map(user);
       },
+      findByPhoneHmac: async (phoneHmac) =>
+        user((await tx`SELECT * FROM identity.users WHERE phone_hmac = ${phoneHmac}`)[0]) ?? null,
+      setPhone: async (id, { phoneHmac, phoneEnc, at }) => {
+        await tx`UPDATE identity.users SET phone_hmac = ${phoneHmac}, phone_enc = ${phoneEnc},
+          phone_verified_at = ${at}, updated_at = ${at} WHERE id = ${id}`;
+      },
       setSecurityReverify: async (id, at) => {
         await tx`UPDATE identity.users SET security_reverify_at = ${at}, updated_at = ${at} WHERE id = ${id}`;
       },
@@ -198,6 +204,20 @@ export function createIdentityStores(tx) {
             AND (expires_at IS NULL OR expires_at > ${now}) LIMIT 1`
         ).length > 0,
     },
+    bannedPhones: {
+      insert: async ({ banId, phoneHmac, expiresAt }) => {
+        await tx`INSERT INTO identity.banned_phones (ban_id, phone_hmac, expires_at)
+          VALUES (${banId}, ${phoneHmac}, ${expiresAt}) ON CONFLICT (ban_id) DO NOTHING`;
+      },
+      removeByBan: async (banId) => {
+        await tx`DELETE FROM identity.banned_phones WHERE ban_id = ${banId}`;
+      },
+      isBanned: async (phoneHmac, now) =>
+        (
+          await tx`SELECT 1 FROM identity.banned_phones WHERE phone_hmac = ${phoneHmac}
+            AND (expires_at IS NULL OR expires_at > ${now}) LIMIT 1`
+        ).length > 0,
+    },
     inviteCodes: {
       insert: async (c) => {
         await tx`INSERT INTO identity.invite_codes (id, code_hash, college_id, label, max_uses, expires_at, created_at)
@@ -264,9 +284,10 @@ function retentionQueries(tx) {
       (
         await tx`DELETE FROM identity.auth_sessions WHERE expires_at < ${olderThan} OR revoked_at < ${olderThan}`
       ).count,
-    /** Ban records of bans that expired before the cutoff. @param {Date} olderThan */
+    /** Ban records of bans that expired before the cutoff (emails and phones). @param {Date} olderThan */
     purgeExpiredBannedEmails: async (olderThan) =>
-      (await tx`DELETE FROM identity.banned_emails WHERE expires_at <= ${olderThan}`).count,
+      (await tx`DELETE FROM identity.banned_emails WHERE expires_at <= ${olderThan}`).count +
+      (await tx`DELETE FROM identity.banned_phones WHERE expires_at <= ${olderThan}`).count,
     /** Devices revoked before the cutoff. @param {Date} olderThan */
     purgeDevices: async (olderThan) =>
       (await tx`DELETE FROM identity.devices WHERE revoked_at < ${olderThan}`).count,

@@ -5,6 +5,7 @@ import { makeRefresh } from '../application/refresh.js';
 import { makeRequestOtp } from '../application/request-otp.js';
 import { makeSecurityNotMe } from '../application/security.js';
 import { makeGraduation } from '../application/graduation.js';
+import { makePhoneVerification } from '../application/phone.js';
 import { makeUserQueries } from '../application/users.js';
 import { makeVerifyOtp } from '../application/verify-otp.js';
 import { createDevCaptchaVerifier, createTurnstileVerifier } from './captcha/turnstile.js';
@@ -13,6 +14,8 @@ import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { createIdentityCrypto } from './crypto/node-crypto.js';
 import { createConsoleEmailProvider } from './email/console.js';
 import { createResendEmailProvider } from './email/resend.js';
+import { createConsoleSms } from './sms/console.js';
+import { createMsg91Sms } from './sms/msg91.js';
 import { createIdentityStores } from './pg/stores.js';
 import { createOtpStore } from './redis/otp-store.js';
 import { createRevocations } from './revocations/announce.js';
@@ -23,6 +26,7 @@ import { createTokenIssuer } from './tokens/jose-issuer.js';
  * @property {import('../ports.js').EmailProvider} [email]
  * @property {import('../ports.js').CaptchaVerifier} [captcha]
  * @property {import('../ports.js').Revocations} [revocations]
+ * @property {import('../ports.js').SmsSender} [sms]
  */
 
 /**
@@ -39,6 +43,25 @@ function emailProvider(config, logger) {
   }
   if (config.EMAIL_PROVIDER === 'console') return createConsoleEmailProvider({ logger });
   throw new Error(`EMAIL_PROVIDER ${config.EMAIL_PROVIDER} is not supported by identity`);
+}
+
+/**
+ * Chooses the SMS sender (ADR 0039): MSG91 with the owner's keys, the console otherwise.
+ * Production refuses `dev` (env contract).
+ * @param {import('../../../platform/config.js').Config} config
+ * @param {import('pino').Logger} logger
+ */
+function smsSender(config, logger) {
+  if (config.SMS_PROVIDER === 'msg91') {
+    return createMsg91Sms({
+      authKey: String(config.MSG91_AUTH_KEY),
+      templateId: String(config.MSG91_TEMPLATE_ID),
+      entityId: String(config.DLT_ENTITY_ID),
+      ...(config.SMS_SENDER_ID ? { senderId: config.SMS_SENDER_ID } : {}),
+      ...(config.SMS_ENDPOINT ? { endpoint: config.SMS_ENDPOINT } : {}),
+    });
+  }
+  return createConsoleSms({ logger });
 }
 
 /**
@@ -63,7 +86,11 @@ export async function buildIdentityDeps(ctx) {
             tx`SELECT id, cluster_id, email_domains FROM platform.colleges_v`,
         ),
     },
-    crypto: createIdentityCrypto({ emailHmacSecret: config.EMAIL_HMAC_SECRET }),
+    crypto: createIdentityCrypto({
+      emailHmacSecret: config.EMAIL_HMAC_SECRET,
+      phoneHmacSecret: config.PHONE_HMAC_SECRET,
+    }),
+    sms: overrides.sms ?? smsSender(config, logger),
     tokens: await createTokenIssuer({
       keys: config.jwtKeys,
       activeKid: config.JWT_ACTIVE_KID,
@@ -84,6 +111,9 @@ export async function buildIdentityDeps(ctx) {
       verifyIp15m: config.RATE_LIMIT_VERIFY_IP_15M,
       refreshSessionHour: config.RATE_LIMIT_REFRESH_SESSION_HOUR,
       refreshReuseGraceMs: config.REFRESH_REUSE_GRACE_SECONDS * 1000,
+      phoneOtpHour: config.RATE_LIMIT_PHONE_OTP_HOUR ?? 3,
+      phoneOtpDay: config.RATE_LIMIT_PHONE_OTP_DAY ?? 6,
+      smsDailyCap: config.SMS_DAILY_CAP ?? 2000,
     },
     clock,
     newId: ctx.newId,
@@ -125,6 +155,7 @@ export function buildIdentityHandlers(deps) {
     refresh: makeRefresh(deps),
     securityNotMe: makeSecurityNotMe(deps),
     ...pickGraduation(makeGraduation(deps)),
+    ...makePhoneVerification(deps),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
     queries: makeUserQueries(deps),

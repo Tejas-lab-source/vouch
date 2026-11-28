@@ -60,6 +60,15 @@ export const adminGetUser = (client, input) =>
   client.call(ENDPOINTS.adminGetUser, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/verification-reviews/{id}/images/{kind} — Phase 15A: one decrypted verification image, for the moderator. Logged.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getVerificationImage.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getVerificationImage.response.schema>>}
+ */
+export const adminGetVerificationImage = (client, input) =>
+  client.call(ENDPOINTS.adminGetVerificationImage, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/bans/{id}/lift — Lift a ban. Idempotent on the ban id.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').liftBan.params>, body: import('zod').input<typeof import('@vouch/contracts').liftBan.body>, signal?: AbortSignal }} input
@@ -186,6 +195,24 @@ export const blockUser = (client, input) =>
   client.call(ENDPOINTS.blockUser, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/verification/face-check/{id}/result — Phase 15A: read the face check result on the server (never trusted from the client).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').completeFaceCheck.params>, body: import('zod').input<typeof import('@vouch/contracts').completeFaceCheck.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').completeFaceCheck.response.schema>>}
+ */
+export const completeFaceCheck = (client, input) =>
+  client.call(ENDPOINTS.completeFaceCheck, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/verification/face-check/link/result — Phase 15A: the result of a face check started from a web-fallback link.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').completeFaceCheckFromLink.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').completeFaceCheckFromLink.response.schema>>}
+ */
+export const completeFaceCheckFromLink = (client, input) =>
+  client.call(ENDPOINTS.completeFaceCheckFromLink, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/media/uploads/{id}/confirm — Confirm an upload finished; processing and moderation start.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').confirmUpload.params>, body: import('zod').input<typeof import('@vouch/contracts').confirmUpload.body>, signal?: AbortSignal }} input
@@ -195,6 +222,15 @@ export const confirmUpload = (client, input) =>
   client.call(ENDPOINTS.confirmUpload, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/verification/face-check/web-link — Phase 15A: "Finish your face check on the web" when the app cannot run it.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createFaceCheckWebLink.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createFaceCheckWebLink.response.schema>>}
+ */
+export const createFaceCheckWebLink = (client, input) =>
+  client.call(ENDPOINTS.createFaceCheckWebLink, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/id-card/uploads — Presigned URLs for a student ID photo and a selfie (ID-card sign-up only).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createIdCardUploads.body>, signal?: AbortSignal }} input
@@ -202,6 +238,24 @@ export const confirmUpload = (client, input) =>
  */
 export const createIdCardUploads = (client, input) =>
   client.call(ENDPOINTS.createIdCardUploads, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/verification/id-documents/uploads — Phase 15A (Path 2): presigned URLs for the front and back of the student ID.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createIdDocumentUploads.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createIdDocumentUploads.response.schema>>}
+ */
+export const createIdDocumentUploads = (client, input) =>
+  client.call(ENDPOINTS.createIdDocumentUploads, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/verification/reference-photo/uploads — Phase 15A: a presigned URL for the reference photo (a clear photo of your face).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createReferencePhotoUpload.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createReferencePhotoUpload.response.schema>>}
+ */
+export const createReferencePhotoUpload = (client, input) =>
+  client.call(ENDPOINTS.createReferencePhotoUpload, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/media/uploads — Get a presigned URL to upload one photo straight to storage.
@@ -292,6 +346,15 @@ export const getMyProfile = (client, input = {}) =>
  */
 export const getNotificationPrefs = (client, input = {}) =>
   client.call(ENDPOINTS.getNotificationPrefs, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/verification/status — Phase 15A: where a Path 2 sign-up stands, step by step.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getVerificationStatus.response.schema>>}
+ */
+export const getVerificationStatus = (client, input = {}) =>
+  client.call(ENDPOINTS.getVerificationStatus, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/conversations — List the caller’s conversations, most recently active first.
@@ -420,6 +483,15 @@ export const requestOtp = (client, input) =>
   client.call(ENDPOINTS.requestOtp, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/auth/phone/otp — Phase 15A (Path 2): send a code by SMS to confirm a phone number.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestPhoneOtp.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').requestPhoneOtp.response.schema>>}
+ */
+export const requestPhoneOtp = (client, input) =>
+  client.call(ENDPOINTS.requestPhoneOtp, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/reverify/otp — Phase 15A: send a code to a college email to confirm you are still a student.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestReverifyOtp.body>, signal?: AbortSignal }} input
@@ -465,6 +537,24 @@ export const setGradYear = (client, input) =>
   client.call(ENDPOINTS.setGradYear, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/verification/face-check — Phase 15A: start a short live face check.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').startFaceCheck.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').startFaceCheck.response.schema>>}
+ */
+export const startFaceCheck = (client, input) =>
+  client.call(ENDPOINTS.startFaceCheck, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/verification/face-check/link/start — Phase 15A: start the face check from a web-fallback link (no sign-in on that browser).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').startFaceCheckFromLink.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').startFaceCheckFromLink.response.schema>>}
+ */
+export const startFaceCheckFromLink = (client, input) =>
+  client.call(ENDPOINTS.startFaceCheckFromLink, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/id-card — Submit the uploaded ID and selfie for review.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitIdCard.body>, signal?: AbortSignal }} input
@@ -472,6 +562,15 @@ export const setGradYear = (client, input) =>
  */
 export const submitIdCard = (client, input) =>
   client.call(ENDPOINTS.submitIdCard, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/verification/reference-photo — Phase 15A: store the uploaded reference photo (encrypted).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitReferencePhoto.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').submitReferencePhoto.response.schema>>}
+ */
+export const submitReferencePhoto = (client, input) =>
+  client.call(ENDPOINTS.submitReferencePhoto, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/swipes — Like or pass a card that was served in the deck.
@@ -518,6 +617,15 @@ export const updateMyProfile = (client, input) =>
 export const verifyOtp = (client, input) =>
   client.call(ENDPOINTS.verifyOtp, /** @type {CallInput} */ (input));
 
+/**
+ * POST /v1/auth/phone/verify — Phase 15A (Path 2): confirm the SMS code. The number is stored encrypted.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').verifyPhone.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').verifyPhone.response.schema>>}
+ */
+export const verifyPhone = (client, input) =>
+  client.call(ENDPOINTS.verifyPhone, /** @type {CallInput} */ (input));
+
 /** Every endpoint, by operationId. @type {Readonly<Record<string, import('./client.js').EndpointMeta>>} */
 export const ENDPOINTS = Object.freeze({
   adminActOnReport: {
@@ -559,6 +667,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminGetUser',
     method: 'GET',
     path: '/v1/admin/users/{userId}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminGetVerificationImage: {
+    id: 'adminGetVerificationImage',
+    method: 'GET',
+    path: '/v1/admin/verification-reviews/{id}/images/{kind}',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -660,6 +775,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'body',
   },
+  completeFaceCheck: {
+    id: 'completeFaceCheck',
+    method: 'POST',
+    path: '/v1/verification/face-check/{id}/result',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  completeFaceCheckFromLink: {
+    id: 'completeFaceCheckFromLink',
+    method: 'POST',
+    path: '/v1/verification/face-check/link/result',
+    auth: 'public',
+    idempotency: 'header',
+  },
   confirmUpload: {
     id: 'confirmUpload',
     method: 'POST',
@@ -667,10 +796,31 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'path',
   },
+  createFaceCheckWebLink: {
+    id: 'createFaceCheckWebLink',
+    method: 'POST',
+    path: '/v1/verification/face-check/web-link',
+    auth: 'user',
+    idempotency: 'header',
+  },
   createIdCardUploads: {
     id: 'createIdCardUploads',
     method: 'POST',
     path: '/v1/verification/id-card/uploads',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  createIdDocumentUploads: {
+    id: 'createIdDocumentUploads',
+    method: 'POST',
+    path: '/v1/verification/id-documents/uploads',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  createReferencePhotoUpload: {
+    id: 'createReferencePhotoUpload',
+    method: 'POST',
+    path: '/v1/verification/reference-photo/uploads',
     auth: 'user',
     idempotency: 'header',
   },
@@ -735,6 +885,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getNotificationPrefs',
     method: 'GET',
     path: '/v1/me/notification-prefs',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getVerificationStatus: {
+    id: 'getVerificationStatus',
+    method: 'GET',
+    path: '/v1/verification/status',
     auth: 'user',
     idempotency: 'none',
   },
@@ -836,6 +993,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'public',
     idempotency: 'header',
   },
+  requestPhoneOtp: {
+    id: 'requestPhoneOtp',
+    method: 'POST',
+    path: '/v1/auth/phone/otp',
+    auth: 'user',
+    idempotency: 'header',
+  },
   requestReverifyOtp: {
     id: 'requestReverifyOtp',
     method: 'POST',
@@ -871,12 +1035,33 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  startFaceCheck: {
+    id: 'startFaceCheck',
+    method: 'POST',
+    path: '/v1/verification/face-check',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  startFaceCheckFromLink: {
+    id: 'startFaceCheckFromLink',
+    method: 'POST',
+    path: '/v1/verification/face-check/link/start',
+    auth: 'public',
+    idempotency: 'header',
+  },
   submitIdCard: {
     id: 'submitIdCard',
     method: 'POST',
     path: '/v1/verification/id-card',
     auth: 'user',
     idempotency: 'body',
+  },
+  submitReferencePhoto: {
+    id: 'submitReferencePhoto',
+    method: 'POST',
+    path: '/v1/verification/reference-photo',
+    auth: 'user',
+    idempotency: 'header',
   },
   swipe: { id: 'swipe', method: 'POST', path: '/v1/swipes', auth: 'user', idempotency: 'body' },
   unblockUser: {
@@ -905,6 +1090,13 @@ export const ENDPOINTS = Object.freeze({
     method: 'POST',
     path: '/v1/auth/verify',
     auth: 'public',
+    idempotency: 'header',
+  },
+  verifyPhone: {
+    id: 'verifyPhone',
+    method: 'POST',
+    path: '/v1/auth/phone/verify',
+    auth: 'user',
     idempotency: 'header',
   },
 });

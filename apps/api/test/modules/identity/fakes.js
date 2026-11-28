@@ -37,6 +37,8 @@ export function fakeDeps({
     devices: /** @type {Map<string, any>} */ (new Map()),
     consents: /** @type {any[]} */ ([]),
     bannedEmails: /** @type {Map<string, any>} */ (new Map()),
+    bannedPhones: /** @type {Map<string, any>} */ (new Map()),
+    sms: /** @type {{ to: string, code: string }[]} */ ([]),
     inviteCodes: /** @type {Map<string, any>} */ (new Map()),
     otp: /** @type {Map<string, { codeHash: string, attempts: number }>} */ (new Map()),
     sent: /** @type {{ to: string, code: string }[]} */ ([]),
@@ -85,6 +87,15 @@ export function fakeDeps({
               u.graduationStatus !== 'lapsed',
           )
           .slice(0, limit),
+      findByPhoneHmac: async (h) =>
+        [...state.users.values()].find((u) => u.phoneHmac?.equals(h)) ?? null,
+      setPhone: async (id, { phoneHmac, phoneEnc, at }) => {
+        const taken = [...state.users.values()].some(
+          (u) => u.id !== id && u.phoneHmac?.equals(phoneHmac),
+        );
+        if (taken) throw Object.assign(new Error('unique'), { code: '23505' });
+        Object.assign(state.users.get(id), { phoneHmac, phoneEnc, phoneVerifiedAt: at });
+      },
       setSecurityReverify: async (id, at) =>
         void Object.assign(state.users.get(id), { securityReverifyAt: at }),
       markDeleted: async (id, at) =>
@@ -195,6 +206,14 @@ export function fakeDeps({
           (b) => b.emailHmac.equals(emailHmac) && (!b.expiresAt || b.expiresAt > now),
         ),
     },
+    bannedPhones: {
+      insert: async (b) => void state.bannedPhones.set(b.banId, b),
+      removeByBan: async (banId) => void state.bannedPhones.delete(banId),
+      isBanned: async (phoneHmac, now) =>
+        [...state.bannedPhones.values()].some(
+          (b) => b.phoneHmac.equals(phoneHmac) && (!b.expiresAt || b.expiresAt > now),
+        ),
+    },
     inviteCodes: {
       insert: async (c) =>
         void state.inviteCodes.set(c.codeHash.toString('hex'), { ...c, uses: 0, revokedAt: null }),
@@ -302,6 +321,7 @@ export function fakeDeps({
         void state.alerts.push({ to, platform, notMeUrl }),
     },
     captcha: { verify: async (token) => token !== 'bad-captcha' },
+    sms: { name: 'test', sendOtp: async ({ to, code }) => void state.sms.push({ to, code }) },
     rateLimiter: {
       hit: async (limits, options) => {
         state.limiterCalls.push({ limits, options });
@@ -318,6 +338,9 @@ export function fakeDeps({
       verifyIp15m: 300,
       refreshSessionHour: 60,
       refreshReuseGraceMs: 30_000,
+      phoneOtpHour: 3,
+      phoneOtpDay: 6,
+      smsDailyCap: 2000,
     },
     clock,
     newId: createIdGenerator({ clock }),

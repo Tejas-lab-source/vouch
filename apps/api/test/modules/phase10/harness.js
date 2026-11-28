@@ -60,6 +60,8 @@ export async function startBackend(env = {}) {
   const alerts = [];
   /** @type {(import('../../../src/modules/notifications/ports.js').PushMessage & { at: number })[]} */
   const pushes = [];
+  /** SMS codes (Phase 15A, Path 2). @type {{ to: string, code: string }[]} */
+  const sms = [];
   const invalidTokens = new Set();
   const moderation = { verdict: /** @type {'approve' | 'reject' | 'review'} */ ('approve') };
 
@@ -93,6 +95,10 @@ export async function startBackend(env = {}) {
         identity: {
           email: {
             sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
+          },
+          sms: {
+            name: 'test',
+            sendOtp: async (/** @type {any} */ m) => void sms.push({ to: m.to, code: m.code }),
           },
         },
         media: {
@@ -159,7 +165,12 @@ export async function startBackend(env = {}) {
         email,
         code,
         device: { platform: 'ios' },
-        signup: { ...SIGNUP, ...(opts.collegeId ? { collegeId: opts.collegeId } : {}) },
+        signup: {
+          ...SIGNUP,
+          ...(opts.collegeId ? { collegeId: opts.collegeId } : {}),
+          // Phase 15A: a Path 2 sign-up gives the separate biometric consent.
+          ...(opts.verification === 'id_card' ? { biometricConsent: true } : {}),
+        },
         ...extra,
       },
     });
@@ -360,6 +371,8 @@ export async function startBackend(env = {}) {
   };
 
   return {
+    sms,
+    storage,
     infra,
     s3,
     keys,
