@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["FaceLivenessModule"] },
+  "android": { "modules": ["app.vouch.faceliveness.FaceLivenessModule"] }
+}

@@ -53,19 +53,29 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
     return { platform, appVersion, ...(id ? { installId: id } : {}) };
   }
   return {
-    /** @param {string} email @returns {Promise<AuthState>} */
-    async requestCode(email) {
-      await requestOtp(client, { body: { email, turnstileToken: await captchaToken() } });
+    /**
+     * `idCard` (Phase 15A, Path 2): a personal email, for students without a college email.
+     * @param {string} email @param {{ idCard?: boolean }} [options] @returns {Promise<AuthState>}
+     */
+    async requestCode(email, { idCard = false } = {}) {
+      await requestOtp(client, {
+        body: {
+          email,
+          turnstileToken: await captchaToken(),
+          ...(idCard ? { verification: /** @type {const} */ ('id_card') } : {}),
+        },
+      });
       return { step: 'codeSent', email };
     },
     /**
      * Verifies the code. A new account answers SIGNUP_DETAILS_REQUIRED (the code is kept) and
      * the flow asks for the birth date, consent and (at invite-only colleges) an invite code.
      * An invite error keeps the step: the code is still valid, so the user fixes the invite.
-     * @param {{ email: string, code: string, signup?: { birthDate: string, gradYear?: number, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } } }} input
+     * Path 2 (`idCard`) sign-ups add the college and the separate biometric consent.
+     * @param {{ email: string, code: string, idCard?: boolean, signup?: { birthDate: string, gradYear?: number, inviteCode?: string, collegeId?: string, biometricConsent?: true, consent: { noticeVersion: string, purposes: string[] } } }} input
      * @returns {Promise<AuthState>}
      */
-    async verify({ email, code, signup }) {
+    async verify({ email, code, signup, idCard = false }) {
       try {
         const result = await verifyOtp(client, {
           body: {
@@ -74,6 +84,7 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
             device: await deviceInfo(),
             tokenTransport: session.transport,
             ...(signup ? { signup } : {}),
+            ...(idCard ? { verification: /** @type {const} */ ('id_card') } : {}),
           },
         });
         await session.accept(result.tokens);

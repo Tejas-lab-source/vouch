@@ -15,6 +15,8 @@ import { NotFoundPage } from '../pages/not-found/NotFoundPage.jsx';
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage.jsx';
 import { SignInPage } from '../pages/sign-in/SignInPage.jsx';
 import { NotMePage } from '../pages/security/NotMePage.jsx';
+import { FaceLinkPage } from '../pages/verify/FaceLinkPage.jsx';
+import { VerifyPage } from '../pages/verify/VerifyPage.jsx';
 import { AppShell } from '../widgets/app-shell/AppShell.jsx';
 
 const UiKitPage = lazy(() => import('../pages/ui-kit/UiKitPage.jsx'));
@@ -91,6 +93,11 @@ function RequireOnboarded() {
       </main>
     );
   }
+  if (
+    /** @type {{ code?: string } | null} */ (onboarding.error)?.code === 'ACCOUNT_PENDING_REVIEW'
+  ) {
+    return <Navigate to="/verify" replace />;
+  }
   if (onboarding.isError) {
     return (
       <main className="w-page">
@@ -123,6 +130,8 @@ export function createRouter(services) {
         { path: '/privacy', element: <PrivacyPage backTo="/sign-in" /> },
         // The login-alert email's "this wasn't me" link (Phase 15A): public, works signed out.
         { path: '/security/not-me', element: <NotMePage /> },
+        // Phase 15A: the web fallback of the app's face check (single-use link, signed out).
+        { path: '/verify/face', element: <FaceLinkPage /> },
         {
           path: '/ui-kit',
           element: (
@@ -135,6 +144,8 @@ export function createRouter(services) {
           element: <RequireSession />,
           children: [
             { path: '/onboarding', element: <OnboardingPage /> },
+            // Phase 15A, Path 2: an account waiting for review finishes its steps here.
+            { path: '/verify', element: <VerifyPage /> },
             {
               element: <RequireOnboarded />,
               children: [

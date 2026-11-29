@@ -393,8 +393,21 @@ tested earlier with the dev adapters.
 
 ## 6. Cost
 
-Assumptions: ₹85 per US$; AWS US-East list prices (the Mumbai rate is **unverified**); 18% GST
-on AWS India billing; MSG91 at ₹0.20 plus GST (**unverified**).
+Assumptions: ₹85 per US$; 18% GST on AWS India billing; MSG91 at ₹0.20 plus GST
+(**unverified**).
+
+**Mumbai prices confirmed in Stage 3** (AWS Price List API, `AmazonRekognition` offer for
+`ap-south-1`, published 2026-09-11):
+
+- Face Liveness: **US$0.018 per check** for the first 500k a month, US$0.015 from 500k to 3M,
+  US$0.012 above. The plan assumed the US East rate of US$0.015, so Mumbai is 20% higher.
+- Group 1 image APIs (`CompareFaces`, `IndexFaces`, `SearchFacesByImage`): **US$0.00125 per
+  image** for the first 1M a month.
+- Face vectors stored: **US$0.000012 per face per month** (US$0.012 per 1,000).
+
+The table below uses these rates. (The aws.amazon.com pricing page itself was not reachable
+from the build environment; the Price List API is AWS's machine-readable source for the same
+prices.)
 
 ### Per Path 2 sign-up
 
@@ -402,11 +415,11 @@ on AWS India billing; MSG91 at ₹0.20 plus GST (**unverified**).
 | ---------------------------------- | ---------------------- | ---------------------------- |
 | Phone OTP (MSG91)                  | ₹0.31                  | ₹0.71                        |
 | Email OTP (Resend)                 | ~₹0                    | ~₹0                          |
-| Face Liveness                      | ₹1.95                  | ₹4.50                        |
-| CompareFaces                       | ₹0.13                  | ₹0.30                        |
-| IndexFaces plus SearchFacesByImage | ₹0.20                  | ₹0.20                        |
+| Face Liveness (US$0.018)           | ₹1.99                  | ₹4.59                        |
+| CompareFaces (US$0.00125)          | ₹0.14                  | ₹0.32                        |
+| IndexFaces plus SearchFacesByImage | ₹0.24                  | ₹0.43                        |
 | Storage (R2, face vectors)         | <₹0.01                 | <₹0.01                       |
-| **Total, with GST**                | **≈ ₹3**               | **≈ ₹7**                     |
+| **Total, with GST**                | **≈ ₹3.1**             | **≈ ₹7.0**                   |
 
 Human review time is the real cost: about 3–5 minutes of a moderator per Path 2 sign-up.
 
@@ -416,11 +429,11 @@ Assumptions: 2,000 sign-ups a month, 20% on Path 2, 5% `request_verification`.
 
 | Item                                    | Cost                                                       |
 | --------------------------------------- | ---------------------------------------------------------- |
-| Path 2 checks (400 sign-ups)            | ≈ ₹1,200                                                   |
-| Verification requests (100 face checks) | ≈ ₹250                                                     |
+| Path 2 checks (400 sign-ups)            | ≈ ₹1,240                                                   |
+| Verification requests (100 face checks) | ≈ ₹210                                                     |
 | Login-alert and acknowledgement email   | Resend Pro ≈ US$20 ≈ ₹1,700 (if the free tier is exceeded) |
 | SMS for Path 2 only                     | Included above                                             |
-| **Recurring**                           | **≈ ₹3,000 a month**                                       |
+| **Recurring**                           | **≈ ₹3,150 a month**                                       |
 | One-time DLT                            | ≈ ₹5,900 (**unverified**)                                  |
 
 ## 7. Legal and technical risks, with my recommendations

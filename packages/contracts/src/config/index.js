@@ -54,4 +54,18 @@ export const ConfigResponse = z.strictObject({
     .describe('The signed-in user’s college; null when signed out.'),
   limits: ClientLimits,
   sectionTypes: z.array(z.string()).describe('Registered profile section types (empty in v1).'),
+  colleges: z
+    .array(
+      z.strictObject({
+        id: CollegeId,
+        name: z.string().min(1).max(200),
+        shortName: z.string().min(1).max(40).nullable(),
+      }),
+    )
+    .max(1000)
+    .optional()
+    .describe(
+      'Phase 15A: the active colleges, for the Path 2 sign-up (students without a college email ' +
+        'choose theirs). Public information. Sent only to signed-out callers.',
+    ),
 });

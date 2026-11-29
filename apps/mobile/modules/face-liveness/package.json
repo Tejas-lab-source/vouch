@@ -1,0 +1,7 @@
+{
+  "name": "face-liveness",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Expo module wrapping AWS Amplify Face Liveness (Swift and Android). Phase 15A, ADR 0032.",
+  "main": "src/index.js"
+}

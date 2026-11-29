@@ -8,6 +8,7 @@ import { FieldValue } from '../../entities/field/FieldValue.jsx';
 import { FlagToggle } from '../../features/flag-toggle/FlagToggle.jsx';
 import { ActionButton } from '../../features/panel-action/ActionButton.jsx';
 import { getPath, rowId } from '../../shared/lib/panels.js';
+import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
 
 /**
  * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
@@ -89,6 +90,9 @@ export function PanelView({ client, panel }) {
                         onDone={refresh}
                       />
                     ))}
+                    {panel.id === 'safety.verification-reviews' ? (
+                      <SealedImages client={client} row={row} />
+                    ) : null}
                     {panel.id === 'admin.flags' ? (
                       <FlagToggle
                         client={client}

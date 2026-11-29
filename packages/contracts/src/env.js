@@ -304,7 +304,7 @@ export const EnvSchema = z
     LOGIN_ALERTS: z.stringbool().default(true).describe('Email and push on a new-device sign-in.'),
     SECURITY_LINK_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(24),
 
-    // SMS (Path 2 phone OTP; ADR 0032). MSG91 + TRAI DLT ids from the owner's MSG91 dashboard.
+    // SMS (Path 2 phone OTP; ADR 0039). MSG91 + TRAI DLT ids from the owner's MSG91 dashboard.
     SMS_PROVIDER: z.enum(['dev', 'msg91']).default('dev'),
     MSG91_AUTH_KEY: z.string().min(1).optional().describe('MSG91 dashboard → API keys. Secret.'),
     MSG91_TEMPLATE_ID: z.string().min(1).optional().describe('MSG91 OTP template id (DLT-linked).'),

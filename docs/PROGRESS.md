@@ -170,6 +170,32 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
   - ADRs 0029 and 0038.
   - Deviation, recorded in ADR 0038: the event is `user.graduation_changed.v1` from identity,
     not `profile.graduation_due.v1`.
+- **CI fix after Stage 2:** an inline comment in `.env.example` broke the container. The
+  invariant test used invented sessions. Both are fixed, and a test now parses `.env.example`
+  the way Docker Compose does.
+- **Stage 3 — Path 2 (done):**
+  - SMS port: dev, plus MSG91 with DLT ids. The no-DLT fallback (Firebase Phone Auth) is
+    documented in ADR 0039, not built.
+  - Phone OTP: one account per number, banned numbers, `SMS_DAILY_CAP` failing closed.
+  - Biometric consent at sign-up.
+  - A personal email signs in only to a Path 2 account.
+  - The `FaceVerification` port: a deterministic dev adapter, and Rekognition in Mumbai with
+    15-minute STS stream credentials.
+  - Reference photo, face check (liveness, 1:1 match; duplicates flagged for review), and
+    single-use web fallback links.
+  - ID front and back. Every image is sealed and the plain uploads deleted.
+  - The moderator's review: scores, stated details, possible duplicates, and logged image
+    views.
+  - Approval indexes the face. Templates are kept while a ban is active and deleted on unban.
+  - Web screens, with liveness lazy-loaded (initial JS 172.8 KB of 200).
+  - Mobile screens and an Expo native module, pinned: Swift 1.6.0, Android 1.13.0. If the
+    module is missing or fails, the app offers the web link.
+  - A CI EAS build job (needs the `EXPO_ACCESS_TOKEN` secret).
+  - The Mumbai price, confirmed from the AWS Price List API: Face Liveness is US$0.018 per
+    check, about ₹3.1 per sign-up.
+  - ADRs 0032 and 0039.
+  - Additive alternative to a breaking change: a new `createIdDocumentUploads` endpoint, not
+    an optional selfie on the Phase 10 endpoint.
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 

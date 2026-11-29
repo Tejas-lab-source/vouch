@@ -148,7 +148,11 @@ export const httpFixtures = {
 
   // platform
   'getConfig.response': {
-    valid: [s.config, { ...s.config, college: null }],
+    valid: [
+      s.config,
+      { ...s.config, college: null },
+      { ...s.config, college: null, colleges: [{ id: s.ID, name: 'Northfield', shortName: null }] },
+    ],
     invalid: [{ ...s.config, minSupportedVersion: 'latest' }],
   },
 

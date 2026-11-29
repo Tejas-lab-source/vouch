@@ -115,6 +115,13 @@ export const safetyPanels = [
         { field: 'selfieImageUrl', label: 'Selfie', kind: 'image' },
         { field: 'userId', label: 'User', kind: 'user' },
         { field: 'submittedAt', label: 'Submitted', kind: 'timestamp' },
+        // Phase 15A, Path 2: the face scores, what the student stated, possible duplicates.
+        // Encrypted images are opened one at a time from the row (logged).
+        { field: 'path', label: 'Path', kind: 'status' },
+        { field: 'faceMatch', label: 'Face match', kind: 'text' },
+        { field: 'livenessConfidence', label: 'Liveness', kind: 'text' },
+        { field: 'stated', label: 'Stated', kind: 'json' },
+        { field: 'possibleDuplicates', label: 'Same face', kind: 'json' },
       ],
     },
     detail: null,

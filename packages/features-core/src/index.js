@@ -96,3 +96,12 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./push/index.js').PushPort} PushPort
  * @typedef {import('./chat/persist.js').KeyValueStorage} KeyValueStorage
  */
+export {
+  nextVerificationStep,
+  openFaceCheckOnWeb,
+  putToTarget,
+  runNativeFaceCheck,
+  useFaceCheckLink,
+  useVerification,
+  VERIFICATION_KEY,
+} from './verification/index.js';
