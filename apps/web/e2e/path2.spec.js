@@ -113,12 +113,13 @@ test('victim help (English and Hindi) and the public grievance form need no acco
   await expect(
     page.getByRole('heading', { name: 'Complaints and takedown requests' }),
   ).toBeVisible();
+  // Checked before typing: the Send button's colour animates as it becomes enabled.
+  expect(await seriousViolations(page)).toEqual([]);
   await page.getByLabel('Someone is pretending to be me').check();
   await page.getByRole('textbox', { name: /Your email/ }).fill('complainant@example.com');
   await page
     .getByRole('textbox', { name: 'What happened' })
     .fill('A profile is using my photos and my name.');
-  expect(await seriousViolations(page)).toEqual([]);
   await shot(page, 'web-grievance');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(page.getByText(/Your reference is G-[A-Z0-9]{8}/)).toBeVisible();
