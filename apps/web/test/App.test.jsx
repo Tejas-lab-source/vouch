@@ -1,5 +1,5 @@
 // @ts-check
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/app/App.jsx';
 import { createWebRegistry } from '../src/app/features.js';
@@ -36,5 +36,32 @@ describe('web app', () => {
   it('registers the four home tabs in order', () => {
     const tabs = createWebRegistry().itemsFor('home.tabs', {});
     expect(tabs.map((t) => t.props?.path)).toEqual(['/', '/matches', '/chats', '/profile']);
+  });
+
+  it('victim help is public: 1930, cybercrime.gov.in and the four steps, in English and Hindi', async () => {
+    window.history.pushState({}, '', '/safety/help');
+    render(
+      <App services={createServices({ fetch: signedOutFetch, baseUrl: 'http://localhost' })} />,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Being threatened or blackmailed?' }),
+    ).toBeTruthy();
+    expect(screen.getByText(/helpline: 1930/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /cybercrime\.gov\.in/ }).getAttribute('href')).toBe(
+      'https://cybercrime.gov.in',
+    );
+    expect(screen.getByText(/Do not pay/)).toBeTruthy();
+    expect(screen.getByText(/Do not delete the chat/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'हिन्दी में पढ़ें' }));
+    expect(await screen.findByText(/पैसे न दें/)).toBeTruthy();
+    expect(screen.getByText(/1930/)).toBeTruthy();
+  });
+
+  it('the appeal page without an appeal-only token asks to sign in again', async () => {
+    window.history.pushState({}, '', '/appeal');
+    render(
+      <App services={createServices({ fetch: signedOutFetch, baseUrl: 'http://localhost' })} />,
+    );
+    expect(await screen.findByText('This page has expired. Sign in again to appeal.')).toBeTruthy();
   });
 });

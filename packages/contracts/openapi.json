@@ -13438,6 +13438,18 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "query": {
+                                "description": "Phase 15A: fixed query parameters for the list (e.g. only priority cases).",
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][A-Za-z]{0,39}$"
+                                },
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 60
+                                }
                               }
                             },
                             "required": [

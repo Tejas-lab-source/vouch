@@ -1,6 +1,7 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
 import {
+  appealTokenOf,
   endedNoticeKey,
   errorKey,
   gradYearChoices,
@@ -21,7 +22,9 @@ import {
   Text,
   useTheme,
 } from '@vouch/ui-native';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { setAppealToken } from '../../shared/lib/appeal-token.js';
 import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
@@ -53,6 +56,7 @@ export function SignInForm() {
   // Consent is only asked for a notice this build can show (Phase 14).
   const noticeShown = privacyNotice(noticeVersion) !== null;
   const [readingNotice, setReadingNotice] = useState(false);
+  const router = useRouter();
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -62,6 +66,13 @@ export function SignInForm() {
       const next = await action();
       if (next) setState(next);
     } catch (e) {
+      // Phase 15A (ADR 0035): a banned account may appeal once, with an appeal-only token.
+      const token = appealTokenOf(e);
+      if (token) {
+        setAppealToken(token);
+        router.push('/appeal');
+        return;
+      }
       setError(t(errorKey(e)));
     } finally {
       setBusy(false);

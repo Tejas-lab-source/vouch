@@ -74,6 +74,7 @@
  * @property {import('./domain/moderation.js').ModerationThresholds} thresholds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger
+ * @property {{ setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void }} [metrics]  Phase 15A alert gauges.
  * @property {FaceVerification} [face]  Phase 15A (ADR 0032).
  * @property {import('../../platform/pii-crypto.js').PiiCrypto} [pii]
  * @property {import('./application/path2.js').Path2Settings} [path2]

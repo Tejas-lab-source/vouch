@@ -102,6 +102,8 @@ export function buildSafetyDeps(ctx) {
     },
     clock,
     logger: logger.child({ module: 'safety' }),
+    // Phase 15A: priority-case gauges (Grafana alerts).
+    metrics: ctx.metrics,
     // Phase 15A, Path 2 (ADR 0032).
     face: ctx.overrides?.safety?.face ?? faceProvider(config),
     tokens: {

@@ -70,3 +70,22 @@ describe('normaliseIndianMobile (Phase 15A)', () => {
     expect(maskPhone('+919876543210')).toBe('+91 ••••• •3210');
   });
 });
+
+describe('Phase 15A safety helpers', () => {
+  it('report categories: intimate images first; help after the worst ones', async () => {
+    const { REPORT_CATEGORIES, reportCategory } = await import('../src/index.js');
+    expect(REPORT_CATEGORIES[0]?.code).toBe('intimate_image');
+    expect(reportCategory('blackmail_extortion')?.help).toBe(true);
+    expect(reportCategory('spam')?.help).toBe(false);
+    expect(reportCategory('nope')).toBeNull();
+  });
+
+  it('in-chat tips for money asks, photo pressure and moving off the app', async () => {
+    const { chatSafetyTip } = await import('../src/index.js');
+    expect(chatSafetyTip('can you send ₹500 on gpay')).toBe('safety.chatTip.money');
+    expect(chatSafetyTip('I need money urgently, please transfer')).toBe('safety.chatTip.money');
+    expect(chatSafetyTip('send more pics')).toBe('safety.chatTip.photos');
+    expect(chatSafetyTip("what's your whatsapp?")).toBe('safety.chatTip.offPlatform');
+    expect(chatSafetyTip('see you at the library at 5')).toBeNull();
+  });
+});

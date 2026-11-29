@@ -25,3 +25,17 @@ describe('i18n', () => {
     expect(createTranslator('en')('app.name')).toBe('Vouch');
   });
 });
+
+describe('Hindi (Phase 15A, victim help; marked for review)', () => {
+  it('translates the victim help screen and falls back to English elsewhere', async () => {
+    const { hi } = await import('../src/index.js');
+    const th = createTranslator('hi');
+    expect(th('help.call', { helpline: '1930' })).toContain('1930');
+    expect(th('help.dontPay')).not.toBe(t('help.dontPay'));
+    expect(th('app.name')).toBe('Vouch');
+    for (const key of Object.keys(hi)) expect(Object.hasOwn(en, key)).toBe(true);
+    for (const key of Object.keys(en).filter((k) => k.startsWith('help.'))) {
+      expect(Object.hasOwn(hi, key), key).toBe(true);
+    }
+  });
+});

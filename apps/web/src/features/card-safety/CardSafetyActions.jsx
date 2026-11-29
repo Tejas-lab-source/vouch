@@ -1,37 +1,56 @@
 // @ts-check
+import { REPORT_CATEGORIES, reportCategory } from '@vouch/domain';
 import { useBlock, useReport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Ban, Button, Flag, Modal } from '@vouch/ui-web';
 import { useId, useState } from 'react';
-
-/** Report reasons (contracts `ReportReason`) and their labels. */
-const REASONS = /** @type {const} */ ([
-  ['fake_profile', 'safety.reason.fakeProfile'],
-  ['harassment', 'safety.reason.harassment'],
-  ['inappropriate_content', 'safety.reason.inappropriateContent'],
-  ['underage', 'safety.reason.underage'],
-  ['spam', 'safety.reason.spam'],
-  ['other', 'safety.reason.other'],
-]);
+import { Link } from 'react-router';
 
 /**
  * Report and Block for someone's card. Blocking asks for confirmation and removes them from
  * the deck and matches at once; it is never revealed to them.
- * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat', conversationId?: string, onBlocked?: () => void }} props
+ *
+ * Phase 15A (ADR 0033): the precise categories (intimate images first), which photos (by
+ * position on their card), "these are my photos" for a fake profile (handled as
+ * impersonation), and in a chat the last messages from them. Intimate images and
+ * impersonation are hidden at once; the worst categories then offer the victim help screen.
+ * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void }} props
  */
-export function CardSafetyActions({ user, context = 'profile', conversationId, onBlocked }) {
+export function CardSafetyActions({
+  user,
+  context = 'profile',
+  conversationId,
+  photoCount = 0,
+  recentSeqs = [],
+  onBlocked,
+}) {
   const [dialog, setDialog] = useState(/** @type {null | 'report' | 'block'} */ (null));
   const [reason, setReason] = useState(/** @type {string | null} */ (null));
   const [note, setNote] = useState('');
+  const [photos, setPhotos] = useState(/** @type {number[]} */ ([]));
+  const [photosAreMine, setPhotosAreMine] = useState(false);
+  const [withMessages, setWithMessages] = useState(true);
   const report = useReport();
   const block = useBlock();
   const legend = useId();
+  const photosLegend = useId();
   const noteId = useId();
+  const category = reason ? reportCategory(reason) : null;
   const close = () => {
     setDialog(null);
     setReason(null);
     setNote('');
+    setPhotos([]);
+    setPhotosAreMine(false);
+    setWithMessages(true);
+    report.reset();
   };
+  /** @param {number} i */
+  const togglePhoto = (i) =>
+    setPhotos((current) =>
+      current.includes(i) ? current.filter((p) => p !== i) : [...current, i],
+    );
+  const helpHref = conversationId ? `/safety/help?c=${conversationId}` : '/safety/help';
   return (
     <div className="w-row">
       <Button variant="ghost" icon={Flag} onClick={() => setDialog('report')}>
@@ -46,18 +65,29 @@ export function CardSafetyActions({ user, context = 'profile', conversationId, o
         title={t('safety.report.title', { name: user.name })}
       >
         {report.isSuccess ? (
-          <p role="status">{t('safety.report.sent')}</p>
+          <div>
+            <p role="status">{t('safety.report.sent')}</p>
+            {category?.help ? (
+              <Link className="v-button v-button--primary v-button--block" to={helpHref}>
+                {t('safety.report.getHelp')}
+              </Link>
+            ) : null}
+          </div>
         ) : (
           <form
             onSubmit={(event) => {
               event.preventDefault();
               if (!reason) return;
+              const seqs = category?.messages && withMessages ? recentSeqs.slice(-20) : [];
               report.mutate({
                 targetId: user.userId,
                 context,
                 reason: /** @type {any} */ (reason),
                 ...(conversationId ? { conversationId } : {}),
                 ...(note.trim() ? { note: note.trim() } : {}),
+                ...(category?.photos && photos.length > 0 ? { photoIndexes: photos } : {}),
+                ...(context === 'chat' && seqs.length > 0 ? { messageSeqs: seqs } : {}),
+                ...(reason === 'fake_profile' && photosAreMine ? { photosAreMine: true } : {}),
               });
             }}
           >
@@ -65,7 +95,7 @@ export function CardSafetyActions({ user, context = 'profile', conversationId, o
               <legend id={legend} className="v-field__label">
                 {t('safety.report.reason')}
               </legend>
-              {REASONS.map(([code, key]) => (
+              {REPORT_CATEGORIES.map(({ code, key }) => (
                 <label key={code} className="w-check">
                   <input
                     type="radio"
@@ -74,10 +104,52 @@ export function CardSafetyActions({ user, context = 'profile', conversationId, o
                     checked={reason === code}
                     onChange={() => setReason(code)}
                   />
-                  {t(key)}
+                  {t(/** @type {any} */ (key))}
                 </label>
               ))}
             </fieldset>
+            {reason === 'intimate_image' || (reason === 'fake_profile' && photosAreMine) ? (
+              <p className="w-muted" role="note">
+                {t('safety.report.urgent')}
+              </p>
+            ) : null}
+            {reason === 'fake_profile' ? (
+              <label className="w-check">
+                <input
+                  type="checkbox"
+                  checked={photosAreMine}
+                  onChange={(event) => setPhotosAreMine(event.target.checked)}
+                />
+                {t('safety.report.photosAreMine')}
+              </label>
+            ) : null}
+            {category?.photos && photoCount > 0 ? (
+              <fieldset className="w-fieldset" aria-labelledby={photosLegend}>
+                <legend id={photosLegend} className="v-field__label">
+                  {t('safety.report.photos')}
+                </legend>
+                {Array.from({ length: Math.min(photoCount, 6) }, (_, i) => (
+                  <label key={i} className="w-check">
+                    <input
+                      type="checkbox"
+                      checked={photos.includes(i)}
+                      onChange={() => togglePhoto(i)}
+                    />
+                    {t('safety.report.photoN', { n: i + 1 })}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
+            {context === 'chat' && category?.messages && recentSeqs.length > 0 ? (
+              <label className="w-check">
+                <input
+                  type="checkbox"
+                  checked={withMessages}
+                  onChange={(event) => setWithMessages(event.target.checked)}
+                />
+                {t('safety.report.messages', { count: Math.min(recentSeqs.length, 20) })}
+              </label>
+            ) : null}
             <div className="v-field">
               <label className="v-field__label" htmlFor={noteId}>
                 {t('safety.report.note')}
@@ -99,6 +171,11 @@ export function CardSafetyActions({ user, context = 'profile', conversationId, o
             <Button type="submit" block disabled={!reason} loading={report.isPending}>
               {t('safety.report.submit')}
             </Button>
+            {category?.help ? (
+              <Link className="w-link" to={helpHref}>
+                {t('safety.report.getHelp')}
+              </Link>
+            ) : null}
           </form>
         )}
       </Modal>

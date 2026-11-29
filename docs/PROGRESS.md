@@ -196,6 +196,35 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
   - ADRs 0032 and 0039.
   - Additive alternative to a breaking change: a new `createIdDocumentUploads` endpoint, not
     an optional selfie on the Phase 10 endpoint.
+- **Stage 4 — Safety (done):**
+  - Report categories and priority:
+    - NCII (intimate images; impersonation, including "these are my photos") is disabled at
+      once with no human in the loop: profile, named photos and named messages
+    - 2 h deadline, staff alert at 1 h; the 12/20 h alerts are for other priority cases only
+    - `suspected_minor` hides at once
+  - A moderator's restore is audited. Wrongful restores give the reporter a warning, then one
+    report a day for 30 days.
+  - Eligible reporters (account age) and a burst detector for linked new accounts.
+  - Versioned chat-scanning rules (5 messages of context, never blocking), confirm or dismiss,
+    per-rule precision, and a `CHAT_SCAN` switch. In-chat safety tips run on the device.
+  - Warnings with a push and an in-app banner.
+  - Moderator verification requests: a separate biometric consent, then a face check against
+    the main photo.
+  - One appeal per ban with an appeal-only token. Overturning lifts the ban and deletes the
+    face templates.
+  - The conversation download.
+  - Victim help screen (web and mobile, EN and HI; Hindi marked for review).
+  - Report form with photo positions and messages.
+  - Screenshot protection: mobile FLAG_SECURE on chat, deck and photo screens; a web warning.
+  - Admin panels: priority cases, chat flags, rule precision, appeals, face check requests.
+  - Grafana alerts: NCII overdue, NCII not disabled, SMS cap reached.
+  - ADRs 0033, 0034 and 0035.
+  - Additive changes:
+    - reports name photos by card position (`photoIndexes`)
+    - admin panels may fix list parameters (`list.query`)
+    - the Phase 10 `reports_resolution_check` was widened in the Stage 4 migration
+  - A flaky identity test fixed: random six-digit codes matched inside log timestamps. It now
+    checks codes as standalone numbers.
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 

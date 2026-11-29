@@ -62,7 +62,19 @@ export {
   useSlotItems,
 } from './react.jsx';
 export { createFeatureRegistry, defineClientFeature, SLOTS } from './registry.js';
-export { useBlock, useReport } from './safety/index.js';
+export {
+  appealTokenOf,
+  conversationAsText,
+  unacknowledged,
+  useAppeal,
+  useBlock,
+  useConversationExport,
+  useReport,
+  useVerificationRequest,
+  useWarnings,
+  VERIFICATION_REQUEST_KEY,
+  WARNINGS_KEY,
+} from './safety/index.js';
 export {
   minutesToTime,
   timeToMinutes,

@@ -92,6 +92,8 @@ export async function buildIdentityDeps(ctx) {
       phoneHmacSecret: config.PHONE_HMAC_SECRET,
     }),
     sms: overrides.sms ?? smsSender(config, logger),
+    // Phase 15A: the SMS-cap gauge (Grafana alert).
+    metrics: ctx.metrics,
     tokens: await createTokenIssuer({
       keys: config.jwtKeys,
       activeKid: config.JWT_ACTIVE_KID,

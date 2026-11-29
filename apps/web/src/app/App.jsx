@@ -17,6 +17,9 @@ import { SignInPage } from '../pages/sign-in/SignInPage.jsx';
 import { NotMePage } from '../pages/security/NotMePage.jsx';
 import { FaceLinkPage } from '../pages/verify/FaceLinkPage.jsx';
 import { VerifyPage } from '../pages/verify/VerifyPage.jsx';
+import { VerifyRequestPage } from '../pages/verify/VerifyRequestPage.jsx';
+import { AppealPage } from '../pages/appeal/AppealPage.jsx';
+import { VictimHelpPage } from '../pages/safety-help/VictimHelpPage.jsx';
 import { AppShell } from '../widgets/app-shell/AppShell.jsx';
 
 const UiKitPage = lazy(() => import('../pages/ui-kit/UiKitPage.jsx'));
@@ -132,6 +135,10 @@ export function createRouter(services) {
         { path: '/security/not-me', element: <NotMePage /> },
         // Phase 15A: the web fallback of the app's face check (single-use link, signed out).
         { path: '/verify/face', element: <FaceLinkPage /> },
+        // Phase 15A (ADR 0035): a ban appeal, signed out, with the appeal-only token.
+        { path: '/appeal', element: <AppealPage /> },
+        // Phase 15A: victim help is public too (someone may be signed out or blocked).
+        { path: '/safety/help', element: <VictimHelpPage /> },
         {
           path: '/ui-kit',
           element: (
@@ -154,6 +161,7 @@ export function createRouter(services) {
                   element: <HomeTab item={tab} />,
                 })),
                 { path: '/chats/:conversationId', element: <ChatPage /> },
+                { path: '/verify/request', element: <VerifyRequestPage /> },
                 { path: '/settings', element: <SettingsPage /> },
                 { path: '/settings/safety', element: <SafetyCentrePage /> },
                 { path: '/settings/privacy', element: <PrivacyPage /> },

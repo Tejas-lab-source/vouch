@@ -457,6 +457,10 @@ export const AdminPanel = z.strictObject({
   list: z.strictObject({
     endpoint: z.string().regex(/^admin[A-Z][A-Za-z]{1,79}$/),
     columns: z.array(PanelField).min(1).max(12),
+    query: z
+      .record(z.string().regex(/^[a-z][A-Za-z]{0,39}$/), z.string().max(60))
+      .optional()
+      .describe('Phase 15A: fixed query parameters for the list (e.g. only priority cases).'),
   }),
   detail: z
     .strictObject({

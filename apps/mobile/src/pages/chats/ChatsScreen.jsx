@@ -1,4 +1,5 @@
 // @ts-check
+import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { relativeTime } from '@vouch/domain';
 import { useConversations } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -27,6 +28,7 @@ export function ChatsScreen() {
     <>
       <ScreenHeader title={t('chats.title')} />
       <GraduationBanner />
+      <SafetyNotices />
     </>
   );
   if (list.isLoading) {

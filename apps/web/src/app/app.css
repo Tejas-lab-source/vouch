@@ -746,3 +746,37 @@ h2.w-title {
 .w-page > .v-card + .v-card {
   margin-top: var(--space-4);
 }
+
+/* Phase 15A, Stage 4: safety */
+.w-msg__tip {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+  font-size: var(--type-caption-size);
+}
+.w-chat__notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--type-caption-size);
+  text-align: center;
+}
+.w-safety-notice {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+.w-safety-notice p {
+  margin: 0;
+}
+.w-help-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+}

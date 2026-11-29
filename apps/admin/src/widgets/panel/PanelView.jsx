@@ -12,7 +12,7 @@ import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
 
 /**
  * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
- * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[] }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[] }} Panel
+ * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string> }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[] }} Panel
  */
 
 /** @param {string} id */
@@ -31,7 +31,10 @@ export function PanelView({ client, panel }) {
       const endpoint = endpointOf(panel.list.endpoint);
       if (!endpoint) throw new Error(`unknown endpoint ${panel.list.endpoint}`);
       return /** @type {{ items: Record<string, unknown>[], nextCursor?: string | null }} */ (
-        await client.call(endpoint, pageParam ? { query: { cursor: pageParam } } : {})
+        await client.call(endpoint, {
+          // Phase 15A: a panel may fix list parameters (e.g. only priority cases).
+          query: { ...(panel.list.query ?? {}), ...(pageParam ? { cursor: pageParam } : {}) },
+        })
       );
     },
     getNextPageParam: (last) => last.nextCursor ?? undefined,

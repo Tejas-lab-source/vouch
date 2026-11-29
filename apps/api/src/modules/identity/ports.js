@@ -227,6 +227,7 @@
  * @property {{ seal: (plaintext: string, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path.
  * @property {{ enabled: boolean, webAppUrl: string, linkTtlMs: number }} loginAlerts
  * @property {{ warn: (obj: object, msg: string) => void }} [logger]
+ * @property {{ setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void }} [metrics]  Phase 15A alert gauges.
  * @property {{ date: string, reminderDays: number, requireAtSignup: boolean }} graduation  ADR 0038.
  */
 

@@ -1,11 +1,13 @@
 // @ts-check
 import { t } from '@vouch/i18n';
-import { Text, useTheme } from '@vouch/ui-native';
+import { Button, Text, useTheme } from '@vouch/ui-native';
+import { useRouter } from 'expo-router';
 import { ScrollView } from 'react-native';
 
 /** Safety tips and how to report. */
 export function SafetyScreen() {
   const { colors, space } = useTheme();
+  const router = useRouter();
   const body = { marginBottom: space[3] };
   return (
     <ScrollView
@@ -26,6 +28,7 @@ export function SafetyScreen() {
         {t('safety.howToReport.title')}
       </Text>
       <Text style={body}>{t('safety.howToReport.body')}</Text>
+      <Button title={t('help.title')} onPress={() => router.push('/safety-help')} />
     </ScrollView>
   );
 }

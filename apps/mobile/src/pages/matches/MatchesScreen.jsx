@@ -1,4 +1,5 @@
 // @ts-check
+import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { useLikesCount, useMatches } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
@@ -29,6 +30,7 @@ export function MatchesScreen() {
     <>
       <ScreenHeader title={t('matches.title')} />
       <GraduationBanner />
+      <SafetyNotices />
     </>
   );
   const router = useRouter();

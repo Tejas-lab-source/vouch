@@ -221,6 +221,59 @@ export const en = Object.freeze({
   'safety.reason.underage': 'Under 18',
   'safety.reason.spam': 'Spam or scam',
   'safety.reason.other': 'Something else',
+  // Phase 15A, Stage 4 (ADRs 0033–0035)
+  'safety.reason.intimateImage': 'Sharing intimate photos or videos of me',
+  'safety.reason.blackmail': 'Blackmail or asking for money',
+  'safety.reason.threat': 'Threats of violence',
+  'safety.reason.sexualContent': 'Unwanted sexual messages',
+  'safety.reason.nudity': 'Nudity in photos',
+  'safety.report.photosAreMine': 'These are my photos (someone is pretending to be me)',
+  'safety.report.photos': 'Which photos? (optional)',
+  'safety.report.photoN': 'Photo {n}',
+  'safety.report.messages': 'Include the last {count} messages from them',
+  'safety.report.urgent':
+    'We hide this at once and a person reviews it within 2 hours. You do not need to wait for us to get help.',
+  'safety.report.getHelp': 'Get help now',
+  'safety.chatTip.money':
+    'Never send money to someone you met here, even if the story sounds urgent.',
+  'safety.chatTip.offPlatform':
+    'Moving to another app? Keep chatting here until you trust them: reports only work on Vouch.',
+  'safety.chatTip.photos':
+    'You never have to send photos. If someone threatens to share yours, report them.',
+  'safety.screenshot.warning':
+    'Screenshots of chats and profiles break trust. Share only what is yours to share.',
+  'help.title': 'Being threatened or blackmailed?',
+  'help.intro': 'It is not your fault, and you are not alone. Here is what to do now.',
+  'help.dontPay': 'Do not pay. Paying almost never stops them, and they usually ask for more.',
+  'help.dontDelete': 'Do not delete the chat. It is your evidence.',
+  'help.screenshots': 'Take screenshots of the messages and their profile.',
+  'help.blockReport': 'Block and report them on Vouch. We disable intimate photos at once.',
+  'help.call': 'Call the national cyber crime helpline: {helpline} (free, 24 hours).',
+  'help.portal': 'Report online at {portal}.',
+  'help.download': 'Download this chat as evidence',
+  'help.downloaded': 'The chat has been downloaded.',
+  'help.hindi': 'हिन्दी में पढ़ें',
+  'help.english': 'Read in English',
+  'warning.title': 'A message from Vouch safety',
+  'warning.ack': 'I understand',
+  'appeal.title': 'Your account is banned',
+  'appeal.body':
+    'If you think this is a mistake, you can appeal once. A moderator who did not make the decision reviews it.',
+  'appeal.statement': 'Tell us what happened',
+  'appeal.submit': 'Send appeal',
+  'appeal.pending': 'Your appeal is waiting for review. Sign in again later to see the decision.',
+  'appeal.upheld': 'Your appeal was reviewed and the ban stays.',
+  'appeal.overturned': 'Your appeal was accepted. You can sign in again.',
+  'appeal.signIn': 'Back to sign in',
+  'appeal.expired': 'This page has expired. Sign in again to appeal.',
+  'verifyRequest.title': 'Please confirm it is you',
+  'verifyRequest.body':
+    'A moderator asked for a short live face check. Your profile is hidden until it passes, by {date}.',
+  'verifyRequest.consent':
+    'I agree to a short live face check. It is compared with my main profile photo. The check frame is kept, encrypted, only until a moderator decides (30 days at most).',
+  'verifyRequest.start': 'Start the face check',
+  'verifyRequest.passed': 'Thanks, you are verified. Your profile is visible again.',
+  'verifyRequest.banner': 'Your profile is hidden until you complete a short live face check.',
   'common.cancel': 'Cancel',
 
   // Match moment and matches

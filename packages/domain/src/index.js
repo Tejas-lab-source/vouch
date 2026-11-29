@@ -86,3 +86,90 @@ export function normaliseIndianMobile(input) {
 export function maskPhone(e164) {
   return `+91 ••••• •${e164.slice(-4)}`;
 }
+
+// --- Phase 15A, Stage 4: reporting, in-chat safety tips, victim help ----------------------
+
+/**
+ * The report categories a student picks from, in order, with what the form asks next.
+ * `photos`: offer to pick the photos; `messages`: offer to pick chat messages; `help`: show
+ * the victim help screen after sending. `fake_profile` asks "are these your photos?" (then it
+ * is handled as impersonation, ADR 0033); `underage` is a suspected minor.
+ * @type {readonly { code: string, key: string, photos: boolean, messages: boolean, help: boolean }[]}
+ */
+export const REPORT_CATEGORIES = Object.freeze([
+  {
+    code: 'intimate_image',
+    key: 'safety.reason.intimateImage',
+    photos: true,
+    messages: true,
+    help: true,
+  },
+  {
+    code: 'blackmail_extortion',
+    key: 'safety.reason.blackmail',
+    photos: false,
+    messages: true,
+    help: true,
+  },
+  { code: 'threat', key: 'safety.reason.threat', photos: false, messages: true, help: true },
+  {
+    code: 'harassment',
+    key: 'safety.reason.harassment',
+    photos: false,
+    messages: true,
+    help: false,
+  },
+  {
+    code: 'sexual_content',
+    key: 'safety.reason.sexualContent',
+    photos: true,
+    messages: true,
+    help: false,
+  },
+  { code: 'nudity', key: 'safety.reason.nudity', photos: true, messages: false, help: false },
+  {
+    code: 'fake_profile',
+    key: 'safety.reason.fakeProfile',
+    photos: true,
+    messages: false,
+    help: false,
+  },
+  { code: 'underage', key: 'safety.reason.underage', photos: false, messages: false, help: false },
+  { code: 'spam', key: 'safety.reason.spam', photos: false, messages: true, help: false },
+  { code: 'other', key: 'safety.reason.other', photos: false, messages: true, help: false },
+]);
+
+/** @param {string} code */
+export const reportCategory = (code) => REPORT_CATEGORIES.find((c) => c.code === code) ?? null;
+
+/** Help for someone being threatened or blackmailed (India). */
+export const VICTIM_HELP = Object.freeze({
+  helpline: '1930',
+  portal: 'https://cybercrime.gov.in',
+});
+
+const TIP_MONEY = ['money', 'upi', 'paytm', 'gpay', 'phonepe', 'rupees', 'rs', 'loan', 'lend'];
+const TIP_ASK = ['send', 'pay', 'transfer', 'need', 'lend', 'give'];
+const TIP_APPS = ['whatsapp', 'telegram', 'snapchat', 'snap', 'insta', 'instagram', 'signal'];
+const TIP_MEDIA = ['pic', 'pics', 'photo', 'photos', 'nudes', 'video', 'videos', 'selfie'];
+
+/**
+ * A short in-chat safety tip for a message from the other person, or null. Shown under the
+ * message on this device only; nothing is sent anywhere. Plain word matching (no regexes).
+ * @param {string} text
+ * @returns {'safety.chatTip.money' | 'safety.chatTip.offPlatform' | 'safety.chatTip.photos' | null}
+ */
+export function chatSafetyTip(text) {
+  const words = new Set(
+    String(text)
+      .toLowerCase()
+      .slice(0, 4000)
+      .split(/[^a-z0-9₹@]+/)
+      .filter(Boolean),
+  );
+  const any = (/** @type {string[]} */ list) => list.some((w) => words.has(w));
+  if (words.has('₹') || (any(TIP_MONEY) && any(TIP_ASK))) return 'safety.chatTip.money';
+  if (any(TIP_MEDIA) && any(['send', 'share', 'more', 'private'])) return 'safety.chatTip.photos';
+  if (any(TIP_APPS)) return 'safety.chatTip.offPlatform';
+  return null;
+}

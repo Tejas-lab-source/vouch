@@ -370,7 +370,9 @@ export function makePath2(deps) {
   const createFaceCheckWebLink = useCase('safety.createFaceCheckWebLink', async (_input, ctx) => {
     const userId = userIdOf(ctx);
     const known = await facts(userId);
-    if (!known.phoneVerified || !known.biometricConsent) {
+    if (!known.biometricConsent) throw missing('Agree to the live face check first.');
+    // A moderator's request (an active account) needs no phone step (ADR 0035).
+    if (known.mode !== 'request' && !known.phoneVerified) {
       throw missing('Verify your phone number first.');
     }
     if ((await attemptsLeft(userId)) === 0) throw new ServiceError('FACE_CHECK_LIMIT');

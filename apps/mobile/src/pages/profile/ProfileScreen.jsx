@@ -16,6 +16,7 @@ import {
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
+import { useScreenshotProtection } from '../../shared/lib/screen-capture.js';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import {
   AgeRangeForm,
@@ -36,6 +37,8 @@ export function ProfileScreen() {
   const { colors, space } = useTheme();
   const router = useRouter();
   const profile = useMyProfile();
+  // Phase 15A: photo screens are protected from screenshots and recordings.
+  useScreenshotProtection('photos');
   if (profile.isLoading) return <Skeleton height={200} />;
   if (!profile.data) {
     return (

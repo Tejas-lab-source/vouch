@@ -628,6 +628,24 @@ export function makeCases(deps) {
   async function slaTick() {
     const now = clock.now();
     const open = await read((stores) => stores.cases.openPriority(500));
+    // Gauges for the Grafana alerts: NCII cases past their 2-hour deadline without a review,
+    // and any NCII case whose automatic disable has not happened yet.
+    const ncii = open.filter((/** @type {any} */ r) => r.priority === 'ncii');
+    const gauge = (
+      /** @type {string} */ name,
+      /** @type {string} */ help,
+      /** @type {number} */ v,
+    ) => /** @type {any} */ (deps).metrics?.setGauge(name, help, {}, v);
+    gauge(
+      'vouch_ncii_cases_overdue',
+      'Phase 15A: open intimate-image or impersonation reports past their deadline, unreviewed.',
+      ncii.filter((/** @type {any} */ r) => !r.reviewedAt && r.slaDueAt && r.slaDueAt < now).length,
+    );
+    gauge(
+      'vouch_ncii_disable_pending',
+      'Phase 15A: open intimate-image or impersonation reports not yet disabled automatically.',
+      ncii.filter((/** @type {any} */ r) => !r.contentDisabledAt).length,
+    );
     let alerts = 0;
     for (const report of open) {
       // A disable that failed (a dependency was down) is retried every tick.

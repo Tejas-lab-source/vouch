@@ -20,6 +20,14 @@ const phoneKey = (/** @type {string} */ userId, /** @type {Buffer} */ phoneHmac)
  * @param {import('../ports.js').IdentityDeps} deps
  */
 export function makePhoneVerification(deps) {
+  /** 1 while the daily SMS cap refuses codes (the Grafana alert), 0 after a code is sent. @param {number} v */
+  const smsCapGauge = (v) =>
+    /** @type {any} */ (deps).metrics?.setGauge(
+      'vouch_sms_cap_reached',
+      'Phase 15A: 1 while SMS_DAILY_CAP is refusing phone codes (fails closed), else 0.',
+      {},
+      v,
+    );
   const { useCase, uow, read, crypto, otpStore, sms, rateLimiter, limits, clock, pii } = deps;
   /** @param {import('../../../platform/use-case.js').CallContext} ctx */
   const userIdOf = (ctx) => /** @type {string} */ (ctx.actor?.userId);
@@ -78,6 +86,7 @@ export function makePhoneVerification(deps) {
         .catch((/** @type {any} */ err) => {
           if (err?.code === 'RATE_LIMITED') {
             deps.logger?.warn({ cap: limits.smsDailyCap }, 'SMS daily cap reached');
+            smsCapGauge(1);
             throw new ServiceError('TEMPORARILY_UNAVAILABLE', {
               message: 'Phone codes are paused for today. Try again tomorrow.',
             });
@@ -89,6 +98,7 @@ export function makePhoneVerification(deps) {
         otpStore.save(phoneKey(userId, phoneHmac), crypto.hashCode(phoneHmac, code), OTP_TTL_MS),
       );
       await orUnavailable(() => sms.sendOtp({ to: e164, code }));
+      smsCapGauge(0);
       return { sent: /** @type {const} */ (true) };
     },
   );

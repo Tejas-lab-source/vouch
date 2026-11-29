@@ -1,4 +1,5 @@
 // @ts-check
+import { chatSafetyTip } from '@vouch/domain';
 import { useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Icon, Lock, Skeleton, Text, useTheme } from '@vouch/ui-native';
@@ -29,9 +30,11 @@ function useForeground() {
 /**
  * One conversation: an inverted FlatList (virtualised; newest at the bottom), date separators,
  * my messages' states, older pages on reaching the top, the closed state and the composer.
- * @param {{ conversationId: string, closed?: boolean }} props
+ * Phase 15A: a safety tip under their messages; `onTheirSeqs` gets their message numbers
+ * (offered when reporting from the chat header).
+ * @param {{ conversationId: string, closed?: boolean, onTheirSeqs?: (seqs: number[]) => void }} props
  */
-export function ConversationView({ conversationId, closed = false }) {
+export function ConversationView({ conversationId, closed = false, onTheirSeqs }) {
   const { colors, space, radius, shadow } = useTheme();
   const chat = useMessages(conversationId);
   const { send, retry } = useSendMessage(conversationId);
@@ -68,6 +71,13 @@ export function ConversationView({ conversationId, closed = false }) {
       out.push({ type: 'outgoing', key: `o-${o.clientMsgId}`, outgoing: o });
     return out.reverse(); // inverted list: newest first
   }, [chat]);
+  const theirSeqs = useMemo(
+    () => chat.messages.filter((m) => m.senderId !== chat.me).map((m) => m.seq),
+    [chat],
+  );
+  useEffect(() => {
+    onTheirSeqs?.(theirSeqs);
+  }, [onTheirSeqs, theirSeqs]);
 
   if (chat.isLoading && chat.messages.length === 0) return <Skeleton height={48} />;
   if (chat.isError && chat.messages.length === 0) return <EmptyState title={t('chat.notFound')} />;
@@ -113,6 +123,27 @@ export function ConversationView({ conversationId, closed = false }) {
         }}
       >
         <Renderer message={item.type === 'outgoing' ? item.outgoing : item.message} mine={mine} />
+        {(() => {
+          const tip =
+            item.type === 'message' && !mine && item.message.kind === 'text'
+              ? chatSafetyTip(item.message.body ?? '')
+              : null;
+          return tip ? (
+            <Text
+              variant="caption"
+              color={colors.warningText}
+              accessibilityRole="text"
+              style={{
+                marginTop: space[1],
+                padding: space[1],
+                borderRadius: radius.input,
+                backgroundColor: colors.warningSoft,
+              }}
+            >
+              {t(tip)}
+            </Text>
+          ) : null;
+        })()}
         {state ? (
           <Text
             variant="caption"

@@ -613,6 +613,16 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     await signUp();
   }, 30_000);
 
+  /** Whether `digits` appears in `text` with no digit right before or after it. @param {string} text @param {string} digits */
+  const standalone = (text, digits) => {
+    const isDigit = (/** @type {string | undefined} */ c) =>
+      c !== undefined && c >= '0' && c <= '9';
+    for (let i = text.indexOf(digits); i !== -1; i = text.indexOf(digits, i + 1)) {
+      if (!isDigit(text[i - 1]) && !isDigit(text[i + digits.length])) return true;
+    }
+    return false;
+  };
+
   it('logs contain no email address, OTP code or token', async () => {
     const secrets = [
       DOMAIN,
@@ -622,7 +632,12 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     ];
     const text = logLines.join('');
     expect(text.length).toBeGreaterThan(0);
-    for (const secret of secrets) expect(text).not.toContain(secret);
+    // A six-digit code is looked for as a number on its own: random codes otherwise match
+    // inside timestamps and durations by chance (a flaky test, Phase 15A).
+    for (const secret of secrets) {
+      if (/^\d+$/.test(secret)) expect(standalone(text, secret), secret).toBe(false);
+      else expect(text).not.toContain(secret);
+    }
     expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}\./);
   });
 });

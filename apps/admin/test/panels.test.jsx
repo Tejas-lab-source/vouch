@@ -35,7 +35,8 @@ const panel = /** @type {any} */ ({
   ],
 });
 
-function setup() {
+/** @param {any} [def] */
+function setup(def = panel) {
   /** @type {{ method: string, path: string, body: any }[]} */
   const calls = [];
   let acted = false;
@@ -104,7 +105,7 @@ function setup() {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <PanelView client={client} panel={panel} />
+      <PanelView client={client} panel={def} />
     </QueryClientProvider>,
   );
   return { calls };
@@ -141,5 +142,17 @@ describe('generic admin panels', () => {
       path: `/v1/admin/reports/${REPORT}/actions`,
       body: { action: 'ban', note: 'repeated harassment' },
     });
+  });
+
+  it('passes the fixed list query of a panel (Phase 15A: priority cases)', async () => {
+    const { calls } = setup({
+      ...panel,
+      id: 'safety.priority-cases',
+      list: { ...panel.list, query: { priority: 'any_priority' } },
+    });
+    expect(await screen.findByRole('cell', { name: 'harassment' })).toBeTruthy();
+    expect(calls.find((c) => c.path.startsWith('/v1/admin/reports'))?.path).toBe(
+      '/v1/admin/reports?priority=any_priority',
+    );
   });
 });
