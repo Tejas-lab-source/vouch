@@ -255,6 +255,19 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
   - Retention table and new tables in `docs/data-model.md`.
   - SGI note for the lawyer: `docs/legal/sgi-note.md`.
   - ADRs 0036 and 0037.
+- **Stage 6 — Hardening (done):**
+  - Role and abuse tests (`hardening.integration.test.js`):
+    - moderators refused on admin-only routes
+    - the pending-review allowlist
+    - SMS pumping and the daily cap
+    - liveness replay and another account's check
+  - Mutation check, `test:mutation`: 10/10 killed. It found a missing test, which was added.
+  - The Path 2 web e2e, plus victim help and grievance e2e: 17/17 web e2e pass.
+  - A clean-clone build passes (frozen-lockfile install, typecheck, lint, boundaries,
+    contracts, builds, package tests).
+  - Screenshots in `docs/phases/assets/phase15a-*`.
+  - Report: `docs/phases/PHASE-15A-REPORT.md`.
+- **Phase 15A complete. Waiting for "Approved: Phase 15A complete".**
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 
