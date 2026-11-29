@@ -94,20 +94,29 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
     const forAdmin = await b.call('GET', '/v1/admin/panels', { token: adminToken });
     const forModerator = await b.call('GET', '/v1/admin/panels', { token: moderatorToken });
     const ids = (/** @type {any} */ r) => r.body.items.map((/** @type {any} */ p) => p.id).sort();
-    expect(ids(forAdmin)).toEqual([
-      'admin.audit-log',
-      'admin.deletions',
-      'admin.flags',
-      'safety.bans',
-      'safety.photo-reviews',
-      'safety.reports',
-      'safety.verification-reviews',
-    ]);
-    expect(ids(forModerator)).toEqual([
-      'safety.photo-reviews',
-      'safety.reports',
-      'safety.verification-reviews',
-    ]);
+    // Phase 15A, Stage 4 added the priority, chat-flag, rule, appeal and request panels.
+    const STAGE_4 = [
+      'safety.appeals',
+      'safety.chat-flags',
+      'safety.chat-rules',
+      'safety.priority-cases',
+      'safety.verification-requests',
+    ];
+    expect(ids(forAdmin)).toEqual(
+      [
+        'admin.audit-log',
+        'admin.deletions',
+        'admin.flags',
+        'safety.bans',
+        'safety.photo-reviews',
+        'safety.reports',
+        'safety.verification-reviews',
+        ...STAGE_4,
+      ].sort(),
+    );
+    expect(ids(forModerator)).toEqual(
+      ['safety.photo-reviews', 'safety.reports', 'safety.verification-reviews', ...STAGE_4].sort(),
+    );
   });
 
   it('a flag edit is stored, audited, broadcast as config.changed and visible in GET /v1/config', async () => {
