@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportContext, ReportReason } from '../common/codes.js';
+import { ReportCategory, ReportContext } from '../common/codes.js';
 import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
 import { ConversationId, PublicUserId, ReportId, Timestamp, Uuidv7 } from '../common/ids.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
@@ -34,9 +34,24 @@ export const reportUser = defineEndpoint({
     .strictObject({
       targetId: PublicUserId,
       context: ReportContext,
-      reason: ReportReason,
+      reason: ReportCategory,
       conversationId: ConversationId.optional(),
       note: z.string().max(500).optional(),
+      // Phase 15A (ADR 0033): what exactly is reported, so it can be disabled at once.
+      photoIndexes: z
+        .array(z.int().min(0).max(5))
+        .max(6)
+        .optional()
+        .describe('The photos reported, by their position on the card (0 is the first).'),
+      messageSeqs: z
+        .array(z.int().min(1))
+        .max(20)
+        .optional()
+        .describe('The chat messages reported (seq numbers in `conversationId`).'),
+      photosAreMine: z
+        .boolean()
+        .optional()
+        .describe('With `fake_profile`: "they are using my photos" — handled as impersonation.'),
     })
     .refine(
       (body) => body.context !== 'chat' || body.conversationId !== undefined,
@@ -308,7 +323,110 @@ export const unblockUser = defineEndpoint({
   response: { status: 200, schema: z.strictObject({ unblocked: z.boolean() }) },
 });
 
+// --- Phase 15A, Stage 4: warnings, appeals, verification requests (ADR 0035) ------------
+
+const Warning = z.strictObject({
+  warningId: Uuidv7,
+  reason: z.string().min(1).max(500),
+  createdAt: Timestamp,
+  acknowledgedAt: Timestamp.nullable(),
+});
+
+export const listMyWarnings = defineEndpoint({
+  id: 'listMyWarnings',
+  module: 'safety',
+  method: 'GET',
+  path: '/v1/me/warnings',
+  auth: 'user',
+  summary: 'Phase 15A: warnings from the moderators, newest first.',
+  response: { status: 200, schema: z.strictObject({ items: z.array(Warning).max(100) }) },
+});
+
+export const acknowledgeWarning = defineEndpoint({
+  id: 'acknowledgeWarning',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/me/warnings/{id}/ack',
+  auth: 'user',
+  summary: 'Phase 15A: "I understand" on a warning.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: EmptyBody,
+  response: { status: 200, schema: Warning },
+  errors: ['NOT_FOUND'],
+});
+
+const AppealToken = z
+  .string()
+  .min(20)
+  .max(100)
+  .describe('The appeal-only token returned with ACCOUNT_BANNED at sign-in (30 minutes).');
+
+export const submitAppeal = defineEndpoint({
+  id: 'submitAppeal',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/appeals',
+  auth: 'public',
+  summary: 'Phase 15A: appeal a ban once, with the appeal-only token.',
+  description:
+    'The token works only here and on `getAppealStatus`: a banned account cannot use anything ' +
+    'else. One appeal per ban (APPEAL_EXISTS).',
+  body: z.strictObject({ token: AppealToken, statement: z.string().trim().min(10).max(2000) }),
+  response: {
+    status: 201,
+    schema: z.strictObject({ appealId: Uuidv7, status: z.literal('pending') }),
+  },
+  errors: ['SECURITY_LINK_INVALID', 'APPEAL_EXISTS', 'RATE_LIMITED'],
+});
+
+export const getAppealStatus = defineEndpoint({
+  id: 'getAppealStatus',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/appeals/status',
+  auth: 'public',
+  summary: 'Phase 15A: where a ban appeal stands (with the appeal-only token).',
+  body: z.strictObject({ token: AppealToken }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      status: z.enum(['none', 'pending', 'upheld', 'overturned']),
+      decidedAt: Timestamp.nullable(),
+    }),
+  },
+  errors: ['SECURITY_LINK_INVALID', 'RATE_LIMITED'],
+});
+
+export const getMyVerificationRequest = defineEndpoint({
+  id: 'getMyVerificationRequest',
+  module: 'safety',
+  method: 'GET',
+  path: '/v1/me/verification-request',
+  auth: 'user',
+  summary: 'Phase 15A: an open request from the moderators for a short live face check.',
+  description:
+    'While open, the profile is hidden. The face check (startFaceCheck) is matched against the ' +
+    'profile photos; it must pass before `dueAt`.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      request: z
+        .strictObject({
+          requestId: Uuidv7,
+          status: z.enum(['open', 'passed', 'failed', 'expired']),
+          dueAt: Timestamp,
+        })
+        .nullable(),
+    }),
+  },
+});
+
 export const safetyEndpoints = [
+  listMyWarnings,
+  acknowledgeWarning,
+  submitAppeal,
+  getAppealStatus,
+  getMyVerificationRequest,
   createIdDocumentUploads,
   getVerificationStatus,
   createReferencePhotoUpload,

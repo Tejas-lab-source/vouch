@@ -340,6 +340,37 @@ export function makeAdmin(deps) {
       moderation.decideVerification(id, body, staff.id, trail),
   );
 
+  // Phase 15A, Stage 4 (ADRs 0034, 0035)
+  const m = /** @type {any} */ (moderation);
+  const listAppeals = reader(
+    'listAppeals',
+    'moderator',
+    /** @param {any} q */ (q) => m.listAppeals(q),
+  );
+  const decideAppeal = action(
+    'decideAppeal',
+    'moderator',
+    /** @param {{ id: string, decision: 'upheld' | 'overturned', note: string }} input */
+    async ({ id, ...body }, staff, trail) => m.decideAppeal(id, body, staff.id, trail),
+  );
+  const listChatFlags = reader(
+    'listChatFlags',
+    'moderator',
+    /** @param {any} q */ (q) => m.listChatFlags(q),
+  );
+  const decideChatFlag = action(
+    'decideChatFlag',
+    'moderator',
+    /** @param {{ id: string, decision: 'confirmed' | 'dismissed' }} input */
+    async ({ id, ...body }, staff, trail) => m.decideChatFlag(id, body, staff.id, trail),
+  );
+  const chatRulePrecision = reader('chatRulePrecision', 'moderator', () => m.chatRulePrecision());
+  const listVerificationRequests = reader(
+    'listVerificationRequests',
+    'moderator',
+    /** @param {any} q */ (q) => m.listVerificationRequests(q),
+  );
+
   const getVerificationImage = action(
     'getVerificationImage',
     'moderator',
@@ -463,6 +494,12 @@ export function makeAdmin(deps) {
     listVerificationReviews,
     decideVerification,
     getVerificationImage,
+    listAppeals,
+    decideAppeal,
+    listChatFlags,
+    decideChatFlag,
+    chatRulePrecision,
+    listVerificationRequests,
     listBans,
     createBan,
     liftBan,

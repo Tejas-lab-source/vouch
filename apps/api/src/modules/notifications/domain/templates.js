@@ -66,4 +66,24 @@ export const V1_TEMPLATES = [
       data: { type: 'graduation.reminder' },
     }),
   },
+  {
+    // Phase 15A (ADR 0035): a moderator's warning. The reason is shown only in the app.
+    name: 'safety.warning',
+    pref: null,
+    render: () => ({
+      title: 'A note from Vouch safety',
+      body: 'Open the app to read a message about your account.',
+      data: { type: 'safety.warning' },
+    }),
+  },
+  {
+    // Phase 15A (ADR 0035): a moderator asked for a short live face check.
+    name: 'verification.request',
+    pref: null,
+    render: () => ({
+      title: 'Please confirm it’s you',
+      body: 'Your profile is paused until you complete a short live face check.',
+      data: { type: 'verification.request' },
+    }),
+  },
 ];

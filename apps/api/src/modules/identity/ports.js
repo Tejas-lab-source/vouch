@@ -117,6 +117,11 @@
  *   findByTokenHashForUpdate(tokenHash: Buffer): Promise<{ id: string, userId: string, kind: 'not_me', deviceId: string | null, expiresAt: Date, usedAt: Date | null } | null>,
  *   markUsed(id: string, at: Date): Promise<void>,
  * }} securityActions  Single-use "this wasn't me" links (Phase 15A); only token hashes are stored.
+ * @property {{
+ *   insert(token: { tokenHash: Buffer, userId: string, at: Date, expiresAt: Date }): Promise<void>,
+ *   resolve(tokenHash: Buffer, now: Date): Promise<string | null>,
+ *   purge(before: Date): Promise<number>,
+ * }} appealTokens  Appeal-only tokens for banned accounts (Phase 15A, ADR 0035).
  */
 
 /**
@@ -216,6 +221,7 @@
  * @property {(collegeId: string) => Promise<boolean>} inviteOnly  Whether new sign-ups at this college need an invite code (the `beta.invite_only` flag, Phase 15).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters
  * @property {SmsSender} sms  Phase 15A (ADR 0039).
+ * @property {number} appealTokenTtlMs  APPEAL_TOKEN_TTL_MINUTES (ADR 0035).
  * @property {Revocations} revocations  Announces committed revocations to every process (ADR 0031).
  * @property {number} sessionsMax  Sign-ins a user may have at once (`SESSIONS_MAX`, default 1).
  * @property {{ seal: (plaintext: string, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path.

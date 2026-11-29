@@ -69,6 +69,7 @@ function setup() {
           key400: keys?.w400 ?? null,
         }),
       approvedForUsers: async () => [],
+      setDisabled: async () => 0,
     },
     sections: {
       listForUser: async () => state.sections,

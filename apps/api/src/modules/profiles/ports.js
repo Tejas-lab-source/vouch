@@ -58,6 +58,7 @@
  *   setPosition(id: string, position: number, at: Date): Promise<void>,
  *   insert(p: { id: string, userId: string, status: 'pending' | 'approved' | 'rejected', position: number, key1080: string | null, key400: string | null, at: Date }): Promise<void>,
  *   setStatus(id: string, status: PhotoRecord['status'], keys: PhotoKeys | null, at: Date): Promise<void>,
+ *   setDisabled(userId: string, photoIds: readonly string[], at: Date | null): Promise<number>,
  *   approvedForUsers(ids: readonly string[]): Promise<PhotoRecord[]>,
  * }} photos
  * @property {{

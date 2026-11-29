@@ -249,6 +249,21 @@ export function createIdentityStores(tx) {
           await tx`SELECT notice_version, purposes, granted_at, withdrawn_at FROM identity.consents WHERE user_id = ${userId} ORDER BY granted_at`
         ),
     },
+    appealTokens: {
+      insert: async ({ tokenHash, userId, at, expiresAt }) => {
+        await tx`INSERT INTO identity.appeal_tokens (token_hash, user_id, created_at, expires_at)
+          VALUES (${tokenHash}, ${userId}, ${at}, ${expiresAt})`;
+      },
+      resolve: async (tokenHash, now) =>
+        /** @type {string | null} */ (
+          (
+            await tx`SELECT user_id FROM identity.appeal_tokens
+              WHERE token_hash = ${tokenHash} AND expires_at > ${now}`
+          )[0]?.userId ?? null
+        ),
+      purge: async (before) =>
+        (await tx`DELETE FROM identity.appeal_tokens WHERE expires_at < ${before}`).count,
+    },
     securityActions: {
       insert: async (a) => {
         await tx`INSERT INTO identity.security_actions (id, user_id, kind, token_hash, device_id, created_at, expires_at)
@@ -291,9 +306,10 @@ function retentionQueries(tx) {
     /** Devices revoked before the cutoff. @param {Date} olderThan */
     purgeDevices: async (olderThan) =>
       (await tx`DELETE FROM identity.devices WHERE revoked_at < ${olderThan}`).count,
-    /** Security links that expired before the cutoff. @param {Date} olderThan */
+    /** Security links and appeal tokens that expired before the cutoff. @param {Date} olderThan */
     purgeSecurityActions: async (olderThan) =>
-      (await tx`DELETE FROM identity.security_actions WHERE expires_at < ${olderThan}`).count,
+      (await tx`DELETE FROM identity.security_actions WHERE expires_at < ${olderThan}`).count +
+      (await tx`DELETE FROM identity.appeal_tokens WHERE expires_at < ${olderThan}`).count,
     /** Accounts deleted before the cutoff (erasure). Cascades to sessions, devices, consents. @param {Date} olderThan */
     purgeDeletedUsers: async (olderThan) =>
       (await tx`DELETE FROM identity.users WHERE deleted_at < ${olderThan}`).count,

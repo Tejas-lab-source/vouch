@@ -13,6 +13,7 @@ import {
   reverify,
   securityNotMe,
   setGradYear,
+  giveBiometricConsent,
   verifyOtp,
   verifyPhone,
 } from '@vouch/contracts';
@@ -42,6 +43,7 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} exportData
  * @property {import('../../../../platform/use-case.js').Handler} securityNotMe
  * @property {import('../../../../platform/use-case.js').Handler} setGradYear
+ * @property {import('../../../../platform/use-case.js').Handler} giveBiometricConsent
  * @property {import('../../../../platform/use-case.js').Handler} requestReverifyOtp
  * @property {import('../../../../platform/use-case.js').Handler} reverify
  * @property {import('../../../../platform/use-case.js').Handler} requestPhoneOtp
@@ -145,6 +147,11 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(securityNotMe, async (request) =>
         handlers.securityNotMe(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(giveBiometricConsent, async (request) =>
+        handlers.giveBiometricConsent(request.body, contextOf(request)),
       ),
     );
     app.route(

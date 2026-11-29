@@ -98,8 +98,44 @@ export function makeProfileModeration({ uow, read, cards, clock }) {
      * @param {string} userId @param {import('../ports.js').HiddenReason} reason
      */
     lift: (userId, reason) => setHidden(userId, { remove: [reason] }),
+    /**
+     * Phase 15A ("disable first"): disables (or, with `disabled` false, restores) a user's
+     * reported photos at once. Cards drop them; the cache is cleared.
+     * @param {string} userId @param {readonly string[]} photoIds @param {boolean} disabled
+     */
+    setPhotosDisabled: async (userId, photoIds, disabled) => {
+      const changed = await uow.run(({ stores }) =>
+        /** @type {any} */ (stores.photos).setDisabled(
+          userId,
+          photoIds,
+          disabled ? clock.now() : null,
+        ),
+      );
+      await cards.invalidate(userId);
+      return { changed };
+    },
     applyHidden,
     minApprovedPhotos: MIN_APPROVED_PHOTOS,
+    /**
+     * The photo ids at these positions on the user's card right now (what a reporter saw).
+     * @param {string} userId @param {readonly number[]} indexes
+     */
+    photoIdsAt: async (userId, indexes) => {
+      const photos = await read((stores) => stores.photos.approvedForUsers([userId]));
+      return indexes.flatMap((i) => {
+        const photo = photos.at(i);
+        return photo && i >= 0 ? [photo.id] : [];
+      });
+    },
+    /**
+     * Phase 15A (verification requests): the object key of the user's first approved photo,
+     * which a requested live face check is matched against. Null without one.
+     * @param {string} userId
+     */
+    mainPhotoKey: async (userId) => {
+      const photos = await read((stores) => stores.photos.approvedForUsers([userId]));
+      return /** @type {string | null} */ (photos.at(0)?.key1080 ?? null);
+    },
     /** @param {string} userId */
     statusOf: async (userId) =>
       (await read((stores) => stores.profiles.find(userId)))?.status ?? null,

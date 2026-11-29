@@ -109,4 +109,42 @@ export const putChatSettings = defineEndpoint({
   response: { status: 200, schema: ChatSettings },
 });
 
-export const chatEndpoints = [listConversations, listMessages, getChatSettings, putChatSettings];
+export const exportConversation = defineEndpoint({
+  id: 'exportConversation',
+  module: 'chat',
+  method: 'GET',
+  path: '/v1/me/conversations/{id}/export',
+  auth: 'user',
+  summary: 'Phase 15A (victim help): download your own conversation, to keep as evidence.',
+  description:
+    'Only a member of the conversation can download it, also after it was closed (unmatch, ' +
+    'block or ban). Messages disabled by moderation are left out.',
+  params: z.strictObject({ id: ConversationId }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      conversationId: ConversationId,
+      exportedAt: Timestamp,
+      otherName: z.string().max(50).nullable(),
+      messages: z
+        .array(
+          z.strictObject({
+            seq: z.int().min(1),
+            from: z.enum(['me', 'them']),
+            body: z.string().max(4000),
+            createdAt: Timestamp,
+          }),
+        )
+        .max(20000),
+    }),
+  },
+  errors: ['NOT_FOUND', 'NOT_A_MEMBER'],
+});
+
+export const chatEndpoints = [
+  listConversations,
+  listMessages,
+  getChatSettings,
+  putChatSettings,
+  exportConversation,
+];

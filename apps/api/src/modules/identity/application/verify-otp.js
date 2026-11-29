@@ -173,7 +173,20 @@ export function makeVerifyOtp(deps) {
         if (existing.status === 'deleted') {
           throw new ServiceError('FORBIDDEN', { message: 'This account is being deleted.' });
         }
-        if (existing.status === 'banned') throw new ServiceError('ACCOUNT_BANNED');
+        if (existing.status === 'banned') {
+          // Phase 15A (ADR 0035): the email owner gets an appeal-only token (30 minutes),
+          // usable only to appeal this ban or check the appeal. Only a hash is stored.
+          const appealToken = crypto.randomToken();
+          await uow.run(({ stores }) =>
+            stores.appealTokens.insert({
+              tokenHash: crypto.hashToken(appealToken),
+              userId: existing.id,
+              at: clock.now(),
+              expiresAt: new Date(clock.now().getTime() + deps.appealTokenTtlMs),
+            }),
+          );
+          throw new ServiceError('ACCOUNT_BANNED', { details: { appealToken } });
+        }
         const session = await uow.run(async ({ stores, emit }) => {
           // Contact data is kept encrypted from the next sign-in on (ADR 0030).
           if (!existing.emailEnc) {

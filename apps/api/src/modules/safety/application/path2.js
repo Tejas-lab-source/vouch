@@ -49,15 +49,36 @@ export function makePath2(deps) {
   const userIdOf = (ctx) => /** @type {string} */ (ctx.actor?.userId);
   const { hash, randomToken } = /** @type {NonNullable<typeof deps.tokens>} */ (deps.tokens);
 
-  /** The Path 2 account and its steps so far. @param {string} userId */
+  /**
+   * The Path 2 account and its steps so far, or (Phase 15A, ADR 0035) an active account a
+   * moderator asked for a face check: its reference is the main profile photo.
+   * @param {string} userId
+   */
   async function facts(userId) {
     const known = await /** @type {any} */ (identity).verificationFacts(userId);
+    if (known?.status === 'active') {
+      const request = await read((stores) => stores.cases.openRequest(userId));
+      if (request) return { ...known, mode: /** @type {const} */ ('request'), request };
+    }
     if (!known || known.verificationMethod !== 'id_card' || known.status !== 'pending_review') {
       throw new ServiceError('FORBIDDEN', {
         message: 'This step is for sign-ups with a student ID that are waiting for review.',
       });
     }
-    return known;
+    return { ...known, mode: /** @type {const} */ ('signup'), request: null };
+  }
+
+  /**
+   * The photo the live face is matched against: the sealed reference photo for a sign-up, the
+   * main profile photo for a moderator's request.
+   * @param {string} userId @param {'signup' | 'request'} mode
+   */
+  async function referenceFor(userId, mode) {
+    if (mode === 'request') {
+      const key = await /** @type {any} */ (deps.profiles).mainPhotoKey(userId);
+      return key ? /** @type {Buffer} */ (await /** @type {any} */ (media).readPhoto(key)) : null;
+    }
+    return null;
   }
 
   /** @param {string} message */
@@ -200,9 +221,15 @@ export function makePath2(deps) {
   async function start(userId, viaLink) {
     const known = await facts(userId);
     if (!known.biometricConsent) throw missing('Agree to the live face check first.');
-    if (!known.phoneVerified) throw missing('Verify your phone number first.');
-    if (!(await read((stores) => stores.path2.referencePhoto(userId)))) {
-      throw missing('Add your reference photo first.');
+    if (known.mode === 'request') {
+      if (!(await /** @type {any} */ (deps.profiles).mainPhotoKey(userId))) {
+        throw missing('Add a profile photo first.');
+      }
+    } else {
+      if (!known.phoneVerified) throw missing('Verify your phone number first.');
+      if (!(await read((stores) => stores.path2.referencePhoto(userId)))) {
+        throw missing('Add your reference photo first.');
+      }
     }
     if ((await attemptsLeft(userId)) === 0) throw new ServiceError('FACE_CHECK_LIMIT');
     const { sessionId } = await face.createLivenessSession();
@@ -237,15 +264,24 @@ export function makePath2(deps) {
     if (check.status !== 'started') {
       return { status: check.status, attemptsLeftToday: await attemptsLeft(userId) };
     }
-    const reference = await read((stores) => stores.path2.referencePhoto(userId));
-    if (!reference) throw missing('Add your reference photo first.');
-    const referenceBytes = await open(reference.objectKey, AAD.reference(userId), {
-      subjectId: userId,
-      kind: 'reference_photo',
-      purpose: 'face_match',
-      actorType: 'system',
-      reference: faceCheckId,
-    });
+    const known = await facts(userId);
+    /** @type {Buffer} */
+    let referenceBytes;
+    if (known.mode === 'request') {
+      const photo = await referenceFor(userId, 'request');
+      if (!photo) throw missing('Add a profile photo first.');
+      referenceBytes = photo;
+    } else {
+      const reference = await read((stores) => stores.path2.referencePhoto(userId));
+      if (!reference) throw missing('Add your reference photo first.');
+      referenceBytes = await open(reference.objectKey, AAD.reference(userId), {
+        subjectId: userId,
+        kind: 'reference_photo',
+        purpose: 'face_match',
+        actorType: 'system',
+        reference: faceCheckId,
+      });
+    }
     if (face.name === 'dev') {
       /** @type {any} */ (face).simulate(check.sessionId, {
         spoof: simulate === 'spoof',
@@ -307,6 +343,14 @@ export function makePath2(deps) {
       if (outcome.frameKey) await media.privateObjects.remove([outcome.frameKey]);
       const stored = await read((stores) => stores.path2.faceCheck(faceCheckId));
       return { status: stored.status, attemptsLeftToday: await attemptsLeft(userId) };
+    }
+    if (known.mode === 'request' && outcome.status === 'passed') {
+      // The moderator's request is met: the profile is shown again (ADR 0035).
+      await /** @type {any} */ (deps).casesFlow.flow.closeRequest(userId, {
+        passed: true,
+        faceCheckId,
+        frameKey: outcome.frameKey,
+      });
     }
     return { status: outcome.status, attemptsLeftToday: await attemptsLeft(userId) };
   }
@@ -590,6 +634,7 @@ export function makePath2(deps) {
     await media.privateObjects.remove(stale.map((/** @type {any} */ r) => r.frameKey));
     await uow.run(async ({ stores }) => {
       for (const r of stale) await stores.path2.releaseFrame(r.id);
+      await stores.cases.releaseRequestFrames(stale.map((/** @type {any} */ r) => r.frameKey));
       await stores.path2.purgeLinks(new Date(clock.now().getTime() - DAY_MS));
     });
     return { frames: stale.length };

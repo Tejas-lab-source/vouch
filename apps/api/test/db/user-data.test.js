@@ -24,6 +24,13 @@ const EXEMPT = new Map([
   ['safety.reports.reporter_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.reports.target_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.bans.user_id', 'an active ban stays so the account cannot come back'],
+  // Phase 15A, Stage 4 (ADRs 0033–0035)
+  ['identity.appeal_tokens.user_id', '30-minute appeal-only tokens; purged by identity retention'],
+  ['safety.appeals.user_id', 'moderation record of a ban appeal, kept with the ban'],
+  [
+    'safety.chat_flags.sender_id',
+    'moderation record; dismissed context cleared after 30 days, all decided flags after 1 year',
+  ],
   [
     'safety.face_templates.user_id',
     'face vectors kept only while a ban is active (ban evasion); deleted on unban',

@@ -1,5 +1,6 @@
 // @ts-check
 import {
+  exportConversation,
   getChatSettings,
   listConversations,
   listMessages,
@@ -10,7 +11,7 @@ import { contractRoute } from '../../../../platform/routes.js';
 
 /**
  * HTTP adapter for chat.
- * @param {{ listConversations: any, listMessages: any, getChatSettings: any, putChatSettings: any }} handlers
+ * @param {{ listConversations: any, listMessages: any, getChatSettings: any, putChatSettings: any, exportConversation: any }} handlers
  */
 export function chatRoutes(handlers) {
   /** @param {any} request */
@@ -36,6 +37,11 @@ export function chatRoutes(handlers) {
           { .../** @type {object} */ (request.query), .../** @type {object} */ (request.params) },
           ctx(request),
         ),
+      ),
+    );
+    app.route(
+      contractRoute(exportConversation, async (request) =>
+        handlers.exportConversation(request.params, ctx(request)),
       ),
     );
   };

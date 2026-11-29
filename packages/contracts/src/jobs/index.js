@@ -99,6 +99,8 @@ export const JOBS = Object.freeze(
             'likes.digest',
             'security.new_sign_in',
             'graduation.reminder',
+            'safety.warning',
+            'verification.request',
           ]),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),
@@ -133,6 +135,14 @@ export const JOBS = Object.freeze(
         name: 'platform.consistencyCheck',
         queue: 'bulk',
         description: 'Nightly: count cross-module invariant violations (metrics and alerts).',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'safety.slaTick',
+        queue: 'bulk',
+        description:
+          'Every 5 minutes (Phase 15A, ADR 0033): SLA alerts for priority cases, a retry of ' +
+          'any automatic disable that failed, and expiry of verification requests.',
         payload: z.strictObject({}),
       }),
       defineJob({

@@ -11,6 +11,14 @@ import {
   SearchFacesByImageCommand,
 } from '@aws-sdk/client-rekognition';
 import { AssumeRoleCommand, STSClient } from '@aws-sdk/client-sts';
+import sharp from 'sharp';
+
+/** Rekognition accepts JPEG and PNG only: everything else (WebP photos) becomes JPEG. @param {Buffer} image */
+async function asJpeg(image) {
+  const png = image[0] === 0x89 && image[1] === 0x50;
+  const jpeg = image[0] === 0xff && image[1] === 0xd8;
+  return png || jpeg ? image : sharp(image).jpeg({ quality: 92 }).toBuffer();
+}
 
 const CONNECT_TIMEOUT_MS = 2_000;
 const REQUEST_TIMEOUT_MS = 8_000;
@@ -97,8 +105,8 @@ export function createRekognitionFaceVerification({
     async compareFaces(source, target) {
       const out = await client.send(
         new CompareFacesCommand({
-          SourceImage: { Bytes: source },
-          TargetImage: { Bytes: target },
+          SourceImage: { Bytes: await asJpeg(source) },
+          TargetImage: { Bytes: await asJpeg(target) },
           SimilarityThreshold: 0,
         }),
       );
@@ -111,7 +119,7 @@ export function createRekognitionFaceVerification({
           .send(
             new SearchFacesByImageCommand({
               CollectionId: collectionId,
-              Image: { Bytes: image },
+              Image: { Bytes: await asJpeg(image) },
               FaceMatchThreshold: threshold,
               MaxFaces: 10,
             }),
@@ -133,7 +141,7 @@ export function createRekognitionFaceVerification({
         const out = await client.send(
           new IndexFacesCommand({
             CollectionId: collectionId,
-            Image: { Bytes: image },
+            Image: { Bytes: await asJpeg(image) },
             ExternalImageId: externalId,
             MaxFaces: 1,
             QualityFilter: 'AUTO',

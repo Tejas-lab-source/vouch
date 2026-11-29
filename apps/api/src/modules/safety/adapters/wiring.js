@@ -5,6 +5,7 @@ import { PIPELINES } from '@vouch/contracts';
 import { makeBans, makeBlocks } from '../application/blocks.js';
 import { CONTENT_CHECKS, imageModerationStep } from '../application/content-checks.js';
 import { makeModeration, REPORT_EVIDENCE } from '../application/moderation.js';
+import { makeCases } from '../application/cases.js';
 import { makePath2 } from '../application/path2.js';
 import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { createDevFaceVerification } from './face/dev.js';
@@ -112,6 +113,25 @@ export function buildSafetyDeps(ctx) {
       key: config.PII_ENCRYPTION_KEY,
       retired: config.PII_RETIRED_KEYS ?? [],
     }),
+    cases: {
+      sla: {
+        nciiActionHours: config.NCII_ACTION_HOURS ?? 2,
+        nciiAlertHours: config.NCII_ALERT_HOURS ?? 1,
+        priorityReviewHours: config.PRIORITY_REVIEW_HOURS ?? 24,
+        priorityAlertHours: config.PRIORITY_ALERT_HOURS ?? [12, 20],
+      },
+      reporterMinAccountDays: config.REPORTER_MIN_ACCOUNT_DAYS ?? 3,
+      investigateReporters: config.REPORT_INVESTIGATE_REPORTERS ?? 5,
+      investigateDays: config.REPORT_INVESTIGATE_DAYS ?? 30,
+      burstHours: config.REPORT_BURST_HOURS ?? 24,
+      burstLinked: config.REPORT_BURST_LINKED ?? 3,
+      falseReports: {
+        warnAfter: config.FALSE_REPORT_WARN_AFTER ?? 2,
+        limitAfter: config.FALSE_REPORT_LIMIT_AFTER ?? 3,
+      },
+      requestVerificationDays: config.REQUEST_VERIFICATION_DAYS ?? 10,
+      limitedReportsPerDay: 1,
+    },
     path2: {
       matchSimilarity: config.FACE_MATCH_SIMILARITY ?? 95,
       duplicateSimilarity: config.FACE_DUPLICATE_SIMILARITY ?? 90,
@@ -128,14 +148,18 @@ export function buildSafetyDeps(ctx) {
 /** @param {import('../ports.js').SafetyDeps} deps */
 export function buildSafetyHandlers(deps) {
   const blocks = makeBlocks(deps);
+  const cases = makeCases(/** @type {any} */ (deps));
+  /** @type {any} */ (deps).casesFlow = { flow: cases, settings: /** @type {any} */ (deps).cases };
   const path2Flow = makePath2(/** @type {any} */ (deps));
   /** @type {any} */ (deps).path2Flow = path2Flow;
+  const moderation = makeModeration(/** @type {any} */ (deps));
   return {
     ...path2Flow,
+    ...cases,
     ...blocks,
     bans: makeBans(deps),
     contentStep: imageModerationStep(deps),
-    ...withImages(makeModeration(/** @type {any} */ (deps)), path2Flow),
+    ...withCases(withImages(moderation, path2Flow), cases),
     exportFor: makeSafetyExport(deps),
     /**
      * `user.deleted.v1`: erases the user's blocks, ID-card reviews and images, and offence
@@ -163,5 +187,32 @@ function withImages(moderation, path2Flow) {
   return {
     ...moderation,
     admin: { ...moderation.admin, verificationImage: path2Flow.verificationImage },
+  };
+}
+
+/**
+ * Adds the Phase 15A cases calls (appeals, chat flags, verification requests) to the admin API.
+ * @template {{ admin: any }} M
+ * @param {M} moderation @param {ReturnType<typeof makeCases>} cases
+ * @returns {M}
+ */
+function withCases(moderation, cases) {
+  const { liftBan } = moderation.admin;
+  return {
+    ...moderation,
+    admin: {
+      ...moderation.admin,
+      listAppeals: cases.listAppeals,
+      decideAppeal: (
+        /** @type {string} */ id,
+        /** @type {any} */ input,
+        /** @type {string} */ actorId,
+        /** @type {any} */ trail,
+      ) => cases.decideAppeal(id, input, actorId, trail, liftBan),
+      listChatFlags: cases.listChatFlags,
+      decideChatFlag: cases.decideChatFlag,
+      chatRulePrecision: cases.chatRulePrecision,
+      listVerificationRequests: cases.listVerificationRequests,
+    },
   };
 }

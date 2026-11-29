@@ -385,6 +385,121 @@ export const eventFixtures = {
 
 /** Job payloads, keyed `job.<name>`. @type {Fixtures} */
 export const jobFixtures = {
+  'event.report.content_disabled.v1': {
+    valid: [
+      envelope('report.content_disabled.v1', 1, {
+        reportId: s.ID,
+        conversationId: s.ID2,
+        seqs: [3, 4],
+        disabled: true,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('report.content_disabled.v1', 1, {
+        reportId: s.ID,
+        conversationId: s.ID2,
+        seqs: [],
+        disabled: true,
+        at: s.TS,
+      }),
+    ],
+  },
+  'event.user.warned.v1': {
+    valid: [envelope('user.warned.v1', 1, { userId: s.ID, warningId: s.ID2, createdAt: s.TS })],
+    invalid: [envelope('user.warned.v1', 1, { userId: s.ID, createdAt: s.TS })],
+  },
+  'event.verification.requested.v1': {
+    valid: [
+      envelope('verification.requested.v1', 1, {
+        userId: s.ID,
+        requestId: s.ID2,
+        status: 'open',
+        dueAt: s.TS,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('verification.requested.v1', 1, {
+        userId: s.ID,
+        requestId: s.ID2,
+        status: 'waiting',
+        dueAt: s.TS,
+        at: s.TS,
+      }),
+    ],
+  },
+  'event.appeal.decided.v1': {
+    valid: [
+      envelope('appeal.decided.v1', 1, {
+        appealId: s.ID,
+        userId: s.ID2,
+        banId: s.ID,
+        decision: 'overturned',
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('appeal.decided.v1', 1, {
+        appealId: s.ID,
+        userId: s.ID2,
+        banId: s.ID,
+        decision: 'pending',
+        decidedAt: s.TS,
+      }),
+    ],
+  },
+  'event.report.sla_alert.v1': {
+    valid: [
+      envelope('report.sla_alert.v1', 1, {
+        reportId: s.ID,
+        priority: 'ncii',
+        category: 'intimate_image',
+        hoursOpen: 1,
+        dueAt: s.TS,
+        contentDisabled: true,
+      }),
+    ],
+    invalid: [
+      envelope('report.sla_alert.v1', 1, {
+        reportId: s.ID,
+        priority: 'ncii',
+        category: 'intimate_image',
+        hoursOpen: -1,
+        dueAt: s.TS,
+        contentDisabled: true,
+      }),
+    ],
+  },
+  'event.message.flagged.v1': {
+    valid: [
+      envelope('message.flagged.v1', 1, {
+        conversationId: s.ID,
+        seq: 6,
+        senderId: s.ID,
+        recipientId: s.ID2,
+        ruleId: 'money_request',
+        ruleVersion: 1,
+        severity: 'review',
+        context: [{ seq: 6, senderId: s.ID, body: 'send money', createdAt: s.TS }],
+        flaggedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('message.flagged.v1', 1, {
+        conversationId: s.ID,
+        seq: 6,
+        senderId: s.ID,
+        recipientId: s.ID2,
+        ruleId: 'Money Request',
+        ruleVersion: 1,
+        severity: 'review',
+        context: [{ seq: 6, senderId: s.ID, body: 'send money', createdAt: s.TS }],
+        flaggedAt: s.TS,
+      }),
+    ],
+  },
+  'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],

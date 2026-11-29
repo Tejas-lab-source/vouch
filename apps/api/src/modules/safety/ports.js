@@ -17,6 +17,7 @@
  * @property {StoreGroup} verifications  Phase 10.
  * @property {StoreGroup} rejections  Phase 10.
  * @property {StoreGroup} erasure  Phase 10.
+ * @property {StoreGroup} cases  Phase 15A (ADRs 0033–0035): priority, disable first, warnings, flags, appeals, requests.
  * @property {StoreGroup} path2  Phase 15A (ADR 0032): reference photos, face checks, templates, links.
  */
 
@@ -61,7 +62,7 @@
  * @property {<T>(fn: (stores: SafetyStores) => Promise<T>) => Promise<T>} read
  * @property {(tx: import('postgres').TransactionSql) => SafetyStores} storesFor  Stores on a caller's transaction.
  * @property {BlockCache} blockCache
- * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, requireLiveSession: (ctx: any) => Promise<void> }} identity
+ * @property {{ getUser: (id: string) => Promise<{ id: string, createdAt: Date } | null>, getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, requireLiveSession: (ctx: any) => Promise<void> }} identity
  * @property {any} [profiles]  profiles' public API (Phase 10)
  * @property {any} [media]  media's public API (Phase 10)
  * @property {any} [pipelines]
@@ -76,6 +77,7 @@
  * @property {FaceVerification} [face]  Phase 15A (ADR 0032).
  * @property {import('../../platform/pii-crypto.js').PiiCrypto} [pii]
  * @property {import('./application/path2.js').Path2Settings} [path2]
+ * @property {import('./application/cases.js').CaseSettings} [cases]
  * @property {any} [path2Flow]  Set by the wiring: the Path 2 steps moderation calls into.
  * @property {{ randomToken: () => string, hash: (token: string) => Buffer }} [tokens]  Single-use link tokens (32 random bytes; SHA-256 stored).
  */

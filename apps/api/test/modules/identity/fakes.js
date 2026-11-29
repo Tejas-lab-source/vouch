@@ -38,6 +38,7 @@ export function fakeDeps({
     consents: /** @type {any[]} */ ([]),
     bannedEmails: /** @type {Map<string, any>} */ (new Map()),
     bannedPhones: /** @type {Map<string, any>} */ (new Map()),
+    appealTokens: /** @type {Map<string, any>} */ (new Map()),
     sms: /** @type {{ to: string, code: string }[]} */ ([]),
     inviteCodes: /** @type {Map<string, any>} */ (new Map()),
     otp: /** @type {Map<string, { codeHash: string, attempts: number }>} */ (new Map()),
@@ -214,6 +215,23 @@ export function fakeDeps({
           (b) => b.phoneHmac.equals(phoneHmac) && (!b.expiresAt || b.expiresAt > now),
         ),
     },
+    appealTokens: {
+      insert: async (t) => void state.appealTokens.set(t.tokenHash.toString('hex'), t),
+      resolve: async (h, now) => {
+        const t = state.appealTokens.get(h.toString('hex'));
+        return t && t.expiresAt > now ? t.userId : null;
+      },
+      purge: async (before) => {
+        let n = 0;
+        for (const [k, t] of state.appealTokens) {
+          if (t.expiresAt < before) {
+            state.appealTokens.delete(k);
+            n += 1;
+          }
+        }
+        return n;
+      },
+    },
     inviteCodes: {
       insert: async (c) =>
         void state.inviteCodes.set(c.codeHash.toString('hex'), { ...c, uses: 0, revokedAt: null }),
@@ -356,6 +374,7 @@ export function fakeDeps({
     pii: createPiiCrypto({ keyId: 'k1' }),
     loginAlerts: { enabled: true, webAppUrl: 'https://app.example.test', linkTtlMs: 24 * 3600_000 },
     graduation: { date: '07-01', reminderDays: 30, requireAtSignup: true },
+    appealTokenTtlMs: 30 * 60 * 1000,
   };
   return { deps, state, advance };
 }

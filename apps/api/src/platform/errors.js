@@ -35,6 +35,7 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   FACE_CHECK_LIMIT: 'You have used today’s face checks. Try again tomorrow.',
   VERIFICATION_STEP_MISSING: 'Finish the earlier verification step first.',
   GRAD_YEAR_ALREADY_SET: 'Your graduation year is already set. Re-verify to change it.',
+  APPEAL_EXISTS: 'You have already appealed this ban. Sign in again later to see the decision.',
   SECURITY_LINK_INVALID:
     'This link has expired or was already used. Sign in to check your account.',
   REFRESH_TOKEN_REUSED: 'Your session has ended. Sign in again.',

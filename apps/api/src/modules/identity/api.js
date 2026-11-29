@@ -53,6 +53,18 @@ export function createIdentityApi(deps) {
           birthDate: user.birthDate,
         };
       }),
+    /**
+     * Phase 15A (ADR 0035): the banned account an appeal-only token belongs to, or null when
+     * it is unknown or expired. The token works nowhere else.
+     * @param {string} token
+     */
+    resolveAppealToken: async (token) =>
+      deps.read((stores) =>
+        stores.appealTokens.resolve(
+          deps.crypto.hashToken(token),
+          /** @type {{ now: () => Date }} */ (deps.clock).now(),
+        ),
+      ),
     /** Graduation state for the user's own profile (ADR 0038). @param {string} userId */
     graduationOf: (userId) => graduation.graduationFor(userId),
     /** @param {string} userId */

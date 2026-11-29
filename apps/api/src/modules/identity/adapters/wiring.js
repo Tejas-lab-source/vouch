@@ -1,4 +1,5 @@
 // @ts-check
+import { makeBiometricConsent } from '../application/biometric.js';
 import { makeAccountUseCases } from '../application/account.js';
 import { makeDeviceUseCases } from '../application/devices.js';
 import { makeRefresh } from '../application/refresh.js';
@@ -125,6 +126,7 @@ export async function buildIdentityDeps(ctx) {
       overrides.revocations ??
       createRevocations({ redis: redis.command, sockets: ctx.sockets ?? null, logger }),
     sessionsMax: config.SESSIONS_MAX ?? 1,
+    appealTokenTtlMs: (config.APPEAL_TOKEN_TTL_MINUTES ?? 30) * 60_000,
     graduation: {
       date: config.GRADUATION_DATE ?? '07-01',
       reminderDays: config.GRADUATION_REMINDER_DAYS ?? 30,
@@ -156,6 +158,7 @@ export function buildIdentityHandlers(deps) {
     securityNotMe: makeSecurityNotMe(deps),
     ...pickGraduation(makeGraduation(deps)),
     ...makePhoneVerification(deps),
+    ...makeBiometricConsent(deps),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
     queries: makeUserQueries(deps),

@@ -1,5 +1,6 @@
 // @ts-check
-import { messageCreated, ServiceError } from '@vouch/contracts';
+import { messageCreated, messageFlagged, ServiceError } from '@vouch/contracts';
+import { scanMessage } from '../domain/scan-rules.js';
 import { MESSAGE_FILTERS } from './filters.js';
 import { messageView, otherMember } from './views.js';
 
@@ -73,6 +74,34 @@ export function makeSend(deps) {
         createdAt: clock.now(),
       };
       await stores.messages.insert(record);
+      // Phase 15A (ADR 0034): a rule match sends this message and the 5 before it to the
+      // moderators. The message itself is never blocked or changed.
+      const matches =
+        input.kind === 'text' && deps.settings.chatScan !== false ? scanMessage(input.body) : [];
+      if (matches.length > 0) {
+        const before = await stores.messages.before(conversation.id, seq, 5, {
+          includeDisabled: true,
+        });
+        const context = [...before, record].map((m) => ({
+          seq: m.seq,
+          senderId: m.senderId,
+          body: String(m.body ?? '').slice(0, 4000),
+          createdAt: m.createdAt.toISOString(),
+        }));
+        for (const rule of matches) {
+          await emit(messageFlagged, {
+            conversationId: conversation.id,
+            seq,
+            senderId: me,
+            recipientId: recipient,
+            ruleId: rule.id,
+            ruleVersion: rule.version,
+            severity: rule.severity,
+            context,
+            flaggedAt: record.createdAt.toISOString(),
+          });
+        }
+      }
       if (!recipientOnline) {
         await emit(messageCreated, {
           conversationId: conversation.id,

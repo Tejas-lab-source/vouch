@@ -77,18 +77,28 @@ export function createChatStores(tx) {
           await tx`SELECT ${MESSAGE} FROM chat.messages
             WHERE conversation_id = ${conversationId} AND seq = ${seq}`,
         ),
-      after: async (conversationId, afterSeq, limit) =>
+      // Phase 15A: messages disabled by moderation are not served (evidence still sees them).
+      after: async (conversationId, afterSeq, limit, options = {}) =>
         /** @type {any} */ (
           await tx`SELECT ${MESSAGE} FROM chat.messages
             WHERE conversation_id = ${conversationId} AND seq > ${afterSeq}
+              AND (${options.includeDisabled ?? false} OR disabled_at IS NULL)
             ORDER BY seq LIMIT ${limit}`
         ),
-      before: async (conversationId, beforeSeq, limit) =>
+      before: async (conversationId, beforeSeq, limit, options = {}) =>
         /** @type {any} */ (
           await tx`SELECT ${MESSAGE} FROM chat.messages
             WHERE conversation_id = ${conversationId} AND seq < ${beforeSeq}
+              AND (${options.includeDisabled ?? false} OR disabled_at IS NULL)
             ORDER BY seq DESC LIMIT ${limit}`
         ).reverse(),
+      setDisabled: async (conversationId, seqs, at) =>
+        seqs.length === 0
+          ? 0
+          : (
+              await tx`UPDATE chat.messages SET disabled_at = ${at}
+                WHERE conversation_id = ${conversationId} AND seq = ANY(${seqs})`
+            ).count,
       countBySender: async (conversationId, senderId, upTo) =>
         Number(
           (

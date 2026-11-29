@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportContext, ReportReason } from '../common/codes.js';
+import { ReportCategory, ReportContext, ReportPriority, ReportReason } from '../common/codes.js';
 import { Message, PhotoUrls, ProfileCard } from '../common/entities.js';
 import {
   AuditEntryId,
@@ -10,6 +10,7 @@ import {
   ReportId,
   ReviewId,
   Timestamp,
+  Uuidv7,
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
@@ -33,6 +34,16 @@ export const ReportSummary = z.strictObject({
   targetId: PublicUserId,
   createdAt: Timestamp,
   closedAt: Timestamp.nullable(),
+  // Phase 15A (ADR 0033)
+  category: ReportCategory.optional(),
+  priority: ReportPriority.optional(),
+  slaDueAt: Timestamp.nullable().optional().describe('When it must be actioned by.'),
+  contentDisabledAt: Timestamp.nullable()
+    .optional()
+    .describe('When the reported content was disabled automatically (NCII: disable first).'),
+  restoredAt: Timestamp.nullable().optional(),
+  via: z.enum(['app', 'public_form', 'chat_scan']).optional(),
+  burst: z.boolean().optional().describe('Part of a burst of linked reports (possible brigading).'),
 });
 
 /** The evidence snapshot taken when the report was made. */
@@ -55,7 +66,14 @@ export const listReports = defineEndpoint({
   path: '/v1/admin/reports',
   auth: 'admin',
   summary: 'Moderation queue, oldest first, filtered by status.',
-  query: z.strictObject({ ...PageQuery.shape, status: ReportStatus.default('open') }),
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: ReportStatus.default('open'),
+    priority: z
+      .enum(['ncii', 'urgent', 'priority', 'any_priority'])
+      .optional()
+      .describe('Phase 15A: only priority cases, most urgent deadline first.'),
+  }),
   response: { status: 200, schema: page(ReportSummary) },
 });
 
@@ -81,7 +99,17 @@ export const actOnReport = defineEndpoint({
   params: z.strictObject({ id: ReportId }),
   body: z
     .strictObject({
-      action: z.enum(['dismiss', 'warn', 'hide', 'unhide', 'ban']),
+      action: z.enum([
+        'dismiss',
+        'warn',
+        'hide',
+        'unhide',
+        'ban',
+        // Phase 15A: undo an automatic disable (the reporter is marked; ADR 0033), and ask the
+        // reported user for a live face check (ADR 0035).
+        'restore',
+        'request_verification',
+      ]),
       note: z.string().min(1).max(500),
       banExpiresAt: Timestamp.optional().describe('Only for `ban`; omit for a permanent ban.'),
     })
@@ -481,7 +509,151 @@ export const unblockUsers = defineEndpoint({
   errors: ['NOT_FOUND'],
 });
 
+// --- Phase 15A, Stage 4: appeals, chat flags, verification requests ----------------------
+
+const Appeal = z.strictObject({
+  appealId: Uuidv7,
+  userId: PublicUserId,
+  banReason: z.string().max(500),
+  statement: z.string().max(2000),
+  status: z.enum(['pending', 'upheld', 'overturned']),
+  createdAt: Timestamp,
+  decidedAt: Timestamp.nullable(),
+});
+
+export const listAppeals = defineEndpoint({
+  id: 'adminListAppeals',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/appeals',
+  auth: 'admin',
+  summary: 'Phase 15A: ban appeals, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['pending', 'upheld', 'overturned']).default('pending'),
+  }),
+  response: { status: 200, schema: page(Appeal) },
+});
+
+export const decideAppeal = defineEndpoint({
+  id: 'adminDecideAppeal',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/appeals/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: uphold the ban, or overturn it (lifts the ban; face templates are deleted).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['upheld', 'overturned']),
+    note: z.string().min(1).max(500),
+  }),
+  response: { status: 200, schema: Appeal },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+const ChatFlag = z.strictObject({
+  flagId: Uuidv7,
+  ruleId: z.string().max(40),
+  ruleVersion: z.int().min(1),
+  severity: z.enum(['review', 'priority']),
+  senderId: PublicUserId,
+  context: z
+    .array(
+      z.strictObject({
+        seq: z.int().min(1),
+        fromFlaggedSender: z.boolean(),
+        body: z.string().max(4000),
+        createdAt: Timestamp,
+      }),
+    )
+    .max(6),
+  status: z.enum(['open', 'confirmed', 'dismissed']),
+  createdAt: Timestamp,
+});
+
+export const listChatFlags = defineEndpoint({
+  id: 'adminListChatFlags',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/chat-flags',
+  auth: 'admin',
+  summary: 'Phase 15A: messages flagged by the chat-scanning rules, with 5 messages of context.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'confirmed', 'dismissed']).default('open'),
+  }),
+  response: { status: 200, schema: page(ChatFlag) },
+});
+
+export const decideChatFlag = defineEndpoint({
+  id: 'adminDecideChatFlag',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/chat-flags/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: confirm (files a report for follow-up) or dismiss a chat flag.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ decision: z.enum(['confirmed', 'dismissed']) }),
+  response: { status: 200, schema: ChatFlag },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const chatRulePrecision = defineEndpoint({
+  id: 'adminChatRulePrecision',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/chat-rules',
+  auth: 'admin',
+  summary: 'Phase 15A: each chat-scanning rule and how often moderators confirmed it.',
+  response: {
+    status: 200,
+    schema: page(
+      z.strictObject({
+        key: z.string().max(60),
+        ruleId: z.string().max(40),
+        ruleVersion: z.int().min(1),
+        confirmed: z.int().min(0),
+        dismissed: z.int().min(0),
+        open: z.int().min(0),
+        precision: z.number().min(0).max(1).nullable().describe('confirmed / decided'),
+      }),
+    ),
+  },
+});
+
+export const listVerificationRequests = defineEndpoint({
+  id: 'adminListVerificationRequests',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-requests',
+  auth: 'admin',
+  summary: 'Phase 15A: requests for a live face check sent to users, newest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'passed', 'failed', 'expired']).default('open'),
+  }),
+  response: {
+    status: 200,
+    schema: page(
+      z.strictObject({
+        requestId: Uuidv7,
+        userId: PublicUserId,
+        reason: z.string().max(500),
+        status: z.enum(['open', 'passed', 'failed', 'expired']),
+        dueAt: Timestamp,
+        createdAt: Timestamp,
+      }),
+    ),
+  },
+});
+
 export const adminEndpoints = [
+  listAppeals,
+  decideAppeal,
+  listChatFlags,
+  decideChatFlag,
+  chatRulePrecision,
+  listVerificationRequests,
   getVerificationImage,
   adminLogin,
   adminLogout,

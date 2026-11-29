@@ -407,7 +407,24 @@ export const verifyPhone = defineEndpoint({
   ],
 });
 
+export const giveBiometricConsent = defineEndpoint({
+  id: 'giveBiometricConsent',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/consents/biometric',
+  auth: 'user',
+  summary: 'Phase 15A: agree to the short live face check (biometric consent).',
+  description:
+    'Needed before a face check a moderator asked for (ADR 0035); Path 2 sign-ups give it at ' +
+    'sign-up. `noticeVersion` must be the current privacy notice (VALIDATION_FAILED). Giving it ' +
+    'again changes nothing.',
+  body: z.strictObject({ noticeVersion: z.string().min(1).max(40) }),
+  response: { status: 200, schema: z.strictObject({ biometricConsent: z.literal(true) }) },
+  errors: ['VALIDATION_FAILED'],
+});
+
 export const identityEndpoints = [
+  giveBiometricConsent,
   requestPhoneOtp,
   verifyPhone,
   setGradYear,

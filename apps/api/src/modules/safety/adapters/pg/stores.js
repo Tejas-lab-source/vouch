@@ -82,8 +82,11 @@ export function createSafetyStores(tx) {
     },
     reports: {
       insert: async (r) => {
-        await tx`INSERT INTO safety.reports (id, reporter_id, target_id, context, reason, evidence, created_at)
-          VALUES (${r.id}, ${r.reporterId}, ${r.targetId}, ${r.context}, ${r.reason}, ${tx.json(r.evidence)}, ${r.createdAt})`;
+        await tx`INSERT INTO safety.reports (id, reporter_id, target_id, context, reason, evidence,
+            created_at, category, priority, via, sla_due_at, photo_ids, message_seqs, conversation_id)
+          VALUES (${r.id}, ${r.reporterId}, ${r.targetId}, ${r.context}, ${r.reason}, ${tx.json(r.evidence)},
+            ${r.createdAt}, ${r.category ?? r.reason}, ${r.priority ?? 'standard'}, ${r.via ?? 'app'},
+            ${r.slaDueAt ?? null}, ${r.photoIds ?? []}, ${r.messageSeqs ?? []}, ${r.conversationId ?? null})`;
       },
       find: async (id) =>
         /** @type {any} */ ((await tx`SELECT * FROM safety.reports WHERE id = ${id}`)[0]) ?? null,
@@ -101,14 +104,22 @@ export function createSafetyStores(tx) {
             resolved_by = ${by}, resolution_note = ${note}, closed_at = ${at}
           WHERE id = ${id} AND status = 'open'`;
       },
-      list: async ({ status, after, limit }) =>
-        /** @type {any} */ (
-          await tx`SELECT id, reporter_id, target_id, context, reason, status, created_at, closed_at
-            FROM safety.reports
-            WHERE status = ${status}
-              AND (${after?.at ?? null}::timestamptz IS NULL OR (created_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
-            ORDER BY created_at, id LIMIT ${limit}`
-        ),
+      list: async ({ status, after, limit, priority = null }) =>
+        priority
+          ? /** @type {any} */ (
+              // Phase 15A: priority cases, most urgent deadline first.
+              await tx`SELECT * FROM safety.reports
+                WHERE status = ${status} AND priority <> 'standard'
+                  AND (${priority} = 'any_priority' OR priority = ${priority})
+                  AND (${after?.at ?? null}::timestamptz IS NULL OR (sla_due_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+                ORDER BY sla_due_at, id LIMIT ${limit}`
+            )
+          : /** @type {any} */ (
+              await tx`SELECT * FROM safety.reports
+                WHERE status = ${status}
+                  AND (${after?.at ?? null}::timestamptz IS NULL OR (created_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+                ORDER BY created_at, id LIMIT ${limit}`
+            ),
       distinctReportersSince: async (targetId, since, exclude) =>
         Number(
           (
@@ -130,6 +141,16 @@ export function createSafetyStores(tx) {
         ).length === 1,
       purgeClosed: async (olderThan) =>
         (await tx`DELETE FROM safety.reports WHERE closed_at < ${olderThan}`).count,
+      // Phase 15A (ADR 0034): a dismissed flag's messages go after 30 days (the count stays
+      // for rule precision); every decided flag goes after a year, like report evidence.
+      purgeChatFlags: async (dismissedBefore, decidedBefore) => {
+        await tx`UPDATE safety.chat_flags SET context = '[]'::jsonb
+          WHERE status = 'dismissed' AND decided_at < ${dismissedBefore} AND context <> '[]'::jsonb`;
+        return (
+          await tx`DELETE FROM safety.chat_flags
+            WHERE status <> 'open' AND decided_at < ${decidedBefore}`
+        ).count;
+      },
     },
     verifications: {
       forUser: async (userId) =>
@@ -209,6 +230,194 @@ export function createSafetyStores(tx) {
         ),
       purge: async (olderThan) =>
         (await tx`DELETE FROM safety.photo_rejections WHERE rejected_at < ${olderThan}`).count,
+    },
+    cases: {
+      markDisabled: async (id, at) => {
+        await tx`UPDATE safety.reports SET content_disabled_at = ${at} WHERE id = ${id}`;
+      },
+      markReviewed: async (id, at) => {
+        await tx`UPDATE safety.reports SET reviewed_at = COALESCE(reviewed_at, ${at}) WHERE id = ${id}`;
+      },
+      markRestored: async (id, by, at) => {
+        await tx`UPDATE safety.reports SET restored_at = ${at}, restored_by = ${by} WHERE id = ${id}`;
+      },
+      markBurst: async (ids) => {
+        if (ids.length > 0) await tx`UPDATE safety.reports SET burst = true WHERE id = ANY(${ids})`;
+      },
+      escalate: async (targetId, priority, dueAt) =>
+        (
+          await tx`UPDATE safety.reports SET priority = ${priority}, sla_due_at = ${dueAt}
+            WHERE target_id = ${targetId} AND status = 'open' AND priority = 'standard'`
+        ).count,
+      recentAgainst: async (targetId, since) =>
+        /** @type {any} */ (
+          await tx`SELECT id, reporter_id, created_at FROM safety.reports
+            WHERE target_id = ${targetId} AND created_at >= ${since} ORDER BY created_at`
+        ),
+      addAlert: async (id, hour) => {
+        await tx`UPDATE safety.reports SET alerts_sent = array_append(alerts_sent, ${hour}::int)
+          WHERE id = ${id} AND NOT (${hour}::int = ANY(alerts_sent))`;
+      },
+      openPriority: async (limit) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.reports WHERE status = 'open' AND priority <> 'standard'
+            ORDER BY sla_due_at LIMIT ${limit}`
+        ),
+      standing: async (userId) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.reporter_standing WHERE user_id = ${userId}`)[0]
+        ) ?? null,
+      addWrongful: async (userId, at) =>
+        /** @type {any} */ (
+          (
+            await tx`INSERT INTO safety.reporter_standing (user_id, wrongful_reports, updated_at)
+              VALUES (${userId}, 1, ${at})
+              ON CONFLICT (user_id) DO UPDATE SET wrongful_reports = reporter_standing.wrongful_reports + 1,
+                updated_at = EXCLUDED.updated_at
+              RETURNING *`
+          )[0]
+        ),
+      setStanding: async (userId, { warnedAt, limitedUntil }) => {
+        await tx`UPDATE safety.reporter_standing SET
+            warned_at = COALESCE(${warnedAt}, warned_at),
+            limited_until = COALESCE(${limitedUntil}, limited_until)
+          WHERE user_id = ${userId}`;
+      },
+      insertWarning: async (w) => {
+        await tx`INSERT INTO safety.warnings (id, user_id, reason, report_id, created_at)
+          VALUES (${w.id}, ${w.userId}, ${w.reason}, ${w.reportId ?? null}, ${w.at})`;
+      },
+      warningsOf: async (userId) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.warnings WHERE user_id = ${userId}
+            ORDER BY created_at DESC LIMIT 100`
+        ),
+      ackWarning: async (id, userId, at) =>
+        /** @type {any} */ (
+          (
+            await tx`UPDATE safety.warnings SET acknowledged_at = COALESCE(acknowledged_at, ${at})
+              WHERE id = ${id} AND user_id = ${userId} RETURNING *`
+          )[0]
+        ) ?? null,
+      insertFlag: async (f) =>
+        (
+          await tx`INSERT INTO safety.chat_flags (id, conversation_id, seq, sender_id, recipient_id,
+              rule_id, rule_version, severity, context, created_at)
+            VALUES (${f.id}, ${f.conversationId}, ${f.seq}, ${f.senderId}, ${f.recipientId}, ${f.ruleId},
+              ${f.ruleVersion}, ${f.severity}, ${tx.json(f.context)}, ${f.at})
+            ON CONFLICT (conversation_id, seq, rule_id) DO NOTHING`
+        ).count === 1,
+      flags: async ({ status, after, limit }) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.chat_flags WHERE status = ${status}
+            AND (${after?.at ?? null}::timestamptz IS NULL OR (created_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY created_at, id LIMIT ${limit}`
+        ),
+      flagForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.chat_flags WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      decideFlag: async (id, status, by, at) =>
+        /** @type {any} */ (
+          (
+            await tx`UPDATE safety.chat_flags SET status = ${status}, decided_by = ${by}, decided_at = ${at}
+              WHERE id = ${id} RETURNING *`
+          )[0]
+        ),
+      rulePrecision: async () =>
+        /** @type {any} */ (
+          await tx`SELECT rule_id, rule_version,
+              count(*) FILTER (WHERE status = 'confirmed')::int AS confirmed,
+              count(*) FILTER (WHERE status = 'dismissed')::int AS dismissed,
+              count(*) FILTER (WHERE status = 'open')::int AS open
+            FROM safety.chat_flags GROUP BY rule_id, rule_version ORDER BY rule_id, rule_version`
+        ),
+      insertAppeal: async (a) =>
+        (
+          await tx`INSERT INTO safety.appeals (id, ban_id, user_id, statement, created_at)
+            VALUES (${a.id}, ${a.banId}, ${a.userId}, ${a.statement}, ${a.at})
+            ON CONFLICT (ban_id) DO NOTHING`
+        ).count === 1,
+      appealForBan: async (banId) =>
+        /** @type {any} */ ((await tx`SELECT * FROM safety.appeals WHERE ban_id = ${banId}`)[0]) ??
+        null,
+      latestAppealFor: async (userId) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM safety.appeals WHERE user_id = ${userId}
+              ORDER BY created_at DESC LIMIT 1`
+          )[0]
+        ) ?? null,
+      appeals: async ({ status, after, limit }) =>
+        /** @type {any} */ (
+          await tx`SELECT a.*, b.reason AS ban_reason FROM safety.appeals a
+            JOIN safety.bans b ON b.id = a.ban_id
+            WHERE a.status = ${status}
+              AND (${after?.at ?? null}::timestamptz IS NULL OR (a.created_at, a.id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY a.created_at, a.id LIMIT ${limit}`
+        ),
+      appealForUpdate: async (id) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT a.*, b.reason AS ban_reason FROM safety.appeals a
+              JOIN safety.bans b ON b.id = a.ban_id WHERE a.id = ${id} FOR UPDATE OF a`
+          )[0]
+        ) ?? null,
+      decideAppeal: async (id, { status, by, note, at }) => {
+        await tx`UPDATE safety.appeals SET status = ${status}, decided_by = ${by},
+            decision_note = ${note}, decided_at = ${at} WHERE id = ${id}`;
+      },
+      insertRequest: async (r) =>
+        (
+          await tx`INSERT INTO safety.verification_requests (id, user_id, requested_by, report_id,
+              reason, due_at, created_at)
+            VALUES (${r.id}, ${r.userId}, ${r.requestedBy}, ${r.reportId ?? null}, ${r.reason}, ${r.dueAt}, ${r.at})
+            ON CONFLICT DO NOTHING`
+        ).count === 1,
+      openRequest: async (userId) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM safety.verification_requests
+              WHERE user_id = ${userId} AND status = 'open'`
+          )[0]
+        ) ?? null,
+      latestRequest: async (userId) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM safety.verification_requests WHERE user_id = ${userId}
+              ORDER BY created_at DESC LIMIT 1`
+          )[0]
+        ) ?? null,
+      closeRequest: async (id, { status, faceCheckId, frameKey, at }) =>
+        (
+          await tx`UPDATE safety.verification_requests SET status = ${status},
+              face_check_id = ${faceCheckId ?? null}, frame_key = ${frameKey ?? null}, decided_at = ${at}
+            WHERE id = ${id} AND status = 'open'`
+        ).count === 1,
+      releaseRequestFrames: async (frameKeys) => {
+        if (frameKeys.length === 0) return;
+        await tx`UPDATE safety.verification_requests SET frame_key = NULL
+          WHERE frame_key = ANY(${frameKeys})`;
+      },
+      requests: async ({ status, after, limit }) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.verification_requests WHERE status = ${status}
+            AND (${after?.at ?? null}::timestamptz IS NULL OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY created_at DESC, id DESC LIMIT ${limit}`
+        ),
+      overdueRequests: async (now, limit) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.verification_requests WHERE status = 'open' AND due_at < ${now}
+            ORDER BY due_at LIMIT ${limit}`
+        ),
+      staleRequestFrames: async (before, limit) =>
+        /** @type {any} */ (
+          await tx`SELECT id, frame_key FROM safety.verification_requests
+            WHERE frame_key IS NOT NULL AND decided_at < ${before} LIMIT ${limit}`
+        ),
+      clearRequestFrame: async (id) => {
+        await tx`UPDATE safety.verification_requests SET frame_key = NULL WHERE id = ${id}`;
+      },
     },
     path2: {
       referencePhoto: async (userId) =>
@@ -315,6 +524,11 @@ export function createSafetyStores(tx) {
             RETURNING CASE WHEN blocker_id = ${userId} THEN blocked_id ELSE blocker_id END AS other_id`
         ).map((r) => /** @type {string} */ (r.otherId));
         await tx`DELETE FROM safety.photo_rejections WHERE user_id = ${userId}`;
+        // Phase 15A, Stage 4: warnings, standing and verification requests of the user.
+        await tx`DELETE FROM safety.warnings WHERE user_id = ${userId}`;
+        await tx`DELETE FROM safety.reporter_standing WHERE user_id = ${userId}`;
+        const requestFrames = await tx`DELETE FROM safety.verification_requests
+          WHERE user_id = ${userId} RETURNING frame_key`;
         // Phase 15A: the reference photo, face checks (and any frame), links. Face templates go
         // too, unless a ban is active (kept for ban evasion while the ban lasts).
         const reference = await tx`DELETE FROM safety.reference_photos WHERE user_id = ${userId}
@@ -343,6 +557,7 @@ export function createSafetyStores(tx) {
             ),
             ...reference.map((r) => r.objectKey),
             ...frames.map((r) => r.frameKey).filter(Boolean),
+            ...requestFrames.map((r) => r.frameKey).filter(Boolean),
           ],
         };
       },

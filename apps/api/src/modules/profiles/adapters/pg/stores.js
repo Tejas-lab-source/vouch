@@ -78,8 +78,17 @@ export function createProfilesStores(tx) {
           ? []
           : /** @type {any} */ (
               await tx`SELECT ${PHOTO} FROM profiles.photos
-                WHERE user_id = ANY(${ids}) AND status = 'approved' ORDER BY position, created_at`
+                WHERE user_id = ANY(${ids}) AND status = 'approved' AND disabled_at IS NULL
+                ORDER BY position, created_at`
             ),
+      // Phase 15A ("disable first"): a reported photo is off every card until restored.
+      setDisabled: async (userId, photoIds, at) =>
+        photoIds.length === 0
+          ? 0
+          : (
+              await tx`UPDATE profiles.photos SET disabled_at = ${at}
+                WHERE user_id = ${userId} AND id = ANY(${photoIds})`
+            ).count,
     },
     sections: {
       listForUser: async (userId) =>

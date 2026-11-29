@@ -1,6 +1,27 @@
 // @ts-check
 import * as s from './samples.js';
 
+const APPEAL = {
+  appealId: s.ID,
+  userId: s.PUBLIC_ID,
+  banReason: 'harassment',
+  statement: 'This was a mistake, please look again.',
+  status: 'pending',
+  createdAt: s.TS,
+  decidedAt: null,
+};
+
+const CHAT_FLAG = {
+  flagId: s.ID,
+  ruleId: 'money_request',
+  ruleVersion: 1,
+  severity: 'review',
+  senderId: s.PUBLIC_ID,
+  context: [{ seq: 3, fromFlaggedSender: true, body: 'send me money', createdAt: s.TS }],
+  status: 'open',
+  createdAt: s.TS,
+};
+
 /**
  * Fixtures for every endpoint part, keyed `<endpointId>.<part>`.
  * Each has at least one valid and one invalid example.
@@ -357,8 +378,21 @@ export const httpFixtures = {
         conversationId: s.ID,
         note: 'rude',
       },
+      {
+        targetId: s.PUBLIC_ID,
+        context: 'chat',
+        reason: 'intimate_image',
+        conversationId: s.ID,
+        photoIndexes: [0, 2],
+        messageSeqs: [4, 5],
+      },
+      { targetId: s.PUBLIC_ID, context: 'profile', reason: 'fake_profile', photosAreMine: true },
     ],
-    invalid: [{ targetId: s.PUBLIC_ID, context: 'chat', reason: 'harassment' }],
+    invalid: [
+      { targetId: s.PUBLIC_ID, context: 'chat', reason: 'harassment' },
+      { targetId: s.PUBLIC_ID, context: 'profile', reason: 'intimate_image', photoIndexes: [6] },
+      { targetId: s.PUBLIC_ID, context: 'profile', reason: 'catfish' },
+    ],
   },
   'reportUser.response': {
     valid: [{ reportId: s.ID, status: 'open' }],
@@ -836,4 +870,177 @@ export const httpFixtures = {
     ],
   },
   'adminPutFlag.response': { valid: [s.flag], invalid: [{ ...s.flag, updatedAt: 'now' }] },
+
+  // Phase 15A, Stage 4
+  'giveBiometricConsent.body': {
+    valid: [{ noticeVersion: '2026-12-draft' }],
+    invalid: [{ noticeVersion: '' }, {}],
+  },
+  'giveBiometricConsent.response': {
+    valid: [{ biometricConsent: true }],
+    invalid: [{ biometricConsent: false }],
+  },
+  'listMyWarnings.response': {
+    valid: [
+      { items: [] },
+      { items: [{ warningId: s.ID, reason: 'Be kind.', createdAt: s.TS, acknowledgedAt: null }] },
+    ],
+    invalid: [{ items: [{ warningId: s.ID, reason: '', createdAt: s.TS, acknowledgedAt: null }] }],
+  },
+  'acknowledgeWarning.params': { valid: [{ id: s.ID }], invalid: [{ id: 'w1' }] },
+  'acknowledgeWarning.body': { valid: [{}], invalid: [{ ack: true }] },
+  'acknowledgeWarning.response': {
+    valid: [{ warningId: s.ID, reason: 'Be kind.', createdAt: s.TS, acknowledgedAt: s.TS }],
+    invalid: [{ warningId: s.ID, reason: 'Be kind.', createdAt: s.TS }],
+  },
+  'submitAppeal.body': {
+    valid: [{ token: 'a'.repeat(43), statement: 'This was a mistake, please look again.' }],
+    invalid: [
+      { token: 'short', statement: 'This was a mistake, please look again.' },
+      { token: 'a'.repeat(43), statement: 'no' },
+    ],
+  },
+  'submitAppeal.response': {
+    valid: [{ appealId: s.ID, status: 'pending' }],
+    invalid: [{ appealId: s.ID, status: 'upheld' }],
+  },
+  'getAppealStatus.body': { valid: [{ token: 'a'.repeat(43) }], invalid: [{}] },
+  'getAppealStatus.response': {
+    valid: [
+      { status: 'none', decidedAt: null },
+      { status: 'overturned', decidedAt: s.TS },
+    ],
+    invalid: [{ status: 'lost', decidedAt: null }],
+  },
+  'getMyVerificationRequest.response': {
+    valid: [{ request: null }, { request: { requestId: s.ID, status: 'open', dueAt: s.TS } }],
+    invalid: [{ request: { requestId: s.ID, status: 'waiting', dueAt: s.TS } }],
+  },
+  'exportConversation.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c1' }] },
+  'exportConversation.response': {
+    valid: [
+      {
+        conversationId: s.ID,
+        exportedAt: s.TS,
+        otherName: 'Asha',
+        messages: [{ seq: 1, from: 'them', body: 'hi', createdAt: s.TS }],
+      },
+      { conversationId: s.ID, exportedAt: s.TS, otherName: null, messages: [] },
+    ],
+    invalid: [
+      {
+        conversationId: s.ID,
+        exportedAt: s.TS,
+        otherName: null,
+        messages: [{ seq: 1, from: 'someone', body: 'hi', createdAt: s.TS }],
+      },
+    ],
+  },
+  'adminListAppeals.query': {
+    valid: [{}, { status: 'upheld', limit: 20 }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListAppeals.response': {
+    valid: [{ items: [APPEAL], nextCursor: null }],
+    invalid: [{ items: [{ ...APPEAL, userId: s.ID }], nextCursor: null }],
+  },
+  'adminDecideAppeal.params': { valid: [{ id: s.ID }], invalid: [{ id: 'a1' }] },
+  'adminDecideAppeal.body': {
+    valid: [{ decision: 'overturned', note: 'Wrong person.' }],
+    invalid: [
+      { decision: 'maybe', note: 'x' },
+      { decision: 'upheld', note: '' },
+    ],
+  },
+  'adminDecideAppeal.response': {
+    valid: [{ ...APPEAL, status: 'upheld', decidedAt: s.TS }],
+    invalid: [{ ...APPEAL, status: 'closed' }],
+  },
+  'adminListChatFlags.query': {
+    valid: [{}, { status: 'dismissed' }],
+    invalid: [{ status: 'pending' }],
+  },
+  'adminListChatFlags.response': {
+    valid: [{ items: [CHAT_FLAG], nextCursor: null }],
+    invalid: [{ items: [{ ...CHAT_FLAG, severity: 'low' }], nextCursor: null }],
+  },
+  'adminDecideChatFlag.params': { valid: [{ id: s.ID }], invalid: [{ id: 'f1' }] },
+  'adminDecideChatFlag.body': {
+    valid: [{ decision: 'confirmed' }],
+    invalid: [{ decision: 'open' }],
+  },
+  'adminDecideChatFlag.response': {
+    valid: [{ ...CHAT_FLAG, status: 'confirmed' }],
+    invalid: [{ ...CHAT_FLAG, senderId: s.ID }],
+  },
+  'adminChatRulePrecision.response': {
+    valid: [
+      {
+        items: [
+          {
+            key: 'money_request@1',
+            ruleId: 'money_request',
+            ruleVersion: 1,
+            confirmed: 3,
+            dismissed: 1,
+            open: 2,
+            precision: 0.75,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+    invalid: [
+      {
+        items: [
+          {
+            key: 'k',
+            ruleId: 'r',
+            ruleVersion: 1,
+            confirmed: 1,
+            dismissed: 0,
+            open: 0,
+            precision: 2,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+  },
+  'adminListVerificationRequests.query': {
+    valid: [{}, { status: 'expired' }],
+    invalid: [{ status: 'pending' }],
+  },
+  'adminListVerificationRequests.response': {
+    valid: [
+      {
+        items: [
+          {
+            requestId: s.ID,
+            userId: s.PUBLIC_ID,
+            reason: 'Photos may not be yours.',
+            status: 'open',
+            dueAt: s.TS,
+            createdAt: s.TS,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+    invalid: [
+      {
+        items: [
+          {
+            requestId: s.ID,
+            userId: s.ID,
+            reason: 'x',
+            status: 'open',
+            dueAt: s.TS,
+            createdAt: s.TS,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+  },
 };

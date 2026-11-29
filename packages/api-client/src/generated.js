@@ -6,6 +6,15 @@
 /** @typedef {import('./client.js').CallInput} CallInput */
 
 /**
+ * POST /v1/me/warnings/{id}/ack — Phase 15A: "I understand" on a warning.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').acknowledgeWarning.params>, body: import('zod').input<typeof import('@vouch/contracts').acknowledgeWarning.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').acknowledgeWarning.response.schema>>}
+ */
+export const acknowledgeWarning = (client, input) =>
+  client.call(ENDPOINTS.acknowledgeWarning, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/reports/{id}/actions — Resolve a report: dismiss, warn, hide, unhide or ban the target.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').actOnReport.params>, body: import('zod').input<typeof import('@vouch/contracts').actOnReport.body>, signal?: AbortSignal }} input
@@ -15,6 +24,15 @@ export const adminActOnReport = (client, input) =>
   client.call(ENDPOINTS.adminActOnReport, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/chat-rules — Phase 15A: each chat-scanning rule and how often moderators confirmed it.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').chatRulePrecision.response.schema>>}
+ */
+export const adminChatRulePrecision = (client, input = {}) =>
+  client.call(ENDPOINTS.adminChatRulePrecision, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/bans — Ban a user directly (outside a report). Emits user.banned.v1.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createBan.body>, signal?: AbortSignal }} input
@@ -22,6 +40,24 @@ export const adminActOnReport = (client, input) =>
  */
 export const adminCreateBan = (client, input) =>
   client.call(ENDPOINTS.adminCreateBan, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/appeals/{id}/decision — Phase 15A: uphold the ban, or overturn it (lifts the ban; face templates are deleted).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideAppeal.params>, body: import('zod').input<typeof import('@vouch/contracts').decideAppeal.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideAppeal.response.schema>>}
+ */
+export const adminDecideAppeal = (client, input) =>
+  client.call(ENDPOINTS.adminDecideAppeal, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/chat-flags/{id}/decision — Phase 15A: confirm (files a report for follow-up) or dismiss a chat flag.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideChatFlag.params>, body: import('zod').input<typeof import('@vouch/contracts').decideChatFlag.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideChatFlag.response.schema>>}
+ */
+export const adminDecideChatFlag = (client, input) =>
+  client.call(ENDPOINTS.adminDecideChatFlag, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/photo-reviews/{id}/decision — Approve or reject a flagged photo.
@@ -78,6 +114,15 @@ export const adminLiftBan = (client, input) =>
   client.call(ENDPOINTS.adminLiftBan, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/appeals — Phase 15A: ban appeals, oldest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAppeals.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAppeals.response.schema>>}
+ */
+export const adminListAppeals = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListAppeals, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/audit-log — Read the audit log, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAuditLog.query>, signal?: AbortSignal }} [input]
@@ -94,6 +139,15 @@ export const adminListAuditLog = (client, input = {}) =>
  */
 export const adminListBans = (client, input = {}) =>
   client.call(ENDPOINTS.adminListBans, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/chat-flags — Phase 15A: messages flagged by the chat-scanning rules, with 5 messages of context.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listChatFlags.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listChatFlags.response.schema>>}
+ */
+export const adminListChatFlags = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListChatFlags, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/flags — List every feature flag with its rules.
@@ -139,6 +193,15 @@ export const adminListPhotoReviews = (client, input = {}) =>
  */
 export const adminListReports = (client, input = {}) =>
   client.call(ENDPOINTS.adminListReports, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/verification-requests — Phase 15A: requests for a live face check sent to users, newest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listVerificationRequests.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listVerificationRequests.response.schema>>}
+ */
+export const adminListVerificationRequests = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListVerificationRequests, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/verification-reviews — ID-card fallback queue, oldest first.
@@ -285,6 +348,15 @@ export const deleteMyPhoto = (client, input) =>
   client.call(ENDPOINTS.deleteMyPhoto, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/conversations/{id}/export — Phase 15A (victim help): download your own conversation, to keep as evidence.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').exportConversation.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').exportConversation.response.schema>>}
+ */
+export const exportConversation = (client, input) =>
+  client.call(ENDPOINTS.exportConversation, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/export — Export the personal data every module holds about the user (DPDP access right).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -292,6 +364,15 @@ export const deleteMyPhoto = (client, input) =>
  */
 export const exportData = (client, input = {}) =>
   client.call(ENDPOINTS.exportData, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/appeals/status — Phase 15A: where a ban appeal stands (with the appeal-only token).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').getAppealStatus.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getAppealStatus.response.schema>>}
+ */
+export const getAppealStatus = (client, input) =>
+  client.call(ENDPOINTS.getAppealStatus, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/chat-settings — Your chat privacy settings (defaults until first saved).
@@ -339,6 +420,15 @@ export const getMyProfile = (client, input = {}) =>
   client.call(ENDPOINTS.getMyProfile, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/verification-request — Phase 15A: an open request from the moderators for a short live face check.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getMyVerificationRequest.response.schema>>}
+ */
+export const getMyVerificationRequest = (client, input = {}) =>
+  client.call(ENDPOINTS.getMyVerificationRequest, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/notification-prefs — Read push preferences and quiet hours (defaults until first saved).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -355,6 +445,15 @@ export const getNotificationPrefs = (client, input = {}) =>
  */
 export const getVerificationStatus = (client, input = {}) =>
   client.call(ENDPOINTS.getVerificationStatus, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/consents/biometric — Phase 15A: agree to the short live face check (biometric consent).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').giveBiometricConsent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').giveBiometricConsent.response.schema>>}
+ */
+export const giveBiometricConsent = (client, input) =>
+  client.call(ENDPOINTS.giveBiometricConsent, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/conversations — List the caller’s conversations, most recently active first.
@@ -400,6 +499,15 @@ export const listMessages = (client, input) =>
  */
 export const listMyBlocks = (client, input = {}) =>
   client.call(ENDPOINTS.listMyBlocks, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/warnings — Phase 15A: warnings from the moderators, newest first.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listMyWarnings.response.schema>>}
+ */
+export const listMyWarnings = (client, input = {}) =>
+  client.call(ENDPOINTS.listMyWarnings, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/auth/logout — Sign out this device: revokes the current session and its refresh-token family.
@@ -555,6 +663,15 @@ export const startFaceCheckFromLink = (client, input) =>
   client.call(ENDPOINTS.startFaceCheckFromLink, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/appeals — Phase 15A: appeal a ban once, with the appeal-only token.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitAppeal.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').submitAppeal.response.schema>>}
+ */
+export const submitAppeal = (client, input) =>
+  client.call(ENDPOINTS.submitAppeal, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/id-card — Submit the uploaded ID and selfie for review.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitIdCard.body>, signal?: AbortSignal }} input
@@ -628,6 +745,13 @@ export const verifyPhone = (client, input) =>
 
 /** Every endpoint, by operationId. @type {Readonly<Record<string, import('./client.js').EndpointMeta>>} */
 export const ENDPOINTS = Object.freeze({
+  acknowledgeWarning: {
+    id: 'acknowledgeWarning',
+    method: 'POST',
+    path: '/v1/me/warnings/{id}/ack',
+    auth: 'user',
+    idempotency: 'header',
+  },
   adminActOnReport: {
     id: 'adminActOnReport',
     method: 'POST',
@@ -635,10 +759,31 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminChatRulePrecision: {
+    id: 'adminChatRulePrecision',
+    method: 'GET',
+    path: '/v1/admin/chat-rules',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminCreateBan: {
     id: 'adminCreateBan',
     method: 'POST',
     path: '/v1/admin/bans',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminDecideAppeal: {
+    id: 'adminDecideAppeal',
+    method: 'POST',
+    path: '/v1/admin/appeals/{id}/decision',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminDecideChatFlag: {
+    id: 'adminDecideChatFlag',
+    method: 'POST',
+    path: '/v1/admin/chat-flags/{id}/decision',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -684,6 +829,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'path',
   },
+  adminListAppeals: {
+    id: 'adminListAppeals',
+    method: 'GET',
+    path: '/v1/admin/appeals',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListAuditLog: {
     id: 'adminListAuditLog',
     method: 'GET',
@@ -695,6 +847,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListBans',
     method: 'GET',
     path: '/v1/admin/bans',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListChatFlags: {
+    id: 'adminListChatFlags',
+    method: 'GET',
+    path: '/v1/admin/chat-flags',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -730,6 +889,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListReports',
     method: 'GET',
     path: '/v1/admin/reports',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListVerificationRequests: {
+    id: 'adminListVerificationRequests',
+    method: 'GET',
+    path: '/v1/admin/verification-requests',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -845,12 +1011,26 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  exportConversation: {
+    id: 'exportConversation',
+    method: 'GET',
+    path: '/v1/me/conversations/{id}/export',
+    auth: 'user',
+    idempotency: 'none',
+  },
   exportData: {
     id: 'exportData',
     method: 'GET',
     path: '/v1/me/export',
     auth: 'user',
     idempotency: 'none',
+  },
+  getAppealStatus: {
+    id: 'getAppealStatus',
+    method: 'POST',
+    path: '/v1/appeals/status',
+    auth: 'public',
+    idempotency: 'header',
   },
   getChatSettings: {
     id: 'getChatSettings',
@@ -881,6 +1061,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getMyVerificationRequest: {
+    id: 'getMyVerificationRequest',
+    method: 'GET',
+    path: '/v1/me/verification-request',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getNotificationPrefs: {
     id: 'getNotificationPrefs',
     method: 'GET',
@@ -894,6 +1081,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/verification/status',
     auth: 'user',
     idempotency: 'none',
+  },
+  giveBiometricConsent: {
+    id: 'giveBiometricConsent',
+    method: 'POST',
+    path: '/v1/me/consents/biometric',
+    auth: 'user',
+    idempotency: 'header',
   },
   listConversations: {
     id: 'listConversations',
@@ -927,6 +1121,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'listMyBlocks',
     method: 'GET',
     path: '/v1/me/blocks',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  listMyWarnings: {
+    id: 'listMyWarnings',
+    method: 'GET',
+    path: '/v1/me/warnings',
     auth: 'user',
     idempotency: 'none',
   },
@@ -1046,6 +1247,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'startFaceCheckFromLink',
     method: 'POST',
     path: '/v1/verification/face-check/link/start',
+    auth: 'public',
+    idempotency: 'header',
+  },
+  submitAppeal: {
+    id: 'submitAppeal',
+    method: 'POST',
+    path: '/v1/appeals',
     auth: 'public',
     idempotency: 'header',
   },

@@ -38,6 +38,11 @@ const EXPECTED_MIGRATIONS = [
   '20261128300000_safety_path2',
   '20261128300100_identity_banned_phones',
   '20261128300200_platform_path2_user_data_grants',
+  '20261129100000_safety_cases',
+  '20261129100100_chat_disabled_messages',
+  '20261129100200_profiles_disabled_photos',
+  '20261129100300_identity_appeal_tokens',
+  '20261129100400_platform_cases_user_data_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -49,6 +54,7 @@ const EXPECTED_TABLES = [
   'chat.member_settings',
   'chat.messages',
   'chat.read_cursors',
+  'identity.appeal_tokens',
   'identity.auth_sessions',
   'identity.banned_emails',
   'identity.banned_phones',
@@ -73,15 +79,20 @@ const EXPECTED_TABLES = [
   'profiles.photos',
   'profiles.profile_sections',
   'profiles.profiles',
+  'safety.appeals',
   'safety.bans',
   'safety.blocks',
+  'safety.chat_flags',
   'safety.face_checks',
   'safety.face_links',
   'safety.face_templates',
   'safety.photo_rejections',
   'safety.reference_photos',
+  'safety.reporter_standing',
   'safety.reports',
+  'safety.verification_requests',
   'safety.verification_reviews',
+  'safety.warnings',
 ];
 
 const SCHEMAS = [

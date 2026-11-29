@@ -31,7 +31,7 @@ export function reportEvidenceStep({ read, publicIdsOf }) {
       }
       const from = Math.max(0, conversation.lastSeq - EVIDENCE_MESSAGES);
       const rows = await read((stores) =>
-        stores.messages.after(conversationId, from, EVIDENCE_MESSAGES),
+        stores.messages.after(conversationId, from, EVIDENCE_MESSAGES, { includeDisabled: true }),
       );
       const ids = await publicIdsOf([conversation.userLow, conversation.userHigh]);
       return { messages: rows.map((m) => messageView(m, ids)), refuse: null };

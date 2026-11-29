@@ -118,6 +118,64 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `user.warned.v1` (Phase 15A): one push per warning; the text is read in the app.
+     * @param {{ userId: string, warningId: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onUserWarned(payload, { tx }) {
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'safety.warning',
+          params: {},
+          dedupeKey: `warning:${payload.warningId}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `verification.requested.v1` (Phase 15A): a push when a moderator opens the request.
+     * @param {{ userId: string, requestId: string, status: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onVerificationRequested(payload, { tx }) {
+      if (payload.status !== 'open') return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'verification.request',
+          params: {},
+          dedupeKey: `verification-request:${payload.requestId}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `report.sla_alert.v1` (Phase 15A, ADR 0033): emails the staff alert address. Ids,
+     * category and hours only. Without ADMIN_ALERT_EMAIL the alert is logged (and the Grafana
+     * alert on open NCII cases still fires).
+     * @param {{ reportId: string, priority: string, category: string, hoursOpen: number }} payload
+     */
+    async onReportSlaAlert(payload) {
+      const subject = `[${payload.priority.toUpperCase()}] report open ${payload.hoursOpen} h (${payload.category})`;
+      if (!settings.alertEmail) {
+        logger.warn({ reportId: payload.reportId, priority: payload.priority }, subject);
+        return;
+      }
+      await email
+        .send({
+          to: settings.alertEmail,
+          subject,
+          text: `A ${payload.priority} case (${payload.category}) has been open for ${payload.hoursOpen} h. Report id: ${payload.reportId}.`,
+        })
+        .catch((err) =>
+          logger.error({ err, reportId: payload.reportId }, 'SLA alert email failed'),
+        );
+    },
+
+    /**
      * `user.deleted.v1`: preferences and the delivery log go.
      * @param {{ userId: string }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context
