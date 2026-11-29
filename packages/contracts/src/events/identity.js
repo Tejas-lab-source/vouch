@@ -61,4 +61,30 @@ export const userDeleted = defineEvent({
   payload: z.strictObject({ userId: Uuidv7, deletedAt: Timestamp, eraseBy: Timestamp }),
 });
 
-export const identityEvents = [userCreated, userDeleted, userSignedIn, userGraduationChanged];
+export const userBiometricWithdrawn = defineEvent({
+  name: 'user.biometric_withdrawn.v1',
+  producer: 'identity',
+  description:
+    'Phase 15A (ADR 0032): the student withdrew the biometric consent. Safety deletes the face ' +
+    'template, reference photo and face checks (unless a legal hold applies). `reverify`: a ' +
+    'student-ID account went back to pending review; profiles hides it until it is verified.',
+  payload: z.strictObject({ userId: Uuidv7, reverify: z.boolean(), withdrawnAt: Timestamp }),
+});
+
+export const userErasureDeferred = defineEvent({
+  name: 'user.erasure_deferred.v1',
+  producer: 'identity',
+  description:
+    'Phase 15A (ADR 0036): an account under a legal hold was deleted. It is signed out and ' +
+    'profiles hides it now; `user.deleted.v1` follows when the last hold is released.',
+  payload: z.strictObject({ userId: Uuidv7, deletedAt: Timestamp }),
+});
+
+export const identityEvents = [
+  userCreated,
+  userDeleted,
+  userSignedIn,
+  userGraduationChanged,
+  userBiometricWithdrawn,
+  userErasureDeferred,
+];

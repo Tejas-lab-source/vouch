@@ -19,6 +19,7 @@ import { FaceLinkPage } from '../pages/verify/FaceLinkPage.jsx';
 import { VerifyPage } from '../pages/verify/VerifyPage.jsx';
 import { VerifyRequestPage } from '../pages/verify/VerifyRequestPage.jsx';
 import { AppealPage } from '../pages/appeal/AppealPage.jsx';
+import { GrievancePage } from '../pages/grievance/GrievancePage.jsx';
 import { VictimHelpPage } from '../pages/safety-help/VictimHelpPage.jsx';
 import { AppShell } from '../widgets/app-shell/AppShell.jsx';
 
@@ -139,6 +140,8 @@ export function createRouter(services) {
         { path: '/appeal', element: <AppealPage /> },
         // Phase 15A: victim help is public too (someone may be signed out or blocked).
         { path: '/safety/help', element: <VictimHelpPage /> },
+        // Phase 15A (ADR 0037): the public grievance and takedown form.
+        { path: '/grievance', element: <GrievancePage /> },
         {
           path: '/ui-kit',
           element: (

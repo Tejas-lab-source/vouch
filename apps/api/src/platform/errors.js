@@ -36,6 +36,8 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   VERIFICATION_STEP_MISSING: 'Finish the earlier verification step first.',
   GRAD_YEAR_ALREADY_SET: 'Your graduation year is already set. Re-verify to change it.',
   APPEAL_EXISTS: 'You have already appealed this ban. Sign in again later to see the decision.',
+  LAWFUL_APPROVERS_UNAVAILABLE:
+    'A lawful request needs another admin to approve it. Follow the manual runbook with the lawyer.',
   SECURITY_LINK_INVALID:
     'This link has expired or was already used. Sign in to check your account.',
   REFRESH_TOKEN_REUSED: 'Your session has ended. Sign in again.',

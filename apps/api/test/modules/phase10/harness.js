@@ -23,7 +23,7 @@ const H = { 'x-app-version': '1.0.0' };
 export const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
-  consent: { noticeVersion: '2026-11-draft', purposes: ['matching'] },
+  consent: { noticeVersion: '2026-12-draft', purposes: ['matching'] },
 };
 
 /**
@@ -56,6 +56,8 @@ export async function startBackend(env = {}) {
 
   /** @type {{ to: string, code: string }[]} */
   const mail = [];
+  /** @type {{ to: string, subject: string, text: string }[]} */
+  const notices = [];
   /** @type {{ to: string, subject: string, text: string }[]} */
   const alerts = [];
   /** @type {(import('../../../src/modules/notifications/ports.js').PushMessage & { at: number })[]} */
@@ -95,6 +97,7 @@ export async function startBackend(env = {}) {
         identity: {
           email: {
             sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
+            sendNotice: async (/** @type {any} */ m) => void notices.push(m),
           },
           sms: {
             name: 'test',
@@ -379,6 +382,7 @@ export async function startBackend(env = {}) {
     app,
     url,
     mail,
+    notices,
     alerts,
     pushes,
     invalidTokens,

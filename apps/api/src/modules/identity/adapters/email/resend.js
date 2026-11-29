@@ -38,6 +38,16 @@ export function createResendEmailProvider({ apiKey, from, fetchImpl = fetch }) {
       });
       if (!response.ok) throw new Error(`Resend returned ${response.status}`);
     },
+    // Phase 15A (ADR 0037): grievance acknowledgements and outcomes.
+    async sendNotice({ to, subject, text }) {
+      const response = await fetchImpl(RESEND_URL, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ from, to: [to], subject, text }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`Resend returned ${response.status}`);
+    },
   };
 }
 

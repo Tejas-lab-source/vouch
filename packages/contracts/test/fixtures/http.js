@@ -1,6 +1,39 @@
 // @ts-check
 import * as s from './samples.js';
 
+const LAWFUL = {
+  requestId: s.ID,
+  userId: s.PUBLIC_ID,
+  authority: 'Cyber Crime Cell, Pune',
+  reference: 'FIR 123/2026',
+  legalBasis: 'BNSS section 94 notice',
+  scope: ['account', 'contact'],
+  status: 'pending',
+  requestedBy: 'Asha Admin',
+  decisions: [],
+  approvalsNeeded: 1,
+  holdActive: true,
+  disclosure: null,
+  createdAt: s.TS,
+};
+
+const GRIEVANCE = {
+  grievanceId: s.ID,
+  reference: 'G-ABCD2345',
+  kind: 'intimate_image',
+  targetUserId: s.PUBLIC_ID,
+  targetText: 'https://vouch.example/u/aB3dE5fG7hJ9kL1mN3pQ5r',
+  description: 'Someone posted my photos without consent.',
+  orderReference: null,
+  status: 'open',
+  ackDueAt: s.TS,
+  resolveDueAt: s.TS,
+  acknowledgedAt: s.TS,
+  resolvedAt: null,
+  reportId: s.ID2,
+  createdAt: s.TS,
+};
+
 const APPEAL = {
   appealId: s.ID,
   userId: s.PUBLIC_ID,
@@ -1042,5 +1075,122 @@ export const httpFixtures = {
         nextCursor: null,
       },
     ],
+  },
+
+  // Phase 15A, Stage 5
+  'withdrawBiometricConsent.response': {
+    valid: [{ biometricConsent: false, reverify: true }],
+    invalid: [{ biometricConsent: true, reverify: false }],
+  },
+  'submitGrievance.body': {
+    valid: [
+      {
+        kind: 'intimate_image',
+        email: 'victim@example.com',
+        target: 'https://vouch.example/u/aB3dE5fG7hJ9kL1mN3pQ5r',
+        description: 'Someone posted my photos without consent.',
+        turnstileToken: 'tok',
+      },
+      {
+        kind: 'takedown_order',
+        email: 'officer@police.example.gov.in',
+        name: 'Inspector R',
+        description: 'Order attached by email; please act on the account named.',
+        orderReference: 'Order 45/2026',
+        turnstileToken: 'tok',
+      },
+    ],
+    invalid: [
+      { kind: 'spam', email: 'a@b.com', description: 'long enough text', turnstileToken: 't' },
+      {
+        kind: 'other',
+        email: 'not-an-email',
+        description: 'long enough text',
+        turnstileToken: 't',
+      },
+      { kind: 'other', email: 'a@b.com', description: 'short', turnstileToken: 't' },
+    ],
+  },
+  'submitGrievance.response': {
+    valid: [{ reference: 'G-ABCD2345', acknowledged: true, resolveDueAt: s.TS }],
+    invalid: [{ reference: 'G-1', acknowledged: true, resolveDueAt: s.TS }],
+  },
+  'adminListGrievances.query': { valid: [{}, { status: 'resolved' }], invalid: [{ status: 'x' }] },
+  'adminListGrievances.response': {
+    valid: [{ items: [GRIEVANCE], nextCursor: null }],
+    invalid: [{ items: [{ ...GRIEVANCE, kind: 'spam' }], nextCursor: null }],
+  },
+  'adminResolveGrievance.params': { valid: [{ id: s.ID }], invalid: [{ id: 'g1' }] },
+  'adminResolveGrievance.body': {
+    valid: [{ outcome: 'resolved', note: 'The profile was removed.' }],
+    invalid: [
+      { outcome: 'closed', note: 'x' },
+      { outcome: 'resolved', note: '' },
+    ],
+  },
+  'adminResolveGrievance.response': {
+    valid: [{ ...GRIEVANCE, status: 'resolved', resolvedAt: s.TS }],
+    invalid: [{ ...GRIEVANCE, status: 'closed' }],
+  },
+  'adminCreateLawfulRequest.body': {
+    valid: [
+      {
+        userId: s.PUBLIC_ID,
+        authority: 'Cyber Crime Cell, Pune',
+        reference: 'FIR 123/2026',
+        legalBasis: 'BNSS section 94 notice',
+        scope: ['account', 'contact', 'activity'],
+      },
+    ],
+    invalid: [
+      { userId: s.PUBLIC_ID, authority: 'x', reference: 'y', legalBasis: 'z', scope: [] },
+      { userId: s.PUBLIC_ID, authority: 'x', reference: 'y', legalBasis: 'z', scope: ['all'] },
+    ],
+  },
+  'adminCreateLawfulRequest.response': {
+    valid: [LAWFUL],
+    invalid: [{ ...LAWFUL, status: 'open' }],
+  },
+  'adminListLawfulRequests.query': {
+    valid: [{}, { status: 'approved', limit: 10 }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListLawfulRequests.response': {
+    valid: [{ items: [LAWFUL], nextCursor: null }],
+    invalid: [{ items: [{ ...LAWFUL, userId: s.ID }], nextCursor: null }],
+  },
+  'adminDecideLawfulRequest.params': { valid: [{ id: s.ID }], invalid: [{ id: 'l1' }] },
+  'adminDecideLawfulRequest.body': {
+    valid: [{ decision: 'approve', note: 'Order checked with the lawyer.' }],
+    invalid: [
+      { decision: 'maybe', note: 'x' },
+      { decision: 'approve', note: '' },
+    ],
+  },
+  'adminDecideLawfulRequest.response': {
+    valid: [
+      {
+        ...LAWFUL,
+        status: 'approved',
+        decisions: [{ by: 'Ravi Admin', decision: 'approve', at: s.TS }],
+        approvalsNeeded: 0,
+        disclosure: { watermark: 'Vouch lawful disclosure', expiresAt: s.TS },
+      },
+    ],
+    invalid: [{ ...LAWFUL, decisions: [{ by: 'R', decision: 'yes', at: s.TS }] }],
+  },
+  'adminGetLawfulPackage.params': { valid: [{ id: s.ID }], invalid: [{ id: 'l1' }] },
+  'adminGetLawfulPackage.response': {
+    valid: [{ watermark: 'Vouch lawful disclosure', expiresAt: s.TS, package: { account: {} } }],
+    invalid: [{ watermark: 'w', expiresAt: 'tomorrow', package: {} }],
+  },
+  'adminCloseLawfulRequest.params': { valid: [{ id: s.ID }], invalid: [{ id: 'l1' }] },
+  'adminCloseLawfulRequest.body': {
+    valid: [{ note: 'Disclosed and acknowledged.' }],
+    invalid: [{ note: '' }],
+  },
+  'adminCloseLawfulRequest.response': {
+    valid: [{ ...LAWFUL, status: 'closed', holdActive: false }],
+    invalid: [{ ...LAWFUL, status: 'done' }],
   },
 };

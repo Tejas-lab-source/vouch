@@ -17,6 +17,7 @@
  * @property {StoreGroup} verifications  Phase 10.
  * @property {StoreGroup} rejections  Phase 10.
  * @property {StoreGroup} erasure  Phase 10.
+ * @property {StoreGroup} grievances  Phase 15A (ADR 0037): the public grievance form.
  * @property {StoreGroup} cases  Phase 15A (ADRs 0033–0035): priority, disable first, warnings, flags, appeals, requests.
  * @property {StoreGroup} path2  Phase 15A (ADR 0032): reference photos, face checks, templates, links.
  */
@@ -79,6 +80,7 @@
  * @property {import('../../platform/pii-crypto.js').PiiCrypto} [pii]
  * @property {import('./application/path2.js').Path2Settings} [path2]
  * @property {import('./application/cases.js').CaseSettings} [cases]
+ * @property {import('./application/grievances.js').GrievanceSettings} [grievances]  Phase 15A, ADR 0037.
  * @property {any} [path2Flow]  Set by the wiring: the Path 2 steps moderation calls into.
  * @property {{ randomToken: () => string, hash: (token: string) => Buffer }} [tokens]  Single-use link tokens (32 random bytes; SHA-256 stored).
  */

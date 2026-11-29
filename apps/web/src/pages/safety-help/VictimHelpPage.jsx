@@ -67,6 +67,9 @@ export function VictimHelpPage() {
         </div>
       ) : null}
       <p>
+        <Link to="/grievance">{t('grievance.title')}</Link>
+      </p>
+      <p>
         <Link to="/settings/safety">{t('settings.safety.title')}</Link>
       </p>
     </main>

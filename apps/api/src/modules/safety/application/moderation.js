@@ -748,6 +748,8 @@ export function makeModeration(deps) {
 
   return {
     report,
+    // Phase 15A, Stage 5: the public grievance form files reports too (via public_form).
+    fileReport,
     createIdCardUploads,
     submitIdCard,
     admin: {

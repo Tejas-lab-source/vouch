@@ -23,7 +23,7 @@
 
 /**
  * Why sessions were revoked (`identity.auth_sessions.revoked_reason`, ADR 0031).
- * @typedef {'signed_out' | 'signed_in_elsewhere' | 'device_removed' | 'reuse_detected' | 'banned' | 'deleted' | 'security'} RevokeReason
+ * @typedef {'signed_out' | 'signed_in_elsewhere' | 'device_removed' | 'reuse_detected' | 'banned' | 'deleted' | 'security' | 'reverify'} RevokeReason
  */
 
 /**
@@ -65,7 +65,8 @@
  *   setGraduation(id: string, graduation: { gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed', verifiedAt: Date | null }): Promise<void>,
  *   graduationCandidates(now: Date, rules: { date: string, reminderDays: number }, limit: number): Promise<UserRecord[]>,
  *   deletedBefore(cutoff: Date, limit: number): Promise<UserRecord[]>,
- *   markDeleted(id: string, at: Date): Promise<void>,
+ *   markDeleted(id: string, at: Date, retainUntil?: Date | null): Promise<void>,
+ *   setErasureDeferred(id: string, at: Date | null): Promise<void>,
  *   setStatus(id: string, status: UserRecord['status']): Promise<void>,
  * }} users
  * @property {{
@@ -111,7 +112,18 @@
  * @property {{
  *   insert(consent: { id: string, userId: string, noticeVersion: string, purposes: string[], at: Date }): Promise<void>,
  *   listForUser(userId: string): Promise<{ noticeVersion: string, purposes: string[], grantedAt: Date, withdrawnAt: Date | null }[]>,
+ *   withdrawPurpose(userId: string, purpose: string, at: Date, newId: () => string): Promise<number>,
  * }} consents
+ * @property {{
+ *   insert(hold: { id: string, userId: string, reason: string, reference: string | null, placedBy: string, at: Date }): Promise<void>,
+ *   active(userId: string): Promise<{ id: string, userId: string, reason: string, reference: string | null, placedBy: string, placedAt: Date }[]>,
+ *   release(id: string, releasedBy: string, at: Date): Promise<string | null>,
+ * }} legalHolds  Legal holds (Phase 15A, ADR 0036): erasure waits while one is active.
+ * @property {{
+ *   find(userId: string): Promise<{ userId: string, emailEnc: Buffer | null, phoneEnc: Buffer | null, deletedAt: Date, purgeAfter: Date } | null>,
+ *   purge(now: Date): Promise<number>,
+ * }} retainedContacts  Encrypted contact data of deleted accounts, for LEGAL_RETENTION_DAYS.
+ * @property {{ log(entry: { subjectId: string, kind: string, purpose: string, actorType: 'system' | 'staff', actorId?: string | null, reference?: string, at: Date }): Promise<void> }} piiAccess
  * @property {{
  *   insert(action: { id: string, userId: string, kind: 'not_me', tokenHash: Buffer, deviceId: string | null, at: Date, expiresAt: Date }): Promise<void>,
  *   findByTokenHashForUpdate(tokenHash: Buffer): Promise<{ id: string, userId: string, kind: 'not_me', deviceId: string | null, expiresAt: Date, usedAt: Date | null } | null>,
@@ -170,6 +182,8 @@
  * @property {(message: { to: string, code: string, emailHmac: Buffer }) => Promise<void>} sendOtp
  * @property {(message: { to: string, emailHmac: Buffer, platform: string, at: Date, notMeUrl: string }) => Promise<void>} [sendLoginAlert]
  *   A new-device sign-in (Phase 15A). The link signs out everywhere.
+ * @property {(message: { to: string, subject: string, text: string }) => Promise<void>} [sendNotice]
+ *   A plain notice (Phase 15A, ADR 0037: grievance acknowledgements and outcomes).
  */
 
 /**
@@ -222,9 +236,10 @@
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters
  * @property {SmsSender} sms  Phase 15A (ADR 0039).
  * @property {number} appealTokenTtlMs  APPEAL_TOKEN_TTL_MINUTES (ADR 0035).
+ * @property {number} [legalRetentionMs]  LEGAL_RETENTION_DAYS (Phase 15A, ADR 0036).
  * @property {Revocations} revocations  Announces committed revocations to every process (ADR 0031).
  * @property {number} sessionsMax  Sign-ins a user may have at once (`SESSIONS_MAX`, default 1).
- * @property {{ seal: (plaintext: string, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path.
+ * @property {{ seal: (plaintext: string, aad: string) => Buffer, open: (sealed: Buffer, aad: string) => Buffer }} pii  Seals contact data (ADR 0030). Identity never decrypts it in the sign-in path; `open` is for login alerts and lawful requests (logged).
  * @property {{ enabled: boolean, webAppUrl: string, linkTtlMs: number }} loginAlerts
  * @property {{ warn: (obj: object, msg: string) => void }} [logger]
  * @property {{ setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void }} [metrics]  Phase 15A alert gauges.

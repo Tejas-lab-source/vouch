@@ -384,6 +384,17 @@ export const ALERTS = [
     severity: 'critical',
     summary: 'The automatic disable of a reported intimate image has not happened (retrying).',
   },
+  // Phase 15A (ADR 0037): a grievance or takedown request past its deadline.
+  {
+    uid: 'vouch-grievances-overdue',
+    title: 'Grievance past its deadline',
+    expr: `max(vouch_grievances_overdue{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '0s',
+    severity: 'critical',
+    summary: 'A grievance or takedown request is past its deadline (2 h, 3 h, 36 h or 7 days).',
+  },
   // Phase 15A: SMS_DAILY_CAP fails closed: phone sign-ups (Path 2) are paused until it resets.
   {
     uid: 'vouch-sms-cap',

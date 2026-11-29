@@ -6,6 +6,7 @@ import { makeBans, makeBlocks } from '../application/blocks.js';
 import { CONTENT_CHECKS, imageModerationStep } from '../application/content-checks.js';
 import { makeModeration, REPORT_EVIDENCE } from '../application/moderation.js';
 import { makeCases } from '../application/cases.js';
+import { makeGrievances } from '../application/grievances.js';
 import { makePath2 } from '../application/path2.js';
 import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { createDevFaceVerification } from './face/dev.js';
@@ -134,6 +135,14 @@ export function buildSafetyDeps(ctx) {
       requestVerificationDays: config.REQUEST_VERIFICATION_DAYS ?? 10,
       limitedReportsPerDay: 1,
     },
+    // Phase 15A, Stage 5 (ADR 0037).
+    grievances: {
+      ackHours: config.GRIEVANCE_ACK_HOURS ?? 24,
+      resolveDays: config.GRIEVANCE_RESOLVE_DAYS ?? 7,
+      takedownHours: config.TAKEDOWN_ORDER_HOURS ?? 3,
+      urgentHours: config.URGENT_COMPLAINT_HOURS ?? 36,
+      nciiHours: config.NCII_ACTION_HOURS ?? 2,
+    },
     path2: {
       matchSimilarity: config.FACE_MATCH_SIMILARITY ?? 95,
       duplicateSimilarity: config.FACE_DUPLICATE_SIMILARITY ?? 90,
@@ -155,13 +164,25 @@ export function buildSafetyHandlers(deps) {
   const path2Flow = makePath2(/** @type {any} */ (deps));
   /** @type {any} */ (deps).path2Flow = path2Flow;
   const moderation = makeModeration(/** @type {any} */ (deps));
+  const grievances = makeGrievances(
+    /** @type {any} */ ({ ...deps, fileReport: moderation.fileReport }),
+  );
   return {
     ...path2Flow,
     ...cases,
+    // The 5-minute tick also retries grievance acknowledgements and counts overdue ones.
+    slaTick: async () => ({ ...(await cases.slaTick()), grievances: await grievances.tick() }),
+    submitGrievance: grievances.submitGrievance,
+    grievanceRetention: () =>
+      deps.uow.run(({ stores }) =>
+        /** @type {any} */ (stores).grievances.purgeClosed(
+          new Date(deps.clock.now().getTime() - 365 * 86_400_000),
+        ),
+      ),
     ...blocks,
     bans: makeBans(deps),
     contentStep: imageModerationStep(deps),
-    ...withCases(withImages(moderation, path2Flow), cases),
+    ...withGrievances(withCases(withImages(moderation, path2Flow), cases), grievances),
     exportFor: makeSafetyExport(deps),
     /**
      * `user.deleted.v1`: erases the user's blocks, ID-card reviews and images, and offence
@@ -215,6 +236,23 @@ function withCases(moderation, cases) {
       decideChatFlag: cases.decideChatFlag,
       chatRulePrecision: cases.chatRulePrecision,
       listVerificationRequests: cases.listVerificationRequests,
+    },
+  };
+}
+
+/**
+ * Adds the grievance queue to the admin API (Phase 15A, ADR 0037).
+ * @template {{ admin: any }} M
+ * @param {M} moderation @param {ReturnType<typeof makeGrievances>} grievances
+ * @returns {M}
+ */
+function withGrievances(moderation, grievances) {
+  return {
+    ...moderation,
+    admin: {
+      ...moderation.admin,
+      listGrievances: grievances.listGrievances,
+      resolveGrievance: grievances.resolveGrievance,
     },
   };
 }

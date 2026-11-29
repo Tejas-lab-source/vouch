@@ -17,7 +17,7 @@
  * @property {HiddenReason[]} [hiddenReasons]  Why a hidden profile is hidden (Phase 15A).
  */
 
-/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report'} HiddenReason */
+/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted'} HiddenReason */
 
 /**
  * @typedef {object} PhotoRecord

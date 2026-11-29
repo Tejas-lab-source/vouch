@@ -651,7 +651,188 @@ export const listVerificationRequests = defineEndpoint({
   },
 });
 
+// --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
+
+const Grievance = z.strictObject({
+  grievanceId: Uuidv7,
+  reference: z.string().max(20),
+  kind: z.enum([
+    'intimate_image',
+    'impersonation',
+    'takedown_order',
+    'urgent',
+    'privacy',
+    'account',
+    'other',
+  ]),
+  targetUserId: PublicUserId.nullable(),
+  targetText: z.string().max(300).nullable(),
+  description: z.string().max(4000),
+  orderReference: z.string().max(200).nullable(),
+  status: z.enum(['open', 'resolved', 'rejected']),
+  ackDueAt: Timestamp,
+  resolveDueAt: Timestamp,
+  acknowledgedAt: Timestamp.nullable(),
+  resolvedAt: Timestamp.nullable(),
+  reportId: ReportId.nullable(),
+  createdAt: Timestamp,
+});
+
+export const listGrievances = defineEndpoint({
+  id: 'adminListGrievances',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/grievances',
+  auth: 'admin',
+  summary: 'Phase 15A: grievances and takedown requests, earliest deadline first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'resolved', 'rejected']).default('open'),
+  }),
+  response: { status: 200, schema: page(Grievance) },
+});
+
+export const resolveGrievance = defineEndpoint({
+  id: 'adminResolveGrievance',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/grievances/{id}/resolution',
+  auth: 'admin',
+  summary: 'Phase 15A: resolve or reject a grievance; the complainant is emailed the outcome.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    outcome: z.enum(['resolved', 'rejected']),
+    note: z.string().trim().min(1).max(1000).describe('Sent to the complainant.'),
+  }),
+  response: { status: 200, schema: Grievance },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+// --- Phase 15A, Stage 5: lawful requests (ADR 0036) -----------------------------------------
+
+const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation']);
+const LawfulStatus = z.enum(['pending', 'approved', 'rejected', 'closed']);
+
+const LawfulRequest = z.strictObject({
+  requestId: Uuidv7,
+  userId: PublicUserId.nullable().describe('Null when the account is gone.'),
+  authority: z.string().max(200),
+  reference: z.string().max(100),
+  legalBasis: z.string().max(500),
+  scope: z.array(LawfulScope).min(1),
+  status: LawfulStatus,
+  requestedBy: z.string().max(100),
+  decisions: z
+    .array(
+      z.strictObject({
+        by: z.string().max(100),
+        decision: z.enum(['approve', 'reject']),
+        at: Timestamp,
+      }),
+    )
+    .max(10),
+  approvalsNeeded: z.int().min(0).max(10),
+  holdActive: z.boolean(),
+  disclosure: z.strictObject({ watermark: z.string().max(500), expiresAt: Timestamp }).nullable(),
+  createdAt: Timestamp,
+});
+
+export const createLawfulRequest = defineEndpoint({
+  id: 'adminCreateLawfulRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/lawful-requests',
+  auth: 'admin',
+  summary: 'Phase 15A: record a lawful request about one account (admin only).',
+  description:
+    'Places a legal hold at once (the data is preserved, also if the account is deleted). ' +
+    'Needs `LAWFUL_EXPORT_APPROVERS` active admins (the requester and at least one other); ' +
+    'with fewer it is refused (LAWFUL_APPROVERS_UNAVAILABLE): follow the manual runbook.',
+  body: z.strictObject({
+    userId: PublicUserId,
+    authority: z.string().trim().min(1).max(200),
+    reference: z.string().trim().min(1).max(100),
+    legalBasis: z.string().trim().min(1).max(500),
+    scope: z.array(LawfulScope).min(1).max(5),
+  }),
+  response: { status: 201, schema: LawfulRequest },
+  errors: ['NOT_FOUND', 'LAWFUL_APPROVERS_UNAVAILABLE'],
+});
+
+export const listLawfulRequests = defineEndpoint({
+  id: 'adminListLawfulRequests',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/lawful-requests',
+  auth: 'admin',
+  summary: 'Phase 15A: lawful requests, newest first (admin only).',
+  query: z.strictObject({ ...PageQuery.shape, status: LawfulStatus.default('pending') }),
+  response: { status: 200, schema: page(LawfulRequest) },
+});
+
+export const decideLawfulRequest = defineEndpoint({
+  id: 'adminDecideLawfulRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/lawful-requests/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: approve or reject a lawful request (not its requester).',
+  description:
+    'The requester cannot decide (FORBIDDEN); each admin decides once (CONFLICT). One ' +
+    'rejection rejects it and releases the hold. With enough approvals the package is built, ' +
+    'watermarked and kept for `LAWFUL_EXPORT_TTL_HOURS` (24 h).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'reject']),
+    note: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: LawfulRequest },
+  errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN'],
+});
+
+export const getLawfulPackage = defineEndpoint({
+  id: 'adminGetLawfulPackage',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/lawful-requests/{id}/package',
+  auth: 'admin',
+  summary: 'Phase 15A: the approved, watermarked package (until it expires). Audited.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      watermark: z.string().max(500),
+      expiresAt: Timestamp,
+      package: z.record(z.string(), z.unknown()),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
+export const closeLawfulRequest = defineEndpoint({
+  id: 'adminCloseLawfulRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/lawful-requests/{id}/close',
+  auth: 'admin',
+  summary: 'Phase 15A: close a request and release its legal hold.',
+  description:
+    'Erasure that waited for the hold (a deleted account) starts now. The disclosure record ' +
+    'stays.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: LawfulRequest },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
 export const adminEndpoints = [
+  listGrievances,
+  resolveGrievance,
+  createLawfulRequest,
+  listLawfulRequests,
+  decideLawfulRequest,
+  getLawfulPackage,
+  closeLawfulRequest,
   listAppeals,
   decideAppeal,
   listChatFlags,

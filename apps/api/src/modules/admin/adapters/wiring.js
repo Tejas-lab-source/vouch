@@ -1,5 +1,7 @@
 // @ts-check
+import { createHash } from 'node:crypto';
 import { importJWK, SignJWT } from 'jose';
+import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { makeAdmin } from '../application/admin.js';
 import { createAdminCrypto } from './crypto/node-crypto.js';
 import { createAdminStores } from './pg/stores.js';
@@ -70,6 +72,17 @@ export function buildAdminDeps(ctx) {
     clock,
     newId: ctx.newId,
     logger: logger.child({ module: 'admin' }),
+    // Phase 15A, Stage 5 (ADR 0036): lawful packages are sealed with the PII key.
+    pii: createPiiCrypto({
+      keyId: config.PII_KEY_ID ?? 'k1',
+      key: config.PII_ENCRYPTION_KEY,
+      retired: config.PII_RETIRED_KEYS ?? [],
+    }),
+    sha256: (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex'),
+    lawfulSettings: {
+      approvers: config.LAWFUL_EXPORT_APPROVERS ?? 2,
+      ttlHours: config.LAWFUL_EXPORT_TTL_HOURS ?? 24,
+    },
   };
 }
 

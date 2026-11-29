@@ -19,6 +19,12 @@ export function profileEventHandlers(consumers) {
     'user.deleted.v1': (payload, context) => consumers.onUserDeleted(payload, scopeOf(context)),
     'user.graduation_changed.v1': (payload, context) =>
       consumers.onGraduationChanged(payload, scopeOf(context)),
+    'user.biometric_withdrawn.v1': (payload, context) =>
+      consumers.onBiometricWithdrawn(/** @type {any} */ (payload), scopeOf(context)),
+    'verification.decided.v1': (payload, context) =>
+      consumers.onVerificationDecided(/** @type {any} */ (payload), scopeOf(context)),
+    'user.erasure_deferred.v1': (payload, context) =>
+      consumers.onErasureDeferred(/** @type {any} */ (payload), scopeOf(context)),
     'photo.uploaded.v1': (payload, context) => consumers.onPhotoUploaded(payload, scopeOf(context)),
     'photo.approved.v1': (payload, context) =>
       consumers.onPhotoResult(payload, 'approved', scopeOf(context)),

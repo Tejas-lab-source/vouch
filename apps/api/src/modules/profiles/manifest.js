@@ -39,6 +39,12 @@ export default defineModule({
     'user.deleted.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.deleted.v1'),
     'user.graduation_changed.v1': (/** @type {any} */ ctx) =>
       handlerFor(ctx, 'user.graduation_changed.v1'),
+    'user.biometric_withdrawn.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'user.biometric_withdrawn.v1'),
+    'verification.decided.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'verification.decided.v1'),
+    'user.erasure_deferred.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'user.erasure_deferred.v1'),
     'photo.uploaded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.uploaded.v1'),
     'photo.approved.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.approved.v1'),
     'photo.rejected.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.rejected.v1'),

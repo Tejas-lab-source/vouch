@@ -25,6 +25,9 @@ export const PENDING_REVIEW_ROUTES = new Set([
   'createFaceCheckWebLink',
   'createIdDocumentUploads',
   'securityNotMe',
+  // Phase 15A, Stage 5: a student-ID account verifying again gives the consent again.
+  'giveBiometricConsent',
+  'withdrawBiometricConsent',
 ]);
 
 /**

@@ -1,5 +1,5 @@
 // @ts-check
-import { userDeleted } from '@vouch/contracts';
+import { userDeleted, userErasureDeferred } from '@vouch/contracts';
 import { ERASURE_DELAY_MS } from '../domain/session.js';
 import { makeSessionGuard } from './sessions.js';
 
@@ -7,7 +7,15 @@ import { makeSessionGuard } from './sessions.js';
  * Account deletion and personal-data export (DPDP erasure and access rights).
  * @param {import('../ports.js').IdentityDeps} deps
  */
-export function makeAccountUseCases({ useCase, uow, read, clock, exporters, revocations }) {
+export function makeAccountUseCases({
+  useCase,
+  uow,
+  read,
+  clock,
+  exporters,
+  revocations,
+  legalRetentionMs = 180 * 86_400_000,
+}) {
   // Deletion and export are sensitive: a revoked session's access token cannot use them.
   const { sensitive, requireLiveSession } = makeSessionGuard({ read });
   /** @param {import('../../../platform/use-case.js').CallContext} ctx */
@@ -31,13 +39,24 @@ export function makeAccountUseCases({ useCase, uow, read, clock, exporters, revo
       const deletedAt = user?.deletedAt ?? clock.now();
       const eraseBy = new Date(deletedAt.getTime() + ERASURE_DELAY_MS);
       if (user && user.status !== 'deleted') {
-        await stores.users.markDeleted(userId, deletedAt);
-        revoked = await stores.sessions.revokeAllForUser(userId, deletedAt, 'deleted');
-        await emit(userDeleted, {
+        await stores.users.markDeleted(
           userId,
-          deletedAt: deletedAt.toISOString(),
-          eraseBy: eraseBy.toISOString(),
-        });
+          deletedAt,
+          new Date(deletedAt.getTime() + legalRetentionMs),
+        );
+        revoked = await stores.sessions.revokeAllForUser(userId, deletedAt, 'deleted');
+        // Phase 15A (ADR 0036): under a legal hold the account is signed out and hidden now,
+        // and erased when the last hold is released (user.deleted.v1 then).
+        if ((await stores.legalHolds.active(userId)).length > 0) {
+          await stores.users.setErasureDeferred(userId, deletedAt);
+          await emit(userErasureDeferred, { userId, deletedAt: deletedAt.toISOString() });
+        } else {
+          await emit(userDeleted, {
+            userId,
+            deletedAt: deletedAt.toISOString(),
+            eraseBy: eraseBy.toISOString(),
+          });
+        }
       }
       return { deleted: /** @type {const} */ (true), erasureDueBy: eraseBy.toISOString() };
     });
@@ -50,44 +69,54 @@ export function makeAccountUseCases({ useCase, uow, read, clock, exporters, revo
     'identity.exportData',
     sensitive(async (_input, ctx) => {
       const userId = userIdOf(ctx);
-      const identity = await read(async (stores) => {
-        const user = await stores.users.findById(userId);
-        const devices = await stores.devices.listActive(userId);
-        const consents = await stores.consents.listForUser(userId);
-        return {
-          account: user && {
-            publicId: user.publicId,
-            collegeId: user.collegeId,
-            status: user.status,
-            birthDate: user.birthDate,
-            gradYear: user.gradYear,
-            createdAt: user.createdAt.toISOString(),
-            // The invite-only beta (Phase 15): whether an invite code admitted the account.
-            admittedWithInviteCode: Boolean(user.inviteCodeId),
-          },
-          email: 'Not stored: only a keyed hash of your college email is kept.',
-          devices: devices.map((d) => ({
-            platform: d.platform,
-            appVersion: d.appVersion,
-            createdAt: d.createdAt.toISOString(),
-            lastSeenAt: d.lastSeenAt.toISOString(),
-          })),
-          consents: consents.map((c) => ({
-            noticeVersion: c.noticeVersion,
-            purposes: c.purposes,
-            grantedAt: c.grantedAt.toISOString(),
-            withdrawnAt: c.withdrawnAt?.toISOString() ?? null,
-          })),
-        };
-      });
-      /** @type {[string, Record<string, unknown>][]} */
-      const entries = [['identity', identity]];
-      for (const [module, exporter] of exporters) {
-        if (module !== 'identity') entries.push([module, await exporter(userId)]);
-      }
-      return { generatedAt: clock.now().toISOString(), data: Object.fromEntries(entries) };
+      return collectPersonalData({ read, clock, exporters }, userId);
     }),
   );
 
   return { deleteAccount, exportData };
+}
+
+/**
+ * The account's data: identity's own plus every module's `exports` hook (the DPDP export;
+ * Phase 15A also uses it for a lawful request's package). Contact data is not included.
+ * @param {Pick<import('../ports.js').IdentityDeps, 'read' | 'clock' | 'exporters'>} deps
+ * @param {string} userId
+ */
+export async function collectPersonalData({ read, clock, exporters }, userId) {
+  const identity = await read(async (stores) => {
+    const user = await stores.users.findById(userId);
+    const devices = await stores.devices.listActive(userId);
+    const consents = await stores.consents.listForUser(userId);
+    return {
+      account: user && {
+        publicId: user.publicId,
+        collegeId: user.collegeId,
+        status: user.status,
+        birthDate: user.birthDate,
+        gradYear: user.gradYear,
+        createdAt: user.createdAt.toISOString(),
+        // The invite-only beta (Phase 15): whether an invite code admitted the account.
+        admittedWithInviteCode: Boolean(user.inviteCodeId),
+      },
+      email: 'Not stored: only a keyed hash of your college email is kept.',
+      devices: devices.map((d) => ({
+        platform: d.platform,
+        appVersion: d.appVersion,
+        createdAt: d.createdAt.toISOString(),
+        lastSeenAt: d.lastSeenAt.toISOString(),
+      })),
+      consents: consents.map((c) => ({
+        noticeVersion: c.noticeVersion,
+        purposes: c.purposes,
+        grantedAt: c.grantedAt.toISOString(),
+        withdrawnAt: c.withdrawnAt?.toISOString() ?? null,
+      })),
+    };
+  });
+  /** @type {[string, Record<string, unknown>][]} */
+  const entries = [['identity', identity]];
+  for (const [module, exporter] of exporters) {
+    if (module !== 'identity') entries.push([module, await exporter(userId)]);
+  }
+  return { generatedAt: clock.now().toISOString(), data: Object.fromEntries(entries) };
 }

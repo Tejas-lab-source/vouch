@@ -1,4 +1,5 @@
 // @ts-check
+import { logPiiAccess } from '../../../../platform/pii-crypto.js';
 
 /**
  * Postgres implementation of the identity stores, bound to one transaction running as
@@ -61,10 +62,21 @@ export function createIdentityStores(tx) {
           await tx`SELECT * FROM identity.users WHERE status = 'deleted' AND deleted_at < ${cutoff}
             ORDER BY deleted_at LIMIT ${limit}`
         ).map(user),
-      markDeleted: async (id, at) => {
-        // Contact data goes at deletion (ADR 0030); the HMACs stay until erasure.
+      markDeleted: async (id, at, retainUntil = null) => {
+        // Phase 15A (ADR 0036): the encrypted contact data moves to retained_contacts for
+        // LEGAL_RETENTION_DAYS (lawyer to confirm), read only for a lawful request.
+        if (retainUntil) {
+          await tx`INSERT INTO identity.retained_contacts (user_id, email_enc, phone_enc, deleted_at, purge_after)
+            SELECT id, email_enc, phone_enc, ${at}, ${retainUntil} FROM identity.users
+            WHERE id = ${id} AND (email_enc IS NOT NULL OR phone_enc IS NOT NULL)
+            ON CONFLICT (user_id) DO NOTHING`;
+        }
+        // Contact data goes from the account at deletion (ADR 0030); the HMACs stay until erasure.
         await tx`UPDATE identity.users SET status = 'deleted', deleted_at = ${at}, updated_at = ${at},
           email_enc = NULL, phone_enc = NULL, phone_hmac = NULL WHERE id = ${id}`;
+      },
+      setErasureDeferred: async (id, at) => {
+        await tx`UPDATE identity.users SET erasure_deferred_at = ${at}, updated_at = now() WHERE id = ${id}`;
       },
       setStatus: async (id, status) => {
         await tx`UPDATE identity.users SET status = ${status}, updated_at = now() WHERE id = ${id}`;
@@ -248,6 +260,53 @@ export function createIdentityStores(tx) {
         /** @type {any} */ (
           await tx`SELECT notice_version, purposes, granted_at, withdrawn_at FROM identity.consents WHERE user_id = ${userId} ORDER BY granted_at`
         ),
+      // Phase 15A: withdraws one purpose. A consent that also covers other purposes is withdrawn
+      // and re-recorded without it (same notice and time), so the other purposes stand.
+      withdrawPurpose: async (userId, purpose, at, newId) => {
+        const rows = /** @type {any[]} */ (
+          await tx`UPDATE identity.consents SET withdrawn_at = ${at}
+            WHERE user_id = ${userId} AND ${purpose} = ANY(purposes) AND withdrawn_at IS NULL
+            RETURNING notice_version, purposes, granted_at`
+        );
+        for (const row of rows) {
+          const rest = row.purposes.filter((/** @type {string} */ p) => p !== purpose);
+          if (rest.length === 0) continue;
+          await tx`INSERT INTO identity.consents (id, user_id, notice_version, purposes, granted_at)
+            VALUES (${newId()}, ${userId}, ${row.noticeVersion}, ${rest}, ${row.grantedAt})`;
+        }
+        return rows.length;
+      },
+    },
+    legalHolds: {
+      insert: async (h) => {
+        await tx`INSERT INTO identity.legal_holds (id, user_id, reason, reference, placed_by, placed_at)
+          VALUES (${h.id}, ${h.userId}, ${h.reason}, ${h.reference}, ${h.placedBy}, ${h.at})`;
+      },
+      active: async (userId) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM identity.legal_holds WHERE user_id = ${userId} AND released_at IS NULL
+            ORDER BY placed_at`
+        ),
+      release: async (id, releasedBy, at) =>
+        /** @type {string | null} */ (
+          (
+            await tx`UPDATE identity.legal_holds SET released_at = ${at}, released_by = ${releasedBy}
+              WHERE id = ${id} AND released_at IS NULL RETURNING user_id`
+          ).at(0)?.userId ?? null
+        ),
+    },
+    piiAccess: { log: (/** @type {any} */ entry) => logPiiAccess(tx, entry) },
+    retainedContacts: {
+      find: async (userId) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM identity.retained_contacts WHERE user_id = ${userId}`)[0]
+        ) ?? null,
+      purge: async (now) =>
+        (
+          await tx`DELETE FROM identity.retained_contacts r WHERE purge_after < ${now}
+            AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h
+              WHERE h.user_id = r.user_id AND h.released_at IS NULL)`
+        ).count,
     },
     appealTokens: {
       insert: async ({ tokenHash, userId, at, expiresAt }) => {
@@ -311,8 +370,19 @@ function retentionQueries(tx) {
       (await tx`DELETE FROM identity.security_actions WHERE expires_at < ${olderThan}`).count +
       (await tx`DELETE FROM identity.appeal_tokens WHERE expires_at < ${olderThan}`).count,
     /** Accounts deleted before the cutoff (erasure). Cascades to sessions, devices, consents. @param {Date} olderThan */
+    // A held account (or one whose erasure is still deferred) is never purged (ADR 0036).
     purgeDeletedUsers: async (olderThan) =>
-      (await tx`DELETE FROM identity.users WHERE deleted_at < ${olderThan}`).count,
+      (
+        await tx`DELETE FROM identity.users u WHERE deleted_at < ${olderThan}
+          AND erasure_deferred_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h WHERE h.user_id = u.id)`
+      ).count,
+    purgeRetainedContacts: async () =>
+      (
+        await tx`DELETE FROM identity.retained_contacts r WHERE purge_after < now()
+          AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h
+            WHERE h.user_id = r.user_id AND h.released_at IS NULL)`
+      ).count,
   };
 }
 

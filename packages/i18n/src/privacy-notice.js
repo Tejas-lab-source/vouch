@@ -114,11 +114,102 @@ const V2026_11_DRAFT = {
   ],
 };
 
+/**
+ * Phase 15A (Trust & Verification). Adds: the student-ID path (personal email, phone, a short
+ * live face check and its biometric data, with a separate consent), encrypted contact data,
+ * single login and sign-in alerts, the safety measures (priority handling of intimate images,
+ * chat scanning, warnings, appeals), lawful disclosures and the grievance and takedown form.
+ * Every retention period here is configurable and marked for the lawyer.
+ * @type {PrivacyNotice}
+ */
+const V2026_12_DRAFT = {
+  version: '2026-12-draft',
+  effectiveDate: '2026-12-01',
+  status: 'draft',
+  sections: [
+    V2026_11_DRAFT.sections[0],
+    {
+      heading: 'What we collect',
+      paragraphs: [
+        'Your college email address, to verify you are a student. We keep a keyed fingerprint of it to recognise you, and the address itself encrypted, so we can send you sign-in alerts and appeal decisions.',
+        'If you do not have a college email, you can verify with your student ID instead: a personal email, a mobile number (checked with a code by SMS), a clear photo of your face (the reference photo), a short live face check, and both sides of your student ID. Your phone number is kept the same way as your email: a fingerprint plus the encrypted number.',
+        'Your date of birth (to confirm you are 18 or over), graduation year and college. We ask college-email students to confirm with their college email after graduation day.',
+        'Your profile: name, gender, who you are interested in, bio, profile sections you choose to fill in, and photos. Photos are re-encoded and their location and camera data removed.',
+        'Your activity: likes and passes, matches, messages you send, blocks and reports you make, warnings and appeals, and device push tokens. A random installation id per device tells a new device from a known one.',
+        'Technical data needed to run the service securely: device type, app version, IP address in security logs, and request identifiers. Logs never contain your messages or contact details.',
+        'Error reports when the app or the service fails: the error, where it happened, the app version and the page or screen. We remove email addresses, sign-in tokens and message text from them before they are sent.',
+      ],
+    },
+    {
+      heading: 'Biometric data (the live face check)',
+      paragraphs: [
+        'Only if you verify with a student ID, or a moderator asks you to confirm it is you. We ask for a separate consent first, and you can refuse: then you can verify with a college email instead.',
+        'The live face check is run by Amazon Web Services in Mumbai. The video is not stored by us or by the provider. One frame from it is kept, encrypted, only until a moderator decides (30 days at most), then deleted.',
+        'To stop one person from making several accounts, a mathematical template of your face (not a photo) is kept while your account exists. It is compared only with templates of other Vouch accounts. Your reference photo is kept, encrypted, for the same time.',
+        'If your account is banned, your face template is kept while the ban lasts, so the same person cannot sign up again; it is deleted when the ban ends or an appeal succeeds. If a legal hold applies, deletion waits until the hold is released.',
+        'Your ID card images are kept, encrypted, until a moderator decides and are deleted within 30 days of the decision. We never compare your profile photos with your face.',
+        'You can withdraw this consent in Settings. We then delete your face template and reference photo, and your account goes back to waiting for review until you verify again.',
+      ],
+    },
+    {
+      heading: 'Why we use it',
+      paragraphs: [
+        'To verify you are a student at your college, show your profile to other students on your campus, make matches, deliver messages and notifications, and keep the community safe.',
+        'Safety: reports of intimate images shared without consent, or of someone pretending to be you, are hidden at once and reviewed by a person within 2 hours. Messages are checked against a few fixed rules (money requests, threats, someone saying they are under 18, threats to share photos); a matching message and the 5 before it are shown to a moderator. Nothing else in your chats is read.',
+        'Security: one active sign-in per account. A sign-in on a new device is announced to you by email and notification, with a link to sign it out.',
+        'We do not sell your data, show advertising, or use your messages for anything other than delivering them and the safety checks above.',
+      ],
+    },
+    {
+      heading: 'Your consent',
+      paragraphs: [
+        'We process your data on the basis of the consent you give when you sign up, for the purposes above, and the separate consent for the live face check. You can withdraw consent at any time: the face check consent in Settings, everything else by deleting your account. Withdrawing consent does not affect processing that took place before.',
+        'Read receipts are off unless you turn them on, and only work when both people share them. "Only my college" is off unless you turn it on.',
+      ],
+    },
+    {
+      heading: 'Who processes it for us',
+      paragraphs: [
+        'We use service providers that process data only on our instructions: hosting and database (Render), photo and file storage and delivery (Cloudflare), email delivery (Resend), SMS codes (MSG91), push notifications (Expo, Apple and Google), photo moderation and the live face check (Amazon Web Services, Mumbai), bot protection (Cloudflare Turnstile), error reports (Sentry) and service monitoring (Grafana Labs). Some of them may process data outside India, with safeguards required by law.',
+      ],
+    },
+    {
+      heading: 'How long we keep it',
+      paragraphs: [
+        'While your account is active. When you delete your account, your profile, photos, messages you sent, likes, blocks and settings are erased within 30 days. A match is anonymised, and the other person keeps their own messages.',
+        'Kept longer, only where needed: records of your consent (as proof), reports about you, bans and appeals (for safety; report evidence and flagged messages deleted one year after the case closes), your encrypted contact details and verification records for [LEGAL_RETENTION_DAYS] days after deletion where the law requires it, and security logs (up to 90 days).',
+        'If we receive a lawful order about your account, the data it covers is kept (a legal hold) until the order is dealt with, even if you delete your account; it is then erased as above.',
+        'Error reports are kept for up to 30 days. Nightly database backups are kept for 14 days, so data you erase also leaves the backups within that time.',
+      ],
+    },
+    {
+      heading: 'Disclosure to authorities',
+      paragraphs: [
+        'We disclose data to the police, a court or another authority only when the law requires it, for a specific account and request. Two administrators must approve each disclosure, every disclosure is recorded, and only the data the request covers is included.',
+      ],
+    },
+    {
+      heading: 'Your rights',
+      paragraphs: [
+        'You can access a copy of your data (Settings → Download my data), correct your profile at any time, erase your data by deleting your account, and nominate another person to exercise your rights if you die or become unable to.',
+        `You can raise a grievance, report intimate images shared without consent, or report someone pretending to be you, on our grievance page, also without an account. We acknowledge every complaint within 24 hours and resolve it within 7 days; intimate images and impersonation are acted on within 2 hours. Our grievance officer is ${P.grievanceOfficer}, at ${P.grievanceEmail}. If you are not satisfied, you can complain to the Data Protection Board of India.`,
+        'If your account is banned, you can appeal once; a moderator reviews the appeal.',
+      ],
+    },
+    ...V2026_11_DRAFT.sections.slice(7),
+  ],
+};
+
 /** Every published version, by version id. */
-export const PRIVACY_NOTICES = Object.freeze(new Map([[V2026_11_DRAFT.version, V2026_11_DRAFT]]));
+export const PRIVACY_NOTICES = Object.freeze(
+  new Map([
+    [V2026_11_DRAFT.version, V2026_11_DRAFT],
+    [V2026_12_DRAFT.version, V2026_12_DRAFT],
+  ]),
+);
 
 /** The version the clients ship with (the server's PRIVACY_NOTICE_VERSION must name one). */
-export const LATEST_PRIVACY_NOTICE = V2026_11_DRAFT.version;
+export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT.version;
 
 /**
  * The notice for a version, or null when this build does not ship it (the app must be

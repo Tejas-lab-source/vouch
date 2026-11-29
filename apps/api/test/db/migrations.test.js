@@ -43,12 +43,20 @@ const EXPECTED_MIGRATIONS = [
   '20261129100200_profiles_disabled_photos',
   '20261129100300_identity_appeal_tokens',
   '20261129100400_platform_cases_user_data_grants',
+  '20261129200000_identity_legal',
+  '20261129200100_profiles_more_hide_reasons',
+  '20261129200200_safety_legal',
+  '20261129200300_admin_lawful_requests',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
 const EXPECTED_TABLES = [
   'admin.admin_users',
   'admin.audit_log',
+  'admin.lawful_approvals',
+  'admin.lawful_disclosures',
+  'admin.lawful_packages',
+  'admin.lawful_requests',
   'admin.sessions',
   'chat.conversations',
   'chat.member_settings',
@@ -61,6 +69,8 @@ const EXPECTED_TABLES = [
   'identity.consents',
   'identity.devices',
   'identity.invite_codes',
+  'identity.legal_holds',
+  'identity.retained_contacts',
   'identity.security_actions',
   'identity.users',
   'matching.matches',
@@ -86,6 +96,7 @@ const EXPECTED_TABLES = [
   'safety.face_checks',
   'safety.face_links',
   'safety.face_templates',
+  'safety.grievances',
   'safety.photo_rejections',
   'safety.reference_photos',
   'safety.reporter_standing',

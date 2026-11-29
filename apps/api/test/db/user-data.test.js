@@ -24,6 +24,12 @@ const EXEMPT = new Map([
   ['safety.reports.reporter_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.reports.target_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.bans.user_id', 'an active ban stays so the account cannot come back'],
+  // Phase 15A, Stage 5 (ADRs 0036, 0037)
+  ['identity.legal_holds.user_id', 'a legal hold is a legal record; it is what defers erasure'],
+  [
+    'identity.retained_contacts.user_id',
+    'contact data kept after deletion for LEGAL_RETENTION_DAYS (IT Rules 3(1)(h)), then purged',
+  ],
   // Phase 15A, Stage 4 (ADRs 0033–0035)
   ['identity.appeal_tokens.user_id', '30-minute appeal-only tokens; purged by identity retention'],
   ['safety.appeals.user_id', 'moderation record of a ban appeal, kept with the ban'],

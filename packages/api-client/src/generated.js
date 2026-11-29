@@ -33,6 +33,15 @@ export const adminChatRulePrecision = (client, input = {}) =>
   client.call(ENDPOINTS.adminChatRulePrecision, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/lawful-requests/{id}/close — Phase 15A: close a request and release its legal hold.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').closeLawfulRequest.params>, body: import('zod').input<typeof import('@vouch/contracts').closeLawfulRequest.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').closeLawfulRequest.response.schema>>}
+ */
+export const adminCloseLawfulRequest = (client, input) =>
+  client.call(ENDPOINTS.adminCloseLawfulRequest, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/bans — Ban a user directly (outside a report). Emits user.banned.v1.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createBan.body>, signal?: AbortSignal }} input
@@ -40,6 +49,15 @@ export const adminChatRulePrecision = (client, input = {}) =>
  */
 export const adminCreateBan = (client, input) =>
   client.call(ENDPOINTS.adminCreateBan, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/lawful-requests — Phase 15A: record a lawful request about one account (admin only).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createLawfulRequest.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createLawfulRequest.response.schema>>}
+ */
+export const adminCreateLawfulRequest = (client, input) =>
+  client.call(ENDPOINTS.adminCreateLawfulRequest, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/appeals/{id}/decision — Phase 15A: uphold the ban, or overturn it (lifts the ban; face templates are deleted).
@@ -60,6 +78,15 @@ export const adminDecideChatFlag = (client, input) =>
   client.call(ENDPOINTS.adminDecideChatFlag, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/lawful-requests/{id}/decision — Phase 15A: approve or reject a lawful request (not its requester).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideLawfulRequest.params>, body: import('zod').input<typeof import('@vouch/contracts').decideLawfulRequest.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideLawfulRequest.response.schema>>}
+ */
+export const adminDecideLawfulRequest = (client, input) =>
+  client.call(ENDPOINTS.adminDecideLawfulRequest, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/photo-reviews/{id}/decision — Approve or reject a flagged photo.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decidePhoto.params>, body: import('zod').input<typeof import('@vouch/contracts').decidePhoto.body>, signal?: AbortSignal }} input
@@ -76,6 +103,15 @@ export const adminDecidePhoto = (client, input) =>
  */
 export const adminDecideVerification = (client, input) =>
   client.call(ENDPOINTS.adminDecideVerification, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/lawful-requests/{id}/package — Phase 15A: the approved, watermarked package (until it expires). Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getLawfulPackage.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getLawfulPackage.response.schema>>}
+ */
+export const adminGetLawfulPackage = (client, input) =>
+  client.call(ENDPOINTS.adminGetLawfulPackage, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/reports/{id} — One report with its evidence snapshot (the only way staff can read chat).
@@ -159,6 +195,24 @@ export const adminListFlags = (client, input = {}) =>
   client.call(ENDPOINTS.adminListFlags, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/grievances — Phase 15A: grievances and takedown requests, earliest deadline first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listGrievances.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listGrievances.response.schema>>}
+ */
+export const adminListGrievances = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListGrievances, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/lawful-requests — Phase 15A: lawful requests, newest first (admin only).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listLawfulRequests.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listLawfulRequests.response.schema>>}
+ */
+export const adminListLawfulRequests = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListLawfulRequests, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/deletions/overdue — Account deletions that a module has not finished erasing within 24 hours.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -238,6 +292,15 @@ export const adminLogout = (client, input) =>
  */
 export const adminPutFlag = (client, input) =>
   client.call(ENDPOINTS.adminPutFlag, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/grievances/{id}/resolution — Phase 15A: resolve or reject a grievance; the complainant is emailed the outcome.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').resolveGrievance.params>, body: import('zod').input<typeof import('@vouch/contracts').resolveGrievance.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').resolveGrievance.response.schema>>}
+ */
+export const adminResolveGrievance = (client, input) =>
+  client.call(ENDPOINTS.adminResolveGrievance, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/users/{userId}/unblock — Remove the block userId placed on otherUserId (for example one made in error).
@@ -672,6 +735,15 @@ export const submitAppeal = (client, input) =>
   client.call(ENDPOINTS.submitAppeal, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/public/grievances — Phase 15A: the public grievance and takedown form (no account needed).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitGrievance.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').submitGrievance.response.schema>>}
+ */
+export const submitGrievance = (client, input) =>
+  client.call(ENDPOINTS.submitGrievance, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/id-card — Submit the uploaded ID and selfie for review.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').submitIdCard.body>, signal?: AbortSignal }} input
@@ -743,6 +815,15 @@ export const verifyOtp = (client, input) =>
 export const verifyPhone = (client, input) =>
   client.call(ENDPOINTS.verifyPhone, /** @type {CallInput} */ (input));
 
+/**
+ * DELETE /v1/me/consents/biometric — Phase 15A: withdraw the biometric consent (the face check).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').withdrawBiometricConsent.response.schema>>}
+ */
+export const withdrawBiometricConsent = (client, input = {}) =>
+  client.call(ENDPOINTS.withdrawBiometricConsent, /** @type {CallInput} */ (input));
+
 /** Every endpoint, by operationId. @type {Readonly<Record<string, import('./client.js').EndpointMeta>>} */
 export const ENDPOINTS = Object.freeze({
   acknowledgeWarning: {
@@ -766,10 +847,24 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminCloseLawfulRequest: {
+    id: 'adminCloseLawfulRequest',
+    method: 'POST',
+    path: '/v1/admin/lawful-requests/{id}/close',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminCreateBan: {
     id: 'adminCreateBan',
     method: 'POST',
     path: '/v1/admin/bans',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminCreateLawfulRequest: {
+    id: 'adminCreateLawfulRequest',
+    method: 'POST',
+    path: '/v1/admin/lawful-requests',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -787,6 +882,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminDecideLawfulRequest: {
+    id: 'adminDecideLawfulRequest',
+    method: 'POST',
+    path: '/v1/admin/lawful-requests/{id}/decision',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminDecidePhoto: {
     id: 'adminDecidePhoto',
     method: 'POST',
@@ -800,6 +902,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/verification-reviews/{id}/decision',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminGetLawfulPackage: {
+    id: 'adminGetLawfulPackage',
+    method: 'GET',
+    path: '/v1/admin/lawful-requests/{id}/package',
+    auth: 'admin',
+    idempotency: 'none',
   },
   adminGetReport: {
     id: 'adminGetReport',
@@ -861,6 +970,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListFlags',
     method: 'GET',
     path: '/v1/admin/flags',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListGrievances: {
+    id: 'adminListGrievances',
+    method: 'GET',
+    path: '/v1/admin/grievances',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListLawfulRequests: {
+    id: 'adminListLawfulRequests',
+    method: 'GET',
+    path: '/v1/admin/lawful-requests',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -926,6 +1049,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/flags/{key}',
     auth: 'admin',
     idempotency: 'none',
+  },
+  adminResolveGrievance: {
+    id: 'adminResolveGrievance',
+    method: 'POST',
+    path: '/v1/admin/grievances/{id}/resolution',
+    auth: 'admin',
+    idempotency: 'header',
   },
   adminUnblock: {
     id: 'adminUnblock',
@@ -1257,6 +1387,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'public',
     idempotency: 'header',
   },
+  submitGrievance: {
+    id: 'submitGrievance',
+    method: 'POST',
+    path: '/v1/public/grievances',
+    auth: 'public',
+    idempotency: 'header',
+  },
   submitIdCard: {
     id: 'submitIdCard',
     method: 'POST',
@@ -1306,5 +1443,12 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/auth/phone/verify',
     auth: 'user',
     idempotency: 'header',
+  },
+  withdrawBiometricConsent: {
+    id: 'withdrawBiometricConsent',
+    method: 'DELETE',
+    path: '/v1/me/consents/biometric',
+    auth: 'user',
+    idempotency: 'none',
   },
 });

@@ -86,6 +86,8 @@ export default {
       variant,
       ...(process.env.SENTRY_DSN ? { sentryDsn: process.env.SENTRY_DSN } : {}),
       ...(process.env.GRIEVANCE_EMAIL ? { grievanceEmail: process.env.GRIEVANCE_EMAIL } : {}),
+      // Phase 15A: the web app, for the public grievance form (VOUCH_WEB_URL per build).
+      ...(process.env.VOUCH_WEB_URL ? { webUrl: process.env.VOUCH_WEB_URL } : {}),
       ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
     },
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),

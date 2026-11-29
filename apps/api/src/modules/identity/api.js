@@ -2,6 +2,8 @@
 import { makeSessionGuard, publicRevokeReason } from './application/sessions.js';
 import { makeUserQueries } from './application/users.js';
 import { makeGraduation } from './application/graduation.js';
+import { makeLegal } from './application/legal.js';
+import { collectPersonalData } from './application/account.js';
 
 /**
  * Public in-process API of identity. Other modules call only this.
@@ -17,11 +19,30 @@ import { makeGraduation } from './application/graduation.js';
  * - `sessionLiveness(sessionId, userId)`: `{ live, reason }` from Postgres, for the platform's
  *   per-request session check (ADR 0031). `reason` is what the client is told.
  * - `graduationOf(userId)`: `{ gradYear, status, dueAt }` (Phase 15A).
+ * - `placeLegalHold`, `releaseLegalHold`, `activeLegalHolds`, `contactsForLawfulRequest`
+ *   (Phase 15A, ADR 0036): for the admin lawful-request tool only; decryptions are logged.
  * @param {import('./ports.js').IdentityDeps} deps
  */
 export function createIdentityApi(deps) {
   const graduation = makeGraduation(/** @type {any} */ (deps));
+  const legal = makeLegal(deps);
   return {
+    placeLegalHold: legal.placeHold,
+    releaseLegalHold: legal.releaseHold,
+    activeLegalHolds: legal.activeHolds,
+    contactsForLawfulRequest: legal.contactsFor,
+    /**
+     * Phase 15A (ADR 0037): the public grievance form uses identity's bot check and email.
+     * @param {string} token @param {string} ip
+     */
+    verifyCaptcha: (token, ip) => deps.captcha.verify(token, ip),
+    /** @param {{ to: string, subject: string, text: string }} message */
+    sendNotice: async (message) => {
+      if (!deps.email.sendNotice) throw new Error('email provider cannot send notices');
+      await deps.email.sendNotice(message);
+    },
+    /** The DPDP export of an account, for a lawful request's package (no session). @param {string} userId */
+    personalDataOf: (userId) => collectPersonalData(/** @type {any} */ (deps), userId),
     ...makeUserQueries(deps),
     requireLiveSession: makeSessionGuard(deps).requireLiveSession,
     /** @param {string} sessionId @param {string} userId */

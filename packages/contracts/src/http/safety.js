@@ -421,7 +421,58 @@ export const getMyVerificationRequest = defineEndpoint({
   },
 });
 
+// --- Phase 15A, Stage 5: grievances and takedowns (ADR 0037) -----------------------------
+
+export const GrievanceKind = z.enum([
+  'intimate_image',
+  'impersonation',
+  'takedown_order',
+  'urgent',
+  'privacy',
+  'account',
+  'other',
+]);
+
+export const submitGrievance = defineEndpoint({
+  id: 'submitGrievance',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/public/grievances',
+  auth: 'public',
+  summary: 'Phase 15A: the public grievance and takedown form (no account needed).',
+  description:
+    'Turnstile-protected and rate-limited per address. Acknowledged at once by email with a ' +
+    'reference. Intimate images and impersonation naming a Vouch profile are disabled at once ' +
+    '(as an in-app report, `via: public_form`) and handled within `NCII_ACTION_HOURS` (2 h); a ' +
+    'takedown order within `TAKEDOWN_ORDER_HOURS` (3 h); urgent within `URGENT_COMPLAINT_HOURS` ' +
+    '(36 h); the rest within `GRIEVANCE_RESOLVE_DAYS` (7 days).',
+  body: z.strictObject({
+    kind: GrievanceKind,
+    email: z.email().max(254),
+    name: z.string().trim().max(100).optional(),
+    target: z
+      .string()
+      .trim()
+      .max(300)
+      .optional()
+      .describe('The profile concerned: its link or id, if known.'),
+    description: z.string().trim().min(10).max(4000),
+    orderReference: z.string().trim().max(200).optional(),
+    turnstileToken: z.string().min(1).max(2048),
+  }),
+  response: {
+    status: 201,
+    schema: z.strictObject({
+      reference: z.string().regex(/^G-[A-Z0-9]{8}$/),
+      acknowledged: z.boolean(),
+      resolveDueAt: Timestamp,
+    }),
+  },
+  errors: ['CAPTCHA_FAILED', 'RATE_LIMITED', 'VALIDATION_FAILED'],
+});
+
 export const safetyEndpoints = [
+  submitGrievance,
   listMyWarnings,
   acknowledgeWarning,
   submitAppeal,

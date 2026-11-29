@@ -13,6 +13,8 @@ import {
   reportUser,
   startFaceCheck,
   submitAppeal,
+  submitGrievance,
+  withdrawBiometricConsent,
 } from '@vouch/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { removeCard } from '../deck/index.js';
@@ -163,4 +165,22 @@ export function useConversationExport() {
     /** @param {string} conversationId */
     mutationFn: (conversationId) => exportConversation(client, { params: { id: conversationId } }),
   });
+}
+
+/** The public grievance and takedown form (Phase 15A, ADR 0037): no account needed. */
+export function useGrievance() {
+  const { client } = useServices();
+  return useMutation({
+    /** @param {NonNullable<Parameters<typeof submitGrievance>[1]>['body']} body */
+    mutationFn: (body) => submitGrievance(client, { body }),
+  });
+}
+
+/**
+ * Withdraws the biometric consent (Phase 15A). The screen warns first; a student-ID account
+ * is then signed out and verifies again.
+ */
+export function useWithdrawBiometric() {
+  const { client } = useServices();
+  return useMutation({ mutationFn: () => withdrawBiometricConsent(client) });
 }

@@ -341,7 +341,7 @@ describe('safety cases (Phase 15A, Stage 4)', () => {
     expect(noConsent.body.error.code).toBe('VERIFICATION_STEP_MISSING');
     const consent = await b.call('POST', '/v1/me/consents/biometric', {
       token: target.token,
-      body: { noticeVersion: '2026-11-draft' },
+      body: { noticeVersion: '2026-12-draft' },
     });
     expect(consent.status).toBe(200);
     const started = await b.call('POST', '/v1/verification/face-check', {

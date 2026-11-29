@@ -231,6 +231,57 @@ export function createSafetyStores(tx) {
       purge: async (olderThan) =>
         (await tx`DELETE FROM safety.photo_rejections WHERE rejected_at < ${olderThan}`).count,
     },
+    // Phase 15A, Stage 5 (ADR 0037): the public grievance and takedown form.
+    grievances: {
+      insert: async (g) => {
+        await tx`INSERT INTO safety.grievances (id, reference, kind, target_user_id, target_text,
+            description, order_reference, contact_name, contact_email_enc, ack_due_at,
+            resolve_due_at, created_at)
+          VALUES (${g.id}, ${g.reference}, ${g.kind}, ${g.targetUserId}, ${g.targetText},
+            ${g.description}, ${g.orderReference}, ${g.contactName}, ${g.contactEmailEnc},
+            ${g.ackDueAt}, ${g.resolveDueAt}, ${g.at})`;
+      },
+      linkReport: async (id, reportId) => {
+        await tx`UPDATE safety.grievances SET report_id = ${reportId} WHERE id = ${id}`;
+      },
+      markAcknowledged: async (id, at) => {
+        await tx`UPDATE safety.grievances SET acknowledged_at = ${at}
+          WHERE id = ${id} AND acknowledged_at IS NULL`;
+      },
+      findForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.grievances WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      resolve: async (id, { status, note, staffId, at }) => {
+        await tx`UPDATE safety.grievances SET status = ${status}, resolution_note = ${note},
+            resolved_by = ${staffId}, resolved_at = ${at}
+          WHERE id = ${id} AND status = 'open'`;
+      },
+      list: async ({ status, offset, limit }) =>
+        /** @type {any} */ (
+          status === 'open'
+            ? await tx`SELECT * FROM safety.grievances WHERE status = 'open'
+                ORDER BY resolve_due_at, id LIMIT ${limit} OFFSET ${offset}`
+            : await tx`SELECT * FROM safety.grievances WHERE status = ${status}
+                ORDER BY resolved_at DESC, id LIMIT ${limit} OFFSET ${offset}`
+        ),
+      unacknowledged: async (limit) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.grievances WHERE acknowledged_at IS NULL
+            ORDER BY created_at LIMIT ${limit}`
+        ),
+      overdue: async (now) =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.grievances
+              WHERE status = 'open' AND resolve_due_at < ${now}`
+          )[0]?.n ?? 0,
+        ),
+      // One year after closure (lawyer to set; the Start Plan's data table).
+      purgeClosed: async (before) =>
+        (await tx`DELETE FROM safety.grievances WHERE status <> 'open' AND resolved_at < ${before}`)
+          .count,
+    },
     cases: {
       markDisabled: async (id, at) => {
         await tx`UPDATE safety.reports SET content_disabled_at = ${at} WHERE id = ${id}`;
@@ -485,6 +536,28 @@ export function createSafetyStores(tx) {
         (await tx`SELECT face_id FROM safety.face_templates WHERE user_id = ${userId}`).map(
           (r) => /** @type {string} */ (r.faceId),
         ),
+      // Phase 15A (ADR 0032): the biometric consent was withdrawn. The reference photo, face
+      // checks, links and templates go; an approved review is marked withdrawn (kept as a
+      // record). Returns what to delete outside the database.
+      withdrawBiometrics: async (userId) => {
+        const reference = await tx`DELETE FROM safety.reference_photos WHERE user_id = ${userId}
+          RETURNING object_key`;
+        const frames = await tx`DELETE FROM safety.face_checks WHERE user_id = ${userId}
+          RETURNING frame_key`;
+        await tx`DELETE FROM safety.face_links WHERE user_id = ${userId}`;
+        const templates = await tx`DELETE FROM safety.face_templates WHERE user_id = ${userId}
+          RETURNING face_id`;
+        const reviews = await tx`UPDATE safety.verification_reviews SET status = 'withdrawn'
+          WHERE user_id = ${userId} AND status = 'approved' RETURNING liveness_frame_key`;
+        return {
+          faceIds: templates.map((r) => /** @type {string} */ (r.faceId)),
+          objectKeys: [
+            ...reference.map((r) => r.objectKey),
+            ...frames.map((r) => r.frameKey),
+            ...reviews.map((r) => r.livenessFrameKey),
+          ].filter(Boolean),
+        };
+      },
       removeTemplates: async (faceIds) => {
         if (faceIds.length > 0) {
           await tx`DELETE FROM safety.face_templates WHERE face_id = ANY(${faceIds})`;

@@ -26,6 +26,13 @@ import {
   listVerificationReviews,
   putFlag,
   unblockUsers,
+  listGrievances,
+  resolveGrievance,
+  createLawfulRequest,
+  listLawfulRequests,
+  decideLawfulRequest,
+  getLawfulPackage,
+  closeLawfulRequest,
 } from '@vouch/contracts';
 import { clientIpOf } from '../../../../platform/client-ip.js';
 import { contractRoute } from '../../../../platform/routes.js';
@@ -67,6 +74,13 @@ export function adminRoutes(h) {
     [decideVerification, (r) => ({ ...r.params, ...r.body }), h.decideVerification],
     [getVerificationImage, (r) => r.params, h.getVerificationImage],
     [listAppeals, (r) => r.query, h.listAppeals],
+    [listGrievances, (r) => r.query, h.listGrievances],
+    [resolveGrievance, (r) => ({ ...r.params, ...r.body }), h.resolveGrievance],
+    [createLawfulRequest, (r) => r.body, h.createLawfulRequest],
+    [listLawfulRequests, (r) => r.query, h.listLawfulRequests],
+    [decideLawfulRequest, (r) => ({ ...r.params, ...r.body }), h.decideLawfulRequest],
+    [getLawfulPackage, (r) => r.params, h.getLawfulPackage],
+    [closeLawfulRequest, (r) => ({ ...r.params, ...r.body }), h.closeLawfulRequest],
     [decideAppeal, (r) => ({ ...r.params, ...r.body }), h.decideAppeal],
     [listChatFlags, (r) => r.query, h.listChatFlags],
     [decideChatFlag, (r) => ({ ...r.params, ...r.body }), h.decideChatFlag],

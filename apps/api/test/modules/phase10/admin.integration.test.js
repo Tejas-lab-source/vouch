@@ -107,6 +107,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         'admin.audit-log',
         'admin.deletions',
         'admin.flags',
+        'admin.grievances',
+        'admin.lawful-requests',
         'safety.bans',
         'safety.photo-reviews',
         'safety.reports',

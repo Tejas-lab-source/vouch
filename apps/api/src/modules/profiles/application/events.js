@@ -120,6 +120,43 @@ export function makeProfileConsumers(deps) {
     },
 
     /**
+     * `user.biometric_withdrawn.v1` (Phase 15A): a student-ID account that must verify again
+     * is hidden until its new review is approved.
+     * @param {{ userId: string, reverify: boolean }} payload
+     * @param {Scope} scope
+     */
+    async onBiometricWithdrawn({ userId, reverify }, scope) {
+      if (!reverify) return;
+      if (!(await scope.stores.profiles.findForUpdate(userId))) return;
+      await applyHidden(scope, userId, { add: 'reverification' });
+      scope.afterCommit(() => cards.invalidate(userId));
+    },
+
+    /**
+     * `verification.decided.v1` (Phase 15A): an approved review shows a re-verified profile.
+     * @param {{ userId: string, decision: string }} payload
+     * @param {Scope} scope
+     */
+    async onVerificationDecided({ userId, decision }, scope) {
+      if (decision !== 'approved') return;
+      if (!(await scope.stores.profiles.findForUpdate(userId))) return;
+      await applyHidden(scope, userId, { remove: ['reverification'] });
+      scope.afterCommit(() => cards.invalidate(userId));
+    },
+
+    /**
+     * `user.erasure_deferred.v1` (Phase 15A, ADR 0036): a deleted account under a legal hold
+     * disappears now; its data is erased when the hold is released (user.deleted.v1).
+     * @param {{ userId: string }} payload
+     * @param {Scope} scope
+     */
+    async onErasureDeferred({ userId }, scope) {
+      if (!(await scope.stores.profiles.findForUpdate(userId))) return;
+      await applyHidden(scope, userId, { add: 'account_deleted' });
+      scope.afterCommit(() => cards.invalidate(userId));
+    },
+
+    /**
      * `user.deleted.v1`: delete the photo files, then the profile (photos and sections
      * cascade). Running twice is harmless.
      * @param {{ userId: string }} payload

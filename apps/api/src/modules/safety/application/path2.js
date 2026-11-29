@@ -156,7 +156,8 @@ export function makePath2(deps) {
       referencePhoto: Boolean(reference),
       faceCheck: latest ? latest.status : 'none',
       faceChecksLeftToday: await attemptsLeft(userId),
-      idCard: lastReview ? lastReview.status : 'none',
+      // A review withdrawn with the biometric consent counts as none: verify again.
+      idCard: lastReview && lastReview.status !== 'withdrawn' ? lastReview.status : 'none',
       provider: /** @type {'dev' | 'rekognition'} */ (face.name === 'dev' ? 'dev' : 'rekognition'),
     };
   });
@@ -619,9 +620,29 @@ export function makePath2(deps) {
 
   /** `user.unbanned.v1`: a lifted ban (or a won appeal) deletes the kept face templates. @param {{ userId: string }} payload */
   async function onUnbanned({ userId }) {
+    // Under a legal hold the template stays until the hold is released (ADR 0036).
+    if ((await /** @type {any} */ (identity).activeLegalHolds(userId)).length > 0) return;
     const ids = await read((stores) => stores.path2.templatesOf(userId));
     for (const id of ids) await face.deleteFace(id);
     await uow.run(({ stores }) => stores.path2.removeTemplates(ids));
+  }
+
+  /**
+   * `user.biometric_withdrawn.v1` (ADR 0032): deletes the face template, reference photo and
+   * face checks. Under a legal hold nothing is deleted until the hold is released (ADR 0036).
+   * @param {{ userId: string }} payload
+   */
+  async function onBiometricWithdrawn({ userId }) {
+    const holds = await /** @type {any} */ (identity).activeLegalHolds(userId);
+    if (holds.length > 0) {
+      deps.logger.warn({ userId }, 'biometric withdrawal kept under a legal hold');
+      return;
+    }
+    const { faceIds, objectKeys } = await uow.run(({ stores }) =>
+      stores.path2.withdrawBiometrics(userId),
+    );
+    for (const id of faceIds) await face.deleteFace(id);
+    if (objectKeys.length > 0) await media.privateObjects.remove(objectKeys);
   }
 
   /** Deletes face templates the erasure handed back (not banned). @param {readonly string[]} faceIds */
@@ -657,6 +678,7 @@ export function makePath2(deps) {
     verificationImage,
     afterDecision,
     onUnbanned,
+    onBiometricWithdrawn,
     deleteFaces,
     path2Retention: retention,
   };

@@ -233,3 +233,51 @@ cover ids, statuses and timestamps only (migration
   the kernel fills when each `user.deleted.v1` consumer commits
 
 Each count is the gauge `vouch_consistency_violations{check}`; a count above 0 logs an error.
+
+## Phase 15A additions (Trust & Verification)
+
+Every period below is configurable and marked for the lawyer. ADRs: 0029–0039.
+
+### New tables
+
+| Table                                                                                    | Owner    | Holds                                          | Notes                                                  |
+| ---------------------------------------------------------------------------------------- | -------- | ---------------------------------------------- | ------------------------------------------------------ |
+| `platform.pii_access_log`                                                                | platform | who decrypted which contact data or image, why | append-only; insert by identity, safety, admin         |
+| `identity.security_actions`                                                              | identity | "this wasn't me" link hashes                   | 24 h, then purged                                      |
+| `identity.banned_phones`                                                                 | identity | phone HMACs of banned accounts                 | removed when the ban ends                              |
+| `identity.appeal_tokens`                                                                 | identity | appeal-only token hashes                       | 30 minutes, then purged                                |
+| `identity.legal_holds`                                                                   | identity | holds placed by lawful requests                | defer erasure; never deleted by the app                |
+| `identity.retained_contacts`                                                             | identity | sealed email and phone of deleted accounts     | `LEGAL_RETENTION_DAYS` (180) unless held               |
+| `safety.reference_photos`, `face_checks`, `face_links`, `face_templates`                 | safety   | Path 2 face data (ADR 0032)                    | see retention                                          |
+| `safety.reporter_standing`, `warnings`, `chat_flags`, `appeals`, `verification_requests` | safety   | Stage 4 safety cases (ADRs 0033–0035)          | see retention                                          |
+| `safety.grievances`                                                                      | safety   | public complaints; email sealed                | 1 year after closure                                   |
+| `admin.lawful_requests`, `lawful_approvals`                                              | admin    | lawful requests and each admin's decision      | legal records                                          |
+| `admin.lawful_disclosures`                                                               | admin    | what was disclosed (watermark, SHA-256)        | append-only: no update or delete grant, plus a trigger |
+| `admin.lawful_packages`                                                                  | admin    | the sealed package                             | deleted after `LAWFUL_EXPORT_TTL_HOURS` (24 h)         |
+
+New columns include `identity.users.email_enc`, `phone_enc`, `phone_hmac`, `graduation_*` and
+`erasure_deferred_at`; `profiles.profiles.hidden_reasons` and `only_my_college`;
+`profiles.photos.disabled_at`; `chat.messages.disabled_at`; and the priority, deadline,
+disable and restore columns on `safety.reports`.
+
+### Retention (Phase 15A)
+
+| Data                                | Kept                                                                    | Then                                                          |
+| ----------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Liveness video                      | never stored (provider session only)                                    | —                                                             |
+| Best liveness frame                 | until the moderator decides, 30 days at most (`PENDING_FRAME_MAX_DAYS`) | deleted                                                       |
+| Face template                       | while the account exists; while a ban is active; under a legal hold     | deleted on erasure, unban, a won appeal or consent withdrawal |
+| Reference photo                     | while the account exists                                                | deleted on erasure or consent withdrawal                      |
+| ID card images                      | 30 days after the decision                                              | deleted                                                       |
+| Contact data (email, phone), sealed | while the account exists; then `LEGAL_RETENTION_DAYS`                   | purged, unless held                                           |
+| Flagged chat messages               | dismissed: 30 days; decided: 1 year                                     | cleared, then deleted                                         |
+| Grievances                          | 1 year after closure                                                    | deleted                                                       |
+| Lawful packages                     | `LAWFUL_EXPORT_TTL_HOURS` (24 h)                                        | deleted; the disclosure record stays                          |
+| Appeal tokens, security links       | 30 minutes, 24 hours                                                    | purged                                                        |
+
+A **legal hold** defers erasure, never skips it:
+
+- Deleting a held account signs it out and hides it at once (`user.erasure_deferred.v1`).
+- When the last hold is released, `user.deleted.v1` starts the normal 30-day erasure.
+- Identity's purge skips held and deferred accounts.
+- Safety keeps face data under a hold, even on unban or consent withdrawal.

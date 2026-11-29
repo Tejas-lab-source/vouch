@@ -423,7 +423,26 @@ export const giveBiometricConsent = defineEndpoint({
   errors: ['VALIDATION_FAILED'],
 });
 
+export const withdrawBiometricConsent = defineEndpoint({
+  id: 'withdrawBiometricConsent',
+  module: 'identity',
+  method: 'DELETE',
+  path: '/v1/me/consents/biometric',
+  auth: 'user',
+  summary: 'Phase 15A: withdraw the biometric consent (the face check).',
+  description:
+    'The face template, reference photo and face checks are deleted (unless a legal hold ' +
+    'applies). A student-ID account goes back to pending review and is signed out everywhere ' +
+    '(`reverify`): it signs in again and verifies again. The app warns before calling this.',
+  response: {
+    status: 200,
+    schema: z.strictObject({ biometricConsent: z.literal(false), reverify: z.boolean() }),
+  },
+  errors: ['UNAUTHENTICATED'],
+});
+
 export const identityEndpoints = [
+  withdrawBiometricConsent,
   giveBiometricConsent,
   requestPhoneOtp,
   verifyPhone,

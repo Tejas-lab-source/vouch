@@ -102,6 +102,8 @@ export function fakeDeps({
       markDeleted: async (id, at) =>
         void Object.assign(state.users.get(id), { status: 'deleted', deletedAt: at }),
       setStatus: async (id, status) => void Object.assign(state.users.get(id), { status }),
+      setErasureDeferred: async (id, at) =>
+        void Object.assign(state.users.get(id), { erasureDeferredAt: at }),
       deletedBefore: async (cutoff, limit) =>
         [...state.users.values()]
           .filter((u) => u.status === 'deleted' && u.deletedAt < cutoff)
@@ -260,9 +262,26 @@ export function fakeDeps({
             noticeVersion: c.noticeVersion,
             purposes: c.purposes,
             grantedAt: c.at,
-            withdrawnAt: null,
+            withdrawnAt: c.withdrawnAt ?? null,
           })),
+      withdrawPurpose: async (userId, purpose, at) => {
+        let n = 0;
+        for (const c of state.consents) {
+          if (c.userId === userId && c.purposes.includes(purpose) && !c.withdrawnAt) {
+            c.withdrawnAt = at;
+            n += 1;
+          }
+        }
+        return n;
+      },
     },
+    legalHolds: {
+      insert: async () => {},
+      active: async () => [],
+      release: async () => null,
+    },
+    retainedContacts: { find: async () => null, purge: async () => 0 },
+    piiAccess: { log: async () => {} },
     securityActions: {
       insert: async (a) =>
         void state.securityActions.set(a.id, {

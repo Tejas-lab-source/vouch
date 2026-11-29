@@ -2,6 +2,7 @@
 import { AdminPanel, ServiceError } from '@vouch/contracts';
 import { createAuditTrail } from '../../../platform/uow.js';
 import { verifyTotp } from '../domain/totp.js';
+import { makeLawful } from './lawful.js';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 3600 * 1000;
@@ -371,6 +372,19 @@ export function makeAdmin(deps) {
     /** @param {any} q */ (q) => m.listVerificationRequests(q),
   );
 
+  // Phase 15A, Stage 5 (ADR 0037): the grievance queue (admins, as grievance officer).
+  const listGrievances = reader(
+    'listGrievances',
+    'admin',
+    /** @param {any} q */ (q) => m.listGrievances(q),
+  );
+  const resolveGrievance = action(
+    'resolveGrievance',
+    'admin',
+    /** @param {{ id: string, outcome: 'resolved' | 'rejected', note: string }} input */
+    async ({ id, ...body }, staff, trail) => m.resolveGrievance(id, body, staff.id, trail),
+  );
+
   const getVerificationImage = action(
     'getVerificationImage',
     'moderator',
@@ -473,11 +487,24 @@ export function makeAdmin(deps) {
   );
 
   /** `admin.retentionTick` (nightly): audit entries older than 2 years; expired sessions. */
-  const retention = () =>
-    uow.run(async ({ stores }) => ({
+  // Phase 15A, Stage 5 (ADR 0036): lawful requests.
+  const lawful = makeLawful(/** @type {any} */ (deps), {
+    action,
+    reader,
+    auditIn,
+    userIdOf,
+    encodeCursor,
+    decodeCursor,
+  });
+
+  const retention = async () => ({
+    ...(await uow.run(async ({ stores }) => ({
       audit: await stores.audit.purge(new Date(clock.now().getTime() - AUDIT_RETENTION_MS)),
       sessions: await stores.sessions.purge(new Date(clock.now().getTime() - DAY_MS)),
-    }));
+    }))),
+    // Lawful packages expire after LAWFUL_EXPORT_TTL_HOURS; their disclosure records stay.
+    lawfulPackages: await lawful.purgeExpiredPackages(),
+  });
 
   return {
     login,
@@ -506,6 +533,13 @@ export function makeAdmin(deps) {
     listAuditLog,
     listFlags,
     putFlag,
+    listGrievances,
+    resolveGrievance,
+    createLawfulRequest: lawful.createLawfulRequest,
+    listLawfulRequests: lawful.listLawfulRequests,
+    decideLawfulRequest: lawful.decideLawfulRequest,
+    getLawfulPackage: lawful.getLawfulPackage,
+    closeLawfulRequest: lawful.closeLawfulRequest,
     retention,
     onAuditRecorded,
   };

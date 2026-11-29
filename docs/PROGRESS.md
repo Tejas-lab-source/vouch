@@ -225,6 +225,36 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
     - the Phase 10 `reports_resolution_check` was widened in the Stage 4 migration
   - A flaky identity test fixed: random six-digit codes matched inside log timestamps. It now
     checks codes as standalone numbers.
+- **Stage 5 — Legal (done):**
+  - Privacy notice `2026-12-draft` (the new default; `2026-11-draft` kept):
+    - biometric data with its separate consent and withdrawal
+    - face templates kept while a ban lasts
+    - legal holds, lawful disclosure, grievances and the 2 h NCII handling
+  - Biometric withdrawal (`DELETE /v1/me/consents/biometric`, a warning first, web and
+    mobile):
+    - the face template, reference photo and face checks are deleted
+    - a student-ID account goes back to pending review, signed out, and its profile is
+      hidden until approved again
+    - the other consent purposes stand
+  - Legal holds (`identity.legal_holds`): a held account that is deleted is signed out and
+    hidden, and its erasure waits until the hold is released.
+  - Contact data of deleted accounts is kept sealed for `LEGAL_RETENTION_DAYS` (180).
+  - The lawful-request tool (admin only):
+    - two admins, the approver different from the requester; refused with fewer admins
+    - a hold at once, the scope chosen
+    - a watermarked, sealed package for 24 hours
+    - append-only disclosures (no grant, plus a trigger)
+    - every step audited
+    - a console page and panel, and `docs/runbooks/lawful-requests.md`
+  - The public grievance and takedown form (`/grievance`, Turnstile, limits):
+    - sealed email, acknowledged at once
+    - deadlines by kind: 2 h, 3 h, 36 h or 7 days
+    - intimate images and impersonation naming a profile are disabled at once
+    - an admin queue with outcome emails
+  - Grafana alert: grievance overdue.
+  - Retention table and new tables in `docs/data-model.md`.
+  - SGI note for the lawyer: `docs/legal/sgi-note.md`.
+  - ADRs 0036 and 0037.
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 

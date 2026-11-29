@@ -43,6 +43,11 @@ export default defineModule({
       return (/** @type {any} */ payload, /** @type {any} */ context) =>
         onMessageFlagged(payload, context);
     },
+    // Phase 15A: a withdrawn biometric consent deletes the face data (ADR 0032).
+    'user.biometric_withdrawn.v1': async (/** @type {any} */ ctx) => {
+      const { onBiometricWithdrawn } = await handlersOf(ctx);
+      return (/** @type {any} */ payload) => onBiometricWithdrawn(payload);
+    },
     // Phase 15A: a lifted ban (or a won appeal) deletes the face templates kept for it.
     'user.unbanned.v1': async (/** @type {any} */ ctx) => {
       const { onUnbanned } = await handlersOf(ctx);
@@ -57,9 +62,10 @@ export default defineModule({
         return () => slaTick();
       },
       'safety.retentionTick': async (/** @type {any} */ ctx) => {
-        const { retention, path2Retention } = await handlersOf(ctx);
+        const { retention, path2Retention, grievanceRetention } = await handlersOf(ctx);
         return async () => {
           await path2Retention();
+          await grievanceRetention();
           return retention();
         };
       },

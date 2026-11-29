@@ -499,6 +499,20 @@ export const jobFixtures = {
       }),
     ],
   },
+  'event.user.biometric_withdrawn.v1': {
+    valid: [
+      envelope('user.biometric_withdrawn.v1', 1, {
+        userId: s.ID,
+        reverify: true,
+        withdrawnAt: s.TS,
+      }),
+    ],
+    invalid: [envelope('user.biometric_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
+  },
+  'event.user.erasure_deferred.v1': {
+    valid: [envelope('user.erasure_deferred.v1', 1, { userId: s.ID, deletedAt: s.TS })],
+    invalid: [envelope('user.erasure_deferred.v1', 1, { userId: 'u1', deletedAt: s.TS })],
+  },
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {

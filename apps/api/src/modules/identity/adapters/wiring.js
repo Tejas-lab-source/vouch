@@ -129,6 +129,8 @@ export async function buildIdentityDeps(ctx) {
       createRevocations({ redis: redis.command, sockets: ctx.sockets ?? null, logger }),
     sessionsMax: config.SESSIONS_MAX ?? 1,
     appealTokenTtlMs: (config.APPEAL_TOKEN_TTL_MINUTES ?? 30) * 60_000,
+    // Phase 15A (ADR 0036): contact data kept after deletion (lawyer to confirm the period).
+    legalRetentionMs: (config.LEGAL_RETENTION_DAYS ?? 180) * 86_400_000,
     graduation: {
       date: config.GRADUATION_DATE ?? '07-01',
       reminderDays: config.GRADUATION_REMINDER_DAYS ?? 30,

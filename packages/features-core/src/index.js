@@ -69,6 +69,8 @@ export {
   useAppeal,
   useBlock,
   useConversationExport,
+  useGrievance,
+  useWithdrawBiometric,
   useReport,
   useVerificationRequest,
   useWarnings,
