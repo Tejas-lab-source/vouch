@@ -153,3 +153,32 @@ describe('photos without a face (owner clarification 2)', () => {
     ).toEqual({ verdict: 'approve', reasons: [] });
   });
 });
+
+describe('grievance deadlines and profile links (ADR 0037)', async () => {
+  const { grievanceDueAt, publicIdIn } =
+    await import('../../../src/modules/safety/application/grievances.js');
+  const S = { ackHours: 24, resolveDays: 7, takedownHours: 3, urgentHours: 36, nciiHours: 2 };
+  const T = new Date('2026-11-29T10:00:00Z');
+  const hours = (/** @type {string} */ kind) =>
+    (grievanceDueAt(kind, T, S).getTime() - T.getTime()) / 3600_000;
+
+  it('2 h for intimate images and impersonation, 3 h for an order, 36 h urgent, 7 days else', () => {
+    expect(hours('intimate_image')).toBe(2);
+    expect(hours('impersonation')).toBe(2);
+    expect(hours('takedown_order')).toBe(3);
+    expect(hours('urgent')).toBe(36);
+    for (const kind of ['privacy', 'account', 'other']) expect(hours(kind)).toBe(7 * 24);
+  });
+
+  it('finds the public id in a profile link or a bare id, and nothing in free text', () => {
+    expect(publicIdIn('https://vouch.example/u/aB3dE5fG7hJ9kL1mN3pQ5r')).toBe(
+      'aB3dE5fG7hJ9kL1mN3pQ5r',
+    );
+    expect(publicIdIn('aB3dE5fG7hJ9kL1mN3pQ5r')).toBe('aB3dE5fG7hJ9kL1mN3pQ5r');
+    expect(publicIdIn('https://vouch.example/u/aB3dE5fG7hJ9kL1mN3pQ5r?ref=share')).toBe(
+      'aB3dE5fG7hJ9kL1mN3pQ5r',
+    );
+    expect(publicIdIn('her name is Asha')).toBeNull();
+    expect(publicIdIn(undefined)).toBeNull();
+  });
+});

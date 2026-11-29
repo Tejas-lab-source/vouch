@@ -10,7 +10,7 @@ import {
   judgeAttempt,
   OTP_MAX_ATTEMPTS,
 } from '../../../src/modules/identity/domain/otp.js';
-import { judgeRefresh } from '../../../src/modules/identity/domain/session.js';
+import { judgeRefresh, publicRevokeReason } from '../../../src/modules/identity/domain/session.js';
 
 const COLLEGES = [
   { id: 'c1', emailDomains: ['northfield.example.edu'] },
@@ -140,5 +140,19 @@ describe('refresh-token rules', () => {
     it('a window of 0 disables retries', () => {
       expect(judgeRefresh(rotated(0), now, { replacement: unused, graceMs: 0 })).toBe('reused');
     });
+  });
+});
+
+describe('what a signed-out device is told (ADR 0031)', () => {
+  it('names a ban, a deletion, another device and a security sign-out; hides the rest', () => {
+    expect(publicRevokeReason('signed_in_elsewhere')).toBe('signed_in_elsewhere');
+    expect(publicRevokeReason('banned')).toBe('banned');
+    expect(publicRevokeReason('deleted')).toBe('deleted');
+    expect(publicRevokeReason('security')).toBe('security');
+    // A stolen refresh token that was reused is a security sign-out, not a plain one.
+    expect(publicRevokeReason('reuse_detected')).toBe('security');
+    for (const reason of ['signed_out', 'device_removed', 'rotated', 'reverify', null]) {
+      expect(publicRevokeReason(/** @type {any} */ (reason))).toBe('signed_out');
+    }
   });
 });
