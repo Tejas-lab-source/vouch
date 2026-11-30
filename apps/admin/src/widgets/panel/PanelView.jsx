@@ -12,7 +12,7 @@ import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
 
 /**
  * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
- * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string> }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[] }} Panel
+ * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string>, alert?: { field: string, label: string } }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[] }} Panel
  */
 
 /** @param {string} id */
@@ -42,6 +42,9 @@ export function PanelView({ client, panel }) {
   const [openId, setOpenId] = useState(/** @type {string | null} */ (null));
   const rows = list.data?.pages.flatMap((p) => p.items) ?? [];
   const refresh = () => void list.refetch();
+  // Phase 15A: rows the panel marks (a possible ban evasion) are named at the top of the view.
+  const alert = panel.list.alert;
+  const alerted = alert ? rows.filter((row) => getPath(row, alert.field) === true) : [];
 
   return (
     <section aria-labelledby="panel-title">
@@ -51,6 +54,18 @@ export function PanelView({ client, panel }) {
           {t('admin.panel.refresh')}
         </Button>
       </div>
+      {alert && alerted.length > 0 ? (
+        <div className="a-alert" role="alert">
+          <strong>{alert.label}</strong>
+          <ul>
+            {alerted.map((row) => (
+              <li key={rowId(row) ?? ''}>
+                <code>{String(getPath(row, 'userId') ?? rowId(row))}</code>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {list.isPending ? <Skeleton height={120} /> : null}
       {list.isError ? <EmptyState title={t('common.error')} /> : null}
       {list.isSuccess && rows.length === 0 ? <EmptyState title={t('admin.panel.empty')} /> : null}
@@ -72,7 +87,7 @@ export function PanelView({ client, panel }) {
             {rows.map((row, i) => {
               const id = rowId(row) ?? String(getPath(row, 'key') ?? i);
               return (
-                <tr key={id}>
+                <tr key={id} className={alerted.includes(row) ? 'a-row--alert' : undefined}>
                   {panel.list.columns.map((c) => (
                     <td key={c.field}>
                       <FieldValue value={getPath(row, c.field)} kind={c.kind} label={c.label} />
@@ -93,7 +108,8 @@ export function PanelView({ client, panel }) {
                         onDone={refresh}
                       />
                     ))}
-                    {panel.id === 'safety.verification-reviews' ? (
+                    {panel.id === 'safety.verification-reviews' ||
+                    panel.id === 'safety.verification-requests' ? (
                       <SealedImages client={client} row={row} />
                     ) : null}
                     {panel.id === 'admin.flags' ? (

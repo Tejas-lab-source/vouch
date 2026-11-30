@@ -23,6 +23,26 @@ export function FieldValue({ value, kind, label }) {
     case 'user':
       return <code>{String(value)}</code>;
     case 'image':
+      // Phase 15A: a list of images (a user's profile photos) shows each one.
+      if (Array.isArray(value)) {
+        return value.length === 0 ? (
+          <span className="a-muted">—</span>
+        ) : (
+          <span className="a-images">
+            {value.map((src, i) => (
+              <img
+                key={String(src)}
+                className="a-thumb"
+                src={String(src)}
+                alt={`${label} ${i + 1}`}
+                width={120}
+                height={150}
+                loading="lazy"
+              />
+            ))}
+          </span>
+        );
+      }
       return (
         <img
           className="a-thumb"

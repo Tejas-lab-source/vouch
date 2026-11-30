@@ -8,8 +8,9 @@ import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
 
 /**
  * A moderator asked this student for a short live face check (Phase 15A, ADR 0035). The
- * biometric consent is given and recorded separately first; the check is matched against
- * the main profile photo. Passing shows the profile again.
+ * biometric consent is given and recorded separately first. The check is never matched against
+ * the profile photos: a Path 2 account is matched against its reference photo (passing shows
+ * the profile again); otherwise a moderator compares the frame by eye (`in_review`).
  */
 export function VerifyRequestPage() {
   const v = useVerificationRequest();
@@ -21,6 +22,16 @@ export function VerifyRequestPage() {
     return (
       <main className="w-page">
         <p role="status">{t('verifyRequest.passed')}</p>
+        <Link to="/">{t('common.continue')}</Link>
+      </main>
+    );
+  }
+  if (request?.status === 'in_review' || request?.status === 'failed') {
+    return (
+      <main className="w-page">
+        <p role="status">
+          {t(request.status === 'in_review' ? 'verifyRequest.inReview' : 'verifyRequest.failed')}
+        </p>
         <Link to="/">{t('common.continue')}</Link>
       </main>
     );

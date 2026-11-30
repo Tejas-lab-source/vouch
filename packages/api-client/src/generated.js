@@ -105,6 +105,15 @@ export const adminDecideVerification = (client, input) =>
   client.call(ENDPOINTS.adminDecideVerification, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/verification-requests/{id}/decision — Phase 15A: pass or fail a Path 1 face check after comparing it by eye (ADR 0035).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideVerificationRequest.params>, body: import('zod').input<typeof import('@vouch/contracts').decideVerificationRequest.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideVerificationRequest.response.schema>>}
+ */
+export const adminDecideVerificationRequest = (client, input) =>
+  client.call(ENDPOINTS.adminDecideVerificationRequest, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/lawful-requests/{id}/package — Phase 15A: the approved, watermarked package (until it expires). Audited.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getLawfulPackage.params>, signal?: AbortSignal }} input
@@ -139,6 +148,15 @@ export const adminGetUser = (client, input) =>
  */
 export const adminGetVerificationImage = (client, input) =>
   client.call(ENDPOINTS.adminGetVerificationImage, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/verification-requests/{id}/image — Phase 15A: the sealed best frame of a face check in review, decrypted. Logged.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getVerificationRequestImage.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getVerificationRequestImage.response.schema>>}
+ */
+export const adminGetVerificationRequestImage = (client, input) =>
+  client.call(ENDPOINTS.adminGetVerificationRequestImage, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/bans/{id}/lift — Lift a ban. Idempotent on the ban id.
@@ -903,6 +921,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminDecideVerificationRequest: {
+    id: 'adminDecideVerificationRequest',
+    method: 'POST',
+    path: '/v1/admin/verification-requests/{id}/decision',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminGetLawfulPackage: {
     id: 'adminGetLawfulPackage',
     method: 'GET',
@@ -928,6 +953,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminGetVerificationImage',
     method: 'GET',
     path: '/v1/admin/verification-reviews/{id}/images/{kind}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminGetVerificationRequestImage: {
+    id: 'adminGetVerificationRequestImage',
+    method: 'GET',
+    path: '/v1/admin/verification-requests/{id}/image',
     auth: 'admin',
     idempotency: 'none',
   },

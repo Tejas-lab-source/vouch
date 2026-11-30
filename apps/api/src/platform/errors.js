@@ -38,6 +38,8 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   APPEAL_EXISTS: 'You have already appealed this ban. Sign in again later to see the decision.',
   LAWFUL_APPROVERS_UNAVAILABLE:
     'A lawful request needs another admin to approve it. Follow the manual runbook with the lawyer.',
+  BAN_EVASION_OVERRIDE_REQUIRED:
+    'This face matches a banned account. Approve only with the override and a written reason.',
   SECURITY_LINK_INVALID:
     'This link has expired or was already used. Sign in to check your account.',
   REFRESH_TOKEN_REUSED: 'Your session has ended. Sign in again.',

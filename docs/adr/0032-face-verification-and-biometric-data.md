@@ -60,6 +60,17 @@ HyperVerge would be a third adapter on the same port.
      reference photo ≥ `FACE_MATCH_SIMILARITY` (95).
    - The one-face-one-account search (≥ `FACE_DUPLICATE_SIMILARITY`, 90) does **not** refuse:
      it records possible duplicates, and whether they are banned, for the moderator.
+   - **Possible ban evasion** (owner, 2026-11-30): a duplicate with an active ban, checked
+     again when the review is shown and decided.
+     - The review is marked "possible ban evasion" at the top of the moderator's view.
+     - It is never rejected automatically, because of twins and false matches.
+     - Approval is refused (`BAN_EVASION_OVERRIDE_REQUIRED`) unless the moderator ticks an
+       explicit override and writes a reason (`overrideBanEvasion: true`, `reason`).
+     - The reason and the moderator are kept on the review
+       (`ban_evasion_override_reason`, `_by`). The audit entry is
+       `verification.approve_ban_evasion_override`; audit details never hold notes.
+   - A banned phone number is refused at the code step (`ACCOUNT_BANNED`, no SMS sent). This
+     check runs before "number in use", so a banned person's number is refused as banned.
    - A result is recorded once; a replay or a concurrent request answers the stored outcome.
 5. The ID's front and back: sealed on submit (a new endpoint, `createIdDocumentUploads`; the
    Phase 10 ID-and-selfie endpoint is unchanged).

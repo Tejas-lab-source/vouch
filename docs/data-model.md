@@ -260,6 +260,14 @@ New columns include `identity.users.email_enc`, `phone_enc`, `phone_hmac`, `grad
 `profiles.photos.disabled_at`; `chat.messages.disabled_at`; and the priority, deadline,
 disable and restore columns on `safety.reports`.
 
+Owner fixes (2026-11-30, migration `20261130100000_safety_request_review`):
+
+- `safety.verification_requests` gains the status `in_review` (a Path 1 check waiting for a
+  moderator) and the columns `match_path` (`path1` or `path2`), `decided_by` and
+  `decision_note`. The one-open-request index now covers `open` and `in_review`.
+- `safety.verification_reviews` gains `ban_evasion_override_by` and
+  `ban_evasion_override_reason` (the moderator's written override of a possible ban evasion).
+
 ### Retention (Phase 15A)
 
 | Data                                | Kept                                                                    | Then                                                          |

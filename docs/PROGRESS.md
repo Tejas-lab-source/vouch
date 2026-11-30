@@ -267,6 +267,28 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
     contracts, builds, package tests).
   - Screenshots in `docs/phases/assets/phase15a-*`.
   - Report: `docs/phases/PHASE-15A-REPORT.md`.
+- **Owner fixes (owner, 2026-11-30, "Not approved yet. Fix these three"), on the same branch:**
+  1. A requested face check is never compared with the profile photos (they need not show a
+     face).
+     - Path 2: `CompareFaces` with the stored reference photo.
+     - Path 1: no automatic comparison. A new `in_review` status; the moderator passes or
+       fails by eye, seeing the sealed frame next to the profile photos
+       (`adminGetVerificationRequestImage`, `adminDecideVerificationRequest`).
+     - Migration `20261130100000_safety_request_review`. ADR 0035 and report decision 6
+       updated.
+  2. Possible ban evasion (a same-face account with an active ban) is marked at the top of
+     the moderator view. Approval needs an explicit tick and a written reason, which is kept
+     and audited (`BAN_EVASION_OVERRIDE_REQUIRED` otherwise). Nothing is rejected
+     automatically. A banned phone is refused at the code step; that check now runs before
+     "number in use". ADR 0032.
+  3. iOS screenshot warning on chat, profile and photo screens (expo-screen-capture
+     listener), once per visit, telling no one else. Android keeps FLAG_SECURE.
+     `useScreenshotWarning` in features-core.
+  - Found while testing: an audit action whose first word had an underscore was refused by
+    `audit_log_action_check` and retried forever; the new actions are named
+    `verification.request_*`.
+  - Report: the "Owner fixes" checklist, owner checks 8 and 9 (a real iPhone, the moderator
+    flow), decisions 22–30.
 - **Phase 15A complete. Waiting for "Approved: Phase 15A complete".**
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)

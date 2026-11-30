@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CardSafetyActions } from '../../features/card-safety/CardSafetyActions.jsx';
 import { clearConversationNotifications } from '../../shared/lib/push.js';
 import { useScreenshotProtection } from '../../shared/lib/screen-capture.js';
+import { ScreenshotWarning } from '../../shared/ui/ScreenshotWarning.jsx';
 import { ConversationView } from '../../widgets/conversation/ConversationView.jsx';
 
 /** `/chat/[id]`: the conversation, with report and block in the header. */
@@ -18,8 +19,9 @@ export function ChatScreen() {
   const conversationId = String(id);
   const list = useConversations();
   const summary = list.conversations.find((c) => c.conversationId === conversationId) ?? null;
-  // Phase 15A: no screenshots of a chat; their message numbers for a report from the header.
-  useScreenshotProtection('chat');
+  // Phase 15A: no screenshots of a chat (iOS: a warning after one); their message numbers for
+  // a report from the header.
+  const screenshot = useScreenshotProtection('chat');
   const [theirSeqs, setTheirSeqs] = useState(/** @type {number[]} */ ([]));
   // Opening a conversation clears its notifications.
   useEffect(() => {
@@ -59,6 +61,7 @@ export function ChatScreen() {
             ) : null,
         }}
       />
+      <ScreenshotWarning {...screenshot} />
       <View style={{ flex: 1 }}>
         <ConversationView
           conversationId={conversationId}

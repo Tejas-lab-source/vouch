@@ -30,8 +30,8 @@ export function createProfilesApi(queries) {
     photoIdsAt: /** @type {(userId: string, indexes: readonly number[]) => Promise<string[]>} */ (
       extra.photoIdsAt
     ),
-    /** Phase 15A: the first approved photo's object key (verification requests). */
-    mainPhotoKey: /** @type {(userId: string) => Promise<string | null>} */ (extra.mainPhotoKey),
+    /** Phase 15A: approved photo URLs, for the moderator's eyes only (verification requests). */
+    photoUrlsOf: /** @type {(userId: string) => Promise<string[]>} */ (extra.photoUrlsOf),
     /** Phase 15A: disable or restore reported photos at once. */
     setPhotosDisabled:
       /** @type {(userId: string, photoIds: readonly string[], disabled: boolean) => Promise<{ changed: number }>} */ (

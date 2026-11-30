@@ -33,6 +33,7 @@
     "VERIFICATION_STEP_MISSING": 409,
     "APPEAL_EXISTS": 409,
     "LAWFUL_APPROVERS_UNAVAILABLE": 409,
+    "BAN_EVASION_OVERRIDE_REQUIRED": 409,
     "UNKNOWN_SECTION_TYPE": 404,
     "PROFILE_INCOMPLETE": 409,
     "UNSUPPORTED_MEDIA_TYPE": 415,
@@ -4974,6 +4975,7 @@
                     "type": "string",
                     "enum": [
                       "open",
+                      "in_review",
                       "passed",
                       "failed",
                       "expired"
@@ -8920,6 +8922,7 @@
               "type": "string",
               "enum": [
                 "open",
+                "in_review",
                 "passed",
                 "failed",
                 "expired"
@@ -8955,10 +8958,12 @@
                   "type": "string",
                   "enum": [
                     "open",
+                    "in_review",
                     "passed",
                     "failed",
                     "expired"
-                  ]
+                  ],
+                  "description": "`in_review`: a Path 1 account passed the live check; a moderator compares the frame with the profile photos by eye and decides."
                 },
                 "dueAt": {
                   "type": "string",
@@ -8969,6 +8974,56 @@
                   "type": "string",
                   "format": "date-time",
                   "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "matchPath": {
+                  "description": "path2: matched automatically against the sealed reference photo. path1: a moderator decides. Never matched against the profile photos.",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "path1",
+                        "path2"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "images": {
+                  "description": "The sealed best frame, while in review (adminGetVerificationRequestImage).",
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "liveness"
+                    ]
+                  }
+                },
+                "profilePhotoUrls": {
+                  "description": "For the moderator to compare by eye. A photo without a face is never a failure.",
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uri"
+                  }
+                },
+                "possibleBanEvasion": {
+                  "description": "The live face matches an account with an active ban: passing needs the override.",
+                  "type": "boolean"
+                },
+                "decidedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -8997,6 +9052,257 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetVerificationRequestImage": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/verification-requests/{id}/image",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "base64": {
+            "type": "string",
+            "maxLength": 16000000
+          }
+        },
+        "required": [
+          "contentType",
+          "base64"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminDecideVerificationRequest": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/verification-requests/{id}/decision",
+      "auth": "admin",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "BAN_EVASION_OVERRIDE_REQUIRED",
+        "CONFLICT",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "type": "string",
+              "enum": [
+                "pass",
+                "fail"
+              ]
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "overrideBanEvasion": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "required": [
+            "decision",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "in_review",
+              "passed",
+              "failed",
+              "expired"
+            ],
+            "description": "`in_review`: a Path 1 account passed the live check; a moderator compares the frame with the profile photos by eye and decides."
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "matchPath": {
+            "description": "path2: matched automatically against the sealed reference photo. path1: a moderator decides. Never matched against the profile photos.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "path1",
+                  "path2"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "images": {
+            "description": "The sealed best frame, while in review (adminGetVerificationRequestImage).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "liveness"
+              ]
+            }
+          },
+          "profilePhotoUrls": {
+            "description": "For the moderator to compare by eye. A photo without a face is never a failure.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "possibleBanEvasion": {
+            "description": "The live face matches an account with an active ban: passing needs the override.",
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "userId",
+          "reason",
+          "status",
+          "dueAt",
+          "createdAt"
         ],
         "additionalProperties": false
       }
@@ -9366,6 +9672,26 @@
                         "type": "string",
                         "maxLength": 60
                       }
+                    },
+                    "alert": {
+                      "description": "Phase 15A: rows where this field is true are marked at the top of the view.",
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string",
+                          "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "label"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -9471,6 +9797,39 @@
                       "danger": {
                         "default": false,
                         "type": "boolean"
+                      },
+                      "showWhen": {
+                        "description": "Shown only on rows where this field equals the value.",
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                          },
+                          "equals": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "equals"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "acknowledge": {
+                        "description": "A checkbox the staff member must tick before the action runs.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "noteField": {
+                        "default": "note",
+                        "description": "The body field of the note.",
+                        "type": "string",
+                        "enum": [
+                          "note",
+                          "reason"
+                        ]
                       }
                     },
                     "required": [
@@ -9480,7 +9839,8 @@
                       "body",
                       "needsNote",
                       "confirm",
-                      "danger"
+                      "danger",
+                      "noteField"
                     ],
                     "additionalProperties": false
                   }
@@ -11274,6 +11634,37 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "possibleBanEvasion": {
+                  "description": "Phase 15A: a same-face account has an active ban. Never rejected automatically (twins, false matches); approval needs `overrideBanEvasion` with a written reason (audited).",
+                  "type": "boolean"
+                },
+                "banEvasionOverride": {
+                  "description": "The override a moderator gave, if any.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "reason": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "reason",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -11320,6 +11711,7 @@
         "FORBIDDEN",
         "IP_NOT_ALLOWED",
         "NOT_FOUND",
+        "BAN_EVASION_OVERRIDE_REQUIRED",
         "CONFLICT",
         "APP_VERSION_UNSUPPORTED",
         "RATE_LIMITED",
@@ -11373,6 +11765,10 @@
             "reason": {
               "type": "string",
               "maxLength": 500
+            },
+            "overrideBanEvasion": {
+              "type": "boolean",
+              "const": true
             }
           },
           "required": [
@@ -11574,6 +11970,37 @@
               ],
               "additionalProperties": false
             }
+          },
+          "possibleBanEvasion": {
+            "description": "Phase 15A: a same-face account has an active ban. Never rejected automatically (twins, false matches); approval needs `overrideBanEvasion` with a written reason (audited).",
+            "type": "boolean"
+          },
+          "banEvasionOverride": {
+            "description": "The override a moderator gave, if any.",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -12933,6 +13360,7 @@
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
+                        "BAN_EVASION_OVERRIDE_REQUIRED",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -13190,6 +13618,7 @@
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
+                        "BAN_EVASION_OVERRIDE_REQUIRED",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -13325,6 +13754,7 @@
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
+                        "BAN_EVASION_OVERRIDE_REQUIRED",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
@@ -14574,6 +15004,7 @@
             "type": "string",
             "enum": [
               "open",
+              "in_review",
               "passed",
               "failed",
               "expired"
@@ -15897,6 +16328,7 @@
                   "VERIFICATION_STEP_MISSING",
                   "APPEAL_EXISTS",
                   "LAWFUL_APPROVERS_UNAVAILABLE",
+                  "BAN_EVASION_OVERRIDE_REQUIRED",
                   "UNKNOWN_SECTION_TYPE",
                   "PROFILE_INCOMPLETE",
                   "UNSUPPORTED_MEDIA_TYPE",

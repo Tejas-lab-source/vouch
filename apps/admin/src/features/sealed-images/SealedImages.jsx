@@ -1,5 +1,5 @@
 // @ts-check
-import { adminGetVerificationImage } from '@vouch/api-client';
+import { adminGetVerificationImage, adminGetVerificationRequestImage } from '@vouch/api-client';
 import { t } from '@vouch/i18n';
 import { Button } from '@vouch/ui-web';
 import { useState } from 'react';
@@ -17,6 +17,7 @@ const KIND_LABELS = new Map([
  * The encrypted images of a verification review (Phase 15A, ADR 0032). Nothing is fetched
  * until the moderator asks; each view is decrypted on the server and written to the PII access
  * log and the audit log. Images stay in memory only.
+ * A face check request in review (`requestId`) has one image, its best frame (ADR 0035).
  * @param {{ client: import('@vouch/api-client').ApiClient, row: Record<string, unknown> }} props
  */
 export function SealedImages({ client, row }) {
@@ -28,9 +29,11 @@ export function SealedImages({ client, row }) {
   const show = async (kind) => {
     setError(false);
     try {
-      const image = await adminGetVerificationImage(client, {
-        params: { id: String(row.reviewId), kind: /** @type {any} */ (kind) },
-      });
+      const image = row.requestId
+        ? await adminGetVerificationRequestImage(client, { params: { id: String(row.requestId) } })
+        : await adminGetVerificationImage(client, {
+            params: { id: String(row.reviewId), kind: /** @type {any} */ (kind) },
+          });
       setShown(new Map(shown).set(kind, `data:${image.contentType};base64,${image.base64}`));
     } catch {
       setError(true);

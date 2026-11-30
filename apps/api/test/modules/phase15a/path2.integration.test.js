@@ -319,4 +319,144 @@ describe('Path 2 (Phase 15A)', () => {
     expect(again.status).toBe(200);
     expect(again.body.user).toMatchObject({ userId: user.publicId, newUser: false });
   });
+
+  /** A Path 2 student approved by the moderator, with this face and phone. @param {Buffer} face @param {string} phone */
+  async function approvedPathTwo(face, phone) {
+    const user = await signUp();
+    await verifyPhone(user, phone);
+    await referencePhoto(user, face);
+    expect((await faceCheck(user, 'pass')).result.status).toBe('passed');
+    await submitId(user);
+    const queue = await admin('GET', '/v1/admin/verification-reviews?limit=50');
+    const review = queue.body.items.find((/** @type {any} */ r) => r.userId === user.publicId);
+    const approved = await admin(
+      'POST',
+      `/v1/admin/verification-reviews/${review.reviewId}/decision`,
+      { decision: 'approve' },
+    );
+    expect(approved.status).toBe(200);
+    await eventually(async () => {
+      const [u] = await b.infra.admin`SELECT status FROM identity.users WHERE id = ${user.id}`;
+      return u?.status === 'active' || null;
+    }, WAIT_MS);
+    // The app refreshes its tokens after approval: the new token no longer says "pending".
+    const refreshed = await b.call('POST', '/v1/auth/refresh', {
+      body: { refreshToken: user.refreshToken },
+    });
+    expect(refreshed.status).toBe(200);
+    return {
+      ...user,
+      token: /** @type {string} */ (
+        refreshed.body.accessToken ?? refreshed.body.tokens?.accessToken
+      ),
+    };
+  }
+
+  const phoneNo = (/** @type {string} */ prefix) => `${prefix}${String(Date.now()).slice(-8)}`;
+
+  it('a requested face check on a Path 2 account is matched against the reference photo, never the profile photos', async () => {
+    const face = await jpegWithGps({ width: 630, height: 800 });
+    const user = await approvedPathTwo(face, phoneNo('93'));
+    // Profile photos without a face: they are never compared.
+    await b.completeProfile(user);
+    const reporter = await b.signUp();
+    const filed = await b.call('POST', '/v1/reports', {
+      token: reporter.token,
+      body: { targetId: user.publicId, context: 'profile', reason: 'fake_profile' },
+    });
+    const acted = await admin('POST', `/v1/admin/reports/${filed.body.reportId}/actions`, {
+      action: 'request_verification',
+      note: 'Please confirm it is you.',
+    });
+    expect(acted.status).toBe(200);
+    // The reference photo cannot be swapped to pass the request.
+    const swap = await b.call('POST', '/v1/verification/reference-photo/uploads', {
+      token: user.token,
+      body: { photo: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+    });
+    expect(swap.status).toBe(403);
+
+    const before = b.faceCompares.length;
+    const wrong = await faceCheck(user, 'other_face');
+    expect(wrong.result.status).toBe('failed');
+    const right = await faceCheck(user, 'pass');
+    expect(right.result.status).toBe('passed');
+    // Both checks were compared with the sealed reference photo only.
+    const compares = b.faceCompares.slice(before);
+    expect(compares).toHaveLength(2);
+    for (const c of compares) expect(c.source.equals(face)).toBe(true);
+    const mine = await b.call('GET', '/v1/me/verification-request', { token: user.token });
+    expect(mine.body.request.status).toBe('passed');
+    const [request] = await b.infra.admin`SELECT match_path FROM safety.verification_requests
+      WHERE user_id = ${user.id}`;
+    expect(request.match_path).toBe('path2');
+    const [profile] = await b.infra
+      .admin`SELECT hidden_reasons FROM profiles.profiles WHERE user_id = ${user.id}`;
+    expect(profile.hidden_reasons ?? []).not.toContain('verification_request');
+  });
+
+  it('a banned face signing up again is flagged; approval needs a written, audited override; the banned phone gets no code', async () => {
+    const adminOnly = await (await b.createStaff('admin')).login();
+    const face = await jpegWithGps({ width: 640, height: 800 });
+    const phone = phoneNo('92');
+    const banned = await approvedPathTwo(face, phone);
+    const ban = await b.call('POST', '/v1/admin/bans', {
+      token: adminOnly,
+      body: { userId: banned.publicId, reason: 'Harassment after warnings.' },
+    });
+    expect(ban.status).toBe(201);
+
+    // The banned phone is refused at the code step (no SMS is sent).
+    const third = await signUp();
+    await eventually(async () => {
+      const res = await b.call('POST', '/v1/auth/phone/otp', {
+        token: third.token,
+        body: { phone },
+      });
+      return res.body?.error?.code === 'ACCOUNT_BANNED' || null;
+    }, WAIT_MS);
+    const sent = b.sms.filter((m) => m.to === `+91${phone}`);
+    expect(sent).toHaveLength(1); // only the banned account's own code, before the ban
+
+    // Same face, new email and phone: the check passes (never refused automatically).
+    const again = await signUp();
+    await verifyPhone(again, phoneNo('91'));
+    await referencePhoto(again, face);
+    expect((await faceCheck(again, 'pass')).result.status).toBe('passed');
+    await submitId(again);
+    const queue = await admin('GET', '/v1/admin/verification-reviews?limit=50');
+    const review = queue.body.items.find((/** @type {any} */ r) => r.userId === again.publicId);
+    expect(review).toMatchObject({
+      possibleBanEvasion: true,
+      possibleDuplicates: [{ userId: banned.publicId, similarity: 99.5, banned: true }],
+      banEvasionOverride: null,
+    });
+    const decide = (/** @type {Record<string, unknown>} */ body) =>
+      admin('POST', `/v1/admin/verification-reviews/${review.reviewId}/decision`, body);
+    const plain = await decide({ decision: 'approve' });
+    expect(plain.status).toBe(409);
+    expect(plain.body.error.code).toBe('BAN_EVASION_OVERRIDE_REQUIRED');
+    const noReason = await decide({ decision: 'approve', overrideBanEvasion: true });
+    expect(noReason.status).toBe(400);
+    const [still] = await b.infra
+      .admin`SELECT status FROM safety.verification_reviews WHERE id = ${review.reviewId}`;
+    expect(still.status).toBe('pending');
+    const reason = 'Twin sibling: different ID number and college year; checked both IDs.';
+    const allowed = await decide({ decision: 'approve', overrideBanEvasion: true, reason });
+    expect(allowed.status).toBe(200);
+    expect(allowed.body).toMatchObject({
+      status: 'approved',
+      possibleBanEvasion: true,
+      banEvasionOverride: { reason },
+    });
+    const [row] = await b.infra.admin`SELECT ban_evasion_override_reason, ban_evasion_override_by
+      FROM safety.verification_reviews WHERE id = ${review.reviewId}`;
+    expect(row.ban_evasion_override_reason).toBe(reason);
+    expect(row.ban_evasion_override_by).toBeTruthy();
+    await eventually(async () => {
+      const rows = await b.infra.admin`SELECT details FROM admin.audit_log
+        WHERE action = 'verification.approve_ban_evasion_override' AND target_id = ${review.reviewId}`;
+      return rows.length === 1 ? rows : null;
+    }, WAIT_MS);
+  });
 });

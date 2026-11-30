@@ -9,7 +9,8 @@ import { Choice } from '../../shared/ui/Choice.jsx';
 
 /**
  * A moderator asked for a short live face check (Phase 15A, ADR 0035): the biometric consent
- * first (recorded separately), then the check against the main profile photo.
+ * first (recorded separately), then the check. It is never matched against the profile photos:
+ * a Path 2 account is matched against its reference photo; otherwise a moderator decides by eye.
  */
 export function VerifyRequestScreen() {
   const { colors, space } = useTheme();
@@ -29,6 +30,11 @@ export function VerifyRequestScreen() {
       </Text>
       {request?.status === 'passed' ? (
         <Text accessibilityLiveRegion="polite">{t('verifyRequest.passed')}</Text>
+      ) : null}
+      {request?.status === 'in_review' || request?.status === 'failed' ? (
+        <Text accessibilityLiveRegion="polite">
+          {t(request.status === 'in_review' ? 'verifyRequest.inReview' : 'verifyRequest.failed')}
+        </Text>
       ) : null}
       {v.open ? (
         <>

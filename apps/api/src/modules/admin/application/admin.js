@@ -336,7 +336,7 @@ export function makeAdmin(deps) {
   const decideVerification = action(
     'decideVerification',
     'moderator',
-    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string }} input */
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input */
     async ({ id, ...body }, staff, trail) =>
       moderation.decideVerification(id, body, staff.id, trail),
   );
@@ -370,6 +370,19 @@ export function makeAdmin(deps) {
     'listVerificationRequests',
     'moderator',
     /** @param {any} q */ (q) => m.listVerificationRequests(q),
+  );
+  // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
+  const getVerificationRequestImage = action(
+    'getVerificationRequestImage',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => m.requestImage(id, staff.id, trail),
+  );
+  const decideVerificationRequest = action(
+    'decideVerificationRequest',
+    'moderator',
+    /** @param {{ id: string, decision: 'pass' | 'fail', note: string, overrideBanEvasion?: true }} input */
+    async ({ id, ...body }, staff, trail) => m.decideRequest(id, body, staff.id, trail),
   );
 
   // Phase 15A, Stage 5 (ADR 0037): the grievance queue (admins, as grievance officer).
@@ -527,6 +540,8 @@ export function makeAdmin(deps) {
     decideChatFlag,
     chatRulePrecision,
     listVerificationRequests,
+    getVerificationRequestImage,
+    decideVerificationRequest,
     listBans,
     createBan,
     liftBan,

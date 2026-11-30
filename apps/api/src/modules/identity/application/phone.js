@@ -54,11 +54,13 @@ export function makePhoneVerification(deps) {
 
   /** @param {Buffer} phoneHmac @param {string} userId */
   async function assertFree(phoneHmac, userId) {
-    const holder = await read((stores) => stores.users.findByPhoneHmac(phoneHmac));
-    if (holder && holder.id !== userId) throw new ServiceError('PHONE_IN_USE');
+    // A banned number first: a banned person's number is refused as banned (no code is sent),
+    // even while the banned account still holds it.
     if (await read((stores) => stores.bannedPhones.isBanned(phoneHmac, clock.now()))) {
       throw new ServiceError('ACCOUNT_BANNED');
     }
+    const holder = await read((stores) => stores.users.findByPhoneHmac(phoneHmac));
+    if (holder && holder.id !== userId) throw new ServiceError('PHONE_IN_USE');
   }
 
   const requestPhoneOtp = useCase(

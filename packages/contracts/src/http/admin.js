@@ -208,6 +208,18 @@ export const VerificationReview = z.strictObject({
     )
     .optional()
     .describe('Other accounts with the same face (one face, one account; banned faces).'),
+  possibleBanEvasion: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 15A: a same-face account has an active ban. Never rejected automatically (twins, ' +
+        'false matches); approval needs `overrideBanEvasion` with a written reason (audited).',
+    ),
+  banEvasionOverride: z
+    .strictObject({ reason: z.string().max(500), at: Timestamp })
+    .nullable()
+    .optional()
+    .describe('The override a moderator gave, if any.'),
 });
 
 export const getVerificationImage = defineEndpoint({
@@ -251,13 +263,18 @@ export const decideVerification = defineEndpoint({
   path: '/v1/admin/verification-reviews/{id}/decision',
   auth: 'admin',
   summary: 'Approve (activates the user) or reject an ID-card verification.',
+  description:
+    'Phase 15A: a review marked `possibleBanEvasion` is approved only with ' +
+    '`overrideBanEvasion: true` and a written `reason` (audited); it is never rejected ' +
+    'automatically.',
   params: z.strictObject({ id: ReviewId }),
   body: z.strictObject({
     decision: z.enum(['approve', 'reject']),
     reason: z.string().max(500).optional(),
+    overrideBanEvasion: z.literal(true).optional(),
   }),
   response: { status: 200, schema: VerificationReview },
-  errors: ['NOT_FOUND', 'CONFLICT'],
+  errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
 });
 
 /** A ban, as shown to staff. */
@@ -446,6 +463,18 @@ const PanelAction = z.strictObject({
   needsNote: z.boolean().default(false),
   confirm: z.boolean().default(false),
   danger: z.boolean().default(false),
+  // Phase 15A: an action only for some rows, an explicit tick, and the body field of the note.
+  showWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe('Shown only on rows where this field equals the value.'),
+  acknowledge: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('A checkbox the staff member must tick before the action runs.'),
+  noteField: z.enum(['note', 'reason']).default('note').describe('The body field of the note.'),
 });
 
 /** One admin panel, declared by a module manifest (`admin.panels`) and rendered generically. */
@@ -461,6 +490,13 @@ export const AdminPanel = z.strictObject({
       .record(z.string().regex(/^[a-z][A-Za-z]{0,39}$/), z.string().max(60))
       .optional()
       .describe('Phase 15A: fixed query parameters for the list (e.g. only priority cases).'),
+    alert: z
+      .strictObject({
+        field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/),
+        label: z.string().min(1).max(120),
+      })
+      .optional()
+      .describe('Phase 15A: rows where this field is true are marked at the top of the view.'),
   }),
   detail: z
     .strictObject({
@@ -625,6 +661,42 @@ export const chatRulePrecision = defineEndpoint({
   },
 });
 
+const RequestStatus = z.enum(['open', 'in_review', 'passed', 'failed', 'expired']);
+
+const VerificationRequest = z.strictObject({
+  requestId: Uuidv7,
+  userId: PublicUserId,
+  reason: z.string().max(500),
+  status: RequestStatus.describe(
+    '`in_review`: a Path 1 account passed the live check; a moderator compares the frame with ' +
+      'the profile photos by eye and decides.',
+  ),
+  dueAt: Timestamp,
+  createdAt: Timestamp,
+  matchPath: z
+    .enum(['path1', 'path2'])
+    .nullable()
+    .optional()
+    .describe(
+      'path2: matched automatically against the sealed reference photo. path1: a moderator ' +
+        'decides. Never matched against the profile photos.',
+    ),
+  images: z
+    .array(z.enum(['liveness']))
+    .optional()
+    .describe('The sealed best frame, while in review (adminGetVerificationRequestImage).'),
+  profilePhotoUrls: z
+    .array(z.url({ protocol: /^https?$/ }))
+    .max(10)
+    .optional()
+    .describe('For the moderator to compare by eye. A photo without a face is never a failure.'),
+  possibleBanEvasion: z
+    .boolean()
+    .optional()
+    .describe('The live face matches an account with an active ban: passing needs the override.'),
+  decidedAt: Timestamp.nullable().optional(),
+});
+
 export const listVerificationRequests = defineEndpoint({
   id: 'adminListVerificationRequests',
   module: 'admin',
@@ -634,21 +706,50 @@ export const listVerificationRequests = defineEndpoint({
   summary: 'Phase 15A: requests for a live face check sent to users, newest first.',
   query: z.strictObject({
     ...PageQuery.shape,
-    status: z.enum(['open', 'passed', 'failed', 'expired']).default('open'),
+    status: RequestStatus.default('open'),
   }),
+  response: { status: 200, schema: page(VerificationRequest) },
+});
+
+export const getVerificationRequestImage = defineEndpoint({
+  id: 'adminGetVerificationRequestImage',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-requests/{id}/image',
+  auth: 'admin',
+  summary: 'Phase 15A: the sealed best frame of a face check in review, decrypted. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `verification_review`) and the audit log.',
+  params: z.strictObject({ id: Uuidv7 }),
   response: {
     status: 200,
-    schema: page(
-      z.strictObject({
-        requestId: Uuidv7,
-        userId: PublicUserId,
-        reason: z.string().max(500),
-        status: z.enum(['open', 'passed', 'failed', 'expired']),
-        dueAt: Timestamp,
-        createdAt: Timestamp,
-      }),
-    ),
+    schema: z.strictObject({
+      contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+      base64: z.string().max(16_000_000),
+    }),
   },
+  errors: ['NOT_FOUND'],
+});
+
+export const decideVerificationRequest = defineEndpoint({
+  id: 'adminDecideVerificationRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/verification-requests/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: pass or fail a Path 1 face check after comparing it by eye (ADR 0035).',
+  description:
+    'Pass lifts the hide; fail keeps the profile hidden. The frame is deleted either way. A ' +
+    'missing face in the profile photos is never a reason to fail. A possible ban evasion is ' +
+    'passed only with `overrideBanEvasion: true` and the reason in `note` (audited).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['pass', 'fail']),
+    note: z.string().trim().min(1).max(500),
+    overrideBanEvasion: z.literal(true).optional(),
+  }),
+  response: { status: 200, schema: VerificationRequest },
+  errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
 });
 
 // --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
@@ -839,6 +940,8 @@ export const adminEndpoints = [
   decideChatFlag,
   chatRulePrecision,
   listVerificationRequests,
+  getVerificationRequestImage,
+  decideVerificationRequest,
   getVerificationImage,
   adminLogin,
   adminLogout,

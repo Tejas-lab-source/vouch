@@ -47,6 +47,7 @@ const EXPECTED_MIGRATIONS = [
   '20261129200100_profiles_more_hide_reasons',
   '20261129200200_safety_legal',
   '20261129200300_admin_lawful_requests',
+  '20261130100000_safety_request_review',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

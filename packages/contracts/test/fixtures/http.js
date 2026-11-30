@@ -1040,8 +1040,59 @@ export const httpFixtures = {
       },
     ],
   },
+  'adminGetVerificationRequestImage.params': {
+    valid: [{ id: s.ID }],
+    invalid: [{ id: 'not-an-id' }],
+  },
+  'adminGetVerificationRequestImage.response': {
+    valid: [{ contentType: 'image/webp', base64: 'AAAA' }],
+    invalid: [{ contentType: 'image/gif', base64: 'AAAA' }],
+  },
+  'adminDecideVerificationRequest.params': {
+    valid: [{ id: s.ID }],
+    invalid: [{}],
+  },
+  'adminDecideVerificationRequest.body': {
+    valid: [
+      { decision: 'pass', note: 'Same person as the profile photos.' },
+      { decision: 'pass', note: 'Twin; checked the ID.', overrideBanEvasion: true },
+      { decision: 'fail', note: 'Not the person in the photos.' },
+    ],
+    invalid: [
+      { decision: 'pass' },
+      { decision: 'approve', note: 'x' },
+      { decision: 'pass', note: 'x', overrideBanEvasion: false },
+    ],
+  },
+  'adminDecideVerificationRequest.response': {
+    valid: [
+      {
+        requestId: s.ID,
+        userId: s.PUBLIC_ID,
+        reason: 'Photos may not be yours.',
+        status: 'passed',
+        dueAt: s.TS,
+        createdAt: s.TS,
+        matchPath: 'path1',
+        images: [],
+        profilePhotoUrls: [],
+        possibleBanEvasion: false,
+        decidedAt: s.TS,
+      },
+    ],
+    invalid: [
+      {
+        requestId: s.ID,
+        userId: s.PUBLIC_ID,
+        reason: 'x',
+        status: 'approved',
+        dueAt: s.TS,
+        createdAt: s.TS,
+      },
+    ],
+  },
   'adminListVerificationRequests.query': {
-    valid: [{}, { status: 'expired' }],
+    valid: [{}, { status: 'expired' }, { status: 'in_review' }],
     invalid: [{ status: 'pending' }],
   },
   'adminListVerificationRequests.response': {

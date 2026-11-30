@@ -405,15 +405,17 @@ export const getMyVerificationRequest = defineEndpoint({
   auth: 'user',
   summary: 'Phase 15A: an open request from the moderators for a short live face check.',
   description:
-    'While open, the profile is hidden. The face check (startFaceCheck) is matched against the ' +
-    'profile photos; it must pass before `dueAt`.',
+    'While open, the profile is hidden. The face check (startFaceCheck) must pass before ' +
+    '`dueAt`. It is never matched against the profile photos: a Path 2 account is matched ' +
+    'against its reference photo; any other account passes the live check and then waits ' +
+    '(`in_review`) while a moderator compares it by eye.',
   response: {
     status: 200,
     schema: z.strictObject({
       request: z
         .strictObject({
           requestId: Uuidv7,
-          status: z.enum(['open', 'passed', 'failed', 'expired']),
+          status: z.enum(['open', 'in_review', 'passed', 'failed', 'expired']),
           dueAt: Timestamp,
         })
         .nullable(),

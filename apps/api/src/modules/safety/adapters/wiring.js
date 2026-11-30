@@ -236,6 +236,8 @@ function withCases(moderation, cases) {
       decideChatFlag: cases.decideChatFlag,
       chatRulePrecision: cases.chatRulePrecision,
       listVerificationRequests: cases.listVerificationRequests,
+      requestImage: cases.requestImage,
+      decideRequest: cases.decideRequest,
     },
   };
 }

@@ -91,7 +91,7 @@ export const verificationRequested = defineEvent({
   payload: z.strictObject({
     userId: Uuidv7,
     requestId: Uuidv7,
-    status: z.enum(['open', 'passed', 'failed', 'expired']),
+    status: z.enum(['open', 'in_review', 'passed', 'failed', 'expired']),
     dueAt: Timestamp,
     at: Timestamp,
   }),

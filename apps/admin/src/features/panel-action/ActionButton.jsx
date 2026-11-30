@@ -8,22 +8,26 @@ import { describeAudit } from '../../entities/audit-entry/describe.js';
 import { getPath, pathParams, rowId } from '../../shared/lib/panels.js';
 
 /**
- * @typedef {{ id: string, label: string, endpoint: string, body: Record<string, unknown>, needsNote: boolean, confirm: boolean, danger: boolean }} PanelAction
+ * @typedef {{ id: string, label: string, endpoint: string, body: Record<string, unknown>, needsNote: boolean, confirm: boolean, danger: boolean, showWhen?: { field: string, equals: boolean }, acknowledge?: string, noteField?: 'note' | 'reason' }} PanelAction
  * @typedef {import('../../entities/audit-entry/describe.js').AuditEntry} AuditEntry
  */
 
 /**
  * One panel action. Every action asks for confirmation (with a note when the panel says so),
- * then shows the audit entry it created.
+ * then shows the audit entry it created. Phase 15A: an action can be limited to some rows
+ * (`showWhen`) and can need an explicit tick (`acknowledge`) before it runs, e.g. approving a
+ * possible ban evasion.
  * @param {{ client: import('@vouch/api-client').ApiClient, action: PanelAction, row: Record<string, unknown>, onDone: () => void }} props
  */
 export function ActionButton({ client, action, row, onDone }) {
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
+  const [ticked, setTicked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [audit, setAudit] = useState(/** @type {AuditEntry | null} */ (null));
   const noteId = useId();
+  const tickId = useId();
   const endpoint = new Map(Object.entries(ENDPOINTS)).get(action.endpoint);
   const id = rowId(row);
 
@@ -39,7 +43,10 @@ export function ActionButton({ client, action, row, onDone }) {
           String(name === 'id' ? id : getPath(row, name)),
         ]),
       );
-      const body = { ...action.body, ...(action.needsNote ? { note: note.trim() } : {}) };
+      const body = {
+        ...action.body,
+        ...(action.needsNote ? { [action.noteField ?? 'note']: note.trim() } : {}),
+      };
       const before = await newestAuditEntry(client, id ? String(id) : null);
       await client.call(endpoint, {
         params,
@@ -71,10 +78,16 @@ export function ActionButton({ client, action, row, onDone }) {
     }
     setOpen(false);
     setNote('');
+    setTicked(false);
     setError(null);
     setAudit(null);
   };
-  const needsNote = action.needsNote && note.trim().length === 0;
+  const needsNote =
+    (action.needsNote && note.trim().length === 0) || (Boolean(action.acknowledge) && !ticked);
+  // A missing field counts as false (older rows).
+  if (action.showWhen && Boolean(getPath(row, action.showWhen.field)) !== action.showWhen.equals) {
+    return null;
+  }
   return (
     <>
       <Button
@@ -121,6 +134,18 @@ export function ActionButton({ client, action, row, onDone }) {
                 <p id={`${noteId}-hint`} className="v-field__hint">
                   {t('admin.action.noteHint')}
                 </p>
+              </div>
+            ) : null}
+            {action.acknowledge ? (
+              <div className="v-field a-row">
+                <input
+                  id={tickId}
+                  type="checkbox"
+                  required
+                  checked={ticked}
+                  onChange={(event) => setTicked(event.target.checked)}
+                />
+                <label htmlFor={tickId}>{action.acknowledge}</label>
               </div>
             ) : null}
             {error ? (

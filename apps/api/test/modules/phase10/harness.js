@@ -8,6 +8,7 @@ import { hotp, stepAt } from '../../../src/modules/admin/domain/totp.js';
 import modules from '../../../src/modules/index.js';
 import { createS3Storage } from '../../../src/modules/media/adapters/storage/s3.js';
 import { createLogPush } from '../../../src/modules/notifications/adapters/push/log.js';
+import { createDevFaceVerification } from '../../../src/modules/safety/adapters/face/dev.js';
 import { createPlatform, startRole } from '../../../src/platform/boot.js';
 import { loadConfig } from '../../../src/platform/config.js';
 import { createLogger } from '../../../src/platform/logger.js';
@@ -88,6 +89,16 @@ export async function startBackend(env = {}) {
     }),
   );
   const logger = createLogger({ level: /** @type {any} */ (process.env.P10_LOG ?? 'silent') });
+  const devFace = createDevFaceVerification();
+  /** @type {{ source: Buffer, target: Buffer }[]} */
+  const faceCompares = [];
+  const face = {
+    ...devFace,
+    compareFaces: async (/** @type {Buffer} */ source, /** @type {Buffer} */ target) => {
+      faceCompares.push({ source, target });
+      return devFace.compareFaces(source, target);
+    },
+  };
   const platform = await createPlatform({ config, logger });
   /** @type {any} */
   const app = await startRole({
@@ -104,6 +115,9 @@ export async function startBackend(env = {}) {
             sendOtp: async (/** @type {any} */ m) => void sms.push({ to: m.to, code: m.code }),
           },
         },
+        // Phase 15A: the dev face provider, with every 1:1 comparison recorded (owner rule:
+        // a requested face check is never compared with the profile photos).
+        safety: { face },
         media: {
           contentCheck: {
             check: async () => ({ verdict: moderation.verdict, reasons: [], provider: 'test' }),
@@ -375,6 +389,7 @@ export async function startBackend(env = {}) {
 
   return {
     sms,
+    faceCompares,
     storage,
     infra,
     s3,

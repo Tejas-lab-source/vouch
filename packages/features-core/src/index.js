@@ -77,6 +77,8 @@ export {
   VERIFICATION_REQUEST_KEY,
   WARNINGS_KEY,
 } from './safety/index.js';
+export { useScreenshotWarning } from './safety/screenshot.js';
+/** @typedef {import('./safety/screenshot.js').ScreenshotSubscribe} ScreenshotSubscribe */
 export {
   minutesToTime,
   timeToMinutes,

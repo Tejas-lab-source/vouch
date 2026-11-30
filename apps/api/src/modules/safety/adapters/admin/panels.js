@@ -170,18 +170,58 @@ export const safetyPanels = [
     module: 'safety',
     title: 'Face check requests',
     roles: ['moderator', 'admin'],
+    // Owner rule (ADR 0035): a requested face check is never matched against the profile
+    // photos. Path 1 checks wait here (in review): the moderator opens the sealed best frame,
+    // looks at it next to the profile photos and passes or fails it. A profile photo without a
+    // face is never a reason to fail.
     list: {
       endpoint: 'adminListVerificationRequests',
+      query: { status: 'in_review' },
+      alert: {
+        field: 'possibleBanEvasion',
+        label: 'Possible ban evasion: the face matches a banned account',
+      },
       columns: [
         { field: 'createdAt', label: 'Asked', kind: 'timestamp' },
         { field: 'userId', label: 'User', kind: 'user' },
         { field: 'reason', label: 'Reason' },
+        { field: 'possibleBanEvasion', label: 'Possible ban evasion', kind: 'status' },
+        { field: 'profilePhotoUrls', label: 'Profile photo', kind: 'image' },
         { field: 'dueAt', label: 'Due', kind: 'timestamp' },
         { field: 'status', label: 'Status', kind: 'status' },
       ],
     },
     detail: null,
-    actions: [],
+    actions: [
+      {
+        id: 'pass',
+        label: 'Pass (same person)',
+        endpoint: 'adminDecideVerificationRequest',
+        body: { decision: 'pass' },
+        needsNote: true,
+        confirm: true,
+        showWhen: { field: 'possibleBanEvasion', equals: false },
+      },
+      {
+        id: 'pass_override',
+        label: 'Pass despite possible ban evasion',
+        endpoint: 'adminDecideVerificationRequest',
+        body: { decision: 'pass', overrideBanEvasion: true },
+        needsNote: true,
+        confirm: true,
+        danger: true,
+        showWhen: { field: 'possibleBanEvasion', equals: true },
+        acknowledge: 'I checked: this is not the banned person (override, audited).',
+      },
+      {
+        id: 'fail',
+        label: 'Fail (not the same person)',
+        endpoint: 'adminDecideVerificationRequest',
+        body: { decision: 'fail' },
+        needsNote: true,
+        confirm: true,
+      },
+    ],
   },
   {
     id: 'safety.reports',
@@ -287,7 +327,13 @@ export const safetyPanels = [
     roles: ['moderator', 'admin'],
     list: {
       endpoint: 'adminListVerificationReviews',
+      // Phase 15A: a same-face account with an active ban is named at the top of the view.
+      alert: {
+        field: 'possibleBanEvasion',
+        label: 'Possible ban evasion: the face matches a banned account',
+      },
       columns: [
+        { field: 'possibleBanEvasion', label: 'Possible ban evasion', kind: 'status' },
         { field: 'idImageUrl', label: 'Student ID', kind: 'image' },
         { field: 'selfieImageUrl', label: 'Selfie', kind: 'image' },
         { field: 'userId', label: 'User', kind: 'user' },
@@ -309,6 +355,20 @@ export const safetyPanels = [
         endpoint: 'adminDecideVerification',
         body: { decision: 'approve' },
         confirm: true,
+        showWhen: { field: 'possibleBanEvasion', equals: false },
+      },
+      // Never rejected automatically (twins, false matches): an explicit, written, audited override.
+      {
+        id: 'approve_override',
+        label: 'Approve despite possible ban evasion',
+        endpoint: 'adminDecideVerification',
+        body: { decision: 'approve', overrideBanEvasion: true },
+        needsNote: true,
+        noteField: 'reason',
+        confirm: true,
+        danger: true,
+        showWhen: { field: 'possibleBanEvasion', equals: true },
+        acknowledge: 'I checked: this is not the banned person (override, audited).',
       },
       {
         id: 'reject',

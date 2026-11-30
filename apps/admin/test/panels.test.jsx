@@ -7,6 +7,8 @@ import { getPath, pathParams, rowId } from '../src/shared/lib/panels.js';
 import { PanelView } from '../src/widgets/panel/PanelView.jsx';
 
 const REPORT = '01936f3e-8a4b-7c2d-9e1f-000000000001';
+const REVIEW = '01936f3e-8a4b-7c2d-9e1f-000000000002';
+const OTHER = '01936f3e-8a4b-7c2d-9e1f-000000000003';
 const panel = /** @type {any} */ ({
   id: 'safety.reports',
   module: 'safety',
@@ -62,6 +64,37 @@ function setup(def = panel) {
             nextCursor: null,
           },
         ];
+      if (u.pathname === '/v1/admin/verification-reviews')
+        reply = [
+          200,
+          {
+            items: [
+              {
+                reviewId: REVIEW,
+                userId: 'u_twin00000000000000000',
+                status: 'pending',
+                idImageUrl: null,
+                submittedAt: '2026-11-30T10:00:00.000Z',
+                decidedAt: null,
+                possibleBanEvasion: true,
+              },
+              {
+                reviewId: OTHER,
+                userId: 'u_plain0000000000000000',
+                status: 'pending',
+                idImageUrl: null,
+                submittedAt: '2026-11-30T10:00:00.000Z',
+                decidedAt: null,
+                possibleBanEvasion: false,
+              },
+            ],
+            nextCursor: null,
+          },
+        ];
+      if (u.pathname.startsWith('/v1/admin/verification-reviews/') && init.method === 'POST') {
+        reply = [200, {}];
+        acted = true;
+      }
       if (u.pathname === `/v1/admin/reports/${REPORT}`)
         reply = [200, { evidence: { note: 'rude' } }];
       if (u.pathname === `/v1/admin/reports/${REPORT}/actions`) {
@@ -153,6 +186,72 @@ describe('generic admin panels', () => {
     expect(await screen.findByRole('cell', { name: 'harassment' })).toBeTruthy();
     expect(calls.find((c) => c.path.startsWith('/v1/admin/reports'))?.path).toBe(
       '/v1/admin/reports?priority=any_priority',
+    );
+  });
+
+  it('Phase 15A: a possible ban evasion is named at the top; its override needs a tick and a reason', async () => {
+    const { calls } = setup({
+      id: 'safety.verification-reviews',
+      module: 'safety',
+      title: 'ID verification',
+      list: {
+        endpoint: 'adminListVerificationReviews',
+        columns: [{ field: 'userId', label: 'User', kind: 'user' }],
+        alert: { field: 'possibleBanEvasion', label: 'Possible ban evasion' },
+      },
+      detail: null,
+      actions: [
+        {
+          id: 'approve',
+          label: 'Approve',
+          endpoint: 'adminDecideVerification',
+          body: { decision: 'approve' },
+          needsNote: false,
+          confirm: true,
+          danger: false,
+          showWhen: { field: 'possibleBanEvasion', equals: false },
+        },
+        {
+          id: 'approve_override',
+          label: 'Approve anyway',
+          endpoint: 'adminDecideVerification',
+          body: { decision: 'approve', overrideBanEvasion: true },
+          needsNote: true,
+          noteField: 'reason',
+          confirm: true,
+          danger: true,
+          showWhen: { field: 'possibleBanEvasion', equals: true },
+          acknowledge: 'I checked: this is not the banned person.',
+        },
+      ],
+    });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Possible ban evasion');
+    expect(alert.textContent).toContain('u_twin00000000000000000');
+    expect(alert.textContent).not.toContain('u_plain0000000000000000');
+    // The plain approve is only on the other row; the override only on the flagged one.
+    expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Approve anyway' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Approve anyway?' });
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note for the audit log' }), {
+      target: { value: 'Twin sister; ID and college differ.' },
+    });
+    expect(/** @type {HTMLButtonElement} */ (confirm).disabled).toBe(true); // not ticked yet
+    fireEvent.click(
+      within(dialog).getByRole('checkbox', { name: 'I checked: this is not the banned person.' }),
+    );
+    expect(/** @type {HTMLButtonElement} */ (confirm).disabled).toBe(false);
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+        path: `/v1/admin/verification-reviews/${REVIEW}/decision`,
+        body: {
+          decision: 'approve',
+          overrideBanEvasion: true,
+          reason: 'Twin sister; ID and college differ.',
+        },
+      }),
     );
   });
 });

@@ -152,3 +152,18 @@ body {
   align-items: center;
   min-height: 36px;
 }
+/* Phase 15A: a possible ban evasion is named at the top of the view and its row is marked. */
+.a-alert {
+  margin: var(--space-3) 0;
+  padding: var(--space-3);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+.a-alert ul {
+  margin: var(--space-1) 0 0;
+}
+.a-row--alert td {
+  background: var(--color-danger-soft);
+}

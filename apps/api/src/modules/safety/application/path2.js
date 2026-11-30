@@ -51,34 +51,45 @@ export function makePath2(deps) {
 
   /**
    * The Path 2 account and its steps so far, or (Phase 15A, ADR 0035) an active account a
-   * moderator asked for a face check: its reference is the main profile photo.
+   * moderator asked for a face check. Owner rule: a requested check is never matched against
+   * the profile photos (they need not show a face). A Path 2 account (`matchPath: 'path2'`) is
+   * matched against its sealed reference photo; any other account (`'path1'`) passes liveness
+   * only, and a moderator compares the sealed best frame with the profile photos by eye.
    * @param {string} userId
    */
   async function facts(userId) {
     const known = await /** @type {any} */ (identity).verificationFacts(userId);
     if (known?.status === 'active') {
-      const request = await read((stores) => stores.cases.openRequest(userId));
-      if (request) return { ...known, mode: /** @type {const} */ ('request'), request };
+      const request = await read((stores) => stores.cases.activeRequest(userId));
+      if (request?.status === 'in_review') {
+        throw new ServiceError('CONFLICT', {
+          message: 'A moderator is checking your face check. We will let you know.',
+        });
+      }
+      if (request) {
+        const reference =
+          known.verificationMethod === 'id_card'
+            ? await read((stores) => stores.path2.referencePhoto(userId))
+            : null;
+        return {
+          ...known,
+          mode: /** @type {const} */ ('request'),
+          request,
+          matchPath: /** @type {'path1' | 'path2'} */ (reference ? 'path2' : 'path1'),
+        };
+      }
     }
     if (!known || known.verificationMethod !== 'id_card' || known.status !== 'pending_review') {
       throw new ServiceError('FORBIDDEN', {
         message: 'This step is for sign-ups with a student ID that are waiting for review.',
       });
     }
-    return { ...known, mode: /** @type {const} */ ('signup'), request: null };
-  }
-
-  /**
-   * The photo the live face is matched against: the sealed reference photo for a sign-up, the
-   * main profile photo for a moderator's request.
-   * @param {string} userId @param {'signup' | 'request'} mode
-   */
-  async function referenceFor(userId, mode) {
-    if (mode === 'request') {
-      const key = await /** @type {any} */ (deps.profiles).mainPhotoKey(userId);
-      return key ? /** @type {Buffer} */ (await /** @type {any} */ (media).readPhoto(key)) : null;
-    }
-    return null;
+    return {
+      ...known,
+      mode: /** @type {const} */ ('signup'),
+      request: null,
+      matchPath: /** @type {'path1' | 'path2'} */ ('path2'),
+    };
   }
 
   /** @param {string} message */
@@ -170,6 +181,9 @@ export function makePath2(deps) {
     async (input, ctx) => {
       const userId = userIdOf(ctx);
       const known = await facts(userId);
+      // The reference photo is the one a moderator checked against the ID: it cannot be
+      // replaced to pass a moderator's face check request.
+      if (known.mode === 'request') throw new ServiceError('FORBIDDEN');
       if (!known.biometricConsent) throw missing('Agree to the live face check first.');
       if (!known.phoneVerified) throw missing('Verify your phone number first.');
       checkFile(input.photo);
@@ -195,7 +209,7 @@ export function makePath2(deps) {
     /** @param {{ uploadId: string }} input */
     async (input, ctx) => {
       const userId = userIdOf(ctx);
-      await facts(userId);
+      if ((await facts(userId)).mode === 'request') throw new ServiceError('FORBIDDEN');
       const raw = await redis.get(`safety:ref:${input.uploadId}`);
       const upload = raw ? JSON.parse(raw) : null;
       if (!upload || upload.userId !== userId) throw new ServiceError('NOT_FOUND');
@@ -222,11 +236,8 @@ export function makePath2(deps) {
   async function start(userId, viaLink) {
     const known = await facts(userId);
     if (!known.biometricConsent) throw missing('Agree to the live face check first.');
-    if (known.mode === 'request') {
-      if (!(await /** @type {any} */ (deps.profiles).mainPhotoKey(userId))) {
-        throw missing('Add a profile photo first.');
-      }
-    } else {
+    // A moderator's request needs no phone step and never a profile photo (ADR 0035).
+    if (known.mode === 'signup') {
       if (!known.phoneVerified) throw missing('Verify your phone number first.');
       if (!(await read((stores) => stores.path2.referencePhoto(userId)))) {
         throw missing('Add your reference photo first.');
@@ -266,13 +277,10 @@ export function makePath2(deps) {
       return { status: check.status, attemptsLeftToday: await attemptsLeft(userId) };
     }
     const known = await facts(userId);
-    /** @type {Buffer} */
-    let referenceBytes;
-    if (known.mode === 'request') {
-      const photo = await referenceFor(userId, 'request');
-      if (!photo) throw missing('Add a profile photo first.');
-      referenceBytes = photo;
-    } else {
+    // The sealed reference photo (Path 2), or none (Path 1: a moderator compares by eye).
+    /** @type {Buffer | null} */
+    let referenceBytes = null;
+    if (known.matchPath === 'path2') {
       const reference = await read((stores) => stores.path2.referencePhoto(userId));
       if (!reference) throw missing('Add your reference photo first.');
       referenceBytes = await open(reference.objectKey, AAD.reference(userId), {
@@ -286,7 +294,10 @@ export function makePath2(deps) {
     if (face.name === 'dev') {
       /** @type {any} */ (face).simulate(check.sessionId, {
         spoof: simulate === 'spoof',
-        image: simulate === 'other_face' ? DEV_OTHER_FACE : referenceBytes,
+        image:
+          simulate === 'other_face'
+            ? DEV_OTHER_FACE
+            : (referenceBytes ?? Buffer.from(`VOUCH-DEV-FACE:${userId}`)),
       });
     }
 
@@ -307,10 +318,13 @@ export function makePath2(deps) {
         outcome.failure = 'liveness';
       } else {
         const frame = live.referenceImage;
-        const { similarity } = await face.compareFaces(referenceBytes, frame);
-        outcome.similarity = similarity;
-        if (similarity < settings.matchSimilarity) outcome.failure = 'no_match';
-        else {
+        // The 1:1 match runs only against the sealed reference photo (Path 2).
+        if (referenceBytes) {
+          const { similarity } = await face.compareFaces(referenceBytes, frame);
+          outcome.similarity = similarity;
+          if (similarity < settings.matchSimilarity) outcome.failure = 'no_match';
+        }
+        if (outcome.failure === null) {
           const hits = (await face.searchFace(frame, settings.duplicateSimilarity)).filter(
             (h) => h.externalId !== userId,
           );
@@ -346,11 +360,13 @@ export function makePath2(deps) {
       return { status: stored.status, attemptsLeftToday: await attemptsLeft(userId) };
     }
     if (known.mode === 'request' && outcome.status === 'passed') {
-      // The moderator's request is met: the profile is shown again (ADR 0035).
+      // Path 2: the request is met and the profile is shown again. Path 1: the frame waits for
+      // a moderator, and the profile stays hidden until they pass it (ADR 0035).
       await /** @type {any} */ (deps).casesFlow.flow.closeRequest(userId, {
         passed: true,
         faceCheckId,
         frameKey: outcome.frameKey,
+        matchPath: known.matchPath,
       });
     }
     return { status: outcome.status, attemptsLeftToday: await attemptsLeft(userId) };
@@ -516,6 +532,7 @@ export function makePath2(deps) {
           ...(row.idImageKey ? ['id_front'] : []),
           ...(row.selfieImageKey ? ['selfie'] : []),
         ]),
+        possibleBanEvasion: false,
       };
     }
     const known = await /** @type {any} */ (identity).verificationFacts(row.userId);
@@ -528,6 +545,17 @@ export function makePath2(deps) {
     );
     const users = await identity.getUsersByIds(hits.map((h) => h.userId));
     const pub = new Map(users.map((u) => [u.id, u.publicId]));
+    // Whether each same-face account is banned now (a ban may start or end after the check).
+    const banned = new Set(
+      hits.length > 0
+        ? await read((stores) =>
+            stores.bans.activeAmong(
+              hits.map((h) => h.userId),
+              clock.now(),
+            ),
+          )
+        : [],
+    );
     const age = known?.birthDate
       ? Math.floor(
           (clock.now().getTime() - Date.parse(`${known.birthDate}T00:00:00Z`)) /
@@ -549,8 +577,16 @@ export function makePath2(deps) {
       possibleDuplicates: hits.map((h) => ({
         userId: pub.get(h.userId) ?? null,
         similarity: h.similarity,
-        banned: h.banned,
+        banned: banned.has(h.userId),
       })),
+      // Owner rule: shown at the top of the review; approval needs a written override.
+      possibleBanEvasion: banned.size > 0,
+      banEvasionOverride: row.banEvasionOverrideReason
+        ? {
+            reason: row.banEvasionOverrideReason,
+            at: (row.decidedAt ?? clock.now()).toISOString(),
+          }
+        : null,
     };
   }
 
@@ -588,6 +624,29 @@ export function makePath2(deps) {
     const bytes = choice.sealed
       ? await open(choice.key, choice.aad, log, trail)
       : await media.privateObjects.read(choice.key, settings.uploadMaxBytes);
+    return { contentType: sniff(bytes), base64: bytes.toString('base64') };
+  }
+
+  /**
+   * The sealed best frame of a moderator's face check request, for the moderator (ADR 0035).
+   * Decrypted, logged in the PII access log and audited.
+   * @param {string} frameKey @param {string} userId
+   * @param {{ staffId: string, reference: string, trail: import('../../../platform/uow.js').AuditTrail | null }} who
+   */
+  async function openFrame(frameKey, userId, { staffId, reference, trail }) {
+    const bytes = await open(
+      frameKey,
+      AAD.frame(userId),
+      {
+        subjectId: userId,
+        kind: 'liveness',
+        purpose: 'verification_review',
+        actorType: 'staff',
+        actorId: staffId,
+        reference,
+      },
+      trail,
+    );
     return { contentType: sniff(bytes), base64: bytes.toString('base64') };
   }
 
@@ -676,6 +735,7 @@ export function makePath2(deps) {
     sealSubmission,
     reviewExtras,
     verificationImage,
+    openFrame,
     afterDecision,
     onUnbanned,
     onBiometricWithdrawn,

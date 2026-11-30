@@ -284,26 +284,147 @@ export function makeCases(deps) {
   }
 
   /**
-   * Closes the open request after a face check (path2 calls it): passed lifts the hide; the
-   * frame is kept, sealed, for the moderator (deleted after PENDING_FRAME_MAX_DAYS).
-   * @param {string} userId @param {{ passed: boolean, faceCheckId: string, frameKey: string | null }} result
+   * After a passed face check on a moderator's request (path2 calls it). Owner rule: the check
+   * is never matched against the profile photos.
+   * - Path 2 (`matchPath: 'path2'`): already matched against the sealed reference photo, so the
+   *   request passes and the hide is lifted.
+   * - Path 1: liveness only; the sealed best frame waits (`in_review`) for a moderator, who
+   *   compares it with the profile photos by eye. The profile stays hidden until then.
+   * The frame is deleted after the decision, or after PENDING_FRAME_MAX_DAYS.
+   * @param {string} userId
+   * @param {{ passed: boolean, faceCheckId: string, frameKey: string | null, matchPath?: 'path1' | 'path2' }} result
    */
-  async function closeRequest(userId, { passed, faceCheckId, frameKey }) {
+  async function closeRequest(userId, { passed, faceCheckId, frameKey, matchPath = 'path2' }) {
     const open = await read((stores) => stores.cases.openRequest(userId));
     if (!open || !passed) return false;
     const at = clock.now();
-    await uow.run(async ({ stores, emit }) => {
-      await stores.cases.closeRequest(open.id, { status: 'passed', faceCheckId, frameKey, at });
+    const status = matchPath === 'path2' ? 'passed' : 'in_review';
+    const changed = await uow.run(async ({ stores, emit }) => {
+      const done =
+        status === 'passed'
+          ? await stores.cases.closeRequest(open.id, {
+              status,
+              faceCheckId,
+              frameKey,
+              at,
+              matchPath,
+            })
+          : await stores.cases.requestToReview(open.id, { faceCheckId, frameKey });
+      if (!done) return false;
       await emit(verificationRequested, {
         userId,
         requestId: open.id,
-        status: 'passed',
+        status,
         dueAt: open.dueAt.toISOString(),
         at: at.toISOString(),
       });
+      return true;
     });
-    await profiles.lift(userId, 'verification_request');
-    return true;
+    if (changed && status === 'passed') await profiles.lift(userId, 'verification_request');
+    return changed;
+  }
+
+  /**
+   * The moderator's decision on a Path 1 face check (ADR 0035): they looked at the sealed best
+   * frame next to the profile photos. A missing face in the profile photos is never a reason
+   * to fail: the photos need not show a face. Passing lifts the hide; failing keeps it (the
+   * moderator may then act on the report). The frame is deleted either way. A possible ban
+   * evasion (the face matches a banned account) needs the written override.
+   * @param {string} id
+   * @param {{ decision: 'pass' | 'fail', note: string, overrideBanEvasion?: boolean }} input
+   * @param {string} actorId @param {any} trail
+   */
+  async function decideRequest(id, input, actorId, trail = null) {
+    const at = clock.now();
+    const pending = await read((stores) => stores.cases.requestById(id));
+    if (!pending) throw new ServiceError('NOT_FOUND');
+    if (pending.status !== 'in_review') throw new ServiceError('CONFLICT');
+    const evasion = await possibleBanEvasionOf(pending);
+    if (input.decision === 'pass' && evasion && !input.overrideBanEvasion) {
+      throw new ServiceError('BAN_EVASION_OVERRIDE_REQUIRED');
+    }
+    const status = input.decision === 'pass' ? 'passed' : 'failed';
+    const row = await uow.run(async ({ stores, emit }) => {
+      const found = await stores.cases.requestForUpdate(id);
+      if (!found) throw new ServiceError('NOT_FOUND');
+      if (!(await stores.cases.decideRequest(id, { status, by: actorId, note: input.note, at }))) {
+        throw new ServiceError('CONFLICT');
+      }
+      await emit(verificationRequested, {
+        userId: found.userId,
+        requestId: id,
+        status,
+        dueAt: found.dueAt.toISOString(),
+        at: at.toISOString(),
+      });
+      // The reason is kept on the request (decision_note); audit details never hold notes.
+      await recordAudit(emit, trail, {
+        // The audit log's action names are `<word>.<words>` (no underscore in the first word).
+        action:
+          evasion && status === 'passed'
+            ? 'verification.request_passed_ban_evasion_override'
+            : `verification.request_${status}`,
+        targetType: 'verification_request',
+        targetId: id,
+        ...(evasion ? { details: { possibleBanEvasion: true } } : {}),
+      });
+      return { ...found, status, decidedAt: at, frameKey: null };
+    });
+    if (pending.frameKey) {
+      await /** @type {any} */ (deps).media.privateObjects
+        .remove([pending.frameKey])
+        .catch((/** @type {unknown} */ err) =>
+          logger.error({ err, requestId: id }, 'request frame delete failed; retention retries'),
+        );
+    }
+    if (status === 'passed') await profiles.lift(row.userId, 'verification_request');
+    return requestView(row, await publicIdsOf([row.userId]));
+  }
+
+  /**
+   * Whether the request's face check matched an account with an active ban (ADR 0032).
+   * @param {any} request
+   */
+  async function possibleBanEvasionOf(request) {
+    if (!request.faceCheckId) return false;
+    const check = await read((stores) => stores.path2.faceCheck(request.faceCheckId));
+    const others = (check?.dedupeHits ?? []).map((/** @type {any} */ h) => h.userId);
+    if (others.length === 0) return false;
+    const banned = await read((stores) => stores.bans.activeAmong(others, clock.now()));
+    return banned.length > 0;
+  }
+
+  /** @param {any} r @param {(id: string) => string} pub */
+  async function requestView(r, pub) {
+    const inReview = r.status === 'in_review';
+    return {
+      requestId: r.id,
+      userId: pub(r.userId),
+      reason: r.reason,
+      status: r.status,
+      dueAt: r.dueAt.toISOString(),
+      createdAt: r.createdAt.toISOString(),
+      matchPath: r.matchPath ?? null,
+      images: inReview && r.frameKey ? ['liveness'] : [],
+      // What the moderator compares the frame with, by eye only (never matched automatically).
+      profilePhotoUrls: inReview ? await profiles.photoUrlsOf(r.userId) : [],
+      possibleBanEvasion: inReview ? await possibleBanEvasionOf(r) : false,
+      decidedAt: r.decidedAt?.toISOString() ?? null,
+    };
+  }
+
+  /**
+   * The sealed best frame of a request in review, for the moderator (decrypted and logged).
+   * @param {string} id @param {string} staffId @param {any} trail
+   */
+  async function requestImage(id, staffId, trail = null) {
+    const row = await read((stores) => stores.cases.requestById(id));
+    if (!row || row.status !== 'in_review' || !row.frameKey) throw new ServiceError('NOT_FOUND');
+    return /** @type {any} */ (deps).path2Flow.openFrame(row.frameKey, row.userId, {
+      staffId,
+      reference: id,
+      trail,
+    });
   }
 
   const getMyVerificationRequest = useCase(
@@ -328,14 +449,7 @@ export function makeCases(deps) {
     const pub = await publicIdsOf(page.map((/** @type {any} */ r) => r.userId));
     const last = page.at(-1);
     return {
-      items: page.map((/** @type {any} */ r) => ({
-        requestId: r.id,
-        userId: pub(r.userId),
-        reason: r.reason,
-        status: r.status,
-        dueAt: r.dueAt.toISOString(),
-        createdAt: r.createdAt.toISOString(),
-      })),
+      items: await Promise.all(page.map((/** @type {any} */ r) => requestView(r, pub))),
       nextCursor:
         rows.length > limit && last ? encodeCursor({ at: last.createdAt, id: last.id }) : null,
     };
@@ -695,6 +809,8 @@ export function makeCases(deps) {
     warnTarget,
     requestVerification,
     closeRequest,
+    decideRequest,
+    requestImage,
     getMyVerificationRequest,
     listVerificationRequests,
     listMyWarnings,

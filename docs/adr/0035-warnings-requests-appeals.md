@@ -15,15 +15,40 @@
 
 ### Verification requests
 
+Revised by the owner on 2026-11-30, before the phase was approved. **Profile photos never have to
+match the face, and photos without a face are allowed.** So a requested check is never compared
+with the profile photos.
+
 - `request_verification` on a report opens one request per user, due in
   `REQUEST_VERIFICATION_DAYS` (10).
 - The profile is hidden with the reason `verification_request`, and a push goes out.
 - The student first gives the biometric consent, recorded separately
   (`POST /v1/me/consents/biometric`, purpose `biometric`). They then take the same short live
-  face check as Path 2, matched against their main profile photo. No phone step is needed.
-- Passing closes the request and lifts only that hide reason. The best frame is kept sealed,
-  and deleted within `PENDING_FRAME_MAX_DAYS` (30) like every other frame (owner answer 3).
-- A request past its deadline expires. The profile stays hidden for a moderator.
+  face check as Path 2. No phone step is needed, and no profile photo is required.
+- **Path 2 accounts** (signed up with a student ID, with a sealed reference photo):
+  - The live check is compared (`CompareFaces`) with the stored reference photo, the photo a
+    moderator already checked against the ID.
+  - A pass closes the request (`passed`, `match_path = 'path2'`) and lifts only that hide
+    reason.
+  - The reference photo cannot be replaced while a request is open.
+- **Path 1 accounts** (and any account without a reference photo):
+  - No automatic comparison is made.
+  - A passed liveness check moves the request to `in_review`. The sealed best frame waits for a
+    moderator, and the profile stays hidden.
+  - In the "Face check requests" panel the moderator opens the frame (decrypted, logged in
+    `platform.pii_access_log` and the audit log) next to the profile photos.
+  - They pass or fail it by eye, with a written note
+    (`POST /v1/admin/verification-requests/{id}/decision`).
+  - A missing face in the profile photos is never a reason to fail.
+  - Pass lifts the hide. Fail keeps it, and the moderator can then act on the report.
+  - The frame is deleted at the decision.
+- A failed liveness check (a spoof) never reaches the moderator; the student can try again
+  within the daily attempts.
+- A request past its deadline expires while `open`; one `in_review` waits for the moderator.
+- A frame not decided within `PENDING_FRAME_MAX_DAYS` (30) is deleted like every other frame
+  (owner answer 3).
+- If the face search matched an account with an active ban, the request is marked "possible ban
+  evasion". Passing it needs the same explicit, written override as a sign-up (ADR 0032).
 
 ### Appeals
 
@@ -48,14 +73,28 @@
 
 ### Screenshots
 
-- Mobile blocks screenshots and recordings on chat, profile (deck) and photo screens with
-  `expo-screen-capture` (FLAG_SECURE on Android). iOS cannot block a screenshot; recordings
-  and the app switcher are hidden.
+- **Android:** screenshots and recordings are blocked on chat, profile (deck) and photo
+  screens with `expo-screen-capture` (FLAG_SECURE).
+- **iOS:** a screenshot cannot be blocked; recordings and the app switcher are hidden.
+  - On the same three screens, expo-screen-capture's screenshot listener shows the person who
+    took it: "Sharing someone's photos or chats without consent can be illegal and may get
+    your account banned."
+  - It is shown once per visit of the screen. Each focus is a new visit.
+  - Owner rule: the other person is **not** told. Nothing is sent to the server.
+  - The logic is `useScreenshotWarning` in features-core; the mobile wrapper is
+    `shared/lib/screen-capture.js`, with `ScreenshotWarning`.
 - The web shows the owner's warning text in the chat.
 
 ## Consequences
 
-- Tests: `safety-cases.integration.test.js` (warning and push, request to face check to
-  visible, the appeal lifecycle, the download), `features-core/test/safety.test.js`,
-  `web/test/App.test.jsx` (help in English and Hindi, appeal without a token) and the i18n
-  and domain tests.
+- Tests:
+  - `safety-cases.integration.test.js`: the warning and push; Path 1 requests (no comparison,
+    passed and failed by a moderator, photos without a face, a ban-evasion override); the
+    appeal lifecycle; the download.
+  - `path2.integration.test.js`: a Path 2 request is matched against the reference photo
+    only.
+  - `features-core/test/screenshot.test.jsx` and `mobile/test/screenshot.test.js`: the iOS
+    warning.
+  - `features-core/test/safety.test.js`,
+    `web/test/App.test.jsx` (help in English and Hindi, appeal without a token) and the i18n
+    and domain tests.

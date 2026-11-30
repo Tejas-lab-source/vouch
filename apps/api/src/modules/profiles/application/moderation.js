@@ -8,9 +8,9 @@ import { applyChange } from './changes.js';
  * `hidden` keeps the profile out of decks, matches and chats' cards; unhiding returns it to
  * `active` when complete, else `pending`. Both are idempotent and emit `profile.updated.v1`
  * only when the status changes.
- * @param {Pick<import('../ports.js').ProfilesDeps, 'uow' | 'read' | 'cards' | 'clock'>} deps
+ * @param {Pick<import('../ports.js').ProfilesDeps, 'uow' | 'read' | 'cards' | 'clock' | 'media'>} deps
  */
-export function makeProfileModeration({ uow, read, cards, clock }) {
+export function makeProfileModeration({ uow, read, cards, clock, media }) {
   /**
    * Hides with a reason, or lifts reasons. A profile stays hidden while any reason remains
    * (Phase 15A): re-verifying a graduation never undoes a report hide.
@@ -128,13 +128,15 @@ export function makeProfileModeration({ uow, read, cards, clock }) {
       });
     },
     /**
-     * Phase 15A (verification requests): the object key of the user's first approved photo,
-     * which a requested live face check is matched against. Null without one.
+     * Phase 15A (verification requests, ADR 0035): the user's approved photos, largest size, for
+     * the moderator to look at next to the live face check's best frame. The photos are never
+     * compared with a face automatically (owner rule: they need not show a face).
      * @param {string} userId
+     * @returns {Promise<string[]>}
      */
-    mainPhotoKey: async (userId) => {
+    photoUrlsOf: async (userId) => {
       const photos = await read((stores) => stores.photos.approvedForUsers([userId]));
-      return /** @type {string | null} */ (photos.at(0)?.key1080 ?? null);
+      return photos.flatMap((p) => (p.key1080 ? [media.photoUrl(p.key1080)] : []));
     },
     /** @param {string} userId */
     statusOf: async (userId) =>

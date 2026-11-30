@@ -311,8 +311,10 @@ describe('safety cases (Phase 15A, Stage 4)', () => {
     );
   });
 
-  it('a verification request hides the profile until a live face check against the profile photo passes', async () => {
+  /** A moderator's face check request on a fresh, complete Path 1 profile. */
+  async function requested() {
     const [reporter, target] = [await b.signUp(), await b.signUp()];
+    // Profile photos without a face (plain generated images): never a reason to fail.
     await b.completeProfile(target);
     const filed = await report(reporter, {
       targetId: target.publicId,
@@ -324,13 +326,45 @@ describe('safety cases (Phase 15A, Stage 4)', () => {
       body: { action: 'request_verification', note: 'Photos may not be theirs.' },
     });
     expect(acted.status).toBe(200);
+    return target;
+  }
+
+  /** @param {any} user @param {'pass' | 'spoof' | 'other_face'} simulate */
+  async function faceCheck(user, simulate) {
+    const started = await b.call('POST', '/v1/verification/face-check', {
+      token: user.token,
+      body: {},
+    });
+    expect(started.status).toBe(201);
+    const done = await b.call(
+      'POST',
+      `/v1/verification/face-check/${started.body.faceCheckId}/result`,
+      { token: user.token, body: { simulate } },
+    );
+    return { faceCheckId: started.body.faceCheckId, result: done.body };
+  }
+
+  /** @param {any} user */
+  const consent = (user) =>
+    b.call('POST', '/v1/me/consents/biometric', {
+      token: user.token,
+      body: { noticeVersion: '2026-12-draft' },
+    });
+
+  /** @param {any} user */
+  const inReview = async (user) => {
+    const listed = await b.call('GET', '/v1/admin/verification-requests?status=in_review', {
+      token: mod,
+    });
+    expect(listed.status).toBe(200);
+    return listed.body.items.find((/** @type {any} */ r) => r.userId === user.publicId);
+  };
+
+  it('Path 1: a requested face check is never compared with the profile photos; a moderator passes it by eye', async () => {
+    const target = await requested();
     expect((await profileOf(target.id)).hidden_reasons).toContain('verification_request');
     const mine = await b.call('GET', '/v1/me/verification-request', { token: target.token });
     expect(mine.body.request).toMatchObject({ status: 'open' });
-    const listed = await b.call('GET', '/v1/admin/verification-requests', { token: mod });
-    expect(listed.body.items.some((/** @type {any} */ r) => r.userId === target.publicId)).toBe(
-      true,
-    );
 
     // Biometric consent first (recorded separately), then the face check.
     const noConsent = await b.call('POST', '/v1/verification/face-check', {
@@ -339,29 +373,139 @@ describe('safety cases (Phase 15A, Stage 4)', () => {
     });
     expect(noConsent.status).toBe(409);
     expect(noConsent.body.error.code).toBe('VERIFICATION_STEP_MISSING');
-    const consent = await b.call('POST', '/v1/me/consents/biometric', {
-      token: target.token,
-      body: { noticeVersion: '2026-12-draft' },
-    });
-    expect(consent.status).toBe(200);
-    const started = await b.call('POST', '/v1/verification/face-check', {
+    expect((await consent(target)).status).toBe(200);
+    const comparesBefore = b.faceCompares.length;
+    const { faceCheckId, result } = await faceCheck(target, 'pass');
+    expect(result.status).toBe('passed');
+    // No automatic comparison at all, so photos without a face cannot fail it.
+    expect(b.faceCompares.length).toBe(comparesBefore);
+    const [check] = await b.infra
+      .admin`SELECT similarity, frame_key FROM safety.face_checks WHERE id = ${faceCheckId}`;
+    expect(check.similarity).toBeNull();
+
+    // Waiting for a moderator: the profile stays hidden; another check cannot be started.
+    const after = await b.call('GET', '/v1/me/verification-request', { token: target.token });
+    expect(after.body.request.status).toBe('in_review');
+    expect((await profileOf(target.id)).hidden_reasons).toContain('verification_request');
+    const again = await b.call('POST', '/v1/verification/face-check', {
       token: target.token,
       body: {},
     });
-    expect(started.status).toBe(201);
-    const done = await b.call(
+    expect(again.status).toBe(409);
+
+    // The moderator sees the sealed best frame next to the profile photos.
+    const row = await inReview(target);
+    expect(row).toMatchObject({
+      status: 'in_review',
+      matchPath: 'path1',
+      images: ['liveness'],
+      possibleBanEvasion: false,
+    });
+    expect(row.profilePhotoUrls).toHaveLength(2);
+    const image = await b.call('GET', `/v1/admin/verification-requests/${row.requestId}/image`, {
+      token: mod,
+    });
+    expect(image.status).toBe(200);
+    expect(image.body.contentType).toMatch(/^image\//);
+    const logged = await b.infra.admin`SELECT purpose, actor_type FROM platform.pii_access_log
+      WHERE subject_id = ${target.id} AND actor_type = 'staff'`;
+    expect(logged).toEqual([{ purpose: 'verification_review', actor_type: 'staff' }]);
+
+    // Pass by eye: the hide is lifted, the frame deleted, the decision audited.
+    const noNote = await b.call(
       'POST',
-      `/v1/verification/face-check/${started.body.faceCheckId}/result`,
-      {
-        token: target.token,
-        body: { simulate: 'pass' },
-      },
+      `/v1/admin/verification-requests/${row.requestId}/decision`,
+      { token: mod, body: { decision: 'pass' } },
     );
-    expect(done.body.status).toBe('passed');
-    const after = await b.call('GET', '/v1/me/verification-request', { token: target.token });
-    expect(after.body.request.status).toBe('passed');
+    expect(noNote.status).toBe(400);
+    const passed = await b.call(
+      'POST',
+      `/v1/admin/verification-requests/${row.requestId}/decision`,
+      { token: mod, body: { decision: 'pass', note: 'Same person as in the photos.' } },
+    );
+    expect(passed.status).toBe(200);
+    expect(passed.body).toMatchObject({ status: 'passed', images: [] });
     expect((await profileOf(target.id)).hidden_reasons ?? []).not.toContain('verification_request');
-  });
+    const [stored] = await b.infra.admin`SELECT status, frame_key, decision_note, match_path
+      FROM safety.verification_requests WHERE id = ${row.requestId}`;
+    expect(stored).toMatchObject({
+      status: 'passed',
+      frame_key: null,
+      decision_note: 'Same person as in the photos.',
+      match_path: 'path1',
+    });
+    await eventually(async () => {
+      const rows = await b.infra.admin`SELECT 1 FROM admin.audit_log
+        WHERE action = 'verification.request_passed' AND target_id = ${row.requestId}`;
+      return rows.length === 1 || null;
+    }, WAIT_MS);
+    const twice = await b.call(
+      'POST',
+      `/v1/admin/verification-requests/${row.requestId}/decision`,
+      { token: mod, body: { decision: 'fail', note: 'x' } },
+    );
+    expect(twice.status).toBe(409);
+  }, 60_000);
+
+  it('Path 1: a different face still reaches the moderator (no automatic match); failing keeps the profile hidden', async () => {
+    const target = await requested();
+    expect((await consent(target)).status).toBe(200);
+    const { result } = await faceCheck(target, 'other_face');
+    expect(result.status).toBe('passed'); // liveness passed; only a person compares faces
+    const row = await inReview(target);
+    const failed = await b.call(
+      'POST',
+      `/v1/admin/verification-requests/${row.requestId}/decision`,
+      { token: mod, body: { decision: 'fail', note: 'Not the person in the photos.' } },
+    );
+    expect(failed.body.status).toBe('failed');
+    const mine = await b.call('GET', '/v1/me/verification-request', { token: target.token });
+    expect(mine.body.request.status).toBe('failed');
+    expect((await profileOf(target.id)).hidden_reasons).toContain('verification_request');
+    // A failed liveness (a spoof) never reaches the moderator.
+    const other = await requested();
+    await consent(other);
+    expect((await faceCheck(other, 'spoof')).result.status).toBe('failed');
+    expect(await inReview(other)).toBeUndefined();
+  }, 60_000);
+
+  it('a face check request whose face matches a banned account needs the written override to pass', async () => {
+    const target = await requested();
+    await consent(target);
+    const { faceCheckId } = await faceCheck(target, 'pass');
+    // The face search found a banned account (set here: the dev search matches exact bytes).
+    const bannedUser = await b.signUp();
+    const ban = await b.call('POST', '/v1/admin/bans', {
+      token: adminToken,
+      body: { userId: bannedUser.publicId, reason: 'Repeated harassment.' },
+    });
+    expect(ban.status).toBe(201);
+    await b.infra.admin`UPDATE safety.face_checks SET dedupe_hits = ${b.infra.admin.json([
+      { userId: bannedUser.id, similarity: 99.5, banned: true },
+    ])} WHERE id = ${faceCheckId}`;
+    const row = await inReview(target);
+    expect(row.possibleBanEvasion).toBe(true);
+    const decide = (/** @type {Record<string, unknown>} */ body) =>
+      b.call('POST', `/v1/admin/verification-requests/${row.requestId}/decision`, {
+        token: mod,
+        body,
+      });
+    const plain = await decide({ decision: 'pass', note: 'Looks like them.' });
+    expect(plain.status).toBe(409);
+    expect(plain.body.error.code).toBe('BAN_EVASION_OVERRIDE_REQUIRED');
+    const allowed = await decide({
+      decision: 'pass',
+      note: 'Not the banned person: different face shape; checked both.',
+      overrideBanEvasion: true,
+    });
+    expect(allowed.body.status).toBe('passed');
+    await eventually(async () => {
+      const rows = await b.infra.admin`SELECT details FROM admin.audit_log
+        WHERE action = 'verification.request_passed_ban_evasion_override'
+          AND target_id = ${row.requestId}`;
+      return rows.length === 1 ? rows : null;
+    }, WAIT_MS);
+  }, 60_000);
 
   it('a banned student appeals once with the appeal-only token; overturning lifts the ban', async () => {
     const user = await b.signUp();

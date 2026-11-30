@@ -193,6 +193,11 @@ export function createSafetyStores(tx) {
             decision_reason = ${reason}, decided_at = ${at}
           WHERE id = ${id} AND status = 'pending'`;
       },
+      /** Phase 15A: the moderator's written override of a possible ban evasion. */
+      recordBanEvasionOverride: async (id, { by, reason }) => {
+        await tx`UPDATE safety.verification_reviews SET ban_evasion_override_by = ${by},
+            ban_evasion_override_reason = ${reason} WHERE id = ${id}`;
+      },
       list: async ({ status, after, limit }) =>
         /** @type {any} */ (
           await tx`SELECT * FROM safety.verification_reviews
@@ -432,6 +437,35 @@ export function createSafetyStores(tx) {
               WHERE user_id = ${userId} AND status = 'open'`
           )[0]
         ) ?? null,
+      /** Phase 15A: the open request, or one waiting for a moderator ('in_review'). */
+      activeRequest: async (userId) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM safety.verification_requests
+              WHERE user_id = ${userId} AND status IN ('open', 'in_review')`
+          )[0]
+        ) ?? null,
+      requestById: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.verification_requests WHERE id = ${id}`)[0]
+        ) ?? null,
+      requestForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.verification_requests WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      /** A Path 1 liveness pass: the sealed best frame waits for a moderator (ADR 0035). */
+      requestToReview: async (id, { faceCheckId, frameKey }) =>
+        (
+          await tx`UPDATE safety.verification_requests SET status = 'in_review',
+              match_path = 'path1', face_check_id = ${faceCheckId}, frame_key = ${frameKey}
+            WHERE id = ${id} AND status = 'open'`
+        ).count === 1,
+      decideRequest: async (id, { status, by, note, at }) =>
+        (
+          await tx`UPDATE safety.verification_requests SET status = ${status},
+              decided_by = ${by}, decision_note = ${note}, decided_at = ${at}, frame_key = NULL
+            WHERE id = ${id} AND status = 'in_review'`
+        ).count === 1,
       latestRequest: async (userId) =>
         /** @type {any} */ (
           (
@@ -439,10 +473,11 @@ export function createSafetyStores(tx) {
               ORDER BY created_at DESC LIMIT 1`
           )[0]
         ) ?? null,
-      closeRequest: async (id, { status, faceCheckId, frameKey, at }) =>
+      closeRequest: async (id, { status, faceCheckId, frameKey, at, matchPath }) =>
         (
           await tx`UPDATE safety.verification_requests SET status = ${status},
-              face_check_id = ${faceCheckId ?? null}, frame_key = ${frameKey ?? null}, decided_at = ${at}
+              face_check_id = ${faceCheckId ?? null}, frame_key = ${frameKey ?? null}, decided_at = ${at},
+              match_path = COALESCE(${matchPath ?? null}, match_path)
             WHERE id = ${id} AND status = 'open'`
         ).count === 1,
       releaseRequestFrames: async (frameKeys) => {

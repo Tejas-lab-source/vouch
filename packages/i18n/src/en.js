@@ -294,13 +294,19 @@ export const en = Object.freeze({
   'appeal.overturned': 'Your appeal was accepted. You can sign in again.',
   'appeal.signIn': 'Back to sign in',
   'appeal.expired': 'This page has expired. Sign in again to appeal.',
+  'safety.screenshotWarning':
+    "Sharing someone's photos or chats without consent can be illegal and may get your account banned.",
   'verifyRequest.title': 'Please confirm it is you',
   'verifyRequest.body':
     'A moderator asked for a short live face check. Your profile is hidden until it passes, by {date}.',
   'verifyRequest.consent':
-    'I agree to a short live face check. It is compared with my main profile photo. The check frame is kept, encrypted, only until a moderator decides (30 days at most).',
+    'I agree to a short live face check. It is never compared with my profile photos automatically: if I verified with a student ID, it is compared with my reference photo; otherwise a moderator looks at it next to my profile photos. The check frame is kept, encrypted, only until a moderator decides (30 days at most).',
   'verifyRequest.start': 'Start the face check',
   'verifyRequest.passed': 'Thanks, you are verified. Your profile is visible again.',
+  'verifyRequest.inReview':
+    'Thanks. A moderator is checking your face check. Your profile stays hidden until they finish.',
+  'verifyRequest.failed':
+    'A moderator could not confirm it is you. Your profile stays hidden. Check your warnings for what to do next.',
   'verifyRequest.banner': 'Your profile is hidden until you complete a short live face check.',
   'common.cancel': 'Cancel',
 

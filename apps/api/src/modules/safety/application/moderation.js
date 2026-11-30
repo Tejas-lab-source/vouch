@@ -571,8 +571,11 @@ export function makeModeration(deps) {
 
   /**
    * Approves (activates the account) or rejects (the student may submit again) a review.
+   * Phase 15A: when a same-face account has an active ban (possible ban evasion), approval
+   * needs `overrideBanEvasion` and a written reason, kept on the review and audited. Nothing is
+   * ever rejected automatically (twins, false matches).
    * @param {string} id
-   * @param {{ decision: 'approve' | 'reject', reason?: string }} input
+   * @param {{ decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input
    * @param {string} actorId
    * @param {import('../../../platform/uow.js').AuditTrail | null} [trail]
    */
@@ -583,6 +586,18 @@ export function makeModeration(deps) {
       if (!found) throw new ServiceError('NOT_FOUND');
       if (found.status !== 'pending') throw new ServiceError('CONFLICT');
       const status = input.decision === 'approve' ? 'approved' : 'rejected';
+      const others = (found.dedupeHits ?? []).map((/** @type {any} */ h) => h.userId);
+      const evasion = others.length > 0 && (await stores.bans.activeAmong(others, now)).length > 0;
+      const reason = input.reason?.trim() ?? '';
+      if (status === 'approved' && evasion) {
+        if (!input.overrideBanEvasion) throw new ServiceError('BAN_EVASION_OVERRIDE_REQUIRED');
+        if (reason.length === 0) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Write why this is not the banned person.',
+          });
+        }
+        await stores.verifications.recordBanEvasionOverride(id, { by: actorId, reason });
+      }
       await stores.verifications.decide(id, {
         status,
         by: actorId,
@@ -595,10 +610,15 @@ export function makeModeration(deps) {
         decision: status,
         decidedAt: now.toISOString(),
       });
+      // The override's reason is on the review; audit details never hold notes.
       await recordAudit(emit, trail, {
-        action: `verification.${input.decision}`,
+        action:
+          evasion && status === 'approved'
+            ? 'verification.approve_ban_evasion_override'
+            : `verification.${input.decision}`,
         targetType: 'verification',
         targetId: id,
+        ...(evasion ? { details: { possibleBanEvasion: true } } : {}),
       });
       return { ...found, status, decidedAt: now };
     });
