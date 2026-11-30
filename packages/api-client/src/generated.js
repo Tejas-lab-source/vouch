@@ -114,6 +114,15 @@ export const adminDecidePhoto = (client, input) =>
   client.call(ENDPOINTS.adminDecidePhoto, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/posts/{id}/decision — Phase 15B: approve, hold or reject a club post, with a reason the poster sees.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decidePost.params>, body: import('zod').input<typeof import('@vouch/contracts').decidePost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decidePost.response.schema>>}
+ */
+export const adminDecidePost = (client, input) =>
+  client.call(ENDPOINTS.adminDecidePost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/verification-reviews/{id}/decision — Approve (activates the user) or reject an ID-card verification.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideVerification.params>, body: import('zod').input<typeof import('@vouch/contracts').decideVerification.body>, signal?: AbortSignal }} input
@@ -148,6 +157,15 @@ export const adminGetClubRequestEvidence = (client, input) =>
  */
 export const adminGetLawfulPackage = (client, input) =>
   client.call(ENDPOINTS.adminGetLawfulPackage, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/posts/{id}/history — Phase 15B: who wrote a post and every version of it (admin only; audited).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getPostHistory.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getPostHistory.response.schema>>}
+ */
+export const adminGetPostHistory = (client, input) =>
+  client.call(ENDPOINTS.adminGetPostHistory, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/reports/{id} — One report with its evidence snapshot (the only way staff can read chat).
@@ -193,6 +211,15 @@ export const adminGetVerificationRequestImage = (client, input) =>
  */
 export const adminHideClub = (client, input) =>
   client.call(ENDPOINTS.adminHideClub, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/posts/{id}/visibility — Phase 15B: hide a post from the feed or show it again (moderators).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').hideAdminPost.params>, body: import('zod').input<typeof import('@vouch/contracts').hideAdminPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').hideAdminPost.response.schema>>}
+ */
+export const adminHidePost = (client, input) =>
+  client.call(ENDPOINTS.adminHidePost, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/bans/{id}/lift — Lift a ban. Idempotent on the ban id.
@@ -330,6 +357,24 @@ export const adminListPhotoReviews = (client, input = {}) =>
   client.call(ENDPOINTS.adminListPhotoReviews, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/post-reviews — Phase 15B: club posts waiting for review, oldest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listPostReviews.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listPostReviews.response.schema>>}
+ */
+export const adminListPostReviews = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListPostReviews, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/posts — Phase 15B: club posts, newest first, by club and status.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminPosts.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminPosts.response.schema>>}
+ */
+export const adminListPosts = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListPosts, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/reports — Moderation queue, oldest first, filtered by status.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listReports.query>, signal?: AbortSignal }} [input]
@@ -382,6 +427,15 @@ export const adminLogout = (client, input) =>
  */
 export const adminPutFlag = (client, input) =>
   client.call(ENDPOINTS.adminPutFlag, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/posts/{id}/removal — Phase 15B: remove a post (admin), with a reason the poster sees.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').removeAdminPost.params>, body: import('zod').input<typeof import('@vouch/contracts').removeAdminPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').removeAdminPost.response.schema>>}
+ */
+export const adminRemovePost = (client, input) =>
+  client.call(ENDPOINTS.adminRemovePost, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/grievances/{id}/resolution — Phase 15A: resolve or reject a grievance; the complainant is emailed the outcome.
@@ -465,6 +519,24 @@ export const createClubAccessUpload = (client, input) =>
   client.call(ENDPOINTS.createClubAccessUpload, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/clubs/{id}/posts — Phase 15B: post an event or an update for a club I post for.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').createClubPost.params>, body: import('zod').input<typeof import('@vouch/contracts').createClubPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createClubPost.response.schema>>}
+ */
+export const createClubPost = (client, input) =>
+  client.call(ENDPOINTS.createClubPost, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/clubs/{id}/post-uploads — Phase 15B: an upload for a post image (club posters only).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').createClubPostUpload.params>, body: import('zod').input<typeof import('@vouch/contracts').createClubPostUpload.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createClubPostUpload.response.schema>>}
+ */
+export const createClubPostUpload = (client, input) =>
+  client.call(ENDPOINTS.createClubPostUpload, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/face-check/web-link — Phase 15A: "Finish your face check on the web" when the app cannot run it.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createFaceCheckWebLink.body>, signal?: AbortSignal }} input
@@ -517,6 +589,15 @@ export const createUpload = (client, input) =>
  */
 export const deleteAccount = (client, input = {}) =>
   client.call(ENDPOINTS.deleteAccount, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/clubs/{id}/posts/{postId} — Phase 15B: delete a post (kept hidden for LEGAL_RETENTION_DAYS, then erased).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deleteClubPost.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deleteClubPost.response.schema>>}
+ */
+export const deleteClubPost = (client, input) =>
+  client.call(ENDPOINTS.deleteClubPost, /** @type {CallInput} */ (input));
 
 /**
  * DELETE /v1/me/photos/{id} — Remove one of your photos (pending, approved or rejected) and its stored files.
@@ -706,6 +787,15 @@ export const listMessages = (client, input) =>
  */
 export const listMyBlocks = (client, input = {}) =>
   client.call(ENDPOINTS.listMyBlocks, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/club-posts — Phase 15B: the posts of the clubs I post for, newest first, with their status.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listMyClubPosts.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listMyClubPosts.response.schema>>}
+ */
+export const listMyClubPosts = (client, input = {}) =>
+  client.call(ENDPOINTS.listMyClubPosts, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/warnings — Phase 15A: warnings from the moderators, newest first.
@@ -960,6 +1050,15 @@ export const unmatch = (client, input) =>
   client.call(ENDPOINTS.unmatch, /** @type {CallInput} */ (input));
 
 /**
+ * PATCH /v1/clubs/{id}/posts/{postId} — Phase 15B: edit a post (every version is kept for staff).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateClubPost.params>, body: import('zod').input<typeof import('@vouch/contracts').updateClubPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateClubPost.response.schema>>}
+ */
+export const updateClubPost = (client, input) =>
+  client.call(ENDPOINTS.updateClubPost, /** @type {CallInput} */ (input));
+
+/**
  * PATCH /v1/me/profile — Edit profile fields and preferences. Send only the fields that change.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').updateMyProfile.body>, signal?: AbortSignal }} input
@@ -1081,6 +1180,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminDecidePost: {
+    id: 'adminDecidePost',
+    method: 'POST',
+    path: '/v1/admin/posts/{id}/decision',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminDecideVerification: {
     id: 'adminDecideVerification',
     method: 'POST',
@@ -1106,6 +1212,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminGetLawfulPackage',
     method: 'GET',
     path: '/v1/admin/lawful-requests/{id}/package',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminGetPostHistory: {
+    id: 'adminGetPostHistory',
+    method: 'GET',
+    path: '/v1/admin/posts/{id}/history',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -1141,6 +1254,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminHideClub',
     method: 'POST',
     path: '/v1/admin/clubs/{id}/visibility',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminHidePost: {
+    id: 'adminHidePost',
+    method: 'POST',
+    path: '/v1/admin/posts/{id}/visibility',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -1249,6 +1369,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListPostReviews: {
+    id: 'adminListPostReviews',
+    method: 'GET',
+    path: '/v1/admin/post-reviews',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListPosts: {
+    id: 'adminListPosts',
+    method: 'GET',
+    path: '/v1/admin/posts',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListReports: {
     id: 'adminListReports',
     method: 'GET',
@@ -1290,6 +1424,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/flags/{key}',
     auth: 'admin',
     idempotency: 'none',
+  },
+  adminRemovePost: {
+    id: 'adminRemovePost',
+    method: 'POST',
+    path: '/v1/admin/posts/{id}/removal',
+    auth: 'admin',
+    idempotency: 'header',
   },
   adminResolveGrievance: {
     id: 'adminResolveGrievance',
@@ -1354,6 +1495,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  createClubPost: {
+    id: 'createClubPost',
+    method: 'POST',
+    path: '/v1/clubs/{id}/posts',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  createClubPostUpload: {
+    id: 'createClubPostUpload',
+    method: 'POST',
+    path: '/v1/clubs/{id}/post-uploads',
+    auth: 'user',
+    idempotency: 'header',
+  },
   createFaceCheckWebLink: {
     id: 'createFaceCheckWebLink',
     method: 'POST',
@@ -1393,6 +1548,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'deleteAccount',
     method: 'DELETE',
     path: '/v1/me',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  deleteClubPost: {
+    id: 'deleteClubPost',
+    method: 'DELETE',
+    path: '/v1/clubs/{id}/posts/{postId}',
     auth: 'user',
     idempotency: 'none',
   },
@@ -1534,6 +1696,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'listMyBlocks',
     method: 'GET',
     path: '/v1/me/blocks',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  listMyClubPosts: {
+    id: 'listMyClubPosts',
+    method: 'GET',
+    path: '/v1/me/club-posts',
     auth: 'user',
     idempotency: 'none',
   },
@@ -1726,6 +1895,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/matches/{id}/unmatch',
     auth: 'user',
     idempotency: 'path',
+  },
+  updateClubPost: {
+    id: 'updateClubPost',
+    method: 'PATCH',
+    path: '/v1/clubs/{id}/posts/{postId}',
+    auth: 'user',
+    idempotency: 'none',
   },
   updateMyProfile: {
     id: 'updateMyProfile',

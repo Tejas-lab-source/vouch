@@ -53,6 +53,7 @@ const EXPECTED_MIGRATIONS = [
   '20261201200000_safety_report_targets',
   '20261201300000_clubs_schema',
   '20261201300100_platform_clubs_grants',
+  '20261201400000_clubs_post_author_erasure',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

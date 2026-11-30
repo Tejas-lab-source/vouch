@@ -1,6 +1,11 @@
 // @ts-check
 import {
   createClubAccessUpload,
+  createClubPost,
+  createClubPostUpload,
+  deleteClubPost,
+  listMyClubPosts,
+  updateClubPost,
   getClub,
   getMyClubAccess,
   listClubs,
@@ -59,6 +64,43 @@ export function clubsRoutes(handlers) {
     app.route(
       contractRoute(getMyClubAccess, async (request) =>
         handlers.getMyClubAccess({}, contextOf(request)),
+      ),
+    );
+    // Stage 2: posting (ADR 0044)
+    app.route(
+      contractRoute(createClubPostUpload, async (request, reply) => {
+        reply.code(201);
+        return handlers.createClubPostUpload(
+          { .../** @type {any} */ (request.params), .../** @type {any} */ (request.body) },
+          contextOf(request),
+        );
+      }),
+    );
+    app.route(
+      contractRoute(createClubPost, async (request, reply) => {
+        reply.code(201);
+        return handlers.createClubPost(
+          { .../** @type {any} */ (request.params), .../** @type {any} */ (request.body) },
+          contextOf(request),
+        );
+      }),
+    );
+    app.route(
+      contractRoute(updateClubPost, async (request) =>
+        handlers.updateClubPost(
+          { .../** @type {any} */ (request.params), .../** @type {any} */ (request.body) },
+          contextOf(request),
+        ),
+      ),
+    );
+    app.route(
+      contractRoute(deleteClubPost, async (request) =>
+        handlers.deleteClubPost(request.params, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(listMyClubPosts, async (request) =>
+        handlers.listMyClubPosts(request.query, contextOf(request)),
       ),
     );
   };

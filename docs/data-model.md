@@ -330,3 +330,21 @@ Retention for Stage 1:
   grant's record but loses its proof and coordinator details at once. Grants and those requests
   are listed as exempt in `user-data.test.js` (they name a club poster for staff only).
 - `platform.pii_access_log` gains purposes `club_notice` and `club_review`.
+
+### Stage 2: posts (ADR 0044)
+
+Migration `clubs/20261201400000_clubs_post_author_erasure`: `posts.edited_at`, and column
+`UPDATE (editor_user_id)` on `post_edits` (for erasure only; the table stays append-only).
+
+| Table         | Use from Stage 2                                                                                                  | Personal data                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `posts`       | event or update, links with domains, audience, status, review reasons, staff reason, hide, disable, delete, purge | `author_user_id` (staff only); set to the erased id on deletion |
+| `post_images` | up to 6 per post, with their check status and keys; disabled per image by a report                                | none                                                            |
+| `post_edits`  | every version (created and each edit), append-only                                                                | `editor_user_id` (staff only); set to the erased id on deletion |
+
+Retention for Stage 2:
+
+- Deleted posts stay hidden for `LEGAL_RETENTION_DAYS` (180), then `clubs.tick` erases the post,
+  its versions and image files, unless the author is under a legal hold.
+- On account deletion, posts stay as the club's posts and the author and editor ids become
+  `00000000-0000-0000-0000-000000000000`; interests are deleted.

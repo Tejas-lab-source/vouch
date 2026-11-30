@@ -20,7 +20,7 @@ import {
   Uuidv7,
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
-import { ClubCategory, ShownLink } from './clubs.js';
+import { ClubCategory, ClubPost, ShownLink } from './clubs.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
 
@@ -996,6 +996,137 @@ export const revokeClubGrant = defineEndpoint({
   errors: ['NOT_FOUND', 'CONFLICT'],
 });
 
+// --- Phase 15B, Stage 2: club posts (ADR 0044) ----------------------------------------------
+
+/** A post as staff see it: its state and checks; who wrote it is only in its history (admin). */
+const AdminPost = z.strictObject({
+  ...ClubPost.shape,
+  status: z.enum(['processing', 'in_review', 'published', 'held', 'rejected']),
+  reviewReasons: z
+    .array(z.string().max(80))
+    .max(20)
+    .describe('Why the checks sent it to review (rule ids, "first_posts", "image").'),
+  reviewReason: z.string().max(500).nullable(),
+  official: z.boolean().describe('Posted by staff as the club or as Vouch.'),
+  disabled: z.boolean().describe('Disabled by a report (disable first).'),
+  hidden: z.boolean(),
+  hiddenReason: z.string().max(500).nullable(),
+  deleted: z.boolean(),
+  imagesPending: z.int().min(0).max(6),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+});
+
+const PostStatus = z.enum(['processing', 'in_review', 'published', 'held', 'rejected']);
+
+export const listPostReviews = defineEndpoint({
+  id: 'adminListPostReviews',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/post-reviews',
+  auth: 'admin',
+  summary: 'Phase 15B: club posts waiting for review, oldest first.',
+  query: PageQuery,
+  response: { status: 200, schema: page(AdminPost) },
+});
+
+export const decidePost = defineEndpoint({
+  id: 'adminDecidePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15B: approve, hold or reject a club post, with a reason the poster sees.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'hold', 'reject']),
+    reason: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const listAdminPosts = defineEndpoint({
+  id: 'adminListPosts',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/posts',
+  auth: 'admin',
+  summary: 'Phase 15B: club posts, newest first, by club and status.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    clubId: Uuidv7.optional(),
+    status: PostStatus.optional(),
+    deleted: z.stringbool().default(false),
+  }),
+  response: { status: 200, schema: page(AdminPost) },
+});
+
+export const hideAdminPost = defineEndpoint({
+  id: 'adminHidePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/visibility',
+  auth: 'admin',
+  summary: 'Phase 15B: hide a post from the feed or show it again (moderators).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ hidden: z.boolean(), note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const removeAdminPost = defineEndpoint({
+  id: 'adminRemovePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/removal',
+  auth: 'admin',
+  summary: 'Phase 15B: remove a post (admin), with a reason the poster sees.',
+  description: 'The post is kept hidden for LEGAL_RETENTION_DAYS (longer under a legal hold).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ reason: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const getPostHistory = defineEndpoint({
+  id: 'adminGetPostHistory',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/posts/{id}/history',
+  auth: 'admin',
+  summary: 'Phase 15B: who wrote a post and every version of it (admin only; audited).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      author: z.discriminatedUnion('type', [
+        z.strictObject({
+          type: z.literal('user'),
+          userId: PublicUserId.nullable().describe('Null once the account is deleted.'),
+        }),
+        z.strictObject({ type: z.literal('staff'), staffId: Uuidv7 }),
+      ]),
+      versions: z
+        .array(
+          z.strictObject({
+            at: Timestamp,
+            editor: z.discriminatedUnion('type', [
+              z.strictObject({
+                type: z.literal('user'),
+                userId: PublicUserId.nullable().describe('Null once the account is deleted.'),
+              }),
+              z.strictObject({ type: z.literal('staff'), staffId: Uuidv7 }),
+            ]),
+            snapshot: z.record(z.string(), z.unknown()),
+          }),
+        )
+        .max(200),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
 // --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
 
 const Grievance = z.strictObject({
@@ -1055,7 +1186,7 @@ export const resolveGrievance = defineEndpoint({
 
 // --- Phase 15A, Stage 5: lawful requests (ADR 0036) -----------------------------------------
 
-const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation']);
+const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation', 'clubs']);
 const LawfulStatus = z.enum(['pending', 'approved', 'rejected', 'closed']);
 
 const LawfulRequest = z.strictObject({
@@ -1098,7 +1229,7 @@ export const createLawfulRequest = defineEndpoint({
     authority: z.string().trim().min(1).max(200),
     reference: z.string().trim().min(1).max(100),
     legalBasis: z.string().trim().min(1).max(500),
-    scope: z.array(LawfulScope).min(1).max(5),
+    scope: z.array(LawfulScope).min(1).max(6),
   }),
   response: { status: 201, schema: LawfulRequest },
   errors: ['NOT_FOUND', 'LAWFUL_APPROVERS_UNAVAILABLE'],
@@ -1196,6 +1327,12 @@ export const adminEndpoints = [
   hideAdminClub,
   listClubPosters,
   revokeClubGrant,
+  listPostReviews,
+  decidePost,
+  listAdminPosts,
+  hideAdminPost,
+  removeAdminPost,
+  getPostHistory,
   getVerificationImage,
   adminLogin,
   adminLogout,

@@ -90,6 +90,23 @@ rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
     it); `PII_PURPOSES` lacked the club purposes.
   - **Tests:** `phase15b/club-access` (5 tests); 110 endpoints, 30 events; `contracts:diff`
     is additive.
+- **Stage 2, posts (done):** ADR 0044.
+  - **Posting:** events and updates (2,000 characters, 0–6 images, https links shown with
+    their domain), at most 5 per club per day, by grant holders only.
+  - **Checks:** broken link rules refuse the post; review rules, held images and a poster's first
+    3 posts go to staff review. Image results from media publish or reject the post.
+  - **Staff:** approve, hold or reject with a reason (the poster is told), hide, remove (admin),
+    and the history of who wrote what (admin, audited).
+  - **Edits** keep every version; an edit that needs review is hidden until approved (D8).
+  - **Privacy:** no poster identity in any user, poster or moderator response (tested).
+  - **Reports:** clubs adds the content evidence and action steps; disable-first works for
+    posts. Clubs now depends on safety (for pipeline order only).
+  - **Retention:** deleted posts are kept hidden for 180 days, then erased, unless a legal hold
+    applies. Account deletion erases the author link.
+  - **Lawful requests:** a new `clubs` scope.
+  - **Fixed from Stage 1:** a deletion under a legal hold (`user.erasure_deferred`) erased
+    club data; it now only ends access.
+  - **Tests:** `phase15b/club-posts` (8 tests); 121 endpoints; `contracts:diff` is additive.
 
 ## Phase 15A run (owner, 2026-11-28)
 

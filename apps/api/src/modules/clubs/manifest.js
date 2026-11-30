@@ -22,15 +22,24 @@ const consumer = (pick) => async (/** @type {any} */ ctx) => {
 
 /**
  * Phase 15B: the club feed (ADRs 0043–0046). Clubs, club access (requests and grants), posts,
- * saves, mutes and pins. It depends on identity and media only; safety reaches it through
+ * saves, mutes and pins. It depends on identity, media and safety (whose report pipelines it
+ * extends); safety reaches it only through those
  * pipelines and admin through its API, so there is no cycle (ADR 0024).
  */
 export default defineModule({
   name: 'clubs',
   version: 1,
-  dependsOn: ['identity', 'media'],
+  // safety: clubs adds steps to the report pipelines safety defines (ADR 0041); safety never
+  // depends on clubs.
+  dependsOn: ['identity', 'media', 'safety'],
   api: async (/** @type {any} */ ctx) => createClubsApi(await handlersOf(ctx)),
   exports: async (/** @type {any} */ ctx) => (await handlersOf(ctx)).exportFor,
+  contribute: {
+    'safety.contentEvidence': async (/** @type {any} */ ctx) =>
+      (await handlersOf(ctx)).contentEvidenceStep,
+    'safety.contentAction': async (/** @type {any} */ ctx) =>
+      (await handlersOf(ctx)).contentActionStep,
+  },
   http: {
     routes: async (/** @type {any} */ ctx) => {
       const { clubsRoutes } = await import('./adapters/http/routes.js');
@@ -40,7 +49,7 @@ export default defineModule({
   subscribe: {
     'user.banned.v1': consumer((c) => c.onUserBanned),
     'user.deleted.v1': consumer((c) => c.onUserGone),
-    'user.erasure_deferred.v1': consumer((c) => c.onUserGone),
+    'user.erasure_deferred.v1': consumer((c) => c.onErasureDeferred),
     'user.graduation_changed.v1': consumer((c) => c.onGraduationChanged),
     'photo.approved.v1': consumer((c) => (p, ctx) => c.onClubImage(p, 'approved', ctx)),
     'photo.rejected.v1': consumer((c) => (p, ctx) => c.onClubImage(p, 'rejected', ctx)),

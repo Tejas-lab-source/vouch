@@ -12,6 +12,6 @@
 export function createClubsApi(handlers) {
   return {
     admin: handlers.admin,
-    lawfulExport: handlers.lawfulExport ?? (async () => ({})),
+    lawfulExport: handlers.lawfulExport,
   };
 }

@@ -63,6 +63,48 @@ const UPLOAD_TARGET = {
   headers: { 'content-type': 'image/jpeg' },
   expiresAt: s.TS,
 };
+const CLUB_POST = {
+  postId: s.ID,
+  club: CLUB,
+  kind: 'event',
+  body: 'Robotics night',
+  links: [{ url: 'https://northfield.example.edu/r', host: 'northfield.example.edu' }],
+  images: [s.photoUrls],
+  event: {
+    title: 'Robotics night',
+    startsAt: s.TS,
+    endsAt: null,
+    venue: 'Lab 2',
+    city: null,
+    registration: { url: 'https://forms.example.org/r', host: 'forms.example.org' },
+  },
+  audience: 'all',
+  publishedAt: s.TS,
+  editedAt: null,
+  interestCount: 3,
+};
+const MY_POST = {
+  ...CLUB_POST,
+  status: 'published',
+  reviewReason: null,
+  imagesPending: 0,
+  editable: true,
+  createdAt: s.TS,
+};
+const ADMIN_POST = {
+  ...CLUB_POST,
+  status: 'in_review',
+  reviewReasons: ['first_posts'],
+  reviewReason: null,
+  official: false,
+  disabled: false,
+  hidden: false,
+  hiddenReason: null,
+  deleted: false,
+  imagesPending: 0,
+  createdAt: s.TS,
+  updatedAt: s.TS,
+};
 const ACCESS_BODY = {
   roleInClub: 'Secretary',
   clubLink: 'https://instagram.com/debate',
@@ -1352,7 +1394,7 @@ export const httpFixtures = {
         authority: 'Cyber Crime Cell, Pune',
         reference: 'FIR 123/2026',
         legalBasis: 'BNSS section 94 notice',
-        scope: ['account', 'contact', 'activity'],
+        scope: ['account', 'contact', 'activity', 'clubs'],
       },
     ],
     invalid: [
@@ -1594,4 +1636,120 @@ export const httpFixtures = {
   'adminRevokeClubGrant.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
   'adminRevokeClubGrant.body': { valid: [{ note: 'Left the club.' }], invalid: [{ note: '' }] },
   'adminRevokeClubGrant.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
+  // Phase 15B, Stage 2: posts
+  'createClubPostUpload.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
+  'createClubPostUpload.body': {
+    valid: [{ file: { contentType: 'image/webp', sizeBytes: 1000 } }],
+    invalid: [{ purpose: 'post_image', file: { contentType: 'image/webp', sizeBytes: 1000 } }],
+  },
+  'createClubPostUpload.response': { valid: [UPLOAD_TARGET], invalid: [{ uploadId: s.ID }] },
+  'createClubPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
+  'createClubPost.body': {
+    valid: [
+      { kind: 'update', body: 'Hello' },
+      {
+        kind: 'event',
+        body: 'Robotics night',
+        imageUploadIds: [s.ID, s.ID2],
+        event: {
+          title: 'Robotics night',
+          startsAt: s.TS,
+          registrationUrl: 'https://x.example.org',
+        },
+        audience: 'college',
+      },
+    ],
+    invalid: [
+      { kind: 'event', body: 'No details' },
+      { kind: 'update', body: 'Hi', event: { title: 'Party', startsAt: s.TS } },
+      { kind: 'update', body: 'x'.repeat(2001) },
+      { kind: 'update', body: 'Hi', imageUploadIds: [s.ID, s.ID, s.ID, s.ID, s.ID, s.ID, s.ID] },
+      {
+        kind: 'event',
+        body: 'Late',
+        event: { title: 'Late', startsAt: s.TS, endsAt: '2020-01-01T00:00:00Z' },
+      },
+      { kind: 'update', body: 'Hi', authorId: s.PUBLIC_ID },
+    ],
+  },
+  'createClubPost.response': {
+    valid: [MY_POST, { ...MY_POST, kind: 'update', event: null, status: 'processing' }],
+    invalid: [
+      { ...MY_POST, posterId: s.PUBLIC_ID },
+      { ...MY_POST, status: 'deleted' },
+    ],
+  },
+  'updateClubPost.params': {
+    valid: [{ id: s.ID, postId: s.ID2 }],
+    invalid: [{ id: s.ID }],
+  },
+  'updateClubPost.body': {
+    valid: [{ body: 'Edited' }, { imageUploadIds: [] }],
+    invalid: [{}, { kind: 'update' }],
+  },
+  'updateClubPost.response': { valid: [MY_POST], invalid: [{ ...MY_POST, editable: 'yes' }] },
+  'deleteClubPost.params': { valid: [{ id: s.ID, postId: s.ID2 }], invalid: [{ id: s.ID }] },
+  'deleteClubPost.response': { valid: [{ deleted: true }], invalid: [{ deleted: false }] },
+  'listMyClubPosts.query': { valid: [{}, { clubId: s.ID }], invalid: [{ clubId: 'x' }] },
+  'listMyClubPosts.response': {
+    valid: [{ items: [MY_POST], nextCursor: null }],
+    invalid: [{ items: [{ ...MY_POST, authorUserId: s.ID }], nextCursor: null }],
+  },
+  'adminListPostReviews.query': { valid: [{}, { limit: 10 }], invalid: [{ status: 'open' }] },
+  'adminListPostReviews.response': {
+    valid: [{ items: [ADMIN_POST], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_POST, authorUserId: s.ID }], nextCursor: null }],
+  },
+  'adminDecidePost.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminDecidePost.body': {
+    valid: [
+      { decision: 'approve', reason: 'Fine.' },
+      { decision: 'hold', reason: 'Remove the alcohol.' },
+    ],
+    invalid: [
+      { decision: 'publish', reason: 'x' },
+      { decision: 'reject', reason: '' },
+    ],
+  },
+  'adminDecidePost.response': {
+    valid: [{ ...ADMIN_POST, status: 'published' }],
+    invalid: [{ ...ADMIN_POST, status: 'hidden' }],
+  },
+  'adminListPosts.query': {
+    valid: [{}, { clubId: s.ID, status: 'held', deleted: 'true' }],
+    invalid: [{ status: 'deleted' }],
+  },
+  'adminListPosts.response': {
+    valid: [{ items: [ADMIN_POST], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_POST, deleted: 'no' }], nextCursor: null }],
+  },
+  'adminHidePost.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminHidePost.body': {
+    valid: [{ hidden: true, note: 'Off topic.' }],
+    invalid: [{ hidden: true }, { hidden: 'yes', note: 'x' }],
+  },
+  'adminHidePost.response': {
+    valid: [{ ...ADMIN_POST, hidden: true, hiddenReason: 'Off topic.' }],
+    invalid: [{ ...ADMIN_POST, hidden: 1 }],
+  },
+  'adminRemovePost.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminRemovePost.body': { valid: [{ reason: 'Scam.' }], invalid: [{ reason: '' }] },
+  'adminRemovePost.response': {
+    valid: [{ ...ADMIN_POST, deleted: true }],
+    invalid: [{ ...ADMIN_POST, deleted: null }],
+  },
+  'adminGetPostHistory.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminGetPostHistory.response': {
+    valid: [
+      {
+        author: { type: 'user', userId: s.PUBLIC_ID },
+        versions: [
+          { at: s.TS, editor: { type: 'user', userId: s.PUBLIC_ID }, snapshot: { body: 'Hi' } },
+          { at: s.TS, editor: { type: 'staff', staffId: s.ID }, snapshot: { body: 'Hi!' } },
+        ],
+      },
+      { author: { type: 'user', userId: null }, versions: [] },
+    ],
+    invalid: [{ author: { type: 'club' }, versions: [] }],
+  },
 };

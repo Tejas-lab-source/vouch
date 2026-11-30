@@ -337,6 +337,187 @@ export function createClubsStores(tx) {
       },
     },
 
+    // --- Stage 2: posts (ADR 0044) ------------------------------------------------------------
+    posts: {
+      /** @param {any} p */
+      insert: async (p) => {
+        await tx`INSERT INTO clubs.posts (id, club_id, college_id, category, author_user_id,
+            author_staff_id, kind, body, links, event_title, starts_at, ends_at, venue, city,
+            registration_url, audience, status, review_reasons, published_at, created_at, updated_at)
+          VALUES (${p.id}, ${p.clubId}, ${p.collegeId}, ${p.category}, ${p.authorUserId ?? null},
+            ${p.authorStaffId ?? null}, ${p.kind}, ${p.body}, ${tx.json(p.links)},
+            ${p.eventTitle ?? null}, ${p.startsAt ?? null}, ${p.endsAt ?? null}, ${p.venue ?? null},
+            ${p.city ?? null}, ${p.registrationUrl ?? null}, ${p.audience}, ${p.status},
+            ${p.reviewReasons}, ${p.publishedAt ?? null}, ${p.at}, ${p.at})`;
+      },
+      /** @param {string} id */
+      find: async (id) => one(await tx`SELECT * FROM clubs.posts WHERE id = ${id}`),
+      /** @param {string} id */
+      findForUpdate: async (id) =>
+        one(await tx`SELECT * FROM clubs.posts WHERE id = ${id} FOR UPDATE`),
+      /** @param {readonly string[]} ids */
+      byIds: async (ids) =>
+        ids.length === 0
+          ? []
+          : /** @type {any[]} */ (await tx`SELECT * FROM clubs.posts WHERE id = ANY(${ids})`),
+      /** @param {string} id @param {Record<string, unknown>} fields  camelCase column values */
+      update: async (id, fields) =>
+        one(
+          await tx`UPDATE clubs.posts SET ${tx(
+            Object.fromEntries(
+              Object.entries(fields).map(([k, v]) => [
+                k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`),
+                k === 'links' ? tx.json(/** @type {any} */ (v)) : v,
+              ]),
+            ),
+          )} WHERE id = ${id} RETURNING *`,
+        ),
+      /** Posts of a club created since `since` (the daily limit counts deleted ones too). @param {string} clubId @param {Date} since */
+      createdSince: async (clubId, since) =>
+        Number(
+          one(
+            await tx`SELECT count(*)::int AS n FROM clubs.posts
+              WHERE club_id = ${clubId} AND author_user_id IS NOT NULL AND created_at > ${since}`,
+          )?.n ?? 0,
+        ),
+      /** How many of this poster's posts for the club were ever published. @param {string} userId @param {string} clubId */
+      publishedBy: async (userId, clubId) =>
+        Number(
+          one(
+            await tx`SELECT count(*)::int AS n FROM clubs.posts WHERE author_user_id = ${userId}
+              AND club_id = ${clubId} AND published_at IS NOT NULL`,
+          )?.n ?? 0,
+        ),
+      /** @param {{ clubIds: readonly string[], after: { at: Date, id: string } | null, limit: number }} q */
+      ofClubs: async ({ clubIds, after, limit }) =>
+        clubIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT * FROM clubs.posts WHERE club_id = ANY(${clubIds})
+                AND deleted_at IS NULL
+                AND (${after?.at ?? null}::timestamptz IS NULL
+                  OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+                ORDER BY created_at DESC, id DESC LIMIT ${limit}`
+            ),
+      /** @param {{ after: { at: Date, id: string } | null, limit: number }} q */
+      inReview: async ({ after, limit }) =>
+        /** @type {any[]} */ (
+          await tx`SELECT * FROM clubs.posts WHERE status = 'in_review' AND deleted_at IS NULL
+            AND (${after?.at ?? null}::timestamptz IS NULL
+              OR (created_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY created_at, id LIMIT ${limit}`
+        ),
+      /** @param {{ clubId: string | null, status: string | null, deleted: boolean, after: { at: Date, id: string } | null, limit: number }} q */
+      list: async ({ clubId, status, deleted, after, limit }) =>
+        /** @type {any[]} */ (
+          await tx`SELECT * FROM clubs.posts
+            WHERE (${clubId}::uuid IS NULL OR club_id = ${clubId}::uuid)
+              AND (${status}::text IS NULL OR status = ${status}::text)
+              AND ((deleted_at IS NOT NULL) = ${deleted})
+              AND (${after?.at ?? null}::timestamptz IS NULL
+                OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY created_at DESC, id DESC LIMIT ${limit}`
+        ),
+      /** Posts waiting for these uploads' checks. @param {string} uploadId */
+      waitingFor: async (uploadId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.* FROM clubs.posts p JOIN clubs.post_images i ON i.post_id = p.id
+            WHERE i.upload_id = ${uploadId}`
+        ),
+      /** Deleted posts past their retention. @param {Date} now @param {number} limit */
+      purgeDue: async (now, limit) =>
+        /** @type {any[]} */ (
+          await tx`SELECT id, author_user_id FROM clubs.posts WHERE purge_after <= ${now}
+            ORDER BY purge_after LIMIT ${limit}`
+        ),
+      /** @param {string} id */
+      remove: async (id) => {
+        await tx`DELETE FROM clubs.posts WHERE id = ${id}`;
+      },
+      /** Every post a user wrote (lawful requests). @param {string} userId */
+      byAuthor: async (userId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT * FROM clubs.posts WHERE author_user_id = ${userId} ORDER BY created_at`
+        ),
+      /** Erases the link between a deleted account and its posts (ADR 0044). @param {string} userId @param {string} erased */
+      eraseAuthor: async (userId, erased) => {
+        await tx`UPDATE clubs.posts SET author_user_id = ${erased} WHERE author_user_id = ${userId}`;
+        await tx`UPDATE clubs.post_edits SET editor_user_id = ${erased}
+          WHERE editor_user_id = ${userId}`;
+      },
+    },
+
+    postImages: {
+      /** Uploads already used by another post. @param {readonly string[]} uploadIds @param {string} postId */
+      usedElsewhere: async (uploadIds, postId) =>
+        uploadIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT upload_id FROM clubs.post_images
+                WHERE upload_id = ANY(${uploadIds}) AND post_id <> ${postId}`
+            ),
+      /** Serialises a post and the image consumer on these uploads (ADR 0044). @param {readonly string[]} uploadIds */
+      lock: async (uploadIds) => {
+        for (const id of [...uploadIds].sort()) {
+          await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'clubs.image:' + id}, 0))`;
+        }
+      },
+      /** @param {string} postId @param {readonly { uploadId: string, status: string, key400?: string | null, key1080?: string | null }[]} images */
+      replace: async (postId, images) => {
+        await tx`DELETE FROM clubs.post_images WHERE post_id = ${postId}`;
+        for (const [position, i] of images.entries()) {
+          await tx`INSERT INTO clubs.post_images (post_id, position, upload_id, status, key400, key1080)
+            VALUES (${postId}, ${position}, ${i.uploadId}, ${i.status}, ${i.key400 ?? null},
+              ${i.key1080 ?? null})`;
+        }
+      },
+      /** @param {readonly string[]} postIds */
+      ofPosts: async (postIds) =>
+        postIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT * FROM clubs.post_images WHERE post_id = ANY(${postIds})
+                ORDER BY post_id, position`
+            ),
+      /** @param {string} uploadId @param {{ status: string, key400: string | null, key1080: string | null }} r */
+      resolve: async (uploadId, r) => {
+        await tx`UPDATE clubs.post_images SET status = ${r.status}, key400 = ${r.key400},
+          key1080 = ${r.key1080} WHERE upload_id = ${uploadId}`;
+      },
+      /** @param {string} postId @param {readonly string[]} uploadIds @param {Date | null} at */
+      setDisabled: async (postId, uploadIds, at) => {
+        await tx`UPDATE clubs.post_images SET disabled_at = ${at}
+          WHERE post_id = ${postId} AND upload_id = ANY(${uploadIds})`;
+      },
+    },
+
+    edits: {
+      /** @param {{ id: string, postId: string, editorUserId?: string | null, editorStaffId?: string | null, snapshot: any, at: Date }} e */
+      append: async (e) => {
+        await tx`INSERT INTO clubs.post_edits (id, post_id, editor_user_id, editor_staff_id, snapshot, at)
+          VALUES (${e.id}, ${e.postId}, ${e.editorUserId ?? null}, ${e.editorStaffId ?? null},
+            ${tx.json(e.snapshot)}, ${e.at})`;
+      },
+      /** @param {string} postId */
+      ofPost: async (postId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT * FROM clubs.post_edits WHERE post_id = ${postId} ORDER BY at, id LIMIT 200`
+        ),
+    },
+
+    interests: {
+      /** @param {string} userId */
+      erase: async (userId) => {
+        const gone = /** @type {any[]} */ (
+          await tx`DELETE FROM clubs.interests WHERE user_id = ${userId} RETURNING post_id`
+        );
+        for (const { postId } of gone) {
+          await tx`UPDATE clubs.posts SET interest_count = GREATEST(interest_count - 1, 0)
+            WHERE id = ${postId}`;
+        }
+      },
+    },
+
     pii: {
       /** @param {any} e */
       log: async (e) => {

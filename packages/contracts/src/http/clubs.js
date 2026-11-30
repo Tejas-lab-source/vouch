@@ -211,6 +211,180 @@ export const getMyClubAccess = defineEndpoint({
   errors: ['FEATURE_DISABLED'],
 });
 
+// --- Stage 2: posts (ADR 0044) ---------------------------------------------------------------
+
+export const PostKind = z.enum(['event', 'update']);
+export const PostAudience = z
+  .enum(['all', 'college'])
+  .describe('Everyone on Vouch, or only students of the club’s college.');
+
+/** An event's details, as shown. */
+export const PostEvent = z.strictObject({
+  title: z.string().min(2).max(120),
+  startsAt: Timestamp,
+  endsAt: Timestamp.nullable(),
+  venue: z.string().max(160).nullable(),
+  city: z.string().max(80).nullable(),
+  registration: ShownLink.nullable().describe('An https link; clients show its domain.'),
+});
+
+/**
+ * A club post as users see it: the club, never whoever posted it (owner rule). Links are
+ * https-only and come with their domain.
+ */
+export const ClubPost = z.strictObject({
+  postId: Uuidv7,
+  club: ClubSummary,
+  kind: PostKind,
+  body: z.string().min(1).max(2000),
+  links: z.array(ShownLink).max(2),
+  images: z.array(PhotoUrls).max(6),
+  event: PostEvent.nullable(),
+  audience: PostAudience,
+  publishedAt: Timestamp.nullable(),
+  editedAt: Timestamp.nullable(),
+  interestCount: z.int().min(0),
+});
+
+/** A post of a club I post for, with its moderation state (never who wrote it, D7). */
+export const MyClubPost = z.strictObject({
+  ...ClubPost.shape,
+  status: z.enum(['processing', 'in_review', 'published', 'held', 'rejected', 'hidden']),
+  reviewReason: z.string().max(500).nullable().describe('Why staff held or rejected it.'),
+  imagesPending: z.int().min(0).max(6).describe('Images still being checked.'),
+  editable: z.boolean(),
+  createdAt: Timestamp,
+});
+
+const EventInput = z
+  .strictObject({
+    title: z.string().trim().min(2).max(120),
+    startsAt: Timestamp,
+    endsAt: Timestamp.optional(),
+    venue: z.string().trim().max(160).optional(),
+    city: z.string().trim().max(80).optional(),
+    registrationUrl: Https.optional(),
+  })
+  .refine((e) => !e.endsAt || Date.parse(e.endsAt) >= Date.parse(e.startsAt), {
+    message: 'endsAt is before startsAt',
+  });
+
+const ClubIdParams = z.strictObject({ id: Uuidv7 });
+const PostParams = z.strictObject({ id: Uuidv7, postId: Uuidv7 });
+
+export const createClubPostUpload = defineEndpoint({
+  id: 'createClubPostUpload',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/post-uploads',
+  auth: 'user',
+  summary: 'Phase 15B: an upload for a post image (club posters only).',
+  description:
+    'Confirm it with `POST /v1/media/uploads/{id}/confirm`; it is checked like a profile photo ' +
+    'and never face-indexed.',
+  params: ClubIdParams,
+  body: z.strictObject({ file: ImageFile }),
+  response: { status: 201, schema: UploadTarget },
+  errors: [
+    'CLUB_ACCESS_REQUIRED',
+    'NOT_FOUND',
+    'FILE_TOO_LARGE',
+    'PHOTO_LIMIT_REACHED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const createClubPost = defineEndpoint({
+  id: 'createClubPost',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/posts',
+  auth: 'user',
+  summary: 'Phase 15B: post an event or an update for a club I post for.',
+  description:
+    'At most CLUB_POSTS_PER_DAY posts per club per day. Text over the feed rules (links) is ' +
+    'refused; a text rule match, an image in review or one of my first CLUB_PREMOD_POSTS posts ' +
+    'goes to staff review first. The post shows the club, never me.',
+  params: ClubIdParams,
+  body: z
+    .strictObject({
+      kind: PostKind,
+      body: z.string().trim().min(1).max(2000),
+      imageUploadIds: z.array(Uuidv7).max(6).default([]),
+      event: EventInput.optional(),
+      audience: PostAudience.default('all'),
+    })
+    .refine((b) => (b.kind === 'event') === (b.event !== undefined), {
+      message: 'an event needs event details, and an update has none',
+    }),
+  response: { status: 201, schema: MyClubPost },
+  errors: [
+    'CLUB_ACCESS_REQUIRED',
+    'CLUB_DAILY_LIMIT',
+    'LINK_NOT_ALLOWED',
+    'NOT_FOUND',
+    'UPLOAD_NOT_UPLOADED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const updateClubPost = defineEndpoint({
+  id: 'updateClubPost',
+  module: 'clubs',
+  method: 'PATCH',
+  path: '/v1/clubs/{id}/posts/{postId}',
+  auth: 'user',
+  summary: 'Phase 15B: edit a post (every version is kept for staff).',
+  description:
+    'An edit is checked again; if it needs review the post is hidden until a moderator ' +
+    'approves it (owner decision D8). Rejected and removed posts cannot be edited.',
+  params: PostParams,
+  body: z
+    .strictObject({
+      body: z.string().trim().min(1).max(2000).optional(),
+      imageUploadIds: z.array(Uuidv7).max(6).optional(),
+      event: EventInput.optional(),
+      audience: PostAudience.optional(),
+    })
+    .refine((b) => Object.keys(b).length > 0, { message: 'nothing to change' }),
+  response: { status: 200, schema: MyClubPost },
+  errors: [
+    'CLUB_ACCESS_REQUIRED',
+    'POST_NOT_EDITABLE',
+    'LINK_NOT_ALLOWED',
+    'NOT_FOUND',
+    'UPLOAD_NOT_UPLOADED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const deleteClubPost = defineEndpoint({
+  id: 'deleteClubPost',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/clubs/{id}/posts/{postId}',
+  auth: 'user',
+  summary: 'Phase 15B: delete a post (kept hidden for LEGAL_RETENTION_DAYS, then erased).',
+  params: PostParams,
+  response: { status: 200, schema: z.strictObject({ deleted: z.literal(true) }) },
+  errors: ['CLUB_ACCESS_REQUIRED', 'NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+export const listMyClubPosts = defineEndpoint({
+  id: 'listMyClubPosts',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/club-posts',
+  auth: 'user',
+  summary: 'Phase 15B: the posts of the clubs I post for, newest first, with their status.',
+  query: z.strictObject({ ...PageQuery.shape, clubId: Uuidv7.optional() }),
+  response: { status: 200, schema: page(MyClubPost) },
+  errors: ['FEATURE_DISABLED'],
+});
+
 export const clubsEndpoints = [
   listClubs,
   getClub,
@@ -218,4 +392,9 @@ export const clubsEndpoints = [
   requestClubAccess,
   renewClubAccess,
   getMyClubAccess,
+  createClubPostUpload,
+  createClubPost,
+  updateClubPost,
+  deleteClubPost,
+  listMyClubPosts,
 ];

@@ -434,6 +434,43 @@ export function makeAdmin(deps) {
     async ({ id, ...body }, staff, trail) => clubsAdmin().revokeGrant(id, body, staff.id, trail),
   );
 
+  // Phase 15B, Stage 2 (ADR 0044): club posts. Review and hiding are moderation; removing a
+  // post and seeing who wrote it are admin decisions.
+  const listPostReviews = reader(
+    'listPostReviews',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listPostReviews(q),
+  );
+  const decidePost = action(
+    'decidePost',
+    'moderator',
+    /** @param {{ id: string, decision: 'approve' | 'hold' | 'reject', reason: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().decidePost(id, body, staff.id, trail),
+  );
+  const listAdminPosts = reader(
+    'listAdminPosts',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listAdminPosts(q),
+  );
+  const hideAdminPost = action(
+    'hideAdminPost',
+    'moderator',
+    /** @param {{ id: string, hidden: boolean, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().setPostHidden(id, body, staff.id, trail),
+  );
+  const removeAdminPost = action(
+    'removeAdminPost',
+    'admin',
+    /** @param {{ id: string, reason: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().removePost(id, body, staff.id, trail),
+  );
+  const getPostHistory = action(
+    'getPostHistory',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => clubsAdmin().postHistory(id, staff.id, trail),
+  );
+
   // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
   const getVerificationRequestImage = action(
     'getVerificationRequestImage',
@@ -615,6 +652,12 @@ export function makeAdmin(deps) {
     hideAdminClub,
     listClubPosters,
     revokeClubGrant,
+    listPostReviews,
+    decidePost,
+    listAdminPosts,
+    hideAdminPost,
+    removeAdminPost,
+    getPostHistory,
     listBans,
     createBan,
     liftBan,

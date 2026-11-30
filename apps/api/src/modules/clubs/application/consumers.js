@@ -20,8 +20,16 @@ export function makeClubConsumers(deps, access, hooks = {}) {
       await access.endAccessOf(userId, 'banned', scopeOf(context));
     },
     /**
-     * `user.deleted.v1` and `user.erasure_deferred.v1`: club access ends now; the user's own
-     * records go (posts stay hidden for LEGAL_RETENTION_DAYS, Stage 2).
+     * `user.erasure_deferred.v1`: the account was deleted under a legal hold. Club access ends
+     * now; nothing is erased until `user.deleted.v1` follows (ADR 0036).
+     * @param {{ userId: string }} payload @param {any} context
+     */
+    async onErasureDeferred({ userId }, context) {
+      await access.endAccessOf(userId, 'deleted', scopeOf(context));
+    },
+    /**
+     * `user.deleted.v1`: club access ends now; the user's own records go; their posts stay as
+     * the club's without the link to them (ADR 0044).
      * @param {{ userId: string }} payload @param {any} context
      */
     async onUserGone({ userId }, context) {
@@ -50,6 +58,8 @@ export function makeClubConsumers(deps, access, hooks = {}) {
     async onClubImage(payload, status, context) {
       if (payload.purpose !== 'post_image' && payload.purpose !== 'club_logo') return;
       const scope = scopeOf(context);
+      // The same lock a new post takes on its uploads, so neither misses the other.
+      await scope.stores.postImages.lock([payload.uploadId]);
       const image = {
         uploadId: payload.uploadId,
         purpose: payload.purpose,

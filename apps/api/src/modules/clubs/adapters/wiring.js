@@ -3,6 +3,7 @@ import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { makeAccess } from '../application/access.js';
 import { makeCommon } from '../application/common.js';
 import { makeClubConsumers } from '../application/consumers.js';
+import { makePosts } from '../application/posts.js';
 import { createClubsStores } from './pg/stores.js';
 
 /** @param {string | undefined} list */
@@ -63,11 +64,49 @@ export function buildClubsDeps(ctx) {
 export function buildClubsHandlers(deps) {
   const common = makeCommon(deps);
   const access = makeAccess(deps, common);
-  const consumers = makeClubConsumers(deps, access);
+  const posts = makePosts(deps, common);
+  const consumers = makeClubConsumers(deps, access, {
+    onImage: posts.onImage,
+    onUserGone: posts.eraseUser,
+  });
   return {
     ...access,
+    ...posts,
+    admin: { ...access.admin, ...posts.admin },
     consumers,
-    tick: async () => ({ ...(await access.accessTick()) }),
+    tick: async () => ({ ...(await access.accessTick()), ...(await posts.purgeTick()) }),
+    /**
+     * The lawful-request `clubs` scope (ADR 0036, 0044): what the account did as a poster —
+     * requests (never the coordinator's details), grants, and every post with its versions.
+     * @param {string} userId
+     */
+    lawfulExport: async (userId) => {
+      const [requests, grants] = await deps.read(async (stores) => [
+        await stores.requests.ofUser(userId),
+        await stores.grants.ofUser(userId),
+      ]);
+      return {
+        accessRequests: requests.map((/** @type {any} */ r) => ({
+          requestId: r.id,
+          kind: r.kind,
+          club: r.clubName ?? r.proposedName,
+          roleInClub: r.roleInClub,
+          clubLink: r.clubLink,
+          status: r.status,
+          createdAt: r.createdAt.toISOString(),
+          decidedAt: r.decidedAt?.toISOString() ?? null,
+        })),
+        grants: grants.map((/** @type {any} */ g) => ({
+          grantId: g.id,
+          clubId: g.clubId,
+          startsAt: g.startsAt.toISOString(),
+          expiresAt: g.expiresAt.toISOString(),
+          endedAt: g.endedAt?.toISOString() ?? null,
+          endReason: g.endReason ?? null,
+        })),
+        posts: await posts.postsBy(userId),
+      };
+    },
     /** The user's own club data, for the DPDP export (never the coordinator's details). @param {string} userId */
     exportFor: async (userId) => {
       const [requests, grants, guidelines] = await deps.read(async (stores) => [
@@ -91,6 +130,14 @@ export function buildClubsHandlers(deps) {
           expiresAt: g.expiresAt.toISOString(),
           endedAt: g.endedAt?.toISOString() ?? null,
           endReason: g.endReason ?? null,
+        })),
+        postsWritten: (await posts.postsBy(userId)).map((/** @type {any} */ p) => ({
+          club: p.club,
+          kind: p.kind,
+          body: p.body,
+          event: p.event,
+          createdAt: p.createdAt,
+          deletedAt: p.deletedAt,
         })),
         guidelinesAccepted: guidelines.map((/** @type {any} */ g) => ({
           version: g.version,
