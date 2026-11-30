@@ -4,8 +4,9 @@ Branch: `claude/lucid-rubin-foq2uj`. Built in six stages, each committed with CI
 plan is `docs/phases/PHASE-15A.md`, the stage log is in `docs/PROGRESS.md`, and the
 decisions are ADRs 0029–0039.
 
-**Status:** complete, including the owner's three fixes of 2026-11-30 (section 2, "Owner
-fixes"). Waiting for "Approved: Phase 15A complete".
+**Status:** approved by the owner on 2026-11-30 ("Approved: Phase 15A complete", once CI is
+green on PR #12). This includes the owner's three fixes and the evidence change of decision 30
+(section 2, "Owner fixes"). Decisions 22–29 were accepted.
 
 ## 1. What was built
 
@@ -29,7 +30,7 @@ fixes"). Waiting for "Approved: Phase 15A complete".
 | Web e2e           | 17 passed                                                                                                               |
 | Mutation check    | 10/10 killed                                                                                                            |
 | Clean clone       | `pnpm install --frozen-lockfile`, typecheck, lint, boundaries, contracts, web and admin builds, package tests: all pass |
-| Bundle            | web initial JS 180.9 KB of the 200 KB budget                                                                            |
+| Bundle            | web initial JS 181.5 KB of the 200 KB budget                                                                            |
 | Mobile            | Expo export for Android and iOS succeeds                                                                                |
 
 Every contract change is additive. `pnpm contracts:diff --base origin/main` reports no
@@ -73,6 +74,8 @@ names the test that proves it.
 | 3. iOS: expo-screen-capture's screenshot listener on chat, profile and photo screens; the owner's message, once per visit; the other person is not told | ✅    | `features-core/test/screenshot.test.jsx` (once per visit, no request made, no listener on Android); `mobile/test/screenshot.test.js` (the three screens, iOS only, the exact text)                                                                                    |
 | 3. Android keeps FLAG_SECURE                                                                                                                            | ✅    | `mobile/test/screenshot.test.js` (`usePreventScreenCapture` kept)                                                                                                                                                                                                     |
 | 3. On a real iPhone                                                                                                                                     | 🔑    | needs a device: owner check 8 in section 3                                                                                                                                                                                                                            |
+| Decision 30: "Save evidence: use Download this chat" replaces "take screenshots" (EN, HI)                                                               | ✅    | `i18n.test.js` (the text; no help text mentions screenshots); `web/test/App.test.jsx` (the help page in both languages)                                                                                                                                               |
+| Decision 30: "Download this chat" in the chat menu before any report, in the report dialog, and on the victim help screen                               | ✅    | `web/test/evidence.test.jsx` (menu download with no report filed; in the report dialog); `mobile/test/evidence.test.js` (header, report sheet, help screen and chat list)                                                                                             |
 
 ### Accepted items and extras
 
@@ -295,10 +298,12 @@ Each is the stricter or simpler option, recorded in the ADR named.
 29. **The iOS warning is a banner at the top of the screen**, closed by the student. A
     "visit" is each time the screen comes into focus. Android adds no listener, because
     FLAG_SECURE already blocks the screenshot. Hindi falls back to English (decision 15).
-30. **Observation for the owner:** the victim help screen tells victims to take screenshots as
-    evidence. On iOS they will see the warning on a chat, which is about sharing. On Android,
-    FLAG_SECURE blocks the screenshot. The "download this chat" button is the evidence route on
-    both. No change made.
+30. **Evidence instead of screenshots (decided by the owner):** screenshot protection stays.
+    The victim help guidance now says "Save evidence: use Download this chat (in the report
+    screen or the chat menu)", in English and Hindi (Hindi marked for review).
+    - "Download this chat" is in the chat menu before any report, and in the report dialog.
+    - On the victim help screen it downloads that chat, or one chosen from the student's chats.
+    - It is on web and mobile (ADR 0035).
 
 ## 5. Screenshots
 

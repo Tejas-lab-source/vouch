@@ -37,5 +37,16 @@ describe('Hindi (Phase 15A, victim help; marked for review)', () => {
     for (const key of Object.keys(en).filter((k) => k.startsWith('help.'))) {
       expect(Object.hasOwn(hi, key), key).toBe(true);
     }
+    // Owner, decision 30: evidence is saved with "Download this chat", never screenshots.
+    expect(t('help.saveEvidence')).toBe(
+      'Save evidence: use Download this chat (in the report screen or the chat menu).',
+    );
+    expect(t('help.download')).toBe('Download this chat');
+    expect(th('help.saveEvidence')).toContain(th('help.download'));
+    const hiText = new Map(Object.entries(hi));
+    for (const [key, text] of Object.entries(en).filter(([k]) => k.startsWith('help.'))) {
+      expect(text, key).not.toMatch(/screenshot/i);
+      expect(hiText.get(key) ?? '', key).not.toMatch(/स्क्रीनशॉट/);
+    }
   });
 });

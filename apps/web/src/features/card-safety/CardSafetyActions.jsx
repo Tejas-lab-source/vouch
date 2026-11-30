@@ -5,6 +5,7 @@ import { t } from '@vouch/i18n';
 import { Ban, Button, Flag, Modal } from '@vouch/ui-web';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
+import { DownloadChat } from '../../entities/conversation-export/DownloadChat.jsx';
 
 /**
  * Report and Block for someone's card. Blocking asks for confirmation and removes them from
@@ -14,6 +15,8 @@ import { Link } from 'react-router';
  * position on their card), "these are my photos" for a fake profile (handled as
  * impersonation), and in a chat the last messages from them. Intimate images and
  * impersonation are hidden at once; the worst categories then offer the victim help screen.
+ * In a chat, "Download this chat" (evidence) is in the menu before any report, and in the
+ * report dialog (decision 30).
  * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void }} props
  */
 export function CardSafetyActions({
@@ -59,6 +62,7 @@ export function CardSafetyActions({
       <Button variant="ghost" icon={Ban} onClick={() => setDialog('block')}>
         {t('safety.block')}
       </Button>
+      {conversationId ? <DownloadChat conversationId={conversationId} variant="ghost" /> : null}
       <Modal
         open={dialog === 'report'}
         onClose={close}
@@ -67,6 +71,7 @@ export function CardSafetyActions({
         {report.isSuccess ? (
           <div>
             <p role="status">{t('safety.report.sent')}</p>
+            {conversationId ? <DownloadChat conversationId={conversationId} /> : null}
             {category?.help ? (
               <Link className="v-button v-button--primary v-button--block" to={helpHref}>
                 {t('safety.report.getHelp')}
@@ -171,6 +176,9 @@ export function CardSafetyActions({
             <Button type="submit" block disabled={!reason} loading={report.isPending}>
               {t('safety.report.submit')}
             </Button>
+            {conversationId ? (
+              <DownloadChat conversationId={conversationId} variant="ghost" />
+            ) : null}
             {category?.help ? (
               <Link className="w-link" to={helpHref}>
                 {t('safety.report.getHelp')}

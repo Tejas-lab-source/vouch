@@ -1,36 +1,26 @@
 // @ts-check
 import { VICTIM_HELP } from '@vouch/domain';
-import { conversationAsText, useConversationExport } from '@vouch/features-core';
+import { useConversations, useSession } from '@vouch/features-core';
 import { createTranslator } from '@vouch/i18n';
 import { Button } from '@vouch/ui-web';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { DownloadChat } from '../../entities/conversation-export/DownloadChat.jsx';
 
 /**
  * Victim help (Phase 15A, owner clarification 3): what to do when someone threatens to share
- * photos or asks for money. English and Hindi (Hindi marked for review). With `?c=<id>` it
- * also downloads that conversation as evidence (the student's own copy, never uploaded).
+ * photos or asks for money. English and Hindi (Hindi marked for review).
+ *
+ * Evidence is saved with "Download this chat" (the student's own copy, never uploaded), not
+ * screenshots (owner, decision 30). With `?c=<id>` the page offers that conversation; signed
+ * in without one, it lists the student's chats to choose from.
  */
 export function VictimHelpPage() {
   const [params] = useSearchParams();
   const conversationId = params.get('c');
   const [locale, setLocale] = useState(/** @type {'en' | 'hi'} */ ('en'));
   const t = createTranslator(locale);
-  const download = useConversationExport();
-  const [saved, setSaved] = useState(false);
-
-  const save = async () => {
-    if (!conversationId) return;
-    const exported = await download.mutateAsync(conversationId);
-    const text = conversationAsText(exported, { me: 'Me', them: 'Them' });
-    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
-    const a = globalThis.document.createElement('a');
-    a.href = url;
-    a.download = `vouch-chat-${exported.exportedAt.slice(0, 10)}.txt`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setSaved(true);
-  };
+  const { signedIn } = useSession();
 
   return (
     <main className="w-page w-notice" lang={locale}>
@@ -44,7 +34,7 @@ export function VictimHelpPage() {
       <ol className="w-help-list">
         <li>{t('help.dontPay')}</li>
         <li>{t('help.dontDelete')}</li>
-        <li>{t('help.screenshots')}</li>
+        <li>{t('help.saveEvidence')}</li>
         <li>{t('help.blockReport')}</li>
         <li>
           <a href={`tel:${VICTIM_HELP.helpline}`}>
@@ -58,13 +48,9 @@ export function VictimHelpPage() {
         </li>
       </ol>
       {conversationId ? (
-        <div>
-          <Button loading={download.isPending} onClick={() => void save()}>
-            {t('help.download')}
-          </Button>
-          {saved ? <p role="status">{t('help.downloaded')}</p> : null}
-          {download.isError ? <p role="alert">{t('common.error')}</p> : null}
-        </div>
+        <DownloadChat conversationId={conversationId} t={t} variant="primary" />
+      ) : signedIn ? (
+        <ChatPicker t={t} />
       ) : null}
       <p>
         <Link to="/grievance">{t('grievance.title')}</Link>
@@ -73,5 +59,30 @@ export function VictimHelpPage() {
         <Link to="/settings/safety">{t('settings.safety.title')}</Link>
       </p>
     </main>
+  );
+}
+
+/**
+ * Every chat of the signed-in student, each with its own download (no report needed).
+ * @param {{ t: (key: any, params?: any) => string }} props
+ */
+function ChatPicker({ t }) {
+  const { conversations } = useConversations();
+  if (conversations.length === 0) return null;
+  return (
+    <section aria-labelledby="help-choose-chat">
+      <p id="help-choose-chat">{t('help.chooseChat')}</p>
+      <ul className="w-help-list">
+        {conversations.map((c) => (
+          <li key={c.conversationId}>
+            <DownloadChat
+              conversationId={c.conversationId}
+              label={t('help.downloadWith', { name: c.user.name })}
+              t={t}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

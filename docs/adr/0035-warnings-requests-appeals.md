@@ -68,8 +68,13 @@ with the profile photos.
   after it was closed. Disabled messages are left out.
 - The victim help screen (web and mobile, English and Hindi, Hindi marked for review) shows:
   - 1930 and cybercrime.gov.in
-  - "don't pay, don't delete the chat, take screenshots, block and report"
+  - "don't pay, don't delete the chat, save evidence, block and report"
   - the download
+- Evidence (owner, decision 30): screenshot protection stays. Instead of "take screenshots",
+  the guidance says "Save evidence: use Download this chat (in the report screen or the chat
+  menu)".
+  - "Download this chat" is in the chat menu before any report, and in the report dialog.
+  - On the victim help screen it downloads that chat, or a chat chosen from a list.
 
 ### Screenshots
 

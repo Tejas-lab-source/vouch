@@ -3,25 +3,25 @@
 Status values: `Not started`, `Plan sent`, `In progress`, `Report sent`, `Approved`.
 See `docs/ROADMAP.md` Part A for the approval protocol.
 
-| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                  |
-| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | ----------------------- |
-| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md      |
-| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md      |
-| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md      |
-| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md      |
-| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md      |
-| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md      |
-| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md      |
-| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md      |
-| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md      |
-| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md      |
-| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md      |
-| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md      |
-| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md      |
-| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md      |
-| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md      |
-| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md |
-| 15A | Trust & Verification (inserted before launch)                           | Plan sent   | —                        | —                  | phases/PHASE-15A.md     |
+| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                     |
+| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | -------------------------- |
+| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md         |
+| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md         |
+| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md         |
+| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md         |
+| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md         |
+| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md         |
+| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md         |
+| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md         |
+| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md         |
+| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md         |
+| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md         |
+| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md         |
+| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md         |
+| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md         |
+| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md         |
+| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
+| 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
 
 ## Phase 15A run (owner, 2026-11-28)
 
@@ -289,7 +289,24 @@ the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 
     `verification.request_*`.
   - Report: the "Owner fixes" checklist, owner checks 8 and 9 (a real iPhone, the moderator
     flow), decisions 22–30.
-- **Phase 15A complete. Waiting for "Approved: Phase 15A complete".**
+- **Last change (owner, 2026-11-30, decision 30):**
+  - Screenshot protection stays as it is.
+  - The victim help guidance "take screenshots" becomes "Save evidence: use Download this chat
+    (in the report screen or the chat menu)", in English and Hindi (Hindi still marked for
+    review). This replaces clarification 3's "take screenshots".
+  - "Download this chat" is reachable from the chat menu before any report, from the report
+    dialog, and from the victim help screen (that chat, or a list of the student's chats).
+    It is on web and mobile.
+  - Decisions 22–29 accepted.
+
+### Phase 15A approval (owner, 2026-11-30)
+
+**"Approved: Phase 15A complete."** The owner gave it for PR #12 (`claude/lucid-rubin-foq2uj`),
+on the condition that CI is green on the final commit. The checklist, owner checks and
+decisions are in `docs/phases/PHASE-15A-REPORT.md`. Merging PR #12 is the owner's step.
+
+**Phase 15:** stays paused, waiting for the owner's account items (A1, B1, B2, C5; then
+C1–C4). Nothing more is built until the owner says so.
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 

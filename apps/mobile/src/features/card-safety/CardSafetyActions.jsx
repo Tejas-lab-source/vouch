@@ -6,6 +6,7 @@ import { Ban, Button, Flag, IconButton, Input, Sheet, Text, useTheme } from '@vo
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { DownloadChat } from '../../entities/conversation-export/DownloadChat.jsx';
 import { Choice } from '../../shared/ui/Choice.jsx';
 
 /**
@@ -16,6 +17,8 @@ import { Choice } from '../../shared/ui/Choice.jsx';
  * Phase 15A (ADR 0033): the precise categories (intimate images first), which photos (by
  * position on their card), "these are my photos" for a fake profile (impersonation), and in a
  * chat the last messages from them. The worst categories then offer the victim help screen.
+ * In a chat, "Download this chat" (evidence) is in the header before any report, and in the
+ * report sheet (decision 30).
  * @param {{ user: { userId: string, name: string, photos?: unknown[] }, onBlocked?: () => void, compact?: boolean, context?: 'profile' | 'chat', conversationId?: string, recentSeqs?: number[] }} props
  */
 export function CardSafetyActions({
@@ -76,6 +79,7 @@ export function CardSafetyActions({
         <>
           <IconButton icon={Flag} label={t('safety.report')} onPress={() => setDialog('report')} />
           <IconButton icon={Ban} label={t('safety.block')} onPress={() => setDialog('block')} />
+          {conversationId ? <DownloadChat compact conversationId={conversationId} /> : null}
         </>
       ) : (
         <>
@@ -93,6 +97,7 @@ export function CardSafetyActions({
             title={t('safety.block')}
             onPress={() => setDialog('block')}
           />
+          {conversationId ? <DownloadChat conversationId={conversationId} variant="ghost" /> : null}
         </>
       )}
       <Sheet
@@ -105,6 +110,7 @@ export function CardSafetyActions({
             <Text accessibilityLiveRegion="polite" color={colors.successText}>
               {t('safety.report.sent')}
             </Text>
+            {conversationId ? <DownloadChat conversationId={conversationId} /> : null}
             {category?.help ? (
               <Button title={t('safety.report.getHelp')} onPress={openHelp} />
             ) : null}
@@ -178,6 +184,9 @@ export function CardSafetyActions({
               loading={report.isPending}
               onPress={submit}
             />
+            {conversationId ? (
+              <DownloadChat conversationId={conversationId} variant="ghost" />
+            ) : null}
             {category?.help ? (
               <Button variant="ghost" title={t('safety.report.getHelp')} onPress={openHelp} />
             ) : null}

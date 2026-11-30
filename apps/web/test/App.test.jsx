@@ -38,7 +38,7 @@ describe('web app', () => {
     expect(tabs.map((t) => t.props?.path)).toEqual(['/', '/matches', '/chats', '/profile']);
   });
 
-  it('victim help is public: 1930, cybercrime.gov.in and the four steps, in English and Hindi', async () => {
+  it('victim help is public: 1930, cybercrime.gov.in and the four steps (evidence by download, not screenshots), in English and Hindi', async () => {
     window.history.pushState({}, '', '/safety/help');
     render(
       <App services={createServices({ fetch: signedOutFetch, baseUrl: 'http://localhost' })} />,
@@ -52,8 +52,17 @@ describe('web app', () => {
     );
     expect(screen.getByText(/Do not pay/)).toBeTruthy();
     expect(screen.getByText(/Do not delete the chat/)).toBeTruthy();
+    // Evidence is saved with "Download this chat", not screenshots (owner, decision 30).
+    expect(
+      screen.getByText(
+        'Save evidence: use Download this chat (in the report screen or the chat menu).',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/screenshot/i)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'हिन्दी में पढ़ें' }));
     expect(await screen.findByText(/पैसे न दें/)).toBeTruthy();
+    expect(screen.getByText(/सबूत सहेजें/)).toBeTruthy();
+    expect(screen.queryByText(/स्क्रीनशॉट/)).toBeNull();
     expect(screen.getByText(/1930/)).toBeTruthy();
   });
 
