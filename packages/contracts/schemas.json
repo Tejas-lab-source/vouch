@@ -57,6 +57,152 @@
     "IP_NOT_ALLOWED": 403
   },
   "http": {
+    "getNoticeConsent": {
+      "module": "identity",
+      "method": "GET",
+      "path": "/v1/me/consents/notice",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The current privacy notice version."
+          },
+          "accepted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest version I agreed to."
+          },
+          "needed": {
+            "type": "boolean",
+            "description": "True when the app must show the notice and ask again."
+          }
+        },
+        "required": [
+          "current",
+          "accepted",
+          "needed"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "acceptNotice": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/me/consents/notice",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "noticeVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "noticeVersion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "The current privacy notice version."
+          },
+          "accepted": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest version I agreed to."
+          },
+          "needed": {
+            "type": "boolean",
+            "description": "True when the app must show the notice and ask again."
+          }
+        },
+        "required": [
+          "current",
+          "accepted",
+          "needed"
+        ],
+        "additionalProperties": false
+      }
+    },
     "withdrawBiometricConsent": {
       "module": "identity",
       "method": "DELETE",

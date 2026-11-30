@@ -112,6 +112,7 @@ export {
   useBlockedUsers,
   useChatSettings,
   useExportData,
+  useNoticeConsent,
   useNotificationPrefs,
   useUnblock,
   useUpdateChatSettings,

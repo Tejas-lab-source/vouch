@@ -282,7 +282,7 @@ export const en = Object.freeze({
   'grievance.kind.other': 'Something else',
   'grievance.email': 'Your email (for our reply)',
   'grievance.name': 'Your name (optional)',
-  'grievance.target': 'The profile concerned: its link or id (if you know it)',
+  'grievance.target': 'The profile, club post or club concerned: its link or id (if you know it)',
   'grievance.description': 'What happened',
   'grievance.order': 'Order or notice number',
   'grievance.submit': 'Send',
@@ -671,6 +671,10 @@ export const en = Object.freeze({
   'clubPost.status.hidden': 'Hidden',
   'clubPost.staffNote': 'Note from the Vouch team: {reason}',
   'clubPost.noAccess': 'You cannot post for this club.',
+  'notice.updated.title': 'Our privacy notice changed',
+  'notice.updated.body':
+    'We added the club feed. Please read what changed and agree to keep using Vouch.',
+  'notice.updated.accept': 'I agree',
   'clubGuidelines.title': 'Club posting guidelines',
   'clubGuidelines.version': 'Version {version}, from {date}. Draft for legal review.',
   // Components

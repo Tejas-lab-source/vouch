@@ -135,6 +135,18 @@ rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
     since media uploads belong to user accounts).
   - **Tests:** `phase15b/club-admin` (3 tests: Post as Vouch, the pin limit and college pins,
     roles); 133 endpoints.
+- **Stage 5, legal and hardening (done):** ADR 0046; report `docs/phases/PHASE-15B-REPORT.md`.
+  - **Club posting guidelines** `2026-12-draft`, versioned and public.
+  - **Privacy notice `2026-12-draft-2`** is the default; beta consents are asked again once
+    at the next sign-in (D10). The grievance form's link field names posts and clubs (D9).
+  - **Tests:**
+    - `club-hardening` (6): sessions, cross-club authorization, a revoked poster, request and
+      toggle limits, re-consent;
+    - `club-rules` (7) and 5 new mutants (15/15 killed);
+    - web e2e `club-feed.spec.js` (request → approve → post → feed → report → disabled).
+  - **Load:** the k6 feed scenario `load/k6/feed.js` is written but was not run here (it needs
+    the Docker load stack).
+  - **Results:** full API suite 88 files, 639 passing. Web initial JS 162.7 KB.
 
 ## Phase 15A run (owner, 2026-11-28)
 

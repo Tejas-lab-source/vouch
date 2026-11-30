@@ -348,7 +348,7 @@ describe('safety cases (Phase 15A, Stage 4)', () => {
   const consent = (user) =>
     b.call('POST', '/v1/me/consents/biometric', {
       token: user.token,
-      body: { noticeVersion: '2026-12-draft' },
+      body: { noticeVersion: '2026-12-draft-2' },
     });
 
   /** @param {any} user */

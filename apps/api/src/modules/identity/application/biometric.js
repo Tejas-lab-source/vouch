@@ -75,5 +75,60 @@ export function makeBiometricConsent(deps) {
     },
   );
 
-  return { giveBiometricConsent, withdrawBiometricConsent };
+  /**
+   * Phase 15B (owner decision D10): the latest privacy notice the user agreed to. A user whose
+   * latest consent names an older notice is asked again at the next sign-in.
+   * @param {string} userId
+   */
+  async function noticeConsentOf(userId) {
+    const consents = await read((stores) => stores.consents.listForUser(userId));
+    // The sign-up consent (any purposes besides the separate biometric one).
+    const notice = consents.filter(
+      (c) => c.withdrawnAt === null && c.purposes.some((p) => p !== 'biometric'),
+    );
+    const latest = notice.at(-1) ?? null;
+    const accepted = latest?.noticeVersion ?? null;
+    return {
+      current: privacyNoticeVersion,
+      accepted,
+      needed: accepted !== privacyNoticeVersion,
+      purposes: latest ? latest.purposes.filter((p) => p !== 'biometric') : ['matching'],
+    };
+  }
+
+  /** @param {Awaited<ReturnType<typeof noticeConsentOf>>} state */
+  const view = ({ current, accepted, needed }) => ({ current, accepted, needed });
+
+  const getNoticeConsent = useCase('identity.getNoticeConsent', async (_input, ctx) =>
+    view(await noticeConsentOf(/** @type {string} */ (ctx.actor?.userId))),
+  );
+
+  const acceptNotice = useCase(
+    'identity.acceptNotice',
+    /** @param {{ noticeVersion: string }} input */
+    async (input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      if (input.noticeVersion !== privacyNoticeVersion) {
+        throw new ServiceError('VALIDATION_FAILED', {
+          message: 'Accept the current privacy notice to continue.',
+        });
+      }
+      const state = await noticeConsentOf(userId);
+      if (state.needed) {
+        // The same purposes as before, under the new notice (the old record stays as proof).
+        await uow.run(({ stores }) =>
+          stores.consents.insert({
+            id: newId(),
+            userId,
+            noticeVersion: input.noticeVersion,
+            purposes: state.purposes,
+            at: clock.now(),
+          }),
+        );
+      }
+      return view(await noticeConsentOf(userId));
+    },
+  );
+
+  return { giveBiometricConsent, withdrawBiometricConsent, getNoticeConsent, acceptNotice };
 }

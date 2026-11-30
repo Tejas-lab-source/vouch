@@ -6,6 +6,15 @@
 /** @typedef {import('./client.js').CallInput} CallInput */
 
 /**
+ * POST /v1/me/consents/notice — Phase 15B: agree to the current privacy notice (recorded with its version).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').acceptNotice.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').acceptNotice.response.schema>>}
+ */
+export const acceptNotice = (client, input) =>
+  client.call(ENDPOINTS.acceptNotice, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/warnings/{id}/ack — Phase 15A: "I understand" on a warning.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').acknowledgeWarning.params>, body: import('zod').input<typeof import('@vouch/contracts').acknowledgeWarning.body>, signal?: AbortSignal }} input
@@ -753,6 +762,15 @@ export const getMyVerificationRequest = (client, input = {}) =>
   client.call(ENDPOINTS.getMyVerificationRequest, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/consents/notice — Phase 15B: whether I must agree to a new privacy notice (asked at the next sign-in).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getNoticeConsent.response.schema>>}
+ */
+export const getNoticeConsent = (client, input = {}) =>
+  client.call(ENDPOINTS.getNoticeConsent, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/notification-prefs — Read push preferences and quiet hours (defaults until first saved).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1204,6 +1222,13 @@ export const withdrawBiometricConsent = (client, input = {}) =>
 
 /** Every endpoint, by operationId. @type {Readonly<Record<string, import('./client.js').EndpointMeta>>} */
 export const ENDPOINTS = Object.freeze({
+  acceptNotice: {
+    id: 'acceptNotice',
+    method: 'POST',
+    path: '/v1/me/consents/notice',
+    auth: 'user',
+    idempotency: 'header',
+  },
   acknowledgeWarning: {
     id: 'acknowledgeWarning',
     method: 'POST',
@@ -1770,6 +1795,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getMyVerificationRequest',
     method: 'GET',
     path: '/v1/me/verification-request',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getNoticeConsent: {
+    id: 'getNoticeConsent',
+    method: 'GET',
+    path: '/v1/me/consents/notice',
     auth: 'user',
     idempotency: 'none',
   },

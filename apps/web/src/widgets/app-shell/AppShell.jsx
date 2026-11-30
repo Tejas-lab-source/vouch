@@ -16,6 +16,7 @@ import {
 import { useSyncExternalStore } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
+import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 
 /** Tab icons by tab id (the tabs themselves come from the `home.tabs` slot). */
@@ -85,6 +86,7 @@ export function AppShell() {
           </div>
         )}
         <SafetyNotices />
+        <NoticeConsentGate />
         <MatchMomentProvider>
           <Outlet />
         </MatchMomentProvider>

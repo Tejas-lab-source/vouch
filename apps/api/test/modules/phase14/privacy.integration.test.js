@@ -31,8 +31,8 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
     // The consent the student gave, with the notice version they were shown.
     const [{ notice_version: version }] = await b.infra
       .admin`SELECT notice_version FROM identity.consents WHERE user_id = ${user.id}`;
-    expect(version).toBe('2026-12-draft');
-    expect(exported.body.data.identity.consents[0].noticeVersion).toBe('2026-12-draft');
+    expect(version).toBe('2026-12-draft-2');
+    expect(exported.body.data.identity.consents[0].noticeVersion).toBe('2026-12-draft-2');
   });
 
   it("safety exports the user's own blocks and reports, never reports about them", async () => {

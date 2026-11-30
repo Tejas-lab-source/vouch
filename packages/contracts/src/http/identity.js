@@ -441,7 +441,40 @@ export const withdrawBiometricConsent = defineEndpoint({
   errors: ['UNAUTHENTICATED'],
 });
 
+/** Phase 15B (owner decision D10): whether I agreed to the current privacy notice. */
+const NoticeConsent = z.strictObject({
+  current: z.string().max(40).describe('The current privacy notice version.'),
+  accepted: z.string().max(40).nullable().describe('The latest version I agreed to.'),
+  needed: z.boolean().describe('True when the app must show the notice and ask again.'),
+});
+
+export const getNoticeConsent = defineEndpoint({
+  id: 'getNoticeConsent',
+  module: 'identity',
+  method: 'GET',
+  path: '/v1/me/consents/notice',
+  auth: 'user',
+  summary: 'Phase 15B: whether I must agree to a new privacy notice (asked at the next sign-in).',
+  response: { status: 200, schema: NoticeConsent },
+});
+
+export const acceptNotice = defineEndpoint({
+  id: 'acceptNotice',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/consents/notice',
+  auth: 'user',
+  summary: 'Phase 15B: agree to the current privacy notice (recorded with its version).',
+  description:
+    '`noticeVersion` must be the current one (VALIDATION_FAILED). Again changes nothing.',
+  body: z.strictObject({ noticeVersion: z.string().min(1).max(40) }),
+  response: { status: 200, schema: NoticeConsent },
+  errors: ['VALIDATION_FAILED'],
+});
+
 export const identityEndpoints = [
+  getNoticeConsent,
+  acceptNotice,
   withdrawBiometricConsent,
   giveBiometricConsent,
   requestPhoneOtp,

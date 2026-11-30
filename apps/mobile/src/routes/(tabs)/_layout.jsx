@@ -14,6 +14,7 @@ import {
 import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
+import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 
 /**
  * The signed-in tab bar, from the `home.tabs` slot (flag-filtered), once onboarding is done.
@@ -51,6 +52,7 @@ function OnboardedTabs() {
   return (
     <MatchMomentProvider>
       <NotificationTaps />
+      <NoticeConsentGate />
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: colors.primaryText,

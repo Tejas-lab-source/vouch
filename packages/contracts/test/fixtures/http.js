@@ -1638,6 +1638,22 @@ export const httpFixtures = {
   'adminRevokeClubGrant.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
   'adminRevokeClubGrant.body': { valid: [{ note: 'Left the club.' }], invalid: [{ note: '' }] },
   'adminRevokeClubGrant.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
+  // Phase 15B, Stage 5: the new privacy notice asked for again (D10)
+  'getNoticeConsent.response': {
+    valid: [
+      { current: '2026-12-draft-2', accepted: '2026-12-draft', needed: true },
+      { current: '2026-12-draft-2', accepted: null, needed: true },
+    ],
+    invalid: [{ current: '2026-12-draft-2', needed: false }],
+  },
+  'acceptNotice.body': {
+    valid: [{ noticeVersion: '2026-12-draft-2' }],
+    invalid: [{ noticeVersion: '' }, {}],
+  },
+  'acceptNotice.response': {
+    valid: [{ current: '2026-12-draft-2', accepted: '2026-12-draft-2', needed: false }],
+    invalid: [{ current: 'x', accepted: 'x', needed: 'no' }],
+  },
   // Phase 15B, Stage 4: pins and Post as Vouch
   'adminPinPost.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
   'adminPinPost.body': {
