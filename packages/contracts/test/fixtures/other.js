@@ -610,6 +610,43 @@ export const pipelineFixtures = {
     ],
     invalid: [{ messages: [], refuse: 'BLOCKED' }],
   },
+  'pipeline.safety.contentEvidence.input': {
+    valid: [{ reporterId: s.ID, targetType: 'post', targetRef: s.ID2, photoIndexes: [0, 2] }],
+    invalid: [{ reporterId: s.ID, targetType: 'user', targetRef: s.ID2, photoIndexes: [] }],
+  },
+  'pipeline.safety.contentEvidence.output': {
+    valid: [
+      { snapshot: { body: 'Debate finals' }, imageIds: [s.ID], refuse: null },
+      { snapshot: {}, imageIds: [], refuse: 'NOT_FOUND' },
+    ],
+    invalid: [{ snapshot: {}, imageIds: [], refuse: 'BLOCKED' }],
+  },
+  'pipeline.safety.contentAction.input': {
+    valid: [
+      {
+        action: 'disable',
+        targetType: 'club',
+        targetRef: s.ID,
+        imageIds: [],
+        reportId: s.ID2,
+        reason: null,
+      },
+    ],
+    invalid: [
+      {
+        action: 'ban',
+        targetType: 'club',
+        targetRef: s.ID,
+        imageIds: [],
+        reportId: s.ID2,
+        reason: null,
+      },
+    ],
+  },
+  'pipeline.safety.contentAction.output': {
+    valid: [{ applied: true }],
+    invalid: [{ applied: 'yes' }],
+  },
   'pipeline.profiles.cardFields.input': { valid: [s.card], invalid: [{ ...s.card, photos: [] }] },
   'pipeline.profiles.cardFields.output': { valid: [s.card], invalid: [{ ...s.card, extra: true }] },
 };

@@ -21,6 +21,16 @@ const bytesOf = (processed, variant) => {
 };
 
 /**
+ * The `purpose` field of photo events: absent for profile photos, so old consumers and
+ * payloads are unchanged (Phase 15B, ADR 0040).
+ * @param {{ purpose?: string }} upload
+ */
+const purposeField = (upload) =>
+  upload.purpose && upload.purpose !== 'profile_photo'
+    ? { purpose: /** @type {'post_image' | 'club_logo'} */ (upload.purpose) }
+    : {};
+
+/**
  * The image worker's use cases (job `media.processImage`). Safe to retry at every step:
  * a finished upload is skipped, the photo key is chosen once and reused, and an upload that
  * was released (the user deleted the photo) while processing has its objects removed.
@@ -64,6 +74,7 @@ export function makeProcessing(deps) {
           userId: upload.userId,
           reason,
           rejectedAt: at.toISOString(),
+          ...purposeField(upload),
         });
         await recordAudit(emit, trail, {
           action: 'photo.reject',
@@ -119,12 +130,14 @@ export function makeProcessing(deps) {
         contentType: 'image/webp',
       });
     }
+    // The same Rekognition rules for every purpose (no face is fine; under 18 goes to review).
     const check = await contentCheck.check({
       userId: started.userId,
       kind: 'photo',
       objectKey: keys.staging(uploadId, 'w1080'),
       contentType: 'image/webp',
       image: bytesOf(processed, 'w1080'),
+      ...purposeField(started),
     });
     if (check.verdict === 'reject') return rejectAndClean(uploadId, 'moderation');
     if (check.verdict === 'review') return holdForReview(started, processed, check.reasons);
@@ -172,9 +185,10 @@ export function makeProcessing(deps) {
   async function publish(upload, bytes, expect = ['processing'], trail = null) {
     const uploadId = upload.id;
     const photoKey = /** @type {string} */ (upload.photoKey);
+    const purpose = upload.purpose ?? 'profile_photo';
     const published = {
-      w1080: keys.photo(photoKey, uploadId, 'w1080'),
-      w400: keys.photo(photoKey, uploadId, 'w400'),
+      w1080: keys.photo(photoKey, uploadId, 'w1080', purpose),
+      w400: keys.photo(photoKey, uploadId, 'w400', purpose),
     };
     for (const variant of VARIANT_NAMES) {
       const key = variant === 'w1080' ? published.w1080 : published.w400;
@@ -195,6 +209,7 @@ export function makeProcessing(deps) {
           userId: row.userId,
           keys: published,
           approvedAt: at.toISOString(),
+          ...purposeField(row),
         });
         await recordAudit(emit, trail, {
           action: 'photo.approve',
@@ -206,7 +221,7 @@ export function makeProcessing(deps) {
     );
     if (outcome === 'released') {
       // The user deleted the photo while it was being processed: discard everything.
-      await storage.remove(objectsOf({ id: uploadId, photoKey }));
+      await storage.remove(objectsOf({ id: uploadId, photoKey, purpose }));
       return 'released';
     }
     return outcome === 'recorded' ? 'approved' : 'finished';

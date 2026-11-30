@@ -15,6 +15,15 @@ export const acknowledgeWarning = (client, input) =>
   client.call(ENDPOINTS.acknowledgeWarning, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/content-reports/{id}/actions — Phase 15B: restore, keep disabled, remove (admin) or dismiss a content report.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').actOnContentReport.params>, body: import('zod').input<typeof import('@vouch/contracts').actOnContentReport.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').actOnContentReport.response.schema>>}
+ */
+export const adminActOnContentReport = (client, input) =>
+  client.call(ENDPOINTS.adminActOnContentReport, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/reports/{id}/actions — Resolve a report: dismiss, warn, hide, unhide or ban the target.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').actOnReport.params>, body: import('zod').input<typeof import('@vouch/contracts').actOnReport.body>, signal?: AbortSignal }} input
@@ -202,6 +211,15 @@ export const adminListBans = (client, input = {}) =>
  */
 export const adminListChatFlags = (client, input = {}) =>
   client.call(ENDPOINTS.adminListChatFlags, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/content-reports — Phase 15B: reports on club posts and clubs, oldest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listContentReports.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listContentReports.response.schema>>}
+ */
+export const adminListContentReports = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListContentReports, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/flags — List every feature flag with its rules.
@@ -654,6 +672,15 @@ export const reorderMyPhotos = (client, input) =>
   client.call(ENDPOINTS.reorderMyPhotos, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/reports/content — Phase 15B: report a club post or a club. A snapshot is kept as evidence.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').reportContent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').reportContent.response.schema>>}
+ */
+export const reportContent = (client, input) =>
+  client.call(ENDPOINTS.reportContent, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/reports — Report a user. An evidence snapshot is taken at report time.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').reportUser.body>, signal?: AbortSignal }} input
@@ -851,6 +878,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  adminActOnContentReport: {
+    id: 'adminActOnContentReport',
+    method: 'POST',
+    path: '/v1/admin/content-reports/{id}/actions',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminActOnReport: {
     id: 'adminActOnReport',
     method: 'POST',
@@ -995,6 +1029,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListChatFlags',
     method: 'GET',
     path: '/v1/admin/chat-flags',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListContentReports: {
+    id: 'adminListContentReports',
+    method: 'GET',
+    path: '/v1/admin/content-reports',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -1341,6 +1382,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/me/photos/order',
     auth: 'user',
     idempotency: 'none',
+  },
+  reportContent: {
+    id: 'reportContent',
+    method: 'POST',
+    path: '/v1/reports/content',
+    auth: 'user',
+    idempotency: 'header',
   },
   reportUser: {
     id: 'reportUser',

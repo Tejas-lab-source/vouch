@@ -371,6 +371,20 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {any} q */ (q) => m.listVerificationRequests(q),
   );
+  // Phase 15B (ADR 0041): reports on posts and clubs.
+  const listContentReports = reader(
+    'listContentReports',
+    'moderator',
+    /** @param {any} q */ (q) => m.listContentReports(q),
+  );
+  const actOnContentReport = action(
+    'actOnContentReport',
+    // Removing content outright is an admin decision; the rest is moderation.
+    /** @param {{ action: string }} input */ (input) =>
+      input.action === 'remove' ? 'admin' : 'moderator',
+    /** @param {{ id: string, action: 'dismiss' | 'restore' | 'hide' | 'remove', note: string }} input */
+    async ({ id, ...body }, staff, trail) => m.actOnContentReport(id, body, staff.id, trail),
+  );
   // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
   const getVerificationRequestImage = action(
     'getVerificationRequestImage',
@@ -542,6 +556,8 @@ export function makeAdmin(deps) {
     listVerificationRequests,
     getVerificationRequestImage,
     decideVerificationRequest,
+    listContentReports,
+    actOnContentReport,
     listBans,
     createBan,
     liftBan,

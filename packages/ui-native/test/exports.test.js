@@ -26,6 +26,7 @@ describe('ui-native', () => {
       'StatusBadge',
       'Chip',
       'IconButton',
+      'ImageGrid',
       'Wordmark',
       'Icon',
     ]) {
@@ -42,7 +43,8 @@ describe('ui-native', () => {
   it('every pressable control declares a role and a 44 pt minimum', async () => {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- this package's own source
     const source = await readFile(new URL('../src/components.jsx', import.meta.url), 'utf8');
-    expect(source.match(/<Pressable/g)?.length).toBe(3);
+    // Phase 15B: ImageGrid's tiles (a third of the card's width, far above 44 pt).
+    expect(source.match(/<Pressable/g)?.length).toBe(4);
     expect(source.match(/accessibilityRole=/g)?.length).toBeGreaterThanOrEqual(9);
     expect(source).toContain('minWidth: minTouchTarget');
     expect(source).toContain('Math.max(minTouchTarget, 64)');

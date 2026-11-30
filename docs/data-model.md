@@ -289,3 +289,19 @@ A **legal hold** defers erasure, never skips it:
 - When the last hold is released, `user.deleted.v1` starts the normal 30-day erasure.
 - Identity's purge skips held and deferred accounts.
 - Safety keeps face data under a hold, even on unban or consent withdrawal.
+
+## Phase 15B: the club feed
+
+### Stage 0: extension points
+
+| Change                                                                                                                    | Migration                              | Notes                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `media.uploads.purpose`                                                                                                   | `20261201100000_media_upload_purpose`  | `profile_photo` (default) \| `post_image` \| `club_logo` \| `club_proof`; index `(user_id, purpose, created_at)` (ADR 0040) |
+| `safety.reports.target_type`, `target_ref`; `target_id` nullable; `context` adds `post`, `club`; resolution adds `remove` | `20261201200000_safety_report_targets` | content reports name no user (ADR 0041)                                                                                     |
+
+Retention for Stage 0:
+
+- Post images and club logos are deleted with the post or club they belong to, not with the
+  uploader's account.
+- Club proofs are deleted when the account is deleted; once read and sealed by clubs, the
+  plain upload is gone.

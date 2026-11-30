@@ -17,6 +17,25 @@ export const widthOf = (variant) => WIDTHS.get(variant) ?? 0;
 export const PHOTO_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 /**
+ * What an upload is for (Phase 15B, ADR 0040). `profile_photo` is the default for every old
+ * client and row. Post images and club logos are public like profile photos but under their
+ * own prefix; a club proof is private, sealed by clubs and never processed or published.
+ */
+export const PURPOSES = Object.freeze(['profile_photo', 'post_image', 'club_logo', 'club_proof']);
+
+/** @typedef {'profile_photo' | 'post_image' | 'club_logo' | 'club_proof'} UploadPurpose */
+
+/** The public prefix of each published purpose (the CDN serves exactly these). */
+const PUBLIC_PREFIX = new Map([
+  ['profile_photo', 'photos'],
+  ['post_image', 'posts'],
+  ['club_logo', 'clubs'],
+]);
+
+/** @param {UploadPurpose} purpose */
+export const isPublished = (purpose) => PUBLIC_PREFIX.has(purpose);
+
+/**
  * Object keys (ADR 0012). Raw uploads and processed variants awaiting moderation live under
  * `uploads/`, which is private and expires after 1 day. Approved variants live under
  * `photos/{photoKey}/{photoId}_{size}.webp`: `photoKey` is random per photo, so a URL carries
@@ -29,22 +48,32 @@ export const keys = Object.freeze({
   staging: (uploadId, variant) => `uploads/processed/${uploadId}_${widthOf(variant)}.webp`,
   /** @param {string} uploadId @param {VariantName} variant  Held for human review (Phase 7). */
   review: (uploadId, variant) => `review/${uploadId}_${widthOf(variant)}.webp`,
-  /** @param {string} photoKey @param {string} photoId @param {VariantName} variant */
-  photo: (photoKey, photoId, variant) => `photos/${photoKey}/${photoId}_${widthOf(variant)}.webp`,
+  /**
+   * A published variant. Phase 15B: post images go under `posts/` and club logos under
+   * `clubs/`, with the same random key per image and no user id (ADR 0040).
+   * @param {string} photoKey @param {string} photoId @param {VariantName} variant
+   * @param {UploadPurpose} [purpose]
+   */
+  photo: (photoKey, photoId, variant, purpose = 'profile_photo') =>
+    `${PUBLIC_PREFIX.get(purpose) ?? 'photos'}/${photoKey}/${photoId}_${widthOf(variant)}.webp`,
+  /** @param {string} uploadId  A club proof's private upload (Phase 15B). */
+  proof: (uploadId) => `verification/club-proof/${uploadId}`,
 });
 
 /**
  * Every object an upload can own, for deletion.
- * @param {{ id: string, photoKey: string | null }} upload
+ * @param {{ id: string, photoKey: string | null, purpose?: UploadPurpose }} upload
  * @returns {string[]}
  */
 export function objectsOf(upload) {
+  const purpose = upload.purpose ?? 'profile_photo';
+  if (purpose === 'club_proof') return [keys.proof(upload.id)];
   return [
     keys.raw(upload.id),
     ...VARIANT_NAMES.map((v) => keys.staging(upload.id, v)),
     ...VARIANT_NAMES.map((v) => keys.review(upload.id, v)),
     ...(upload.photoKey
-      ? VARIANT_NAMES.map((v) => keys.photo(upload.photoKey ?? '', upload.id, v))
+      ? VARIANT_NAMES.map((v) => keys.photo(upload.photoKey ?? '', upload.id, v, purpose))
       : []),
   ];
 }
@@ -59,6 +88,8 @@ export const UPLOAD_ROW_RETENTION_MS = 7 * 24 * 3600 * 1000;
 /** Only these prefixes may be deleted through the public API. */
 export const DELETABLE_PREFIXES = Object.freeze([
   'photos/',
+  'posts/',
+  'clubs/',
   'uploads/',
   'review/',
   'verification/',

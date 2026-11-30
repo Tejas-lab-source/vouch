@@ -12,6 +12,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY packages/config/package.json packages/config/
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/domain/package.json packages/domain/
 RUN pnpm install --frozen-lockfile --filter @vouch/api... --ignore-scripts
 COPY apps/api/src apps/api/src
 COPY apps/api/migrations apps/api/migrations
@@ -21,6 +22,8 @@ COPY apps/api/scripts/college-add.js apps/api/scripts/college-add.js
 COPY apps/api/scripts/dlq.js apps/api/scripts/dlq.js
 COPY apps/api/scripts/invite-create.js apps/api/scripts/invite-create.js
 COPY packages/contracts/src packages/contracts/src
+# Phase 15B (ADR 0042): the shared text-safety rules.
+COPY packages/domain/src packages/domain/src
 RUN pnpm --filter @vouch/api deploy --prod --legacy --ignore-scripts /out
 # Image trim (Phase 15): source maps, type declarations and docs are never read at runtime.
 RUN find /out/node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' \

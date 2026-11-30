@@ -308,3 +308,74 @@ export function queryCacheAdapter(queryClient, keys, { listRefreshMs = 1000 } = 
     },
   };
 }
+
+/**
+ * A realtime client whose socket library is loaded later (Phase 15B, owner decision D5): the
+ * web app keeps socket.io out of its first JavaScript, then loads and connects it when the
+ * browser is idle right after the first render (`whenIdle`). Messages sent before it is ready
+ * wait in order, and the same API as `createRealtime` is offered.
+ * @param {Omit<Parameters<typeof createRealtime>[0], 'connect'> & {
+ *   loadConnect: () => Promise<Parameters<typeof createRealtime>[0]['connect']>,
+ *   whenIdle?: () => Promise<void>,
+ * }} options
+ */
+export function createLazyRealtime({
+  loadConnect,
+  whenIdle = () => Promise.resolve(),
+  ...options
+}) {
+  /** @type {ReturnType<typeof createRealtime> | null} */
+  let inner = null;
+  /** @type {Promise<ReturnType<typeof createRealtime>> | null} */
+  let loading = null;
+  let wanted = false;
+  const ready = () => {
+    loading ??= whenIdle()
+      .then(loadConnect)
+      .then((connect) => {
+        inner = createRealtime({ ...options, connect });
+        return inner;
+      });
+    return loading;
+  };
+  return {
+    /** Loads (on idle) and connects; a stop before it is ready wins. */
+    start() {
+      wanted = true;
+      void ready().then((rt) => {
+        if (wanted) rt.start();
+      });
+    },
+    stop() {
+      wanted = false;
+      inner?.stop();
+    },
+    /** Starts loading at once (the idle prefetch), without connecting. */
+    prefetch: () => void ready(),
+    /** @param {{ conversationId: string, body: string, clientMsgId?: string }} message */
+    send: async (message) => (await ready()).send(message),
+    /** @param {string} conversationId @param {number} seq */
+    markRead: (conversationId, seq) => inner?.markRead(conversationId, seq),
+    pending: () => inner?.pending() ?? [],
+    get socket() {
+      return inner?.socket ?? null;
+    },
+  };
+}
+
+/**
+ * Resolves when the browser is idle after the current render (requestIdleCallback, at most
+ * `timeoutMs` later; a timer where it is missing, as in Safari).
+ * @param {number} [timeoutMs]
+ * @returns {Promise<void>}
+ */
+export function idle(timeoutMs = 1500) {
+  return new Promise((resolve) => {
+    const g = /** @type {any} */ (globalThis);
+    if (typeof g.requestIdleCallback === 'function') {
+      g.requestIdleCallback(() => resolve(), { timeout: timeoutMs });
+    } else {
+      setTimeout(resolve, 200);
+    }
+  });
+}

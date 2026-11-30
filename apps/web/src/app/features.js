@@ -1,10 +1,10 @@
 // @ts-check
 import { createFeatureRegistry, defineClientFeature } from '@vouch/features-core';
 import { TextMessage } from '../entities/message/TextMessage.jsx';
-import { ChatsPage } from '../pages/chats/ChatsPage.jsx';
 import { DiscoverPage } from '../pages/discover/DiscoverPage.jsx';
 import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
 import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
+import { ChatsPage } from './lazy-pages.jsx';
 
 /**
  * The web app's client features, each registering its home tab; chat also registers the `text`

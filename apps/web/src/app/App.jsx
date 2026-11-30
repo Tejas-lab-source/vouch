@@ -3,25 +3,29 @@ import { AppServicesProvider, useOnboarding, useSession, useServices } from '@vo
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton } from '@vouch/ui-web';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { idle } from '@vouch/realtime';
 import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
 import { HomeTab } from './HomeTab.jsx';
 import { reportError } from './monitoring.js';
-import { ChatPage } from '../pages/chat/ChatPage.jsx';
-import { PrivacyPage } from '../pages/settings/PrivacyPage.jsx';
-import { SafetyCentrePage } from '../pages/settings/SafetyCentrePage.jsx';
-import { SettingsPage } from '../pages/settings/SettingsPage.jsx';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage.jsx';
-import { OnboardingPage } from '../pages/onboarding/OnboardingPage.jsx';
 import { SignInPage } from '../pages/sign-in/SignInPage.jsx';
-import { NotMePage } from '../pages/security/NotMePage.jsx';
-import { FaceLinkPage } from '../pages/verify/FaceLinkPage.jsx';
-import { VerifyPage } from '../pages/verify/VerifyPage.jsx';
-import { VerifyRequestPage } from '../pages/verify/VerifyRequestPage.jsx';
-import { AppealPage } from '../pages/appeal/AppealPage.jsx';
-import { GrievancePage } from '../pages/grievance/GrievancePage.jsx';
-import { VictimHelpPage } from '../pages/safety-help/VictimHelpPage.jsx';
 import { AppShell } from '../widgets/app-shell/AppShell.jsx';
+import {
+  AppealPage,
+  ChatPage,
+  FaceLinkPage,
+  GrievancePage,
+  NotMePage,
+  OnboardingPage,
+  PREFETCH_ON_IDLE,
+  PrivacyPage,
+  SafetyCentrePage,
+  SettingsPage,
+  VerifyPage,
+  VerifyRequestPage,
+  VictimHelpPage,
+} from './lazy-pages.jsx';
 
 const UiKitPage = lazy(() => import('../pages/ui-kit/UiKitPage.jsx'));
 
@@ -178,9 +182,30 @@ export function createRouter(services) {
   ]);
 }
 
+/**
+ * Owner decision D5 (Phase 15B): right after the first render, when the browser is idle, load
+ * the chat and onboarding chunks and the realtime client (and connect it when signed in), so
+ * opening Chats never waits.
+ * @param {import('./services.js').WebServices} services
+ */
+function usePrefetchOnIdle(services) {
+  useEffect(() => {
+    let cancelled = false;
+    void idle().then(() => {
+      if (cancelled) return;
+      for (const lazyPage of PREFETCH_ON_IDLE) void lazyPage.preload().catch(() => {});
+      services.realtime.prefetch();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [services]);
+}
+
 /** @param {{ services: import('./services.js').WebServices }} props */
 export function App({ services }) {
   const [router] = useState(() => createRouter(services));
+  usePrefetchOnIdle(services);
   return (
     <ErrorBoundary>
       <QueryClientProvider client={services.queryClient}>

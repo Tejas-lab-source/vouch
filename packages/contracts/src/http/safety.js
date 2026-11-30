@@ -1,6 +1,11 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportCategory, ReportContext } from '../common/codes.js';
+import {
+  ContentReportCategory,
+  ContentTargetType,
+  ReportCategory,
+  ReportContext,
+} from '../common/codes.js';
 import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
 import { ConversationId, PublicUserId, ReportId, Timestamp, Uuidv7 } from '../common/ids.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
@@ -62,6 +67,32 @@ export const reportUser = defineEndpoint({
     schema: z.strictObject({ reportId: ReportId, status: z.literal('open') }),
   },
   errors: ['NOT_FOUND', 'NOT_A_MEMBER'],
+});
+
+export const reportContent = defineEndpoint({
+  id: 'reportContent',
+  module: 'safety',
+  method: 'POST',
+  path: '/v1/reports/content',
+  auth: 'user',
+  summary: 'Phase 15B: report a club post or a club. A snapshot is kept as evidence.',
+  description:
+    'The same categories, deadlines and "disable first" rules as user reports (ADR 0041). The ' +
+    'report names no person: posters are anonymous. `photoIndexes` names the post images by ' +
+    'position. With `fake_profile`, `photosAreMine` means "these are my photos" (impersonation).',
+  body: z.strictObject({
+    targetType: ContentTargetType,
+    targetId: Uuidv7.describe('The post id or club id.'),
+    category: ContentReportCategory,
+    note: z.string().max(500).optional(),
+    photoIndexes: z.array(z.int().min(0).max(5)).max(6).optional(),
+    photosAreMine: z.boolean().optional(),
+  }),
+  response: {
+    status: 201,
+    schema: z.strictObject({ reportId: ReportId, status: z.literal('open') }),
+  },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'TEMPORARILY_UNAVAILABLE'],
 });
 
 const ImageFile = z.strictObject({
@@ -491,6 +522,7 @@ export const safetyEndpoints = [
   completeFaceCheckFromLink,
   blockUser,
   reportUser,
+  reportContent,
   createIdCardUploads,
   submitIdCard,
   listMyBlocks,

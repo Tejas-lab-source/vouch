@@ -42,7 +42,10 @@ export function makeRelease({ uow, storage }) {
    * @param {import('../ports.js').MediaStores} stores
    */
   async function eraseUser({ userId }, stores) {
-    const uploads = await stores.uploads.listForUser(userId);
+    // Post images and club logos are club content, released by clubs (ADR 0040).
+    const uploads = (await stores.uploads.listForUser(userId)).filter(
+      (u) => (u.purpose ?? 'profile_photo') === 'profile_photo' || u.purpose === 'club_proof',
+    );
     const objects = uploads.flatMap((upload) => objectsOf(upload));
     if (objects.length > 0) await storage.remove(objects);
     await stores.uploads.removeForUser(userId);

@@ -61,6 +61,30 @@ export const ReportCategory = z.enum([
 ]);
 
 /** How fast a report must be handled (ADR 0033). */
+/**
+ * Phase 15B (ADR 0041, owner decision D3): what a club post or club can be reported for. The
+ * user-report categories plus `scam` (a fake event or fee). `ReportCategory` is unchanged.
+ */
+export const ContentReportCategory = z.enum([
+  'fake_profile',
+  'harassment',
+  'inappropriate_content',
+  'underage',
+  'spam',
+  'other',
+  'threat',
+  'blackmail_extortion',
+  'sexual_content',
+  'nudity',
+  'intimate_image',
+  'suspected_minor',
+  'impersonation',
+  'scam',
+]);
+
+/** Phase 15B: what a content report targets. */
+export const ContentTargetType = z.enum(['post', 'club']);
+
 export const ReportPriority = z.enum(['ncii', 'urgent', 'priority', 'standard']);
 
 export const ReportContext = z.enum(['profile', 'chat']);

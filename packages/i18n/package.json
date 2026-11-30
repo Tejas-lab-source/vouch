@@ -9,7 +9,8 @@
   },
   "exports": {
     ".": "./src/index.js",
-    "./privacy-notice": "./src/privacy-notice.js"
+    "./privacy-notice": "./src/privacy-notice.js",
+    "./privacy-notice-versions": "./src/privacy-notice-versions.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

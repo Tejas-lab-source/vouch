@@ -22,7 +22,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md         |
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
-| 15B | Club Feed (inserted before launch)                                      | Plan sent   | —                        | —                  | phases/PHASE-15B.md        |
+| 15B | Club Feed (inserted before launch)                                      | In progress | 2026-11-30               | —                  | phases/PHASE-15B.md        |
 
 ## Phase 15B inserted: Club Feed (owner, 2026-11-30)
 
@@ -44,7 +44,35 @@ The plan lists decisions D1–D10 for the owner.
 
 **Phase 15:** stays paused for the owner's account items.
 
-**Waiting for "Approved: start Phase 15B".** Nothing is built before that.
+**Approval (owner, 2026-11-30):** "Approved: start Phase 15B". D1–D10 are all yes, with these
+additions:
+
+- **D1:** the feed flag is on in staging and off in production.
+  - Production has an allowlist of test accounts, by public id, set in config (no redeploy).
+  - Turning it on for everyone is a config change, recorded in the runbook.
+- **D5:** chat, onboarding and the realtime client are lazy-loaded and **prefetched on idle**
+  right after the first render, with the socket connecting then. The time to open Chats after
+  app load must not regress against the current build; report the numbers.
+
+Everything else is as in the plan and the brief: build all stages in one run with the 15A
+rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
+
+### Phase 15B stage log
+
+- **Stage 0, extension points (done):**
+  - **Media purpose** (ADR 0040): public uploads stay profile-only; limits per purpose; post
+    images go under `posts/` and logos under `clubs/`; private, sealed club proofs; profiles
+    ignores other purposes.
+  - **Report targets** (ADR 0041): new content-report routes; posts and clubs are disabled,
+    restored and removed through the `safety.contentEvidence` and `safety.contentAction`
+    pipelines, so safety does not depend on clubs (a change from the plan); category `scam`.
+  - **Text rules** (ADR 0042): moved unchanged to `@vouch/domain/text-safety`; the feed profile
+    is https-only, with no shorteners, at most 2 links, the domain shown, and blocked terms
+    sending a post to review.
+  - **Bundle** (ADR 0047): lazy pages, idle prefetch and a lazy realtime client.
+    - Initial JS went from 181.6 to **157.0 KB**.
+    - Opening Chats did not regress (`docs/performance/phase-15b-chats.md`).
+  - **ImageGrid** in ui-web and ui-native.
 
 ## Phase 15A run (owner, 2026-11-28)
 

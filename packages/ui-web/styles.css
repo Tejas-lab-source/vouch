@@ -726,3 +726,60 @@ a {
 .v-modal--celebrate :focus-visible {
   outline-color: var(--color-on-primary);
 }
+
+/* Phase 15B: ImageGrid (post photos). Fixed-ratio boxes, so images never shift the layout. */
+.v-image-grid {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.v-image-grid--one {
+  grid-template-columns: 1fr;
+}
+.v-image-grid--two {
+  grid-template-columns: 1fr 1fr;
+}
+.v-image-grid--many {
+  grid-template-columns: repeat(3, 1fr);
+}
+.v-image-grid__item {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--color-surface-muted);
+}
+.v-image-grid--one .v-image-grid__item {
+  aspect-ratio: 4 / 3;
+}
+.v-image-grid__item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.v-image-grid__open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.v-image-grid__open:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+.v-image-grid__more {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 600;
+  background: rgb(0 0 0 / 0.45);
+}

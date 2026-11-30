@@ -4,6 +4,11 @@ import { makeSafetyExport } from '../application/export.js';
 import { PIPELINES } from '@vouch/contracts';
 import { makeBans, makeBlocks } from '../application/blocks.js';
 import { CONTENT_CHECKS, imageModerationStep } from '../application/content-checks.js';
+import {
+  CONTENT_ACTION,
+  CONTENT_EVIDENCE,
+  makeContentReports,
+} from '../application/content-reports.js';
 import { makeModeration, REPORT_EVIDENCE } from '../application/moderation.js';
 import { makeCases } from '../application/cases.js';
 import { makeGrievances } from '../application/grievances.js';
@@ -65,7 +70,7 @@ function faceProvider(config) {
 export function buildSafetyDeps(ctx) {
   const { config, db, redis, clock, logger, pipelines } = ctx;
   if (!definedOn.has(pipelines)) {
-    for (const name of [CONTENT_CHECKS, REPORT_EVIDENCE]) {
+    for (const name of [CONTENT_CHECKS, REPORT_EVIDENCE, CONTENT_EVIDENCE, CONTENT_ACTION]) {
       const definition = new Map(Object.entries(PIPELINES)).get(name);
       if (!definition) throw new Error(`pipeline ${name} is not in the contracts`);
       pipelines.define(name, {
@@ -164,6 +169,8 @@ export function buildSafetyHandlers(deps) {
   const path2Flow = makePath2(/** @type {any} */ (deps));
   /** @type {any} */ (deps).path2Flow = path2Flow;
   const moderation = makeModeration(/** @type {any} */ (deps));
+  // Phase 15B (ADR 0041): reports on posts and clubs.
+  const contentReports = makeContentReports(/** @type {any} */ (deps));
   const grievances = makeGrievances(
     /** @type {any} */ ({ ...deps, fileReport: moderation.fileReport }),
   );
@@ -173,6 +180,7 @@ export function buildSafetyHandlers(deps) {
     // The 5-minute tick also retries grievance acknowledgements and counts overdue ones.
     slaTick: async () => ({ ...(await cases.slaTick()), grievances: await grievances.tick() }),
     submitGrievance: grievances.submitGrievance,
+    reportContent: contentReports.reportContent,
     grievanceRetention: () =>
       deps.uow.run(({ stores }) =>
         /** @type {any} */ (stores).grievances.purgeClosed(
@@ -182,7 +190,10 @@ export function buildSafetyHandlers(deps) {
     ...blocks,
     bans: makeBans(deps),
     contentStep: imageModerationStep(deps),
-    ...withGrievances(withCases(withImages(moderation, path2Flow), cases), grievances),
+    ...withContentReports(
+      withGrievances(withCases(withImages(moderation, path2Flow), cases), grievances),
+      contentReports,
+    ),
     exportFor: makeSafetyExport(deps),
     /**
      * `user.deleted.v1`: erases the user's blocks, ID-card reviews and images, and offence
@@ -255,6 +266,23 @@ function withGrievances(moderation, grievances) {
       ...moderation.admin,
       listGrievances: grievances.listGrievances,
       resolveGrievance: grievances.resolveGrievance,
+    },
+  };
+}
+
+/**
+ * Adds the content-report queue to the admin API (Phase 15B, ADR 0041).
+ * @template {{ admin: any }} M
+ * @param {M} moderation @param {ReturnType<typeof makeContentReports>} content
+ * @returns {M}
+ */
+function withContentReports(moderation, content) {
+  return {
+    ...moderation,
+    admin: {
+      ...moderation.admin,
+      listContentReports: content.listContentReports,
+      actOnContentReport: content.actOnContentReport,
     },
   };
 }

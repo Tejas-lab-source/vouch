@@ -83,10 +83,12 @@ export function createSafetyStores(tx) {
     reports: {
       insert: async (r) => {
         await tx`INSERT INTO safety.reports (id, reporter_id, target_id, context, reason, evidence,
-            created_at, category, priority, via, sla_due_at, photo_ids, message_seqs, conversation_id)
-          VALUES (${r.id}, ${r.reporterId}, ${r.targetId}, ${r.context}, ${r.reason}, ${tx.json(r.evidence)},
+            created_at, category, priority, via, sla_due_at, photo_ids, message_seqs, conversation_id,
+            target_type, target_ref)
+          VALUES (${r.id}, ${r.reporterId}, ${r.targetId ?? null}, ${r.context}, ${r.reason}, ${tx.json(r.evidence)},
             ${r.createdAt}, ${r.category ?? r.reason}, ${r.priority ?? 'standard'}, ${r.via ?? 'app'},
-            ${r.slaDueAt ?? null}, ${r.photoIds ?? []}, ${r.messageSeqs ?? []}, ${r.conversationId ?? null})`;
+            ${r.slaDueAt ?? null}, ${r.photoIds ?? []}, ${r.messageSeqs ?? []}, ${r.conversationId ?? null},
+            ${r.targetType ?? 'user'}, ${r.targetRef ?? null})`;
       },
       find: async (id) =>
         /** @type {any} */ ((await tx`SELECT * FROM safety.reports WHERE id = ${id}`)[0]) ?? null,
@@ -109,17 +111,38 @@ export function createSafetyStores(tx) {
           ? /** @type {any} */ (
               // Phase 15A: priority cases, most urgent deadline first.
               await tx`SELECT * FROM safety.reports
-                WHERE status = ${status} AND priority <> 'standard'
+                WHERE status = ${status} AND priority <> 'standard' AND target_type = 'user'
                   AND (${priority} = 'any_priority' OR priority = ${priority})
                   AND (${after?.at ?? null}::timestamptz IS NULL OR (sla_due_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
                 ORDER BY sla_due_at, id LIMIT ${limit}`
             )
           : /** @type {any} */ (
               await tx`SELECT * FROM safety.reports
-                WHERE status = ${status}
+                WHERE status = ${status} AND target_type = 'user'
                   AND (${after?.at ?? null}::timestamptz IS NULL OR (created_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
                 ORDER BY created_at, id LIMIT ${limit}`
             ),
+      /** Phase 15B (ADR 0041): reports on posts and clubs, oldest first. */
+      listContent: async ({ status, after, limit }) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.reports
+            WHERE status = ${status} AND target_type <> 'user'
+              AND (${after?.at ?? null}::timestamptz IS NULL OR (created_at, id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY created_at, id LIMIT ${limit}`
+        ),
+      recentAgainstRef: async (targetType, targetRef, since) =>
+        /** @type {any} */ (
+          await tx`SELECT id, reporter_id, created_at FROM safety.reports
+            WHERE target_type = ${targetType} AND target_ref = ${targetRef} AND created_at >= ${since}
+            ORDER BY created_at`
+        ),
+      countAgainstRef: async (targetType, targetRef, exceptId) =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.reports
+              WHERE target_type = ${targetType} AND target_ref = ${targetRef} AND id <> ${exceptId}`
+          )[0]?.n ?? 0,
+        ),
       distinctReportersSince: async (targetId, since, exclude) =>
         Number(
           (
@@ -300,6 +323,12 @@ export function createSafetyStores(tx) {
       markBurst: async (ids) => {
         if (ids.length > 0) await tx`UPDATE safety.reports SET burst = true WHERE id = ANY(${ids})`;
       },
+      escalateRef: async (targetType, targetRef, priority, dueAt) =>
+        (
+          await tx`UPDATE safety.reports SET priority = ${priority}, sla_due_at = ${dueAt}
+            WHERE target_type = ${targetType} AND target_ref = ${targetRef} AND status = 'open'
+              AND priority = 'standard'`
+        ).count,
       escalate: async (targetId, priority, dueAt) =>
         (
           await tx`UPDATE safety.reports SET priority = ${priority}, sla_due_at = ${dueAt}

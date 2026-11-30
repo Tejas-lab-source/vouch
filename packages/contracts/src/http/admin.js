@@ -1,6 +1,13 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportCategory, ReportContext, ReportPriority, ReportReason } from '../common/codes.js';
+import {
+  ContentReportCategory,
+  ContentTargetType,
+  ReportCategory,
+  ReportContext,
+  ReportPriority,
+  ReportReason,
+} from '../common/codes.js';
 import { Message, PhotoUrls, ProfileCard } from '../common/entities.js';
 import {
   AuditEntryId,
@@ -752,6 +759,57 @@ export const decideVerificationRequest = defineEndpoint({
   errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
 });
 
+// --- Phase 15B: reports on posts and clubs (ADR 0041) ---------------------------------------
+
+const ContentReport = z.strictObject({
+  reportId: ReportId,
+  status: z.enum(['open', 'actioned', 'dismissed']),
+  targetType: ContentTargetType,
+  targetId: Uuidv7.describe('The post or club id (no person: posters are anonymous).'),
+  category: ContentReportCategory,
+  priority: ReportPriority,
+  slaDueAt: Timestamp.nullable(),
+  contentDisabledAt: Timestamp.nullable(),
+  restoredAt: Timestamp.nullable(),
+  burst: z.boolean(),
+  reporterId: PublicUserId,
+  note: z.string().max(500).nullable(),
+  snapshot: z.record(z.string(), z.unknown()).describe('The content as it was when reported.'),
+  resolution: z.enum(['dismiss', 'restore', 'hide', 'remove']).nullable(),
+  createdAt: Timestamp,
+  closedAt: Timestamp.nullable(),
+});
+
+export const listContentReports = defineEndpoint({
+  id: 'adminListContentReports',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/content-reports',
+  auth: 'admin',
+  summary: 'Phase 15B: reports on club posts and clubs, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'actioned', 'dismissed']).default('open'),
+  }),
+  response: { status: 200, schema: page(ContentReport) },
+});
+
+export const actOnContentReport = defineEndpoint({
+  id: 'adminActOnContentReport',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/content-reports/{id}/actions',
+  auth: 'admin',
+  summary: 'Phase 15B: restore, keep disabled, remove (admin) or dismiss a content report.',
+  params: z.strictObject({ id: ReportId }),
+  body: z.strictObject({
+    action: z.enum(['dismiss', 'restore', 'hide', 'remove']),
+    note: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: ContentReport },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
 // --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
 
 const Grievance = z.strictObject({
@@ -942,6 +1000,8 @@ export const adminEndpoints = [
   listVerificationRequests,
   getVerificationRequestImage,
   decideVerificationRequest,
+  listContentReports,
+  actOnContentReport,
   getVerificationImage,
   adminLogin,
   adminLogout,

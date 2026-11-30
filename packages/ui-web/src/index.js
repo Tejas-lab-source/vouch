@@ -8,6 +8,7 @@ export {
   EmptyState,
   Icon,
   IconButton,
+  ImageGrid,
   Input,
   ListItem,
   Modal,

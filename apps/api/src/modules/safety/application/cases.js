@@ -73,6 +73,12 @@ export function makeCases(deps) {
    */
   async function disableNow(report) {
     try {
+      // Phase 15B (ADR 0041): a post or club is disabled by the module that owns it.
+      if (isContent(report)) {
+        await contentAction(report, 'disable');
+        await uow.run(({ stores }) => stores.cases.markDisabled(report.id, clock.now()));
+        return true;
+      }
       await profiles.hide(report.targetId, {}, 'priority_report');
       if (report.priority === 'ncii' && report.photoIds?.length > 0) {
         await profiles.setPhotosDisabled(report.targetId, report.photoIds, true);
@@ -94,6 +100,28 @@ export function makeCases(deps) {
     } catch (err) {
       logger.error({ err, reportId: report.id }, 'automatic disable failed; the SLA tick retries');
       return false;
+    }
+  }
+
+  /** @param {{ targetType?: string }} report */
+  const isContent = (report) => (report.targetType ?? 'user') !== 'user';
+
+  /**
+   * Asks the module that owns a post or club to disable, restore or remove it (pipeline
+   * `safety.contentAction`, failClosed): safety never depends on that module (ADR 0041).
+   * @param {any} report @param {'disable' | 'restore' | 'remove'} action @param {string | null} [reason]
+   */
+  async function contentAction(report, action, reason = null) {
+    const results = await /** @type {any} */ (deps).pipelines.collect('safety.contentAction', {
+      action,
+      targetType: report.targetType,
+      targetRef: report.targetRef,
+      imageIds: report.photoIds ?? [],
+      reportId: report.id,
+      reason,
+    });
+    if (!results.some((/** @type {any} */ r) => r.value.applied)) {
+      throw new Error(`no module applied ${action} to ${report.targetType} ${report.targetRef}`);
     }
   }
 
@@ -123,11 +151,15 @@ export function makeCases(deps) {
    * Burst detector: many reports against one person in a short time from accounts created
    * close together (likely one person or a group) is brigading, not a real signal. Those
    * reports are marked and do not hide anyone automatically.
-   * @param {string} targetId
+   * @param {string} targetId @param {any} [report]  Phase 15B: a content report (by target ref).
    */
-  async function detectBurst(targetId) {
+  async function detectBurst(targetId, report = null) {
     const since = new Date(clock.now().getTime() - settings.burstHours * HOUR_MS);
-    const recent = await read((stores) => stores.cases.recentAgainst(targetId, since));
+    const recent = await read((stores) =>
+      report && isContent(report)
+        ? stores.reports.recentAgainstRef(report.targetType, report.targetRef, since)
+        : stores.cases.recentAgainst(targetId, since),
+    );
     if (recent.length < settings.burstLinked) return false;
     const users = await identity.getUsersByIds(recent.map((/** @type {any} */ r) => r.reporterId));
     const created = users.map((u) => new Date(/** @type {any} */ (u).createdAt).getTime());
@@ -150,18 +182,22 @@ export function makeCases(deps) {
    */
   async function afterFiled(report) {
     if (report.priority === 'ncii' || report.priority === 'urgent') await disableNow(report);
-    if (await detectBurst(report.targetId)) return { allowAutoHide: false };
+    if (await detectBurst(report.targetId, report)) return { allowAutoHide: false };
     // The investigation threshold: enough eligible people make it a priority case.
     const since = new Date(clock.now().getTime() - settings.investigateDays * DAY_MS);
-    const recent = await read((stores) => stores.cases.recentAgainst(report.targetId, since));
+    const content = isContent(report);
+    const recent = await read((stores) =>
+      content
+        ? stores.reports.recentAgainstRef(report.targetType, report.targetRef, since)
+        : stores.cases.recentAgainst(report.targetId, since),
+    );
     const people = await eligible(recent.map((/** @type {any} */ r) => r.reporterId));
     if (people.length >= settings.investigateReporters) {
+      const due = slaDueAt('priority', clock.now(), settings.sla);
       await uow.run(({ stores }) =>
-        stores.cases.escalate(
-          report.targetId,
-          'priority',
-          slaDueAt('priority', clock.now(), settings.sla),
-        ),
+        content
+          ? stores.cases.escalateRef(report.targetType, report.targetRef, 'priority', due)
+          : stores.cases.escalate(report.targetId, 'priority', due),
       );
     }
     return { allowAutoHide: true, eligible };
@@ -183,9 +219,13 @@ export function makeCases(deps) {
    * @param {any} report @param {string} actorId @param {any} trail
    */
   async function restore(report, actorId, trail) {
-    await profiles.lift(report.targetId, 'priority_report');
-    if (report.photoIds?.length > 0) {
-      await profiles.setPhotosDisabled(report.targetId, report.photoIds, false);
+    if (isContent(report)) {
+      await contentAction(report, 'restore');
+    } else {
+      await profiles.lift(report.targetId, 'priority_report');
+      if (report.photoIds?.length > 0) {
+        await profiles.setPhotosDisabled(report.targetId, report.photoIds, false);
+      }
     }
     const at = clock.now();
     await uow.run(async ({ stores, emit }) => {
@@ -804,6 +844,7 @@ export function makeCases(deps) {
 
   return {
     afterFiled,
+    contentAction,
     reportsPerDayFor,
     restore,
     warnTarget,

@@ -25,10 +25,24 @@ export function profileEventHandlers(consumers) {
       consumers.onVerificationDecided(/** @type {any} */ (payload), scopeOf(context)),
     'user.erasure_deferred.v1': (payload, context) =>
       consumers.onErasureDeferred(/** @type {any} */ (payload), scopeOf(context)),
-    'photo.uploaded.v1': (payload, context) => consumers.onPhotoUploaded(payload, scopeOf(context)),
-    'photo.approved.v1': (payload, context) =>
-      consumers.onPhotoResult(payload, 'approved', scopeOf(context)),
-    'photo.rejected.v1': (payload, context) =>
-      consumers.onPhotoResult(payload, 'rejected', scopeOf(context)),
+    // Phase 15B (ADR 0040): only profile photos belong to a profile. Post images and club
+    // logos never appear on a profile or count toward its photos.
+    'photo.uploaded.v1': async (payload, context) => {
+      if (isProfilePhoto(payload)) await consumers.onPhotoUploaded(payload, scopeOf(context));
+    },
+    'photo.approved.v1': async (payload, context) => {
+      if (isProfilePhoto(payload)) {
+        await consumers.onPhotoResult(payload, 'approved', scopeOf(context));
+      }
+    },
+    'photo.rejected.v1': async (payload, context) => {
+      if (isProfilePhoto(payload)) {
+        await consumers.onPhotoResult(payload, 'rejected', scopeOf(context));
+      }
+    },
   };
 }
+
+/** @param {{ purpose?: string }} payload  A missing purpose is a profile photo (old payloads). */
+export const isProfilePhoto = (payload) =>
+  payload.purpose === undefined || payload.purpose === 'profile_photo';

@@ -49,6 +49,10 @@ services:
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
       - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft }
+      # Phase 15B, owner decision D1: the club feed is off in production except for the
+      # allowlisted test accounts (public ids); turning it on is a config change (runbook).
+      - { key: FEED_ENABLED, value: 'false' }
+      - { key: FEED_ALLOWLIST, sync: false }
       # Storage: Cloudflare R2 (checklist B4).
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
@@ -139,6 +143,7 @@ services:
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
       - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft }
+      - { key: FEED_ENABLED, value: 'true' }
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }

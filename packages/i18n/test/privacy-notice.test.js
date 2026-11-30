@@ -63,3 +63,10 @@ describe('privacy notice 2026-12-draft (Phase 15A)', () => {
     expect(text).toContain('within 2 hours');
   });
 });
+
+describe('shipped versions list (Phase 15B, ADR 0047)', () => {
+  it('matches the notices this build ships', async () => {
+    const { SHIPPED_PRIVACY_NOTICES } = await import('../src/privacy-notice-versions.js');
+    expect([...SHIPPED_PRIVACY_NOTICES].sort()).toEqual([...PRIVACY_NOTICES.keys()].sort());
+  });
+});

@@ -45,6 +45,12 @@ export function buildMediaDeps(ctx) {
     contentCheck: overrides.contentCheck ?? createPipelineContentCheck(ctx.pipelines),
     settings: {
       photosMax: config.PHOTOS_MAX,
+      // Phase 15B (ADR 0040): open uploads per user for the club purposes.
+      purposeLimits: {
+        post_image: config.MEDIA_LIMIT_POST_IMAGE ?? 24,
+        club_logo: config.MEDIA_LIMIT_CLUB_LOGO ?? 2,
+        club_proof: config.MEDIA_LIMIT_CLUB_PROOF ?? 3,
+      },
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
       uploadUrlTtlSeconds: config.UPLOAD_URL_TTL_SECONDS,
       cdnBaseUrl: config.CDN_BASE_URL,

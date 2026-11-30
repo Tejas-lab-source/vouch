@@ -1040,6 +1040,94 @@ export const httpFixtures = {
       },
     ],
   },
+  'reportContent.body': {
+    valid: [
+      { targetType: 'post', targetId: s.ID, category: 'scam' },
+      {
+        targetType: 'club',
+        targetId: s.ID,
+        category: 'fake_profile',
+        photosAreMine: true,
+        note: 'Not a real club',
+        photoIndexes: [0],
+      },
+    ],
+    invalid: [
+      { targetType: 'user', targetId: s.ID, category: 'spam' },
+      { targetType: 'post', targetId: s.PUBLIC_ID, category: 'spam' },
+      { targetType: 'post', targetId: s.ID, category: 'gossip' },
+    ],
+  },
+  'reportContent.response': {
+    valid: [{ reportId: s.ID, status: 'open' }],
+    invalid: [{ reportId: s.ID, status: 'closed' }],
+  },
+  'adminListContentReports.query': {
+    valid: [{}, { status: 'actioned', limit: 10 }],
+    invalid: [{ status: 'pending' }],
+  },
+  'adminListContentReports.response': {
+    valid: [
+      {
+        items: [
+          {
+            reportId: s.ID,
+            status: 'open',
+            targetType: 'post',
+            targetId: s.ID,
+            category: 'scam',
+            priority: 'priority',
+            slaDueAt: s.TS,
+            contentDisabledAt: null,
+            restoredAt: null,
+            burst: false,
+            reporterId: s.PUBLIC_ID,
+            note: 'Fake fee',
+            snapshot: { body: 'Pay 500 to register' },
+            resolution: null,
+            createdAt: s.TS,
+            closedAt: null,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+    invalid: [{ items: [{ reportId: s.ID }], nextCursor: null }],
+  },
+  'adminActOnContentReport.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminActOnContentReport.body': {
+    valid: [
+      { action: 'remove', note: 'Fake event' },
+      { action: 'restore', note: 'Fine' },
+    ],
+    invalid: [
+      { action: 'ban', note: 'x' },
+      { action: 'hide', note: '' },
+    ],
+  },
+  'adminActOnContentReport.response': {
+    valid: [
+      {
+        reportId: s.ID,
+        status: 'open',
+        targetType: 'post',
+        targetId: s.ID,
+        category: 'scam',
+        priority: 'priority',
+        slaDueAt: s.TS,
+        contentDisabledAt: null,
+        restoredAt: null,
+        burst: false,
+        reporterId: s.PUBLIC_ID,
+        note: 'Fake fee',
+        snapshot: { body: 'Pay 500 to register' },
+        resolution: null,
+        createdAt: s.TS,
+        closedAt: null,
+      },
+    ],
+    invalid: [{ reportId: s.ID, status: 'open' }],
+  },
   'adminGetVerificationRequestImage.params': {
     valid: [{ id: s.ID }],
     invalid: [{ id: 'not-an-id' }],

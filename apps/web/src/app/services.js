@@ -6,9 +6,8 @@ import {
   createInstallId,
   createLogAnalytics,
 } from '@vouch/features-core';
-import { createRealtime, memoryCursors, queryCacheAdapter } from '@vouch/realtime';
+import { createLazyRealtime, idle, memoryCursors, queryCacheAdapter } from '@vouch/realtime';
 import { QueryClient } from '@tanstack/react-query';
-import { io } from 'socket.io-client';
 import { API_BASE, APP_VERSION } from '../shared/config/index.js';
 import { captchaToken } from '../shared/lib/captcha.js';
 import { webPhotoIo } from '../shared/lib/photo-io.js';
@@ -29,9 +28,12 @@ export function createServices({ fetch, baseUrl = API_BASE || globalThis.locatio
   });
   const cache = queryCacheAdapter(queryClient, keys);
   const events = createEventHub();
-  const realtime = createRealtime({
+  // Phase 15B (owner decision D5): socket.io is not in the first JavaScript; it loads and
+  // connects when the browser is idle right after the first render.
+  const realtime = createLazyRealtime({
     url: baseUrl,
-    connect: io,
+    loadConnect: async () => /** @type {any} */ ((await import('socket.io-client')).io),
+    whenIdle: () => idle(),
     session,
     cursors: memoryCursors(),
     onMessage: cache.onMessage,

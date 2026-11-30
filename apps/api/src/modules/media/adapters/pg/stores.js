@@ -6,12 +6,12 @@
  * @returns {import('../../ports.js').MediaStores}
  */
 export function createMediaStores(tx) {
-  const COLUMNS = tx`id, user_id, raw_key, content_type, max_bytes, status, photo_key, error_code, created_at`;
+  const COLUMNS = tx`id, user_id, raw_key, content_type, max_bytes, status, photo_key, error_code, created_at, purpose`;
   return {
     uploads: {
       insert: async (u) => {
-        await tx`INSERT INTO media.uploads (id, user_id, raw_key, content_type, max_bytes, status, created_at)
-          VALUES (${u.id}, ${u.userId}, ${u.rawKey}, ${u.contentType}, ${u.maxBytes}, 'pending', ${u.createdAt})`;
+        await tx`INSERT INTO media.uploads (id, user_id, raw_key, content_type, max_bytes, status, created_at, purpose)
+          VALUES (${u.id}, ${u.userId}, ${u.rawKey}, ${u.contentType}, ${u.maxBytes}, 'pending', ${u.createdAt}, ${u.purpose ?? 'profile_photo'})`;
       },
       findForUser: async (id, userId) =>
         /** @type {any} */ (
@@ -19,6 +19,9 @@ export function createMediaStores(tx) {
             await tx`SELECT ${COLUMNS} FROM media.uploads WHERE id = ${id} AND user_id = ${userId}`
           )[0]
         ) ?? null,
+      find: async (id) =>
+        /** @type {any} */ ((await tx`SELECT ${COLUMNS} FROM media.uploads WHERE id = ${id}`)[0]) ??
+        null,
       findForUpdate: async (id) =>
         /** @type {any} */ (
           (await tx`SELECT ${COLUMNS} FROM media.uploads WHERE id = ${id} FOR UPDATE`)[0]
@@ -62,15 +65,20 @@ export function createMediaStores(tx) {
       remove: async (id) => {
         await tx`DELETE FROM media.uploads WHERE id = ${id}`;
       },
+      // Phase 15B (ADR 0040): profile photos and club proofs are the user's own; post images
+      // and club logos belong to a club, and clubs releases them on its own schedule.
       removeForUser: async (userId) =>
-        (await tx`DELETE FROM media.uploads WHERE user_id = ${userId}`).count,
+        (
+          await tx`DELETE FROM media.uploads WHERE user_id = ${userId}
+            AND purpose IN ('profile_photo', 'club_proof')`
+        ).count,
       purgeFinished: async (olderThan, limit) =>
         /** @type {any} */ (
           await tx`DELETE FROM media.uploads WHERE id IN (
               SELECT id FROM media.uploads
               WHERE status IN ('rejected', 'expired', 'pending') AND created_at < ${olderThan}
               ORDER BY created_at LIMIT ${limit})
-            RETURNING id, photo_key`
+            RETURNING id, photo_key, purpose`
         ),
     },
   };

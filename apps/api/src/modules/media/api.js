@@ -2,6 +2,7 @@
 import { makeProcessing } from './application/process.js';
 import { makeRelease } from './application/release.js';
 import { makeReview } from './application/review.js';
+import { makeUploadUseCases } from './application/uploads.js';
 
 /**
  * Public in-process API of media. Other modules call only this.
@@ -15,6 +16,10 @@ import { makeReview } from './application/review.js';
  * - `readPhoto(key)`: a stored photo variant's bytes (Phase 15A, verification requests).
  * - `privateObjects`: presigned upload, existence check, signed read and delete for private
  *   `verification/` objects (ID-card images, Phase 10).
+ * - Phase 15B (ADR 0040): `createUpload({ userId, purpose, contentType, sizeBytes })` for the
+ *   club purposes (`post_image`, `club_logo`, `club_proof`; the caller checks the grant),
+ *   `uploadOf(uploadId)` (owner, purpose, status) and `takeProof(uploadId, userId)`, which reads
+ *   a confirmed club proof once and deletes it (clubs seals it).
  * @param {import('./ports.js').MediaDeps} deps
  */
 export function createMediaApi(deps) {
@@ -22,7 +27,14 @@ export function createMediaApi(deps) {
   const { resolveReview } = makeProcessing(deps);
   const base = deps.settings.cdnBaseUrl.replace(/\/+$/, '');
   const { listInReview, privateObjects } = makeReview(deps);
+  const uploads = makeUploadUseCases(deps);
   return {
+    /**
+     * @param {{ userId: string, purpose: 'post_image' | 'club_logo' | 'club_proof', contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number }} input
+     */
+    createUpload: (input) => uploads.create(input),
+    uploadOf: uploads.uploadOf,
+    takeProof: uploads.takeProof,
     /**
      * Phase 15A (verification requests): reads a stored photo variant (`photos/…`), at most
      * 10 MB, so a requested face check can be matched against the profile.
