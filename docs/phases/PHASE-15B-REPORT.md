@@ -156,12 +156,17 @@ STOP: waiting for "Approved: Phase 15B complete".
 
 ## 6. Verification
 
-- **CI:** green on every stage commit (Stage 0, 1, 2, 3, 4), and on the final commit (see the
-  PR).
+- **CI:** green on the Stage 0, 1, 2 and 3 commits and on the final commit (`a944c12`, all
+  five jobs).
+  - The Stage 4 and early Stage 5 commits failed in the web e2e job: an old selector also
+    matched the new reports panel, the sign-up test expected the previous notice version, a
+    test name clashed with another spec, and an accessibility check ran during a button
+    transition.
+  - All of these are test fixes, made in later commits; no app code changed for them.
 - **Clean clone:** a fresh clone of the branch installed (`pnpm install --frozen-lockfile`),
   and lint, typecheck, format, boundaries, the secrets scan, the contracts check and the
   package tests passed (details in the PR description).
-- **Full API suite:** all passing on the final commit (see the PR description for the count).
-- **Web e2e:** `club-feed.spec.js` passed locally; the whole Playwright suite runs in CI.
+- **Full API suite:** 88 files, 639 passing (2 skipped), on the final code.
+- **Web e2e:** all 18 Playwright tests pass locally and in CI, including `club-feed.spec.js`.
 - **Mutation check:** 15/15 killed (`node scripts/mutation-check.js` in `apps/api`).
 - **Phase 15 stays paused.**
