@@ -21,6 +21,7 @@ const SOURCES = [
   '../src/modules/identity/migrations/',
   '../src/modules/profiles/migrations/',
   '../src/modules/media/migrations/',
+  '../src/modules/clubs/migrations/',
   '../src/modules/safety/migrations/',
   '../src/modules/matching/migrations/',
   '../src/modules/chat/migrations/',

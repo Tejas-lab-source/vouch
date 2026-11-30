@@ -36,6 +36,10 @@ export const USER_DATA = Object.freeze([
   ['chat.member_settings', 'user_id'],
   ['notifications.prefs', 'user_id'],
   ['notifications.deliveries', 'user_id'],
+  // Phase 15B (ADR 0043)
+  ['clubs.guideline_acceptances', 'user_id'],
+  ['clubs.mutes', 'user_id'],
+  ['clubs.interests', 'user_id'],
 ]);
 
 /**

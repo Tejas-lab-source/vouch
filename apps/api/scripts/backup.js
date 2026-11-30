@@ -150,18 +150,27 @@ export async function fetchBackup({ s3, bucket, environment, key = 'latest', fil
  * @param {string} targetUrl
  */
 export async function prepareRestore(targetUrl) {
-  const file = new URL('../migrations/platform/20261121000100_platform_roles.sql', import.meta.url);
-  // eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed migration file
-  const text = await readFile(file, 'utf8');
-  const up = text.split('-- Down Migration')[0] ?? '';
   const sql = postgres(targetUrl, { max: 1, onnotice: () => {} });
   try {
-    await sql.unsafe(up);
+    for (const name of ROLE_MIGRATIONS) {
+      const file = new URL(`../migrations/platform/${name}.sql`, import.meta.url);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed migration files
+      const text = await readFile(file, 'utf8');
+      const up = text.split('-- Down Migration')[0] ?? '';
+      // A later migration creates its role first, then changes tables: only the role part runs.
+      await sql.unsafe(up.split('-- (end of roles')[0] ?? up);
+    }
   } finally {
     await sql.end({ timeout: 5 });
   }
   await grantModuleRoles(targetUrl);
 }
+
+/** Migrations that create module roles (idempotent), in order. Phase 15B adds `vouch_clubs`. */
+const ROLE_MIGRATIONS = Object.freeze([
+  '20261121000100_platform_roles',
+  '20261201000100_platform_clubs_role',
+]);
 
 /**
  * Every `ALTER DEFAULT PRIVILEGES` statement in the migrations (Up sections), so tables that

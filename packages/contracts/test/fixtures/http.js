@@ -1,6 +1,77 @@
 // @ts-check
 import * as s from './samples.js';
 
+const CLUB = {
+  clubId: s.ID,
+  name: 'Debate Society',
+  category: 'debate',
+  collegeName: 'Northfield Institute',
+  official: false,
+  logo: s.photoUrls,
+};
+const LINK = { url: 'https://instagram.com/debate', host: 'instagram.com' };
+const ACCESS_REQUEST = {
+  requestId: s.ID,
+  kind: 'new',
+  status: 'pending',
+  club: { clubId: null, name: 'Debate Society' },
+  decisionReason: null,
+  createdAt: s.TS,
+  decidedAt: null,
+};
+const ADMIN_CLUB_REQUEST = {
+  requestId: s.ID,
+  userId: s.PUBLIC_ID,
+  collegeName: 'Northfield Institute',
+  kind: 'new',
+  club: null,
+  proposed: {
+    name: 'Debate Society',
+    category: 'debate',
+    about: '',
+    similarClubs: ['Debating Club'],
+  },
+  roleInClub: 'Secretary',
+  clubLink: LINK,
+  hasProof: true,
+  hasCoordinator: true,
+  guidelinesVersion: '2026-12',
+  status: 'pending',
+  decisionReason: null,
+  createdAt: s.TS,
+  decidedAt: null,
+};
+const ADMIN_CLUB = {
+  clubId: s.ID,
+  name: 'Debate Society',
+  category: 'debate',
+  collegeName: 'Northfield Institute',
+  about: 'We argue.',
+  instagram: LINK,
+  website: null,
+  status: 'active',
+  hiddenReason: null,
+  disabled: false,
+  official: false,
+  activePosters: 2,
+  createdAt: s.TS,
+};
+const UPLOAD_TARGET = {
+  uploadId: s.ID,
+  url: 'https://storage.example.com/u',
+  method: 'PUT',
+  headers: { 'content-type': 'image/jpeg' },
+  expiresAt: s.TS,
+};
+const ACCESS_BODY = {
+  roleInClub: 'Secretary',
+  clubLink: 'https://instagram.com/debate',
+  coordinatorName: 'Dr. Rao',
+  coordinatorEmail: 'rao@northfield.edu',
+  guidelinesVersion: '2026-12',
+  turnstileToken: 'token',
+};
+
 const LAWFUL = {
   requestId: s.ID,
   userId: s.PUBLIC_ID,
@@ -896,9 +967,12 @@ export const httpFixtures = {
   'adminPutFlag.body': {
     valid: [
       { enabled: true, rules: [{ type: 'campus', collegeIds: [s.ID] }, { type: 'killSwitch' }] },
+      { enabled: true, rules: [{ type: 'users', publicIds: [s.PUBLIC_ID] }] },
     ],
     invalid: [
       { enabled: true, rules: [{ type: 'percentage', percent: 101 }] },
+      { enabled: true, rules: [{ type: 'users', publicIds: [] }] },
+      { enabled: true, rules: [{ type: 'users', publicIds: [s.ID] }] },
       { enabled: true, rules: [{ type: 'region' }] },
     ],
   },
@@ -1332,4 +1406,192 @@ export const httpFixtures = {
     valid: [{ ...LAWFUL, status: 'closed', holdActive: false }],
     invalid: [{ ...LAWFUL, status: 'done' }],
   },
+  // Phase 15B: clubs and club access
+  'listClubs.query': { valid: [{}, { q: 'debate', limit: 20 }], invalid: [{ q: 'x'.repeat(81) }] },
+  'listClubs.response': {
+    valid: [{ items: [CLUB], nextCursor: null }],
+    invalid: [{ items: [{ ...CLUB, posterId: s.PUBLIC_ID }], nextCursor: null }],
+  },
+  'getClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
+  'getClub.response': {
+    valid: [
+      { ...CLUB, about: 'We argue.', instagram: LINK, website: null, muted: false },
+      {
+        ...CLUB,
+        collegeName: null,
+        official: true,
+        logo: null,
+        about: '',
+        instagram: null,
+        website: null,
+        muted: true,
+      },
+    ],
+    invalid: [
+      {
+        ...CLUB,
+        about: '',
+        instagram: { url: 'http://x.com', host: 'x.com' },
+        website: null,
+        muted: false,
+      },
+      { ...CLUB, about: '', instagram: null, website: null, muted: false, posters: [] },
+    ],
+  },
+  'createClubAccessUpload.body': {
+    valid: [
+      { purpose: 'club_proof', file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+      { purpose: 'club_logo', file: { contentType: 'image/png', sizeBytes: 1000 } },
+    ],
+    invalid: [
+      { purpose: 'profile_photo', file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+      { purpose: 'club_proof', file: { contentType: 'image/gif', sizeBytes: 1000 } },
+    ],
+  },
+  'createClubAccessUpload.response': {
+    valid: [UPLOAD_TARGET],
+    invalid: [{ ...UPLOAD_TARGET, method: 'POST' }],
+  },
+  'requestClubAccess.body': {
+    valid: [
+      { ...ACCESS_BODY, clubId: s.ID },
+      {
+        ...ACCESS_BODY,
+        proposed: { name: 'Debate Society', category: 'debate', logoUploadId: s.ID },
+        proofUploadId: s.ID2,
+      },
+    ],
+    invalid: [
+      ACCESS_BODY,
+      { ...ACCESS_BODY, clubId: s.ID, proposed: { name: 'Debate', category: 'debate' } },
+      { ...ACCESS_BODY, clubId: s.ID, clubLink: 'http://instagram.com/debate' },
+      { ...ACCESS_BODY, clubId: s.ID, coordinatorEmail: 'not-an-email' },
+    ],
+  },
+  'requestClubAccess.response': {
+    valid: [
+      ACCESS_REQUEST,
+      {
+        ...ACCESS_REQUEST,
+        status: 'approved',
+        club: { clubId: s.ID, name: 'Debate Society' },
+        decisionReason: 'Checked.',
+        decidedAt: s.TS,
+      },
+    ],
+    invalid: [{ ...ACCESS_REQUEST, status: 'open' }],
+  },
+  'renewClubAccess.body': {
+    valid: [{ grantId: s.ID, roleInClub: 'Secretary', guidelinesVersion: '2026-12' }],
+    invalid: [{ grantId: s.ID, roleInClub: 'S', guidelinesVersion: '2026-12' }],
+  },
+  'renewClubAccess.response': {
+    valid: [{ ...ACCESS_REQUEST, kind: 'renewal', club: { clubId: s.ID, name: 'Debate Society' } }],
+    invalid: [{ ...ACCESS_REQUEST, kind: 'extend' }],
+  },
+  'getMyClubAccess.response': {
+    valid: [
+      {
+        requests: [ACCESS_REQUEST],
+        grants: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false }],
+        guidelinesVersion: '2026-12',
+        eligible: 'ok',
+      },
+      { requests: [], grants: [], guidelinesVersion: '2026-12', eligible: 'graduation_lapsed' },
+    ],
+    invalid: [{ requests: [], grants: [], guidelinesVersion: '2026-12', eligible: 'maybe' }],
+  },
+  'adminListClubRequests.query': {
+    valid: [{}, { status: 'approved', limit: 10 }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListClubRequests.response': {
+    valid: [{ items: [ADMIN_CLUB_REQUEST], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_CLUB_REQUEST, coordinatorEmail: 'x@y.z' }], nextCursor: null }],
+  },
+  'adminGetClubRequestEvidence.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminGetClubRequestEvidence.response': {
+    valid: [
+      {
+        coordinator: { name: 'Dr. Rao', email: 'rao@northfield.edu' },
+        proof: { contentType: 'image/jpeg', base64: 'AAAA' },
+      },
+      { coordinator: null, proof: null },
+    ],
+    invalid: [{ coordinator: null, proof: { contentType: 'application/pdf', base64: 'AAAA' } }],
+  },
+  'adminDecideClubRequest.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminDecideClubRequest.body': {
+    valid: [
+      { decision: 'approve', reason: 'Checked the club page.' },
+      { decision: 'reject', reason: 'Not a club of this college.' },
+    ],
+    invalid: [
+      { decision: 'approve', reason: '' },
+      { decision: 'maybe', reason: 'x' },
+    ],
+  },
+  'adminDecideClubRequest.response': {
+    valid: [
+      { ...ADMIN_CLUB_REQUEST, status: 'approved', decisionReason: 'Checked.', decidedAt: s.TS },
+    ],
+    invalid: [{ ...ADMIN_CLUB_REQUEST, hasProof: 'yes' }],
+  },
+  'adminListClubs.query': {
+    valid: [{}, { status: 'hidden', q: 'debate' }],
+    invalid: [{ status: 'deleted' }],
+  },
+  'adminListClubs.response': {
+    valid: [{ items: [ADMIN_CLUB], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_CLUB, activePosters: -1 }], nextCursor: null }],
+  },
+  'adminUpdateClub.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminUpdateClub.body': {
+    valid: [
+      { name: 'Debate Society', note: 'Renamed at their request.' },
+      { instagramUrl: null, websiteUrl: 'https://debate.example.org', note: 'Links.' },
+    ],
+    invalid: [
+      { name: 'Debate Society' },
+      { websiteUrl: 'http://debate.example.org', note: 'Links.' },
+    ],
+  },
+  'adminUpdateClub.response': {
+    valid: [ADMIN_CLUB],
+    invalid: [{ ...ADMIN_CLUB, status: 'deleted' }],
+  },
+  'adminHideClub.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminHideClub.body': {
+    valid: [{ hidden: true, note: 'Impersonation.' }],
+    invalid: [
+      { hidden: 'yes', note: 'x' },
+      { hidden: true, note: '' },
+    ],
+  },
+  'adminHideClub.response': {
+    valid: [{ ...ADMIN_CLUB, status: 'hidden', hiddenReason: 'Impersonation.' }],
+    invalid: [{ ...ADMIN_CLUB, disabled: 'no' }],
+  },
+  'adminListClubPosters.query': { valid: [{}, { clubId: s.ID }], invalid: [{ clubId: 'club' }] },
+  'adminListClubPosters.response': {
+    valid: [
+      {
+        items: [
+          {
+            grantId: s.ID,
+            clubId: s.ID2,
+            clubName: 'Debate Society',
+            userId: s.PUBLIC_ID,
+            startsAt: s.TS,
+            expiresAt: s.TS,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+    invalid: [{ items: [{ grantId: s.ID }], nextCursor: null }],
+  },
+  'adminRevokeClubGrant.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminRevokeClubGrant.body': { valid: [{ note: 'Left the club.' }], invalid: [{ note: '' }] },
+  'adminRevokeClubGrant.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
 };

@@ -106,6 +106,8 @@ export async function startBackend(env = {}) {
       ...platform,
       overrides: {
         identity: {
+          // Accepts every bot-check token except 'bad-captcha', so a failed check can be tested.
+          captcha: { verify: async (/** @type {string} */ token) => token !== 'bad-captcha' },
           email: {
             sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
             sendNotice: async (/** @type {any} */ m) => void notices.push(m),

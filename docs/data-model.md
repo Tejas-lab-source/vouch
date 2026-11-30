@@ -305,3 +305,28 @@ Retention for Stage 0:
   uploader's account.
 - Club proofs are deleted when the account is deleted; once read and sealed by clubs, the
   plain upload is gone.
+
+### Stage 1: the clubs module (ADR 0043)
+
+Schema `clubs`, role `vouch_clubs` (migrations `platform/20261201000100_platform_clubs_role`,
+`clubs/20261201300000_clubs_schema`, `platform/20261201300100_platform_clubs_grants`). The
+whole schema is created in Stage 1; the post tables are used from Stage 2 (ADR 0044).
+
+| Table                                                           | Holds                                                                                                                 | Personal data                                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `clubs`                                                         | name, category, college, about, links, logo keys, status, hidden reason, disabled; the official Vouch club is seeded  | none                                                              |
+| `access_requests`                                               | requester, club or proposed club, role, club link, sealed proof and coordinator, guidelines version, status, decision | requester id; proof and coordinator sealed, deleted 30 days later |
+| `grants`                                                        | who may post for which club, start, expiry, reminder sent, end reason                                                 | user id (staff only)                                              |
+| `guideline_acceptances`                                         | which guidelines version a user accepted, and when                                                                    | user id; deleted with the account                                 |
+| `posts`, `post_images`, `post_edits`, `pins`, `approved_images` | Stage 2 (ADR 0044)                                                                                                    | the poster id, staff only                                         |
+| `interests`, `mutes`                                            | Stage 3: "Interested"/"Saved" and "Hide this club"                                                                    | user id; deleted with the account                                 |
+
+Retention for Stage 1:
+
+- Proof and coordinator details: deleted `CLUB_PROOF_RETENTION_DAYS` (30) after the decision
+  (`clubs.tick`).
+- On account deletion (or deferred erasure): grants end at once; requests that never led to a
+  grant, guideline acceptances and mutes are deleted; a request behind a grant stays as the
+  grant's record but loses its proof and coordinator details at once. Grants and those requests
+  are listed as exempt in `user-data.test.js` (they name a club poster for staff only).
+- `platform.pii_access_log` gains purposes `club_notice` and `club_review`.

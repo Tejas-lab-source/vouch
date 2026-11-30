@@ -383,6 +383,89 @@ export const eventFixtures = {
   },
 };
 
+// Phase 15B: club events, added to the event fixtures below.
+Object.assign(eventFixtures, {
+  'event.club.access_decided.v1': {
+    valid: [
+      envelope('club.access_decided.v1', 1, {
+        requestId: s.ID,
+        userId: s.ID2,
+        clubName: 'Debate Society',
+        decision: 'approved',
+        reason: 'Checked the club page.',
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('club.access_decided.v1', 1, {
+        requestId: s.ID,
+        userId: s.PUBLIC_ID,
+        clubName: 'Debate Society',
+        decision: 'approved',
+        reason: 'x',
+        decidedAt: s.TS,
+      }),
+    ],
+  },
+  'event.club.grant_expiring.v1': {
+    valid: [
+      envelope('club.grant_expiring.v1', 1, {
+        grantId: s.ID,
+        userId: s.ID2,
+        clubName: 'Debate Society',
+        expiresAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('club.grant_expiring.v1', 1, { grantId: s.ID, userId: s.ID2, expiresAt: s.TS }),
+    ],
+  },
+  'event.club.grant_ended.v1': {
+    valid: [
+      envelope('club.grant_ended.v1', 1, {
+        grantId: s.ID,
+        userId: s.ID2,
+        clubId: s.ID,
+        reason: 'graduation',
+        endedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('club.grant_ended.v1', 1, {
+        grantId: s.ID,
+        userId: s.ID2,
+        clubId: s.ID,
+        reason: 'bored',
+        endedAt: s.TS,
+      }),
+    ],
+  },
+  'event.club.post_moderated.v1': {
+    valid: [
+      envelope('club.post_moderated.v1', 1, {
+        postId: s.ID,
+        clubId: s.ID2,
+        posterUserId: s.ID,
+        clubName: 'Debate Society',
+        outcome: 'removed',
+        reason: 'Not a club event.',
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('club.post_moderated.v1', 1, {
+        postId: s.ID,
+        clubId: s.ID2,
+        posterUserId: s.ID,
+        clubName: 'Debate Society',
+        outcome: 'deleted',
+        reason: 'x',
+        at: s.TS,
+      }),
+    ],
+  },
+});
+
 /** Job payloads, keyed `job.<name>`. @type {Fixtures} */
 export const jobFixtures = {
   'event.report.content_disabled.v1': {
@@ -515,6 +598,7 @@ export const jobFixtures = {
   },
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],
     invalid: [{ userId: s.ID, reason: 'because' }],

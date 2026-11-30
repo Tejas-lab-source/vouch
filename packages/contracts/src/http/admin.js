@@ -20,6 +20,7 @@ import {
   Uuidv7,
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
+import { ClubCategory, ShownLink } from './clubs.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
 
@@ -810,6 +811,191 @@ export const actOnContentReport = defineEndpoint({
   errors: ['NOT_FOUND', 'CONFLICT'],
 });
 
+// --- Phase 15B: club access and clubs (ADR 0043) --------------------------------------------
+
+const AdminClubRequest = z.strictObject({
+  requestId: Uuidv7,
+  userId: PublicUserId.describe('The requester (staff only).'),
+  collegeName: z.string().max(200).nullable(),
+  kind: z.enum(['new', 'renewal']),
+  club: z.strictObject({ clubId: Uuidv7, name: z.string().max(80) }).nullable(),
+  proposed: z
+    .strictObject({
+      name: z.string().max(80),
+      category: ClubCategory,
+      about: z.string().max(1000),
+      similarClubs: z.array(z.string().max(80)).max(5).describe('Existing names that look alike.'),
+    })
+    .nullable(),
+  roleInClub: z.string().max(80),
+  clubLink: ShownLink,
+  hasProof: z.boolean(),
+  hasCoordinator: z.boolean(),
+  guidelinesVersion: z.string().max(40),
+  status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']),
+  decisionReason: z.string().max(500).nullable(),
+  createdAt: Timestamp,
+  decidedAt: Timestamp.nullable(),
+});
+
+export const listClubRequests = defineEndpoint({
+  id: 'adminListClubRequests',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-requests',
+  auth: 'admin',
+  summary: 'Phase 15B: club access requests, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']).default('pending'),
+  }),
+  response: { status: 200, schema: page(AdminClubRequest) },
+});
+
+export const getClubRequestEvidence = defineEndpoint({
+  id: 'adminGetClubRequestEvidence',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-requests/{id}/evidence',
+  auth: 'admin',
+  summary: 'Phase 15B: the faculty coordinator and proof of a request, decrypted. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `club_review`) and the audit log. Both ' +
+    'are deleted CLUB_PROOF_RETENTION_DAYS after the decision.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      coordinator: z
+        .strictObject({ name: z.string().max(100), email: z.string().max(254) })
+        .nullable(),
+      proof: z
+        .strictObject({
+          contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+          base64: z.string().max(16_000_000),
+        })
+        .nullable(),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
+export const decideClubRequest = defineEndpoint({
+  id: 'adminDecideClubRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/club-requests/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15B: approve or reject club access, with a reason shown to the requester.',
+  description:
+    'Approving a new club creates it. A grant lasts CLUB_GRANT_MONTHS; at most CLUB_MAX_POSTERS ' +
+    'active posters per club.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'reject']),
+    reason: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminClubRequest },
+  errors: ['NOT_FOUND', 'CONFLICT', 'CLUB_POSTERS_FULL'],
+});
+
+const AdminClub = z.strictObject({
+  clubId: Uuidv7,
+  name: z.string().max(80),
+  category: ClubCategory,
+  collegeName: z.string().max(200).nullable(),
+  about: z.string().max(1000),
+  instagram: ShownLink.nullable(),
+  website: ShownLink.nullable(),
+  status: z.enum(['active', 'hidden']),
+  hiddenReason: z.string().max(500).nullable(),
+  disabled: z.boolean().describe('Disabled by a report (disable first).'),
+  official: z.boolean(),
+  activePosters: z.int().min(0),
+  createdAt: Timestamp,
+});
+
+export const listAdminClubs = defineEndpoint({
+  id: 'adminListClubs',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/clubs',
+  auth: 'admin',
+  summary: 'Phase 15B: clubs, by name.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['active', 'hidden']).default('active'),
+    q: z.string().trim().max(80).optional(),
+  }),
+  response: { status: 200, schema: page(AdminClub) },
+});
+
+export const updateAdminClub = defineEndpoint({
+  id: 'adminUpdateClub',
+  module: 'admin',
+  method: 'PATCH',
+  path: '/v1/admin/clubs/{id}',
+  auth: 'admin',
+  summary: 'Phase 15B: edit a club (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    name: z.string().trim().min(2).max(80).optional(),
+    category: ClubCategory.optional(),
+    about: z.string().trim().max(1000).optional(),
+    instagramUrl: ShownLink.shape.url.nullable().optional(),
+    websiteUrl: ShownLink.shape.url.nullable().optional(),
+    note: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND', 'CONFLICT', 'LINK_NOT_ALLOWED'],
+});
+
+export const hideAdminClub = defineEndpoint({
+  id: 'adminHideClub',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/clubs/{id}/visibility',
+  auth: 'admin',
+  summary: 'Phase 15B: hide a club (and all its posts) or show it again (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ hidden: z.boolean(), note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND'],
+});
+
+const ClubPoster = z.strictObject({
+  grantId: Uuidv7,
+  clubId: Uuidv7,
+  clubName: z.string().max(80),
+  userId: PublicUserId,
+  startsAt: Timestamp,
+  expiresAt: Timestamp,
+});
+
+export const listClubPosters = defineEndpoint({
+  id: 'adminListClubPosters',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-posters',
+  auth: 'admin',
+  summary: 'Phase 15B: who can post for which club (admin only).',
+  query: z.strictObject({ ...PageQuery.shape, clubId: Uuidv7.optional() }),
+  response: { status: 200, schema: page(ClubPoster) },
+});
+
+export const revokeClubGrant = defineEndpoint({
+  id: 'adminRevokeClubGrant',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/club-posters/{id}/revoke',
+  auth: 'admin',
+  summary: "Phase 15B: end a poster's club access now (admin).",
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: z.strictObject({ revoked: z.literal(true) }) },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
 // --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
 
 const Grievance = z.strictObject({
@@ -1002,6 +1188,14 @@ export const adminEndpoints = [
   decideVerificationRequest,
   listContentReports,
   actOnContentReport,
+  listClubRequests,
+  getClubRequestEvidence,
+  decideClubRequest,
+  listAdminClubs,
+  updateAdminClub,
+  hideAdminClub,
+  listClubPosters,
+  revokeClubGrant,
   getVerificationImage,
   adminLogin,
   adminLogout,

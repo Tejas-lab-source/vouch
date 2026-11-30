@@ -153,6 +153,17 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * Phase 15B (ADR 0043): a push to the student about their own club access request, renewal
+     * or post. Nobody else is told.
+     * @param {'club.access_decided' | 'club.grant_expiring' | 'club.post_moderated'} template
+     * @param {string} userId @param {Record<string, string>} params @param {string} dedupeKey
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onClubNotice(template, userId, params, dedupeKey, { tx }) {
+      await queue({ userId, template, params, dedupeKey }, { stores: storesFor(tx) });
+    },
+
+    /**
      * `report.sla_alert.v1` (Phase 15A, ADR 0033): emails the staff alert address. Ids,
      * category and hours only. Without ADMIN_ALERT_EMAIL the alert is logged (and the Grafana
      * alert on open NCII cases still fires).

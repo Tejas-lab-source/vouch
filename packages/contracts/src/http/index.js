@@ -1,6 +1,7 @@
 // @ts-check
 import { adminEndpoints } from './admin.js';
 import { chatEndpoints } from './chat.js';
+import { clubsEndpoints } from './clubs.js';
 import { discoveryEndpoints } from './discovery.js';
 import { identityEndpoints } from './identity.js';
 import { mediaEndpoints } from './media.js';
@@ -21,6 +22,7 @@ export const ENDPOINTS = Object.freeze([
   ...chatEndpoints,
   ...safetyEndpoints,
   ...notificationsEndpoints,
+  ...clubsEndpoints,
   ...adminEndpoints,
 ]);
 
@@ -34,6 +36,7 @@ for (const endpoint of ENDPOINTS) {
 
 export * from './admin.js';
 export * from './chat.js';
+export * from './clubs.js';
 export * from './discovery.js';
 export * from './endpoint.js';
 export * from './identity.js';

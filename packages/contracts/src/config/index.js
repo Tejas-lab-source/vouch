@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { AGE, MAX_UPLOAD_BYTES, MESSAGE_BODY, Platform } from '../common/codes.js';
 import { SemVer } from '../common/headers.js';
-import { CollegeId, Timestamp, Uuidv7 } from '../common/ids.js';
+import { CollegeId, PublicUserId, Timestamp, Uuidv7 } from '../common/ids.js';
 
 /** Feature flag key, as stored in `platform.feature_flags.key`. */
 export const FlagKey = z.string().regex(/^[a-z][a-z0-9_.-]{0,99}$/);
@@ -21,6 +21,9 @@ export const FlagRule = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('platform'), platforms: z.array(Platform).min(1) }),
   z.strictObject({ type: z.literal('minAppVersion'), version: SemVer }),
   z.strictObject({ type: z.literal('killSwitch') }),
+  // Phase 15B (owner decision D1): named test accounts, by public id (e.g. the club feed in
+  // production before launch). Changed at runtime; no redeploy.
+  z.strictObject({ type: z.literal('users'), publicIds: z.array(PublicUserId).min(1).max(500) }),
 ]);
 
 /** A flag with its rules, as managed in the admin API. */

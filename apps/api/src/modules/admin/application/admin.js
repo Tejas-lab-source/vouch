@@ -385,6 +385,55 @@ export function makeAdmin(deps) {
     /** @param {{ id: string, action: 'dismiss' | 'restore' | 'hide' | 'remove', note: string }} input */
     async ({ id, ...body }, staff, trail) => m.actOnContentReport(id, body, staff.id, trail),
   );
+  // Phase 15B (ADR 0043): club access requests (moderators), clubs and posters (admins).
+  const clubsAdmin = () => /** @type {any} */ (deps).clubs.admin;
+  const listClubRequests = reader(
+    'listClubRequests',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listClubRequests(q),
+  );
+  const getClubRequestEvidence = action(
+    'getClubRequestEvidence',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => clubsAdmin().clubRequestEvidence(id, staff.id, trail),
+  );
+  const decideClubRequest = action(
+    'decideClubRequest',
+    'moderator',
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason: string }} input */
+    async ({ id, ...body }, staff, trail) =>
+      clubsAdmin().decideClubRequest(id, body, staff.id, trail),
+  );
+  const listAdminClubs = reader(
+    'listAdminClubs',
+    'admin',
+    /** @param {any} q */ (q) => clubsAdmin().listAdminClubs(q),
+  );
+  const updateAdminClub = action(
+    'updateAdminClub',
+    'admin',
+    /** @param {any} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().updateClub(id, body, staff.id, trail),
+  );
+  const hideAdminClub = action(
+    'hideAdminClub',
+    'admin',
+    /** @param {{ id: string, hidden: boolean, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().setClubHidden(id, body, staff.id, trail),
+  );
+  const listClubPosters = reader(
+    'listClubPosters',
+    'admin',
+    /** @param {any} q */ (q) => clubsAdmin().listClubPosters(q),
+  );
+  const revokeClubGrant = action(
+    'revokeClubGrant',
+    'admin',
+    /** @param {{ id: string, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().revokeGrant(id, body, staff.id, trail),
+  );
+
   // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
   const getVerificationRequestImage = action(
     'getVerificationRequestImage',
@@ -558,6 +607,14 @@ export function makeAdmin(deps) {
     decideVerificationRequest,
     listContentReports,
     actOnContentReport,
+    listClubRequests,
+    getClubRequestEvidence,
+    decideClubRequest,
+    listAdminClubs,
+    updateAdminClub,
+    hideAdminClub,
+    listClubPosters,
+    revokeClubGrant,
     listBans,
     createBan,
     liftBan,

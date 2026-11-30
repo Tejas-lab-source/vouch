@@ -50,6 +50,8 @@ describe('the feed profile', () => {
     expect(
       checkFeedText('https://a.example.org https://b.example.org https://c.example.org').errors,
     ).toContain('too_many_links');
+    // Extra shorteners add to the built-in list; they never replace it.
+    expect(checkFeedLink('https://bit.ly/x', { shorteners: ['bad.example'] }).ok).toBe(false);
     expect(checkFeedLink('https://bad.example', { shorteners: ['bad.example'] })).toEqual({
       ok: false,
       reason: 'shortener',

@@ -14,6 +14,25 @@ async function depsOf(ctx) {
   return depsByContext.get(ctx);
 }
 
+/**
+ * @param {any} ctx @param {'accessDecided' | 'grantExpiring' | 'postModerated'} kind
+ */
+async function clubNotice(ctx, kind) {
+  const [{ makeClubNotices }, { createIdentityStores }] = await Promise.all([
+    import('./application/club-notices.js'),
+    import('./adapters/pg/stores.js'),
+  ]);
+  const notices = makeClubNotices(await depsOf(ctx));
+  const send =
+    kind === 'accessDecided'
+      ? notices.accessDecided
+      : kind === 'grantExpiring'
+        ? notices.grantExpiring
+        : notices.postModerated;
+  return async (/** @type {any} */ payload, /** @type {any} */ context) =>
+    send(payload, createIdentityStores(context.tx));
+}
+
 export default defineModule({
   name: 'identity',
   version: 1,
@@ -29,6 +48,10 @@ export default defineModule({
     },
   },
   subscribe: {
+    // Phase 15B (ADR 0043): the student's own club access and post outcomes, by email.
+    'club.access_decided.v1': async (/** @type {any} */ ctx) => clubNotice(ctx, 'accessDecided'),
+    'club.grant_expiring.v1': async (/** @type {any} */ ctx) => clubNotice(ctx, 'grantExpiring'),
+    'club.post_moderated.v1': async (/** @type {any} */ ctx) => clubNotice(ctx, 'postModerated'),
     'user.banned.v1': async (/** @type {any} */ ctx) => {
       const { onUserBanned } = await import('./adapters/events/on-user-banned.js');
       return onUserBanned({ clock: ctx.clock, revocations: (await depsOf(ctx)).revocations });

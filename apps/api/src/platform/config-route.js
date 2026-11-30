@@ -11,7 +11,7 @@ const BIO_MAX_LENGTH = 500;
  * @param {{
  *   config: import('./config.js').Config,
  *   db: import('./db.js').Database,
- *   flags: { evaluateAll: (subject: import('./flags.js').FlagSubject) => Promise<Record<string, boolean>> },
+ *   flags: { evaluateAll: (subject: import('./flags.js').FlagSubject) => Promise<Record<string, boolean>>, isEnabledOr?: (key: string, subject: import('./flags.js').FlagSubject, fallback: boolean) => Promise<boolean> },
  *   apis: Map<string, any>,
  *   sections: Map<string, unknown>,
  * }} deps
@@ -38,6 +38,18 @@ export function configRoute({ config, db, flags, apis, sections }) {
       )
     ).map((row) => ({ id: row.id, name: row.name, shortName: row.shortName ?? null }));
 
+  /**
+   * Stored flags, plus `club.feed` (Phase 15B, owner decision D1), which is always present: its
+   * stored flag decides, or `FEED_ENABLED` when none is stored.
+   * @param {import('./flags.js').FlagSubject} subject
+   */
+  const evaluated = async (subject) => ({
+    ...(await flags.evaluateAll(subject)),
+    'club.feed': flags.isEnabledOr
+      ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? true)
+      : false,
+  });
+
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
     app.route(
@@ -51,8 +63,10 @@ export function configRoute({ config, db, flags, apis, sections }) {
           minSupportedVersion: config.APP_MIN_SUPPORTED_VERSION,
           latestVersion: config.APP_LATEST_VERSION,
           privacyNoticeVersion: config.PRIVACY_NOTICE_VERSION,
-          flags: await flags.evaluateAll({
-            ...(user ? { userId: user.id, collegeId: user.collegeId } : {}),
+          flags: await evaluated({
+            ...(user
+              ? { userId: user.id, publicId: user.publicId, collegeId: user.collegeId }
+              : {}),
             ...(typeof appVersion === 'string' ? { appVersion } : {}),
             ...(platform === 'ios' || platform === 'android' || platform === 'web'
               ? { platform }

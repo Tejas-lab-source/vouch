@@ -23,7 +23,7 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
     expect(exported.status).toBe(200);
     const erasing = b.app.boot.subscriptions.get('user.deleted.v1') ?? [];
     expect([...erasing].sort()).toEqual(
-      ['chat', 'matching', 'media', 'notifications', 'profiles', 'safety'].sort(),
+      ['chat', 'clubs', 'matching', 'media', 'notifications', 'profiles', 'safety'].sort(),
     );
     for (const module of ['identity', ...erasing]) {
       expect(Object.keys(exported.body.data)).toContain(module);

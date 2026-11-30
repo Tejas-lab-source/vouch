@@ -1,0 +1,102 @@
+// @ts-check
+import { createPiiCrypto } from '../../../platform/pii-crypto.js';
+import { makeAccess } from '../application/access.js';
+import { makeCommon } from '../application/common.js';
+import { makeClubConsumers } from '../application/consumers.js';
+import { createClubsStores } from './pg/stores.js';
+
+/** @param {string | undefined} list */
+const csv = (list) =>
+  (list ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+/**
+ * Builds the clubs module's dependencies (Phase 15B, ADR 0043).
+ * @param {any} ctx  Registry context.
+ */
+export function buildClubsDeps(ctx) {
+  const { config, db, clock, logger } = ctx;
+  return {
+    useCase: ctx.useCase,
+    uow: ctx.unitOfWork('clubs', createClubsStores),
+    read: (/** @type {(stores: any) => Promise<any>} */ fn) =>
+      db.read('clubs', (/** @type {any} */ tx) => fn(createClubsStores(tx))),
+    storesFor: createClubsStores,
+    identity: ctx.deps.identity,
+    media: ctx.deps.media,
+    flags: ctx.flags,
+    redis: ctx.redis?.command,
+    rateLimiter: ctx.rateLimiter,
+    pipelines: ctx.pipelines,
+    newId: ctx.newId,
+    clock,
+    logger: logger.child({ module: 'clubs' }),
+    pii: createPiiCrypto({
+      keyId: config.PII_KEY_ID ?? 'k1',
+      key: config.PII_ENCRYPTION_KEY,
+      retired: config.PII_RETIRED_KEYS ?? [],
+    }),
+    settings: {
+      maxPosters: config.CLUB_MAX_POSTERS ?? 3,
+      grantMonths: config.CLUB_GRANT_MONTHS ?? 12,
+      reminderDays: config.CLUB_GRANT_REMINDER_DAYS ?? 30,
+      proofRetentionDays: config.CLUB_PROOF_RETENTION_DAYS ?? 30,
+      postsPerDay: config.CLUB_POSTS_PER_DAY ?? 5,
+      premodPosts: config.CLUB_PREMOD_POSTS ?? 3,
+      autopublish: config.CLUB_AUTOPUBLISH ?? true,
+      requestsPerDay: config.CLUB_REQUESTS_PER_DAY ?? 3,
+      guidelinesVersion: config.CLUB_GUIDELINES_VERSION ?? '2026-12-draft',
+      feedCacheSeconds: config.FEED_CACHE_SECONDS ?? 30,
+      maxPins: config.FEED_MAX_PINS ?? 3,
+      shorteners: csv(config.FEED_SHORTENER_HOSTS),
+      blockedTerms: csv(config.FEED_BLOCKED_TERMS),
+      feedEnabled: config.FEED_ENABLED ?? true,
+      legalRetentionDays: config.LEGAL_RETENTION_DAYS ?? 180,
+      uploadMaxBytes: config.UPLOAD_MAX_BYTES,
+    },
+  };
+}
+
+/** @param {ReturnType<typeof buildClubsDeps>} deps */
+export function buildClubsHandlers(deps) {
+  const common = makeCommon(deps);
+  const access = makeAccess(deps, common);
+  const consumers = makeClubConsumers(deps, access);
+  return {
+    ...access,
+    consumers,
+    tick: async () => ({ ...(await access.accessTick()) }),
+    /** The user's own club data, for the DPDP export (never the coordinator's details). @param {string} userId */
+    exportFor: async (userId) => {
+      const [requests, grants, guidelines] = await deps.read(async (stores) => [
+        await stores.requests.ofUser(userId),
+        await stores.grants.ofUser(userId),
+        await stores.guidelines.ofUser(userId),
+      ]);
+      return {
+        accessRequests: requests.map((/** @type {any} */ r) => ({
+          kind: r.kind,
+          club: r.clubName ?? r.proposedName,
+          roleInClub: r.roleInClub,
+          clubLink: r.clubLink,
+          status: r.status,
+          decisionReason: r.decisionReason ?? null,
+          createdAt: r.createdAt.toISOString(),
+        })),
+        grants: grants.map((/** @type {any} */ g) => ({
+          clubId: g.clubId,
+          startsAt: g.startsAt.toISOString(),
+          expiresAt: g.expiresAt.toISOString(),
+          endedAt: g.endedAt?.toISOString() ?? null,
+          endReason: g.endReason ?? null,
+        })),
+        guidelinesAccepted: guidelines.map((/** @type {any} */ g) => ({
+          version: g.version,
+          acceptedAt: g.acceptedAt.toISOString(),
+        })),
+      };
+    },
+  };
+}

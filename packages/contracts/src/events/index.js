@@ -1,6 +1,7 @@
 // @ts-check
 import { adminEvents } from './admin.js';
 import { chatEvents } from './chat.js';
+import { clubsEvents } from './clubs.js';
 import { discoveryEvents } from './discovery.js';
 import { identityEvents } from './identity.js';
 import { matchingEvents } from './matching.js';
@@ -20,12 +21,14 @@ export const EVENTS = Object.freeze(
       ...chatEvents,
       ...safetyEvents,
       ...adminEvents,
+      ...clubsEvents,
     ].map((event) => [event.name, event]),
   ),
 );
 
 export * from './admin.js';
 export * from './chat.js';
+export * from './clubs.js';
 export * from './discovery.js';
 export * from './envelope.js';
 export * from './identity.js';

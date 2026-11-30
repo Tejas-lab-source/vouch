@@ -86,4 +86,36 @@ export const V1_TEMPLATES = [
       data: { type: 'verification.request' },
     }),
   },
+  // Phase 15B (ADR 0043): only the student's own club access and post outcomes. The reason
+  // is shown in the app and the email, never on the lock screen. No push for new posts.
+  {
+    name: 'club.access_decided',
+    pref: null,
+    render: (p) => ({
+      title: p.decision === 'approved' ? 'Club access approved' : 'Club access request',
+      body:
+        p.decision === 'approved'
+          ? `You can now post for ${String(p.clubName ?? 'your club')}.`
+          : 'Your club access request was not approved. Open the app to see why.',
+      data: { type: 'club.access_decided', requestId: String(p.requestId ?? '') },
+    }),
+  },
+  {
+    name: 'club.grant_expiring',
+    pref: null,
+    render: (p) => ({
+      title: 'Club access ends soon',
+      body: `Renew to keep posting for ${String(p.clubName ?? 'your club')}.`,
+      data: { type: 'club.grant_expiring' },
+    }),
+  },
+  {
+    name: 'club.post_moderated',
+    pref: null,
+    render: (p) => ({
+      title: p.outcome === 'held' ? 'Your club post needs a change' : 'Your club post was removed',
+      body: 'Open the app to see the reason.',
+      data: { type: 'club.post_moderated', postId: String(p.postId ?? '') },
+    }),
+  },
 ];

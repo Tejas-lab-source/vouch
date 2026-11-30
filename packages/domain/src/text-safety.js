@@ -238,16 +238,19 @@ export function hostOf(link) {
 const hostIn = (host, list) => list.some((h) => host === h || host.endsWith(`.${h}`));
 
 /**
- * Checks one link for the feed: `https://` only, a real host, and no URL shortener.
+ * Checks one link for the feed: `https://` only, a real host, and no URL shortener (the
+ * built-in list plus `shorteners`).
  * @param {string} link
  * @param {{ shorteners?: readonly string[] }} [options]
  * @returns {{ ok: true, url: string, host: string } | { ok: false, reason: 'not_https' | 'shortener' | 'invalid' }}
  */
-export function checkFeedLink(link, { shorteners = SHORTENER_HOSTS } = {}) {
+export function checkFeedLink(link, { shorteners = [] } = {}) {
   if (!/^https:\/\//i.test(link)) return { ok: false, reason: 'not_https' };
   const host = hostOf(link);
   if (!host || !host.includes('.')) return { ok: false, reason: 'invalid' };
-  if (hostIn(host, shorteners)) return { ok: false, reason: 'shortener' };
+  if (hostIn(host, SHORTENER_HOSTS) || hostIn(host, shorteners)) {
+    return { ok: false, reason: 'shortener' };
+  }
   return { ok: true, url: link, host };
 }
 
@@ -262,7 +265,7 @@ export function checkFeedLink(link, { shorteners = SHORTENER_HOSTS } = {}) {
  * @returns {{ links: { url: string, host: string }[], errors: ('too_many_links' | 'not_https' | 'shortener' | 'invalid')[], review: { id: string, version: number }[] }}
  */
 export function checkFeedText(text, options = {}) {
-  const shorteners = [...SHORTENER_HOSTS, ...(options.shorteners ?? [])];
+  const shorteners = options.shorteners ?? [];
   const terms = [...FEED_BLOCKED_TERMS.terms, ...(options.blockedTerms ?? [])].map((t) =>
     t.toLowerCase().trim(),
   );

@@ -450,14 +450,10 @@ export const EnvSchema = z
       .stringbool()
       .default(true)
       .describe(
-        'Owner decision D1: the club feed for everyone. Production sets false and lists test ' +
-          'accounts in FEED_ALLOWLIST (the "clubFeed" flag can also be changed at runtime).',
+        'Owner decision D1: the club feed when no "club.feed" flag is stored. Production sets ' +
+          'false; admins then store the flag with a `users` rule (test accounts by public id), ' +
+          'changed at runtime with no redeploy (docs/runbooks/club-feed.md).',
       ),
-    FEED_ALLOWLIST: z
-      .string()
-      .max(4000)
-      .default('')
-      .describe('Comma-separated public ids that see the feed while FEED_ENABLED is false.'),
 
     // Observability
     SENTRY_DSN: z.url().optional(),

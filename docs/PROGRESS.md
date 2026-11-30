@@ -73,6 +73,23 @@ rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
     - Initial JS went from 181.6 to **157.0 KB**.
     - Opening Chats did not regress (`docs/performance/phase-15b-chats.md`).
   - **ImageGrid** in ui-web and ui-native.
+- **Stage 1, the clubs module (done):** ADR 0043; runbook `docs/runbooks/club-feed.md`.
+  - **Clubs, access requests and grants.** Rules enforced on the server:
+    - same college only, one open request per person, at most 3 posters per club;
+    - Turnstile and rate limits (fail closed); https links only, no shorteners.
+  - **Sealed evidence.** The proof and the faculty coordinator are sealed and seen only by
+    staff (logged, purpose `club_review`). They are deleted 30 days after the decision, and at
+    once on account deletion.
+  - **Grants end** on graduation lapse, ban, deletion, 12 months (with a reminder 30 days
+    before) and admin revoke.
+  - **Outcomes** reach only the requester, by push and email.
+  - **D1 flag.** The stored flag `club.feed` (flag keys are lowercase, so not `clubFeed`), or
+    `FEED_ENABLED` when none is stored: on in staging, off in production. A `users` rule
+    (public ids) allowlists test accounts without a redeploy.
+  - **Fixed on the way:** an extra shortener list replaced the built-in one (now it adds to
+    it); `PII_PURPOSES` lacked the club purposes.
+  - **Tests:** `phase15b/club-access` (5 tests); 110 endpoints, 30 events; `contracts:diff`
+    is additive.
 
 ## Phase 15A run (owner, 2026-11-28)
 

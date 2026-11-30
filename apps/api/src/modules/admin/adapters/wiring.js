@@ -64,6 +64,8 @@ export function buildAdminDeps(ctx) {
     identity: ctx.deps.identity,
     profiles: ctx.deps.profiles,
     safety: ctx.deps.safety,
+    // Phase 15B: club access, clubs and posts (the clubs module's staff API).
+    clubs: ctx.deps.clubs,
     flags: ctx.flags,
     sockets: ctx.sockets,
     panels: ctx.adminPanels,
