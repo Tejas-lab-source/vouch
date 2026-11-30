@@ -66,7 +66,10 @@ test('club feed: request → approve → post → review → in the feed → rep
     .getByRole('textbox', { name: 'Faculty coordinator email' })
     .fill('rao@northfield.example.edu');
   await p.getByRole('checkbox', { name: /club posting guidelines/ }).check();
-  expect(await seriousViolations(p)).toEqual([]);
+  // The send button turns from disabled to enabled with a short colour transition: check once
+  // it has settled.
+  await expect(p.getByRole('button', { name: 'Send request' })).toBeEnabled();
+  await expect.poll(() => seriousViolations(p), { timeout: 5_000 }).toEqual([]);
   await p.screenshot({
     path: new URL('phase15b-web-club-access.png', SHOTS).pathname,
     fullPage: true,
