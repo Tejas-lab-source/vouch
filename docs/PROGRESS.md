@@ -22,6 +22,29 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md         |
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
+| 15B | Club Feed (inserted before launch)                                      | Plan sent   | —                        | —                  | phases/PHASE-15B.md        |
+
+## Phase 15B inserted: Club Feed (owner, 2026-11-30)
+
+**Request:** "NEW PHASE — Phase 15B — Club Feed". The Start Plan is `docs/phases/PHASE-15B.md`
+(from `main` = `2945e0c`, PR #12 merged).
+
+- A Feed tab (web and mobile) where verified college clubs post events and updates for every
+  verified student.
+- Posting needs admin-approved club access.
+- Posters are anonymous to users and known to Vouch.
+
+**Rules:** the same as Phase 15A.
+
+- Every stage runs in one go after approval, with CI green after each.
+- ADRs from 0040. Additive contracts, expand-only migrations, providers behind ports.
+- Never merge, force-push, rewrite history or touch production. Never ask for keys.
+
+The plan lists decisions D1–D10 for the owner.
+
+**Phase 15:** stays paused for the owner's account items.
+
+**Waiting for "Approved: start Phase 15B".** Nothing is built before that.
 
 ## Phase 15A run (owner, 2026-11-28)
 
