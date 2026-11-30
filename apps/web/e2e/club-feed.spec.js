@@ -82,10 +82,16 @@ test('club feed: request → approve → post → review → in the feed → rep
   const admin = await staff.newPage();
   await admin.goto('/');
   const creds = ADMIN();
-  await admin.getByRole('textbox', { name: 'Staff email' }).fill(creds.email);
-  await admin.getByLabel('Password').fill(creds.password);
-  await admin.getByRole('textbox', { name: 'Authenticator code' }).fill(totp(creds.totpSecret));
-  await admin.getByRole('button', { name: 'Sign in' }).click();
+  // A code is accepted once: another spec may have just used this window's code, so a refused
+  // sign-in waits for the next 30-second window and tries again.
+  await expect(async () => {
+    if (await admin.getByRole('navigation').isVisible()) return;
+    await admin.getByRole('textbox', { name: 'Staff email' }).fill(creds.email);
+    await admin.getByLabel('Password').fill(creds.password);
+    await admin.getByRole('textbox', { name: 'Authenticator code' }).fill(totp(creds.totpSecret));
+    await admin.getByRole('button', { name: 'Sign in' }).click();
+    await expect(admin.getByRole('navigation')).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 75_000, intervals: [10_000] });
   await act(admin, /^Club access requests/, 'Secretary', 'Approve', 'Checked the club page.');
 
   // The poster sees the approval and posts an update (the first 3 go to review).
