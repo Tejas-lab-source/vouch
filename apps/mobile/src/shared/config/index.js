@@ -20,6 +20,11 @@ export const VARIANT = /** @type {'development' | 'preview' | 'production'} */ (
   expo.expoConfig?.extra?.variant ?? 'development'
 );
 
+/** The web app (Phase 15A): the public grievance form opens there (`extra.webUrl`). */
+export const WEB_URL = /** @type {string} */ (
+  expo.expoConfig?.extra?.webUrl ?? 'http://localhost:5173'
+);
+
 /** The grievance officer's address (DPDP); a placeholder until the owner provides it (Phase 15). */
 export const GRIEVANCE_EMAIL =
   /** @type {string | undefined} */ (expo.expoConfig?.extra?.grievanceEmail) ??

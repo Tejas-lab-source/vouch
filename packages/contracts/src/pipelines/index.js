@@ -27,6 +27,10 @@ export const Candidate = z.strictObject({
   lastActiveAt: Timestamp,
   createdAt: Timestamp,
   approvedPhotos: z.int().min(0),
+  onlyMyCollege: z
+    .boolean()
+    .optional()
+    .describe('Phase 15A: this person only sees, and is only seen by, their own college.'),
 });
 
 /** Every v1 pipeline (extension point: other modules add steps without editing the owner). */

@@ -3,25 +3,310 @@
 Status values: `Not started`, `Plan sent`, `In progress`, `Report sent`, `Approved`.
 See `docs/ROADMAP.md` Part A for the approval protocol.
 
-| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                  |
-| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | ----------------------- |
-| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md      |
-| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md      |
-| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md      |
-| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md      |
-| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md      |
-| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md      |
-| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md      |
-| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md      |
-| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md      |
-| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md      |
-| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md      |
-| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md      |
-| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md      |
-| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md      |
-| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md      |
-| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md |
-| 15A | Trust & Verification (inserted before launch)                           | Plan sent   | —                        | —                  | phases/PHASE-15A.md     |
+| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                     |
+| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | -------------------------- |
+| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md         |
+| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md         |
+| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md         |
+| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md         |
+| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md         |
+| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md         |
+| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md         |
+| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md         |
+| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md         |
+| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md         |
+| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md         |
+| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md         |
+| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md         |
+| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md         |
+| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md         |
+| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
+| 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
+
+## Phase 15A run (owner, 2026-11-28)
+
+**Approval:** "Approved: start Phase 15A". PR #11 is merged (`main` = `61557a2`, which contains
+the design update, the Phase 15 work and the Phase 15A plan `c3d3389`). Stage 1 starts from it.
+
+**How the phase runs (owner):**
+
+- Build **all stages 1–6 in one run**, without stopping between stages.
+- **Do not stop for accounts or keys.** The owner adds every key as an environment variable
+  (local `.env`, Render env), never in code, never in chat:
+  - Build the real adapters (Rekognition liveness, compare and collections with scoped STS;
+    MSG91 with the DLT ids) completely, reading only from env vars.
+  - Add every new variable to `.env.example` and the env contract, empty, with a comment on
+    where to get it.
+  - Dev adapters stay the default when keys are missing; production refuses to start
+    without the real keys.
+  - Real-provider tests run when the keys are present and are skipped otherwise. They are
+    listed in the report under "Owner checks after adding keys", with the exact command.
+- **Other blockers do not stop the run.** Pick the most secure, privacy-preserving and simplest
+  option, record it in an ADR, list it under "Decisions taken without the owner", and continue:
+  - legal questions: the stricter option, marked for the lawyer
+  - a breaking contract or destructive migration: find an additive alternative
+  - a check still red after 3 serious attempts: record it as a blocker, finish everything
+    else, and fix it at the end
+- **Never:** merge to main, force-push, rewrite history, touch production. CI green after each
+  stage.
+- **Stop only** when every feature in the brief and this approval is built and tested: send the
+  report, a feature-by-feature checklist (done / skipped-needs-keys / blocked, with the test
+  that proves it) and a PR "Phase 15A — Trust & Verification".
+
+**Answers to the Start Plan's section 9:**
+
+1. **Timelines (IT Amendment Rules 2026 defaults, pending the lawyer):**
+   - `NCII_ACTION_HOURS=2`
+   - takedown orders 3 hours
+   - `GRIEVANCE_RESOLVE_DAYS=7`
+   - specified urgent complaints 36 hours
+   - grievance acknowledgement stays at 24 hours (the stricter reading)
+
+   Changes:
+   - **a) Disable first, review after.** An `intimate_image` report (in the app or through the
+     public grievance and takedown form) at once disables the reported content (the named photos
+     and/or messages) and hides the profile, with no human in the loop. The time is recorded,
+     and the SLA timer proves it was under 2 hours. A moderator reviews afterwards and can
+     restore. Wrongful restores are tracked per reporter: repeated false reports get a warning,
+     then a rate limit. Tests: disabled in under 1 minute; restore works; audit entries.
+   - **b) New category `impersonation`** (someone using my photos or identity): the same 2-hour
+     immediate hide and the public-form route (the victim may not be a user). It maps from
+     `fake_profile` when the reporter says the photos are theirs.
+   - **c) NCII alert at 1 hour** if not yet actioned. The 12 and 20 hour alerts no longer apply
+     to NCII.
+
+2. **Liveness:** AWS Rekognition Face Liveness (oval and light challenge) in `ap-south-1`;
+   HyperVerge is the fallback behind the same port. Product wording: "a short live face check".
+   - **Web fallback:** if the native module fails to load or errors, the app offers "Finish
+     your face check on the web" through a single-use deep link (15 minutes, bound to this user
+     and this attempt) to the web verification page. Sign-up is never blocked by the native
+     module. Tested.
+   - An EAS build check in CI; the Amplify versions pinned.
+3. **Best liveness frame:** keep only that one frame, encrypted, until the moderator decides,
+   then delete it (30 days at most while pending). The same for `request_verification` of
+   Path 1 users.
+4. **Banned users' face templates:** kept while the ban is active (and under legal hold);
+   deleted immediately on unban or a successful appeal. The consent and notice text say so.
+5. **Lawful exports:** a configurable number of approvers (`LAWFUL_EXPORT_APPROVERS=2`); the
+   approver must be a different admin from the requester. With fewer admins than that, the tool
+   refuses decrypted exports with a clear message, and the runbook says to handle the request
+   manually with the lawyer. Exports expire in 24 hours and are watermarked.
+6. **Dependencies approved exactly as listed:**
+   - `@aws-sdk/client-sts@3.1169.0`
+   - `@aws-amplify/ui-react-liveness@3.7.0`, `aws-amplify@6.22.1` and
+     `@aws-amplify/ui-react@6.15.6` (lazy-loaded on the web verification route only)
+   - `expo-screen-capture@58.0.6`
+   - the Amplify liveness Swift and Android packages in `apps/mobile/modules/face-liveness`,
+     pinned
+
+**Also accepted from section 7:**
+
+- Biometric withdrawal deletes the template and reference photo and returns the account to
+  `pending_review` (with a warning first).
+- Chat-scanning rules are versioned in code, with tests and per-rule precision in admin.
+- `SESSIONS_MAX` config, default 1.
+- "Only my college" is off by default.
+- Existing Path 1 users are asked for `gradYear` at their next app open; nothing is hidden until
+  it is given.
+- The web screenshot warning text.
+- `FLAG_SECURE` only on chat, profile and photo screens.
+- `SMS_DAILY_CAP`, failing closed, with a Grafana alert.
+
+**Extra requirements:**
+
+- **SMS fallback:** the `SmsSender` port must also allow a provider that needs no DLT
+  registration of our own (for example Firebase Phone Auth, or a provider using its own
+  registered templates). It is **not built now**; it is documented in the SMS ADR as the
+  fallback, with what it would need (dependencies, client changes, cost to confirm).
+- **Face AWS key (V1):** a separate IAM user from the moderation key, least privilege, limited
+  to `ap-south-1` resources; rotation documented.
+- **Mumbai Face Liveness price:** confirm from the AWS pricing page during Stage 3 and update
+  the cost table.
+- **SGI (AI-generated content) rules:** a short note for the lawyer on whether any apply to
+  Vouch (we generate no content). Nothing is built for it.
+
+**Three clarifications, each built and tested:**
+
+1. **Path 2 login:** Path 2 accounts sign in with their personal-email OTP (the email used at
+   sign-up). Personal emails are accepted for login only if they belong to a Path 2 account;
+   they can never create or log into a Path 1 account.
+2. **No-face profile photos:** photo moderation must not reject or hold a profile photo because
+   it has no face. Only nudity and unsafe content are blocked. Any rule that needs a face is
+   removed, with a test.
+3. **Victim help:** the help screen shows the 1930 cyber-crime helpline, cybercrime.gov.in and
+   the guidance "don't pay, don't delete the chat, take screenshots, block and report", on web
+   and mobile, in English and Hindi (Hindi marked for review).
+
+### Phase 15A stage log
+
+- **Stage 1 — sessions, PII crypto, phone helpers (done):**
+  - Single login (`SESSIONS_MAX`, default 1). Every request and socket event checks the
+    session: Redis marker, then cache, then Postgres. Sockets are kicked with `auth.revoked`.
+    `SIGNED_IN_ELSEWHERE` comes with the owner's message.
+  - Login alert email with a single-use "this wasn't me" link, plus a push.
+  - `POST /v1/auth/security/not-me` and the web page `/security/not-me`.
+  - `installId` hashed per user.
+  - Emails sealed with AES-256-GCM at sign-up and at the next sign-in.
+  - `platform.pii_access_log`, which is append-only.
+  - India phone helpers in `@vouch/domain`.
+  - `gen-secrets.js` makes `PII_ENCRYPTION_KEY` and `PHONE_HMAC_SECRET`.
+  - ADRs 0030 and 0031, amending 0017 and 0026.
+  - Deviation, recorded in ADR 0031: there is no `session.revoked.v1` event. Identity kicks
+    sockets directly after commit.
+  - Behaviour change: a revoked token is refused on every route, and a repeated
+    `DELETE /v1/me` with the same token answers 401.
+- **Stage 2 — Path 1 (done):**
+  - Cards carry `verification` and `collegeShortName`, with the badge and chip on web and
+    mobile.
+  - "Only my college" (off by default, both ways; query, pipeline step and read-time check;
+    a Settings toggle).
+  - Graduation: the year at sign-up (checked before the code is used); `POST /v1/me/grad-year`
+    for older accounts; a daily job to `due_soon` and `lapsed` with
+    `user.graduation_changed.v1`.
+  - Profiles hides with the reason `graduation`. `hidden_reasons` means one reason never
+    lifts another.
+  - Reminder pushes. Re-verification by a code to any address of the same college.
+  - The banner in Matches and Chats.
+  - ADRs 0029 and 0038.
+  - Deviation, recorded in ADR 0038: the event is `user.graduation_changed.v1` from identity,
+    not `profile.graduation_due.v1`.
+- **CI fix after Stage 2:** an inline comment in `.env.example` broke the container. The
+  invariant test used invented sessions. Both are fixed, and a test now parses `.env.example`
+  the way Docker Compose does.
+- **Stage 3 — Path 2 (done):**
+  - SMS port: dev, plus MSG91 with DLT ids. The no-DLT fallback (Firebase Phone Auth) is
+    documented in ADR 0039, not built.
+  - Phone OTP: one account per number, banned numbers, `SMS_DAILY_CAP` failing closed.
+  - Biometric consent at sign-up.
+  - A personal email signs in only to a Path 2 account.
+  - The `FaceVerification` port: a deterministic dev adapter, and Rekognition in Mumbai with
+    15-minute STS stream credentials.
+  - Reference photo, face check (liveness, 1:1 match; duplicates flagged for review), and
+    single-use web fallback links.
+  - ID front and back. Every image is sealed and the plain uploads deleted.
+  - The moderator's review: scores, stated details, possible duplicates, and logged image
+    views.
+  - Approval indexes the face. Templates are kept while a ban is active and deleted on unban.
+  - Web screens, with liveness lazy-loaded (initial JS 172.8 KB of 200).
+  - Mobile screens and an Expo native module, pinned: Swift 1.6.0, Android 1.13.0. If the
+    module is missing or fails, the app offers the web link.
+  - A CI EAS build job (needs the `EXPO_ACCESS_TOKEN` secret).
+  - The Mumbai price, confirmed from the AWS Price List API: Face Liveness is US$0.018 per
+    check, about ₹3.1 per sign-up.
+  - ADRs 0032 and 0039.
+  - Additive alternative to a breaking change: a new `createIdDocumentUploads` endpoint, not
+    an optional selfie on the Phase 10 endpoint.
+- **Stage 4 — Safety (done):**
+  - Report categories and priority:
+    - NCII (intimate images; impersonation, including "these are my photos") is disabled at
+      once with no human in the loop: profile, named photos and named messages
+    - 2 h deadline, staff alert at 1 h; the 12/20 h alerts are for other priority cases only
+    - `suspected_minor` hides at once
+  - A moderator's restore is audited. Wrongful restores give the reporter a warning, then one
+    report a day for 30 days.
+  - Eligible reporters (account age) and a burst detector for linked new accounts.
+  - Versioned chat-scanning rules (5 messages of context, never blocking), confirm or dismiss,
+    per-rule precision, and a `CHAT_SCAN` switch. In-chat safety tips run on the device.
+  - Warnings with a push and an in-app banner.
+  - Moderator verification requests: a separate biometric consent, then a face check against
+    the main photo.
+  - One appeal per ban with an appeal-only token. Overturning lifts the ban and deletes the
+    face templates.
+  - The conversation download.
+  - Victim help screen (web and mobile, EN and HI; Hindi marked for review).
+  - Report form with photo positions and messages.
+  - Screenshot protection: mobile FLAG_SECURE on chat, deck and photo screens; a web warning.
+  - Admin panels: priority cases, chat flags, rule precision, appeals, face check requests.
+  - Grafana alerts: NCII overdue, NCII not disabled, SMS cap reached.
+  - ADRs 0033, 0034 and 0035.
+  - Additive changes:
+    - reports name photos by card position (`photoIndexes`)
+    - admin panels may fix list parameters (`list.query`)
+    - the Phase 10 `reports_resolution_check` was widened in the Stage 4 migration
+  - A flaky identity test fixed: random six-digit codes matched inside log timestamps. It now
+    checks codes as standalone numbers.
+- **Stage 5 — Legal (done):**
+  - Privacy notice `2026-12-draft` (the new default; `2026-11-draft` kept):
+    - biometric data with its separate consent and withdrawal
+    - face templates kept while a ban lasts
+    - legal holds, lawful disclosure, grievances and the 2 h NCII handling
+  - Biometric withdrawal (`DELETE /v1/me/consents/biometric`, a warning first, web and
+    mobile):
+    - the face template, reference photo and face checks are deleted
+    - a student-ID account goes back to pending review, signed out, and its profile is
+      hidden until approved again
+    - the other consent purposes stand
+  - Legal holds (`identity.legal_holds`): a held account that is deleted is signed out and
+    hidden, and its erasure waits until the hold is released.
+  - Contact data of deleted accounts is kept sealed for `LEGAL_RETENTION_DAYS` (180).
+  - The lawful-request tool (admin only):
+    - two admins, the approver different from the requester; refused with fewer admins
+    - a hold at once, the scope chosen
+    - a watermarked, sealed package for 24 hours
+    - append-only disclosures (no grant, plus a trigger)
+    - every step audited
+    - a console page and panel, and `docs/runbooks/lawful-requests.md`
+  - The public grievance and takedown form (`/grievance`, Turnstile, limits):
+    - sealed email, acknowledged at once
+    - deadlines by kind: 2 h, 3 h, 36 h or 7 days
+    - intimate images and impersonation naming a profile are disabled at once
+    - an admin queue with outcome emails
+  - Grafana alert: grievance overdue.
+  - Retention table and new tables in `docs/data-model.md`.
+  - SGI note for the lawyer: `docs/legal/sgi-note.md`.
+  - ADRs 0036 and 0037.
+- **Stage 6 — Hardening (done):**
+  - Role and abuse tests (`hardening.integration.test.js`):
+    - moderators refused on admin-only routes
+    - the pending-review allowlist
+    - SMS pumping and the daily cap
+    - liveness replay and another account's check
+  - Mutation check, `test:mutation`: 10/10 killed. It found a missing test, which was added.
+  - The Path 2 web e2e, plus victim help and grievance e2e: 17/17 web e2e pass.
+  - A clean-clone build passes (frozen-lockfile install, typecheck, lint, boundaries,
+    contracts, builds, package tests).
+  - Screenshots in `docs/phases/assets/phase15a-*`.
+  - Report: `docs/phases/PHASE-15A-REPORT.md`.
+- **Owner fixes (owner, 2026-11-30, "Not approved yet. Fix these three"), on the same branch:**
+  1. A requested face check is never compared with the profile photos (they need not show a
+     face).
+     - Path 2: `CompareFaces` with the stored reference photo.
+     - Path 1: no automatic comparison. A new `in_review` status; the moderator passes or
+       fails by eye, seeing the sealed frame next to the profile photos
+       (`adminGetVerificationRequestImage`, `adminDecideVerificationRequest`).
+     - Migration `20261130100000_safety_request_review`. ADR 0035 and report decision 6
+       updated.
+  2. Possible ban evasion (a same-face account with an active ban) is marked at the top of
+     the moderator view. Approval needs an explicit tick and a written reason, which is kept
+     and audited (`BAN_EVASION_OVERRIDE_REQUIRED` otherwise). Nothing is rejected
+     automatically. A banned phone is refused at the code step; that check now runs before
+     "number in use". ADR 0032.
+  3. iOS screenshot warning on chat, profile and photo screens (expo-screen-capture
+     listener), once per visit, telling no one else. Android keeps FLAG_SECURE.
+     `useScreenshotWarning` in features-core.
+  - Found while testing: an audit action whose first word had an underscore was refused by
+    `audit_log_action_check` and retried forever; the new actions are named
+    `verification.request_*`.
+  - Report: the "Owner fixes" checklist, owner checks 8 and 9 (a real iPhone, the moderator
+    flow), decisions 22–30.
+- **Last change (owner, 2026-11-30, decision 30):**
+  - Screenshot protection stays as it is.
+  - The victim help guidance "take screenshots" becomes "Save evidence: use Download this chat
+    (in the report screen or the chat menu)", in English and Hindi (Hindi still marked for
+    review). This replaces clarification 3's "take screenshots".
+  - "Download this chat" is reachable from the chat menu before any report, from the report
+    dialog, and from the victim help screen (that chat, or a list of the student's chats).
+    It is on web and mobile.
+  - Decisions 22–29 accepted.
+
+### Phase 15A approval (owner, 2026-11-30)
+
+**"Approved: Phase 15A complete."** The owner gave it for PR #12 (`claude/lucid-rubin-foq2uj`),
+on the condition that CI is green on the final commit. The checklist, owner checks and
+decisions are in `docs/phases/PHASE-15A-REPORT.md`. Merging PR #12 is the owner's step.
+
+**Phase 15:** stays paused, waiting for the owner's account items (A1, B1, B2, C5; then
+C1–C4). Nothing more is built until the owner says so.
 
 ## Design update approved; decisions; Phase 15A inserted (owner, 2026-11-28)
 

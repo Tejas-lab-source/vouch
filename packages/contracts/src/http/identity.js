@@ -35,6 +35,13 @@ const SignupDetails = z.strictObject({
   birthDate: IsoDate.describe('Must make the user at least 18 today; otherwise UNDERAGE.'),
   gradYear: z.int().min(2000).max(2100).optional(),
   consent: Consent,
+  biometricConsent: z
+    .literal(true)
+    .optional()
+    .describe(
+      'Phase 15A (ADR 0032): required for a Path 2 (ID-card) sign-up. Separate, explicit consent ' +
+        'to the live face check and its face template.',
+    ),
   collegeId: CollegeId.optional().describe(
     'Required for an ID-card sign-up (any email); ignored for a college email.',
   ),
@@ -62,6 +69,13 @@ const VerificationMethod = z
 const DeviceInfo = z.strictObject({
   platform: Platform,
   appVersion: z.string().max(40).optional(),
+  installId: z
+    .uuid()
+    .optional()
+    .describe(
+      'Phase 15A: a random id the app keeps for its installation. Only a hash is stored, to ' +
+        'tell a new device from a known one (login alerts). Omitted: treated as a new device.',
+    ),
 });
 
 /** Access token plus (in `body` transport) the rotated refresh token. */
@@ -167,6 +181,7 @@ export const refreshTokens = defineEndpoint({
     'REFRESH_TOKEN_REUSED',
     'ACCOUNT_BANNED',
     'TEMPORARILY_UNAVAILABLE',
+    'SIGNED_IN_ELSEWHERE',
   ],
 });
 
@@ -262,7 +277,179 @@ export const revokeDevice = defineEndpoint({
   errors: ['NOT_FOUND'],
 });
 
+export const securityNotMe = defineEndpoint({
+  id: 'securityNotMe',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/security/not-me',
+  auth: 'public',
+  summary:
+    '"This wasn’t me" from a login alert: signs out everywhere and asks for re-verification.',
+  description:
+    'Phase 15A (ADR 0031). The token is the single-use link from the new-device email ' +
+    '(24 hours). Every session of the account is revoked; the next sign-in must verify again. ' +
+    'The response never says whose account it was.',
+  body: z.strictObject({ token: z.string().min(20).max(100) }),
+  response: { status: 200, schema: z.strictObject({ signedOut: z.literal(true) }) },
+  errors: ['SECURITY_LINK_INVALID', 'RATE_LIMITED'],
+});
+
+const GradYear = z.int().min(2000).max(2100);
+
+export const setGradYear = defineEndpoint({
+  id: 'setGradYear',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/grad-year',
+  auth: 'user',
+  summary: 'Phase 15A: give the graduation year (older accounts are asked once).',
+  description:
+    'Only when none is set yet (GRAD_YEAR_ALREADY_SET otherwise); a later year comes through ' +
+    're-verification. A year already past graduation day starts the re-verification at once.',
+  body: z.strictObject({ gradYear: GradYear }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ gradYear: GradYear, status: z.enum(['ok', 'due_soon', 'lapsed']) }),
+  },
+  errors: ['GRAD_YEAR_ALREADY_SET', 'VALIDATION_FAILED'],
+});
+
+export const requestReverifyOtp = defineEndpoint({
+  id: 'requestReverifyOtp',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/reverify/otp',
+  auth: 'user',
+  summary: 'Phase 15A: send a code to a college email to confirm you are still a student.',
+  description:
+    'The address must belong to the account’s own college (EMAIL_DOMAIN_NOT_ALLOWED). It may ' +
+    'be the same address as before. Rate-limited like sign-in codes.',
+  body: z.strictObject({ email: Email }),
+  response: { status: 200, schema: z.strictObject({ sent: z.literal(true) }) },
+  errors: ['EMAIL_DOMAIN_NOT_ALLOWED', 'RATE_LIMITED', 'TEMPORARILY_UNAVAILABLE'],
+});
+
+export const reverify = defineEndpoint({
+  id: 'reverify',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/reverify',
+  auth: 'user',
+  summary: 'Phase 15A: confirm the college-email code and the new graduation year.',
+  description:
+    'The profile comes back when it was hidden for graduation. The year must be this year or ' +
+    'later.',
+  body: z.strictObject({ email: Email, code: OtpCode, gradYear: GradYear }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ gradYear: GradYear, status: z.literal('ok') }),
+  },
+  errors: [
+    'OTP_INVALID',
+    'OTP_EXPIRED',
+    'OTP_ATTEMPTS_EXHAUSTED',
+    'EMAIL_DOMAIN_NOT_ALLOWED',
+    'VALIDATION_FAILED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
+const PhoneInput = z
+  .string()
+  .min(6)
+  .max(20)
+  .describe('An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed.');
+
+export const requestPhoneOtp = defineEndpoint({
+  id: 'requestPhoneOtp',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/phone/otp',
+  auth: 'user',
+  summary: 'Phase 15A (Path 2): send a code by SMS to confirm a phone number.',
+  description:
+    'Only for ID-card (Path 2) accounts. One account per number (PHONE_IN_USE). Rate-limited ' +
+    'per number and per account; a daily cap on all SMS fails closed (TEMPORARILY_UNAVAILABLE).',
+  body: z.strictObject({ phone: PhoneInput }),
+  response: { status: 200, schema: z.strictObject({ sent: z.literal(true) }) },
+  errors: [
+    'VALIDATION_FAILED',
+    'PHONE_IN_USE',
+    'FORBIDDEN',
+    'RATE_LIMITED',
+    'ACCOUNT_BANNED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
+export const verifyPhone = defineEndpoint({
+  id: 'verifyPhone',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/phone/verify',
+  auth: 'user',
+  summary: 'Phase 15A (Path 2): confirm the SMS code. The number is stored encrypted.',
+  body: z.strictObject({ phone: PhoneInput, code: OtpCode }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      phoneVerified: z.literal(true),
+      phone: z.string().max(30).describe('Masked, for example "+91 ••••• •3210".'),
+    }),
+  },
+  errors: [
+    'OTP_INVALID',
+    'OTP_EXPIRED',
+    'OTP_ATTEMPTS_EXHAUSTED',
+    'PHONE_IN_USE',
+    'VALIDATION_FAILED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
+export const giveBiometricConsent = defineEndpoint({
+  id: 'giveBiometricConsent',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/consents/biometric',
+  auth: 'user',
+  summary: 'Phase 15A: agree to the short live face check (biometric consent).',
+  description:
+    'Needed before a face check a moderator asked for (ADR 0035); Path 2 sign-ups give it at ' +
+    'sign-up. `noticeVersion` must be the current privacy notice (VALIDATION_FAILED). Giving it ' +
+    'again changes nothing.',
+  body: z.strictObject({ noticeVersion: z.string().min(1).max(40) }),
+  response: { status: 200, schema: z.strictObject({ biometricConsent: z.literal(true) }) },
+  errors: ['VALIDATION_FAILED'],
+});
+
+export const withdrawBiometricConsent = defineEndpoint({
+  id: 'withdrawBiometricConsent',
+  module: 'identity',
+  method: 'DELETE',
+  path: '/v1/me/consents/biometric',
+  auth: 'user',
+  summary: 'Phase 15A: withdraw the biometric consent (the face check).',
+  description:
+    'The face template, reference photo and face checks are deleted (unless a legal hold ' +
+    'applies). A student-ID account goes back to pending review and is signed out everywhere ' +
+    '(`reverify`): it signs in again and verifies again. The app warns before calling this.',
+  response: {
+    status: 200,
+    schema: z.strictObject({ biometricConsent: z.literal(false), reverify: z.boolean() }),
+  },
+  errors: ['UNAUTHENTICATED'],
+});
+
 export const identityEndpoints = [
+  withdrawBiometricConsent,
+  giveBiometricConsent,
+  requestPhoneOtp,
+  verifyPhone,
+  setGradYear,
+  requestReverifyOtp,
+  reverify,
+  securityNotMe,
   requestOtp,
   verifyOtp,
   refreshTokens,

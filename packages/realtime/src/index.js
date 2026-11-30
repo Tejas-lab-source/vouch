@@ -55,7 +55,7 @@ const ACK_TIMEOUT_MS = 10_000;
  * @param {{
  *   url: string,
  *   connect: (url: string, options: any) => any,  // socket.io-client's `io`
- *   session: { accessToken: () => string | null, expiresAt: () => number | null, refresh: () => Promise<string> },
+ *   session: { accessToken: () => string | null, expiresAt: () => number | null, refresh: () => Promise<string>, end?: (reason?: string | null) => Promise<void> },
  *   cursors?: CursorStore,
  *   onMessage?: (message: Message) => void,
  *   onEvent?: (event: string, payload: any) => void,
@@ -193,6 +193,12 @@ export function createRealtime({
     }
   });
   socket.on('message.new', deliver);
+  // Phase 15A (ADR 0031): the server ended this sign-in (another device signed in, a ban, a
+  // sign-out elsewhere). The session ends with the reason; the socket is not reconnected.
+  socket.on('auth.revoked', (/** @type {{ reason: string }} */ payload) => {
+    stopped = true;
+    void session.end?.(payload?.reason ?? 'signed_out');
+  });
   socket.on('auth.expired', async () => {
     await session.refresh().catch(() => {});
   });

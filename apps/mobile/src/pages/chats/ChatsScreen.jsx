@@ -1,4 +1,5 @@
 // @ts-check
+import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { relativeTime } from '@vouch/domain';
 import { useConversations } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -16,13 +17,20 @@ import { useRouter } from 'expo-router';
 import { FlatList, View } from 'react-native';
 import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
+import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
 /** The conversation list: last message, unread count, newest first. */
 export function ChatsScreen() {
   const { colors, space } = useTheme();
   const router = useRouter();
   const list = useConversations();
-  const top = <ScreenHeader title={t('chats.title')} />;
+  const top = (
+    <>
+      <ScreenHeader title={t('chats.title')} />
+      <GraduationBanner />
+      <SafetyNotices />
+    </>
+  );
   if (list.isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>

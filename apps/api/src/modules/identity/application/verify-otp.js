@@ -3,9 +3,11 @@ import { ServiceError, userCreated } from '@vouch/contracts';
 import { isAdult } from '../domain/age.js';
 import { findCollegeForDomain, normaliseEmail } from '../domain/email.js';
 import { normaliseInviteCode } from '../domain/invite.js';
+import { acceptableGradYear } from '../domain/graduation.js';
 import { judgeAttempt } from '../domain/otp.js';
 import { orUnavailable } from './errors.js';
-import { startSession, tokenPair } from './sessions.js';
+import { afterSignIn, signIn } from './sign-in.js';
+import { tokenPair } from './sessions.js';
 
 const MINUTE = 60 * 1000;
 
@@ -13,8 +15,8 @@ const MINUTE = 60 * 1000;
  * @typedef {object} VerifyInput
  * @property {string} email
  * @property {string} code
- * @property {{ platform: 'ios' | 'android' | 'web', appVersion?: string }} device
- * @property {{ birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } }} [signup]
+ * @property {import('./sign-in.js').SignInDevice} device
+ * @property {{ birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] }, biometricConsent?: true }} [signup]
  * @property {'college_email' | 'id_card'} [verification]
  */
 
@@ -131,10 +133,39 @@ export function makeVerifyOtp(deps) {
           throw new ServiceError('ACCOUNT_BANNED');
         }
       }
+      if (
+        existing &&
+        (existing.verificationMethod ?? 'college_email') === 'college_email' &&
+        !findCollegeForDomain(normalised.domain, await colleges.all())
+      ) {
+        // Phase 15A: a personal email signs in only to a Path 2 (ID-card) account. A
+        // college-email account's address is always on a college domain, so this only
+        // happens when that domain was removed; nobody gets in through a personal address.
+        throw new ServiceError('EMAIL_DOMAIN_NOT_ALLOWED');
+      }
       if (!existing && !input.signup) throw new ServiceError('SIGNUP_DETAILS_REQUIRED');
       // A new account: its college and, if the college is invite-only, the invite, both
       // checked before the code is used up.
       const admission = existing ? null : await admit(normalised.domain, input);
+      // Phase 15A (ADR 0032): a Path 2 sign-up needs the separate biometric consent.
+      if (admission?.viaIdCard && input.signup?.biometricConsent !== true) {
+        throw new ServiceError('VALIDATION_FAILED', {
+          message: 'Agree to the live face check to continue.',
+        });
+      }
+      // Phase 15A (ADR 0038): college-email accounts give a graduation year that is still ahead.
+      if (admission && !admission.viaIdCard && deps.graduation.requireAtSignup) {
+        const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
+        const now = clock.now();
+        if (signup.gradYear === undefined) {
+          throw new ServiceError('VALIDATION_FAILED', { message: 'Add your graduation year.' });
+        }
+        if (!acceptableGradYear(signup.gradYear, now, deps.graduation)) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Your graduation year must still be ahead.',
+          });
+        }
+      }
       if (!(await orUnavailable(() => otpStore.consume(key))))
         throw new ServiceError('OTP_INVALID');
 
@@ -142,17 +173,38 @@ export function makeVerifyOtp(deps) {
         if (existing.status === 'deleted') {
           throw new ServiceError('FORBIDDEN', { message: 'This account is being deleted.' });
         }
-        if (existing.status === 'banned') throw new ServiceError('ACCOUNT_BANNED');
-        const session = await uow.run(async ({ stores }) => {
-          const deviceId = newId();
-          await stores.devices.insert({
-            id: deviceId,
+        if (existing.status === 'banned') {
+          // Phase 15A (ADR 0035): the email owner gets an appeal-only token (30 minutes),
+          // usable only to appeal this ban or check the appeal. Only a hash is stored.
+          const appealToken = crypto.randomToken();
+          await uow.run(({ stores }) =>
+            stores.appealTokens.insert({
+              tokenHash: crypto.hashToken(appealToken),
+              userId: existing.id,
+              at: clock.now(),
+              expiresAt: new Date(clock.now().getTime() + deps.appealTokenTtlMs),
+            }),
+          );
+          throw new ServiceError('ACCOUNT_BANNED', { details: { appealToken } });
+        }
+        const session = await uow.run(async ({ stores, emit }) => {
+          // Contact data is kept encrypted from the next sign-in on (ADR 0030).
+          if (!existing.emailEnc) {
+            await stores.users.setEmailEnc(
+              existing.id,
+              deps.pii.seal(normalised.address, `identity.email:${existing.id}`),
+            );
+          }
+          return signIn(stores, emit, deps, {
             userId: existing.id,
-            platform: input.device.platform,
-            appVersion: input.device.appVersion ?? null,
-            at: clock.now(),
+            device: input.device,
+            newUser: false,
           });
-          return startSession(stores, deps, { userId: existing.id, deviceId });
+        });
+        await afterSignIn(deps, session, {
+          address: normalised.address,
+          emailHmac,
+          platform: input.device.platform,
         });
         return {
           tokens: await tokenPair(tokens, {
@@ -194,20 +246,14 @@ export function makeVerifyOtp(deps) {
           gradYear: signup.gradYear ?? null,
           createdAt: now,
           inviteCodeId,
+          verificationMethod: viaIdCard ? 'id_card' : 'college_email',
+          emailEnc: deps.pii.seal(normalised.address, `identity.email:${userId}`),
         });
         await stores.consents.insert({
           id: newId(),
           userId,
           noticeVersion: signup.consent.noticeVersion,
-          purposes: signup.consent.purposes,
-          at: now,
-        });
-        const deviceId = newId();
-        await stores.devices.insert({
-          id: deviceId,
-          userId,
-          platform: input.device.platform,
-          appVersion: input.device.appVersion ?? null,
+          purposes: viaIdCard ? [...signup.consent.purposes, 'biometric'] : signup.consent.purposes,
           at: now,
         });
         await emit(userCreated, {
@@ -217,9 +263,10 @@ export function makeVerifyOtp(deps) {
           clusterId: college.clusterId,
           birthDate: signup.birthDate,
           status,
+          verificationMethod: viaIdCard ? 'id_card' : 'college_email',
           createdAt: now.toISOString(),
         });
-        return startSession(stores, deps, { userId, deviceId });
+        return signIn(stores, emit, deps, { userId, device: input.device, newUser: true });
       });
       return {
         tokens: await tokenPair(tokens, {

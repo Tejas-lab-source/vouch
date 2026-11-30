@@ -31,7 +31,7 @@ export default defineModule({
   subscribe: {
     'user.banned.v1': async (/** @type {any} */ ctx) => {
       const { onUserBanned } = await import('./adapters/events/on-user-banned.js');
-      return onUserBanned({ clock: ctx.clock });
+      return onUserBanned({ clock: ctx.clock, revocations: (await depsOf(ctx)).revocations });
     },
     'user.unbanned.v1': async () => {
       const { onUserUnbanned } = await import('./adapters/events/on-user-banned.js');
@@ -49,12 +49,24 @@ export default defineModule({
         const { identityJobs } = await import('./adapters/jobs/retention.js');
         return identityJobs(ctx)['identity.retentionTick'];
       },
+      'identity.graduationTick': async (/** @type {any} */ ctx) => {
+        const { makeGraduation } = await import('./application/graduation.js');
+        const graduation = makeGraduation(await depsOf(ctx));
+        return async () => {
+          // Up to 20 batches a night; anything left continues the next night.
+          for (let i = 0; i < 20 && (await graduation.tick()) === 500; i += 1);
+        };
+      },
       'identity.retention': async (/** @type {any} */ ctx) => {
         const { identityJobs } = await import('./adapters/jobs/retention.js');
         return identityJobs(ctx)['identity.retention'];
       },
     },
   },
-  schedules: [{ id: 'identity.retention-tick', cron: '41 3 * * *', job: 'identity.retentionTick' }],
+  schedules: [
+    { id: 'identity.retention-tick', cron: '41 3 * * *', job: 'identity.retentionTick' },
+    // 07:07 IST (01:37 UTC): graduation reminders and lapses (Phase 15A, ADR 0038).
+    { id: 'identity.graduation-tick', cron: '37 1 * * *', job: 'identity.graduationTick' },
+  ],
   migrations: new URL('./migrations', import.meta.url),
 });

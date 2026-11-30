@@ -15,7 +15,7 @@ const HOUR = 3600 * 1000;
  * @param {import('../ports.js').IdentityDeps} deps
  */
 export function makeRefresh(deps) {
-  const { useCase, uow, crypto, clock, tokens, rateLimiter, limits } = deps;
+  const { useCase, uow, crypto, clock, tokens, rateLimiter, limits, revocations } = deps;
   return useCase(
     'identity.refresh',
     /** @param {{ refreshToken?: string }} input */
@@ -35,8 +35,16 @@ export function makeRefresh(deps) {
           graceMs: limits.refreshReuseGraceMs,
         });
         if (verdict === 'reused') {
-          await stores.sessions.revokeFamily(session.familyId, now);
-          return /** @type {const} */ ({ error: 'REFRESH_TOKEN_REUSED' });
+          const families = await stores.sessions.revokeFamily(
+            session.familyId,
+            now,
+            'reuse_detected',
+          );
+          return /** @type {const} */ ({ error: 'REFRESH_TOKEN_REUSED', families });
+        }
+        if (verdict === 'revoked' && session.revokedReason === 'signed_in_elsewhere') {
+          // Single login (ADR 0031): the client shows why it was signed out.
+          return /** @type {const} */ ({ error: 'SIGNED_IN_ELSEWHERE' });
         }
         if (verdict === 'expired' || verdict === 'revoked') {
           return /** @type {const} */ ({ error: 'REFRESH_TOKEN_INVALID' });
@@ -77,8 +85,10 @@ export function makeRefresh(deps) {
 
       // Revocations above are committed before the error is raised.
       if ('error' in outcome) {
+        const families = /** @type {{ families?: string[] }} */ (outcome).families;
+        if (families) await revocations.announce(families, 'reuse_detected');
         throw new ServiceError(
-          /** @type {'REFRESH_TOKEN_INVALID' | 'REFRESH_TOKEN_REUSED' | 'ACCOUNT_BANNED'} */ (
+          /** @type {'REFRESH_TOKEN_INVALID' | 'REFRESH_TOKEN_REUSED' | 'ACCOUNT_BANNED' | 'SIGNED_IN_ELSEWHERE'} */ (
             outcome.error
           ),
         );

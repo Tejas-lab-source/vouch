@@ -1,6 +1,13 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
-import { errorKey, useConfig, useServices } from '@vouch/features-core';
+import {
+  appealTokenOf,
+  endedNoticeKey,
+  errorKey,
+  gradYearChoices,
+  useConfig,
+  useServices,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import {
@@ -15,14 +22,19 @@ import {
   Text,
   useTheme,
 } from '@vouch/ui-native';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { setAppealToken } from '../../shared/lib/appeal-token.js';
 import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
-import { ScrollView, Switch, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
+import { YearPicker } from '../../shared/ui/YearPicker.jsx';
 
 /** Sign-in on mobile: the same steps and rules as the web (shared flow in features-core). */
 export function SignInForm() {
-  const { auth } = useServices();
+  const { auth, session } = useServices();
+  // Why the last session ended (another device signed in), shown above the form (Phase 15A).
+  const [endedNotice] = useState(() => endedNoticeKey(session));
   const config = useConfig();
   const { colors, space } = useTheme();
 
@@ -31,6 +43,12 @@ export function SignInForm() {
   const [code, setCode] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
+  const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
+  // Phase 15A, Path 2: a personal email and a student ID, for students without a college email.
+  const [idCard, setIdCard] = useState(false);
+  const [collegeId, setCollegeId] = useState('');
+  const [biometric, setBiometric] = useState(false);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
@@ -38,6 +56,7 @@ export function SignInForm() {
   // Consent is only asked for a notice this build can show (Phase 14).
   const noticeShown = privacyNotice(noticeVersion) !== null;
   const [readingNotice, setReadingNotice] = useState(false);
+  const router = useRouter();
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -47,6 +66,13 @@ export function SignInForm() {
       const next = await action();
       if (next) setState(next);
     } catch (e) {
+      // Phase 15A (ADR 0035): a banned account may appeal once, with an appeal-only token.
+      const token = appealTokenOf(e);
+      if (token) {
+        setAppealToken(token);
+        router.push('/appeal');
+        return;
+      }
       setError(t(errorKey(e)));
     } finally {
       setBusy(false);
@@ -56,9 +82,18 @@ export function SignInForm() {
   if (state.step === 'signedOut') {
     return (
       <View>
-        <StepHead icon={Mail} title={t('auth.title')} />
+        {endedNotice ? (
+          <Text accessibilityRole="alert" style={{ textAlign: 'center', marginBottom: space[3] }}>
+            {t(endedNotice)}
+          </Text>
+        ) : null}
+        <StepHead
+          icon={Mail}
+          title={t(idCard ? 'auth.idCard.title' : 'auth.title')}
+          {...(idCard ? { body: t('auth.idCard.body') } : {})}
+        />
         <Input
-          label={t('auth.email.label')}
+          label={t(idCard ? 'auth.idCard.email' : 'auth.email.label')}
           placeholder={t('auth.email.placeholder')}
           keyboardType="email-address"
           autoCapitalize="none"
@@ -72,9 +107,17 @@ export function SignInForm() {
           loading={busy}
           onPress={() =>
             isEmail(email)
-              ? void run(() => auth.requestCode(email.trim()))
+              ? void run(() => auth.requestCode(email.trim(), { idCard }))
               : setError(t('auth.email.invalid'))
           }
+        />
+        <Button
+          variant="ghost"
+          title={t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
+          onPress={() => {
+            setIdCard(!idCard);
+            setError(null);
+          }}
         />
         <Text variant="caption" muted style={{ textAlign: 'center', marginTop: space[3] }}>
           {t('auth.welcome.terms')}
@@ -96,14 +139,14 @@ export function SignInForm() {
           loading={busy}
           onPress={() =>
             isOtp(code)
-              ? void run(() => auth.verify({ email: state.email, code }))
+              ? void run(() => auth.verify({ email: state.email, code, idCard }))
               : setError(t('auth.code.invalid'))
           }
         />
         <Button
           title={t('auth.code.resend')}
           variant="ghost"
-          onPress={() => void run(() => auth.requestCode(state.email))}
+          onPress={() => void run(() => auth.requestCode(state.email, { idCard }))}
         />
       </View>
     );
@@ -120,6 +163,15 @@ export function SignInForm() {
           onChangeText={setBirthDate}
           error={error}
         />
+        {idCard ? (
+          <CollegePicker
+            colleges={/** @type {any} */ (config.data)?.colleges ?? []}
+            value={collegeId}
+            onChange={setCollegeId}
+          />
+        ) : (
+          <YearPicker label={t('auth.signup.gradYear')} value={gradYear} onChange={setGradYear} />
+        )}
         <Input
           label={t('auth.signup.invite')}
           hint={t('auth.signup.invite.hint')}
@@ -149,6 +201,27 @@ export function SignInForm() {
             {t('auth.signup.consent', { version: noticeVersion ?? '—' })}
           </Text>
         </View>
+        {idCard ? (
+          // Separate and explicit (DPDP; ADR 0032): never bundled with the notice consent.
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              minHeight: 44,
+              marginBottom: space[4],
+            }}
+          >
+            <Switch
+              value={biometric}
+              onValueChange={setBiometric}
+              trackColor={{ true: colors.primary, false: colors.border }}
+              thumbColor={colors.onPrimary}
+              {...SWITCH_WEB(colors)}
+              accessibilityLabel={t('auth.idCard.biometric')}
+            />
+            <Text style={{ marginLeft: space[3], flex: 1 }}>{t('auth.idCard.biometric')}</Text>
+          </View>
+        ) : null}
         <Button
           variant="ghost"
           title={t('auth.signup.readNotice')}
@@ -171,12 +244,18 @@ export function SignInForm() {
               return setError(t('auth.signup.underage'));
             if (!noticeShown || !noticeVersion) return setError(t('privacy.notice.unavailable'));
             if (!consent) return setError(t('auth.signup.consent.required'));
+            if (idCard && !collegeId) return setError(t('auth.idCard.college.required'));
+            if (idCard && !biometric) return setError(t('auth.idCard.biometric.required'));
             void run(() =>
               auth.verify({
                 email: state.email,
                 code: state.code,
+                idCard,
                 signup: {
                   birthDate,
+                  ...(idCard
+                    ? { collegeId, biometricConsent: /** @type {const} */ (true) }
+                    : { gradYear }),
                   consent: { noticeVersion, purposes: ['matching'] },
                   ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
                 },
@@ -188,6 +267,43 @@ export function SignInForm() {
     );
   }
   return null;
+}
+
+/**
+ * The college list for a Path 2 sign-up, as radio rows.
+ * @param {{ colleges: { id: string, name: string }[], value: string, onChange: (id: string) => void }} props
+ */
+function CollegePicker({ colleges, value, onChange }) {
+  const { colors, space, minTouchTarget } = useTheme();
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('auth.idCard.college')}
+      style={{ marginBottom: space[4] }}
+    >
+      <Text style={{ marginBottom: space[2] }}>{t('auth.idCard.college')}</Text>
+      {colleges.map((c) => (
+        <Pressable
+          key={c.id}
+          accessibilityRole="radio"
+          accessibilityLabel={c.name}
+          accessibilityState={{ selected: c.id === value }}
+          onPress={() => onChange(c.id)}
+          style={{
+            minHeight: minTouchTarget,
+            justifyContent: 'center',
+            borderBottomWidth: 1,
+            borderBottomColor: colors.borderSubtle,
+          }}
+        >
+          <Text style={{ color: c.id === value ? colors.primaryText : colors.text }}>
+            {c.id === value ? '● ' : '○ '}
+            {c.name}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
 }
 
 /** The round pink badge and heading above each step. @param {{ icon: any, title: string, body?: string }} props */

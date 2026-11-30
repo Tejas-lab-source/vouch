@@ -14,6 +14,7 @@ export const RETIRED_KEY_GRACE_MS = 15 * 60 * 1000;
  * @property {boolean} mfa  True when `amr` includes `mfa` (required for admin routes).
  * @property {boolean} [pendingReview]  `pr` claim: the account waits for ID-card review (Phase 10).
  * @property {string | undefined} sessionId  `sid` claim, when present.
+ * @property {string | undefined} [familyId]  `fid` claim: the refresh-token family (Phase 15A).
  * @property {Date} [expiresAt]  From `exp` (sockets re-check it, Phase 9).
  */
 
@@ -68,6 +69,7 @@ export async function createTokenVerifier({ keys, clock }) {
           mfa: amr.includes('mfa'),
           pendingReview: payload.pr === true,
           sessionId: typeof payload.sid === 'string' ? payload.sid : undefined,
+          familyId: typeof payload.fid === 'string' ? payload.fid : undefined,
           ...(typeof payload.exp === 'number' ? { expiresAt: new Date(payload.exp * 1000) } : {}),
         };
       } catch (err) {
@@ -97,9 +99,11 @@ export function bearerToken(header) {
  * not authenticated without rejecting it yet; `enforce` (preHandler) rejects it. A request
  * with a missing or bad token is therefore counted against its client IP before it fails.
  * Admin routes also require MFA and, when configured, an allowlisted client IP.
- * @param {{ verifier: TokenVerifier, adminIpAllowlist?: string[], clientIp?: (request: import('fastify').FastifyRequest) => string }} options
+ * User tokens are also checked against the session (Phase 15A, ADR 0031): a revoked session is
+ * refused on its next request, not when its token expires.
+ * @param {{ verifier: TokenVerifier, sessions?: import('./session-liveness.js').SessionLiveness, adminIpAllowlist?: string[], clientIp?: (request: import('fastify').FastifyRequest) => string }} options
  */
-export function authHooks({ verifier, adminIpAllowlist = [], clientIp = (r) => r.ip }) {
+export function authHooks({ verifier, sessions, adminIpAllowlist = [], clientIp = (r) => r.ip }) {
   /**
    * @param {import('fastify').FastifyRequest & { user?: Principal | null, authError?: unknown }} request
    */
@@ -121,6 +125,7 @@ export function authHooks({ verifier, adminIpAllowlist = [], clientIp = (r) => r
       return principal;
     }
     const principal = await verifier.verify(token, AUDIENCE.USER);
+    await assertLive(sessions, principal);
     // An account waiting for ID-card review may use only the routes marked for it (Phase 10).
     const config = /** @type {{ allowPendingReview?: boolean }} */ (
       request.routeOptions.config ?? {}
@@ -147,4 +152,18 @@ export function authHooks({ verifier, adminIpAllowlist = [], clientIp = (r) => r
       if (request.authError) throw request.authError;
     },
   };
+}
+
+/**
+ * Refuses a principal whose session was revoked (ADR 0031). `signed_in_elsewhere` gets its own
+ * code so the old device can say why it was signed out.
+ * @param {import('./session-liveness.js').SessionLiveness | undefined} sessions
+ * @param {Principal} principal
+ */
+export async function assertLive(sessions, principal) {
+  if (!sessions) return;
+  const state = await sessions.check(principal);
+  if (state.live) return;
+  if (state.reason === 'signed_in_elsewhere') throw new AppError('SIGNED_IN_ELSEWHERE');
+  throw new AppError('UNAUTHENTICATED', { message: 'This session has been signed out.' });
 }

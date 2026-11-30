@@ -23,6 +23,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --coverage",
     "test:invariants": "vitest run --config vitest.invariants.config.js",
+    "test:mutation": "node scripts/mutation-check.js",
     "db:migrate": "node --env-file-if-exists=../../.env migrations/run.js up",
     "db:migrate:down": "node --env-file-if-exists=../../.env migrations/run.js down",
     "db:seed": "node --env-file-if-exists=../../.env scripts/seed.js",
@@ -33,6 +34,7 @@
   "dependencies": {
     "@aws-sdk/client-rekognition": "3.1175.0",
     "@aws-sdk/client-s3": "3.1175.0",
+    "@aws-sdk/client-sts": "3.1169.0",
     "@aws-sdk/s3-request-presigner": "3.1175.0",
     "@fastify/cookie": "11.1.5",
     "@fastify/cors": "11.4.3",

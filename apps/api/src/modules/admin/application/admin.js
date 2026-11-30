@@ -2,6 +2,7 @@
 import { AdminPanel, ServiceError } from '@vouch/contracts';
 import { createAuditTrail } from '../../../platform/uow.js';
 import { verifyTotp } from '../domain/totp.js';
+import { makeLawful } from './lawful.js';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 3600 * 1000;
@@ -335,9 +336,74 @@ export function makeAdmin(deps) {
   const decideVerification = action(
     'decideVerification',
     'moderator',
-    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string }} input */
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input */
     async ({ id, ...body }, staff, trail) =>
       moderation.decideVerification(id, body, staff.id, trail),
+  );
+
+  // Phase 15A, Stage 4 (ADRs 0034, 0035)
+  const m = /** @type {any} */ (moderation);
+  const listAppeals = reader(
+    'listAppeals',
+    'moderator',
+    /** @param {any} q */ (q) => m.listAppeals(q),
+  );
+  const decideAppeal = action(
+    'decideAppeal',
+    'moderator',
+    /** @param {{ id: string, decision: 'upheld' | 'overturned', note: string }} input */
+    async ({ id, ...body }, staff, trail) => m.decideAppeal(id, body, staff.id, trail),
+  );
+  const listChatFlags = reader(
+    'listChatFlags',
+    'moderator',
+    /** @param {any} q */ (q) => m.listChatFlags(q),
+  );
+  const decideChatFlag = action(
+    'decideChatFlag',
+    'moderator',
+    /** @param {{ id: string, decision: 'confirmed' | 'dismissed' }} input */
+    async ({ id, ...body }, staff, trail) => m.decideChatFlag(id, body, staff.id, trail),
+  );
+  const chatRulePrecision = reader('chatRulePrecision', 'moderator', () => m.chatRulePrecision());
+  const listVerificationRequests = reader(
+    'listVerificationRequests',
+    'moderator',
+    /** @param {any} q */ (q) => m.listVerificationRequests(q),
+  );
+  // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
+  const getVerificationRequestImage = action(
+    'getVerificationRequestImage',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => m.requestImage(id, staff.id, trail),
+  );
+  const decideVerificationRequest = action(
+    'decideVerificationRequest',
+    'moderator',
+    /** @param {{ id: string, decision: 'pass' | 'fail', note: string, overrideBanEvasion?: true }} input */
+    async ({ id, ...body }, staff, trail) => m.decideRequest(id, body, staff.id, trail),
+  );
+
+  // Phase 15A, Stage 5 (ADR 0037): the grievance queue (admins, as grievance officer).
+  const listGrievances = reader(
+    'listGrievances',
+    'admin',
+    /** @param {any} q */ (q) => m.listGrievances(q),
+  );
+  const resolveGrievance = action(
+    'resolveGrievance',
+    'admin',
+    /** @param {{ id: string, outcome: 'resolved' | 'rejected', note: string }} input */
+    async ({ id, ...body }, staff, trail) => m.resolveGrievance(id, body, staff.id, trail),
+  );
+
+  const getVerificationImage = action(
+    'getVerificationImage',
+    'moderator',
+    /** @param {{ id: string, kind: 'id_front' | 'id_back' | 'selfie' | 'reference' | 'liveness' }} input */
+    async ({ id, kind }, staff, trail) =>
+      /** @type {any} */ (moderation).verificationImage(id, kind, staff.id, trail),
   );
 
   const listBans = reader(
@@ -434,11 +500,24 @@ export function makeAdmin(deps) {
   );
 
   /** `admin.retentionTick` (nightly): audit entries older than 2 years; expired sessions. */
-  const retention = () =>
-    uow.run(async ({ stores }) => ({
+  // Phase 15A, Stage 5 (ADR 0036): lawful requests.
+  const lawful = makeLawful(/** @type {any} */ (deps), {
+    action,
+    reader,
+    auditIn,
+    userIdOf,
+    encodeCursor,
+    decodeCursor,
+  });
+
+  const retention = async () => ({
+    ...(await uow.run(async ({ stores }) => ({
       audit: await stores.audit.purge(new Date(clock.now().getTime() - AUDIT_RETENTION_MS)),
       sessions: await stores.sessions.purge(new Date(clock.now().getTime() - DAY_MS)),
-    }));
+    }))),
+    // Lawful packages expire after LAWFUL_EXPORT_TTL_HOURS; their disclosure records stay.
+    lawfulPackages: await lawful.purgeExpiredPackages(),
+  });
 
   return {
     login,
@@ -454,12 +533,28 @@ export function makeAdmin(deps) {
     decidePhoto,
     listVerificationReviews,
     decideVerification,
+    getVerificationImage,
+    listAppeals,
+    decideAppeal,
+    listChatFlags,
+    decideChatFlag,
+    chatRulePrecision,
+    listVerificationRequests,
+    getVerificationRequestImage,
+    decideVerificationRequest,
     listBans,
     createBan,
     liftBan,
     listAuditLog,
     listFlags,
     putFlag,
+    listGrievances,
+    resolveGrievance,
+    createLawfulRequest: lawful.createLawfulRequest,
+    listLawfulRequests: lawful.listLawfulRequests,
+    decideLawfulRequest: lawful.decideLawfulRequest,
+    getLawfulPackage: lawful.getLawfulPackage,
+    closeLawfulRequest: lawful.closeLawfulRequest,
     retention,
     onAuditRecorded,
   };

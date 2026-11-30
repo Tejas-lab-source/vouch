@@ -16,6 +16,10 @@ const envelope = (name, version, payload) => ({
 
 /** Socket fixtures, keyed `socket.<event>.payload` / `socket.<event>.ack`. @type {Fixtures} */
 export const socketFixtures = {
+  'socket.auth.revoked.payload': {
+    valid: [{ reason: 'signed_in_elsewhere' }, { reason: 'banned' }],
+    invalid: [{ reason: 'rotated' }, {}],
+  },
   'socket.message.send.payload': {
     valid: [{ conversationId: s.ID, clientMsgId: s.UUID4, kind: 'text', body: 'hello' }],
     invalid: [
@@ -96,6 +100,49 @@ export const eventFixtures = {
       }),
     ],
     invalid: [envelope('user.created.v1', 2, { userId: s.ID })],
+  },
+  'event.user.signed_in.v1': {
+    valid: [
+      envelope('user.signed_in.v1', 1, {
+        userId: s.ID,
+        deviceId: s.ID2,
+        platform: 'web',
+        appVersion: null,
+        newDevice: true,
+        revokedSessions: 1,
+        signedInAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('user.signed_in.v1', 1, {
+        userId: s.ID,
+        deviceId: s.ID2,
+        platform: 'web',
+        appVersion: null,
+        newDevice: true,
+        revokedSessions: 1,
+        signedInAt: s.TS,
+        email: 'a@example.com',
+      }),
+    ],
+  },
+  'event.user.graduation_changed.v1': {
+    valid: [
+      envelope('user.graduation_changed.v1', 1, {
+        userId: s.ID,
+        status: 'lapsed',
+        gradYear: 2027,
+        changedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('user.graduation_changed.v1', 1, {
+        userId: s.ID,
+        status: 'graduated',
+        gradYear: 2027,
+        changedAt: s.TS,
+      }),
+    ],
   },
   'event.user.deleted.v1': {
     valid: [envelope('user.deleted.v1', 1, { userId: s.ID, deletedAt: s.TS, eraseBy: s.TS })],
@@ -338,6 +385,136 @@ export const eventFixtures = {
 
 /** Job payloads, keyed `job.<name>`. @type {Fixtures} */
 export const jobFixtures = {
+  'event.report.content_disabled.v1': {
+    valid: [
+      envelope('report.content_disabled.v1', 1, {
+        reportId: s.ID,
+        conversationId: s.ID2,
+        seqs: [3, 4],
+        disabled: true,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('report.content_disabled.v1', 1, {
+        reportId: s.ID,
+        conversationId: s.ID2,
+        seqs: [],
+        disabled: true,
+        at: s.TS,
+      }),
+    ],
+  },
+  'event.user.warned.v1': {
+    valid: [envelope('user.warned.v1', 1, { userId: s.ID, warningId: s.ID2, createdAt: s.TS })],
+    invalid: [envelope('user.warned.v1', 1, { userId: s.ID, createdAt: s.TS })],
+  },
+  'event.verification.requested.v1': {
+    valid: [
+      envelope('verification.requested.v1', 1, {
+        userId: s.ID,
+        requestId: s.ID2,
+        status: 'open',
+        dueAt: s.TS,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('verification.requested.v1', 1, {
+        userId: s.ID,
+        requestId: s.ID2,
+        status: 'waiting',
+        dueAt: s.TS,
+        at: s.TS,
+      }),
+    ],
+  },
+  'event.appeal.decided.v1': {
+    valid: [
+      envelope('appeal.decided.v1', 1, {
+        appealId: s.ID,
+        userId: s.ID2,
+        banId: s.ID,
+        decision: 'overturned',
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('appeal.decided.v1', 1, {
+        appealId: s.ID,
+        userId: s.ID2,
+        banId: s.ID,
+        decision: 'pending',
+        decidedAt: s.TS,
+      }),
+    ],
+  },
+  'event.report.sla_alert.v1': {
+    valid: [
+      envelope('report.sla_alert.v1', 1, {
+        reportId: s.ID,
+        priority: 'ncii',
+        category: 'intimate_image',
+        hoursOpen: 1,
+        dueAt: s.TS,
+        contentDisabled: true,
+      }),
+    ],
+    invalid: [
+      envelope('report.sla_alert.v1', 1, {
+        reportId: s.ID,
+        priority: 'ncii',
+        category: 'intimate_image',
+        hoursOpen: -1,
+        dueAt: s.TS,
+        contentDisabled: true,
+      }),
+    ],
+  },
+  'event.message.flagged.v1': {
+    valid: [
+      envelope('message.flagged.v1', 1, {
+        conversationId: s.ID,
+        seq: 6,
+        senderId: s.ID,
+        recipientId: s.ID2,
+        ruleId: 'money_request',
+        ruleVersion: 1,
+        severity: 'review',
+        context: [{ seq: 6, senderId: s.ID, body: 'send money', createdAt: s.TS }],
+        flaggedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('message.flagged.v1', 1, {
+        conversationId: s.ID,
+        seq: 6,
+        senderId: s.ID,
+        recipientId: s.ID2,
+        ruleId: 'Money Request',
+        ruleVersion: 1,
+        severity: 'review',
+        context: [{ seq: 6, senderId: s.ID, body: 'send money', createdAt: s.TS }],
+        flaggedAt: s.TS,
+      }),
+    ],
+  },
+  'event.user.biometric_withdrawn.v1': {
+    valid: [
+      envelope('user.biometric_withdrawn.v1', 1, {
+        userId: s.ID,
+        reverify: true,
+        withdrawnAt: s.TS,
+      }),
+    ],
+    invalid: [envelope('user.biometric_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
+  },
+  'event.user.erasure_deferred.v1': {
+    valid: [envelope('user.erasure_deferred.v1', 1, { userId: s.ID, deletedAt: s.TS })],
+    invalid: [envelope('user.erasure_deferred.v1', 1, { userId: 'u1', deletedAt: s.TS })],
+  },
+  'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],
     invalid: [{ userId: s.ID, reason: 'because' }],
@@ -519,12 +696,27 @@ export const envFixtures = {
         MODERATION_API_KEY: 'mk',
         MODERATION_AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE',
         ADMIN_TOTP_KEY: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+        // Phase 15A: real SMS and face providers and the PII keys (placeholders, not secrets).
+        WEB_APP_URL: 'https://app.example.com',
+        PII_ENCRYPTION_KEY: 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=',
+        PHONE_HMAC_SECRET: 'p'.repeat(32),
+        SMS_PROVIDER: 'msg91',
+        MSG91_AUTH_KEY: 'msg91-placeholder',
+        MSG91_TEMPLATE_ID: 'tmpl',
+        DLT_ENTITY_ID: '1101000000000000000',
+        FACE_PROVIDER: 'rekognition',
+        FACE_AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE2',
+        FACE_AWS_SECRET_ACCESS_KEY: 'face-secret-placeholder',
+        FACE_LIVENESS_CLIENT_ROLE_ARN: 'arn:aws:iam::123456789012:role/vouch-liveness',
       },
     ],
     invalid: [
       { ...baseEnv, DATABASE_URL: 'mysql://x' },
       { ...baseEnv, EMAIL_HMAC_SECRET: 'short' },
       { ...baseEnv, NODE_ENV: 'production' },
+      { ...baseEnv, SMS_PROVIDER: 'msg91' },
+      { ...baseEnv, FACE_PROVIDER: 'rekognition' },
+      { ...baseEnv, PII_ENCRYPTION_KEY: 'too-short' },
       { ...baseEnv, EMAIL_PROVIDER: 'resend', EMAIL_FROM: 'a@example.com' },
       { ...baseEnv, R2_ENDPOINT: undefined },
       { ...baseEnv, IMAGE_WORKER_CONCURRENCY: '0' },

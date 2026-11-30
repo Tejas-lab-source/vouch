@@ -20,4 +20,33 @@ export const messageCreated = defineEvent({
   }),
 });
 
-export const chatEvents = [messageCreated];
+export const messageFlagged = defineEvent({
+  name: 'message.flagged.v1',
+  producer: 'chat',
+  description:
+    'Phase 15A (ADR 0034): a message matched a versioned chat-scanning rule. Carries that ' +
+    'message and the 5 before it in the conversation (evidence for the moderator), never more.',
+  payload: z.strictObject({
+    conversationId: Uuidv7,
+    seq: Seq,
+    senderId: Uuidv7,
+    recipientId: Uuidv7,
+    ruleId: z.string().regex(/^[a-z][a-z_]{1,39}$/),
+    ruleVersion: z.int().min(1),
+    severity: z.enum(['review', 'priority']),
+    context: z
+      .array(
+        z.strictObject({
+          seq: Seq,
+          senderId: Uuidv7,
+          body: z.string().max(4000),
+          createdAt: Timestamp,
+        }),
+      )
+      .min(1)
+      .max(6),
+    flaggedAt: Timestamp,
+  }),
+});
+
+export const chatEvents = [messageCreated, messageFlagged];

@@ -40,6 +40,11 @@ export default defineModule({
     'user.blocked.v1': consumer((c) => c.onUserBlocked),
     'report.created.v1': consumer((c) => c.onReportCreated),
     'user.deleted.v1': consumer((c) => c.onUserDeleted),
+    'user.signed_in.v1': consumer((c) => c.onUserSignedIn),
+    'user.graduation_changed.v1': consumer((c) => c.onGraduationChanged),
+    'user.warned.v1': consumer((c) => c.onUserWarned),
+    'verification.requested.v1': consumer((c) => c.onVerificationRequested),
+    'report.sla_alert.v1': consumer((c) => c.onReportSlaAlert),
   },
   jobs: {
     queue: 'external',

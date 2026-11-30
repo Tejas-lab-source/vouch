@@ -8,17 +8,28 @@ import {
   verificationDecided,
 } from '@vouch/contracts';
 import {
+  ERASED_PUBLIC_ID,
+  REPORT_ACTIONS,
+  SYSTEM_ACTOR_ID,
   banActive,
+  categoryOf,
   decodeCursor,
   encodeCursor,
-  ERASED_PUBLIC_ID,
   isRepeatOffence,
-  REPORT_ACTIONS,
+  legacyReason,
+  priorityOf,
   shouldAutoHide,
-  SYSTEM_ACTOR_ID,
+  slaDueAt,
 } from '../domain/reports.js';
 
 export const REPORT_EVIDENCE = 'safety.reportEvidence';
+/** SLA rules used when the cases flow is not wired (tests of the Phase 10 flow). */
+const DEFAULT_SLA = {
+  nciiActionHours: 2,
+  nciiAlertHours: 1,
+  priorityReviewHours: 24,
+  priorityAlertHours: [12, 20],
+};
 const DAY_MS = 24 * 3600 * 1000;
 const OFFENCE_WINDOW_MS = 30 * DAY_MS;
 const SUBMISSION_TTL_S = 3600;
@@ -43,6 +54,8 @@ const EXTENSIONS = new Map([
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {import('pino').Logger} logger
+ * @property {any} [path2Flow]  Phase 15A: the Path 2 steps (see application/path2.js).
+ * @property {{ flow: any, settings: any }} [casesFlow]  Phase 15A: priority cases (application/cases.js).
  */
 
 /**
@@ -55,6 +68,8 @@ const EXTENSIONS = new Map([
 export function makeModeration(deps) {
   const { useCase, uow, read, identity, profiles, media, pipelines, rateLimiter } = deps;
   const { redis, settings, clock, newId, logger } = deps;
+  /** Phase 15A: the priority-case flow (application/cases.js), set by the wiring. */
+  const cases = /** @type {{ flow: any, settings: any } | undefined} */ (deps.casesFlow);
 
   /** Public ids for internal ids; erased accounts get a fixed tombstone. @param {readonly string[]} ids */
   async function publicIdsOf(ids) {
@@ -85,26 +100,48 @@ export function makeModeration(deps) {
   /**
    * Files a report in the moderation queue and, after commit, hides the target's profile when
    * enough distinct people reported it recently.
-   * @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat', reason: string, note: string | null, evidence: any }} report
+   * @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat', reason: string, note: string | null, evidence: any, photosAreMine?: boolean, photoIds?: string[], messageSeqs?: number[], conversationId?: string | null, via?: 'app' | 'public_form' | 'chat_scan' }} report
    */
   async function fileReport(report) {
     const id = newId();
     const now = clock.now();
+    // Phase 15A (ADR 0033): the precise category, its priority and deadline.
+    const category = categoryOf(report.reason, { photosAreMine: report.photosAreMine });
+    const priority = priorityOf(category);
+    const row = {
+      id,
+      ...report,
+      reason: legacyReason(category),
+      category,
+      priority,
+      via: report.via ?? 'app',
+      slaDueAt: slaDueAt(priority, now, cases?.settings.sla ?? DEFAULT_SLA),
+      createdAt: now,
+    };
     await uow.run(async ({ stores, emit }) => {
-      await stores.reports.insert({ id, ...report, createdAt: now });
+      await stores.reports.insert(row);
       await emit(reportCreated, {
         reportId: id,
         reporterId: report.reporterId,
         targetId: report.targetId,
         context: report.context,
-        reason: report.reason,
+        reason: row.reason,
+        category,
+        priority,
         createdAt: now.toISOString(),
       });
     });
+    // "Disable first" for NCII, a hide for a suspected minor, the burst detector.
+    const followUp = cases ? await cases.flow.afterFiled(row) : { allowAutoHide: true };
+    if (!followUp.allowAutoHide) return id;
     const since = new Date(now.getTime() - settings.autohideDays * DAY_MS);
-    const reporters = await read((stores) =>
-      stores.reports.distinctReportersSince(report.targetId, since, SYSTEM_ACTOR_ID),
-    );
+    const recent = await read((stores) => stores.cases.recentAgainst(report.targetId, since));
+    // Only eligible reporters count (accounts old enough, not rate-limited for false reports).
+    const reporters = followUp.eligible
+      ? (await followUp.eligible(recent.map((/** @type {any} */ r) => r.reporterId))).length
+      : await read((stores) =>
+          stores.reports.distinctReportersSince(report.targetId, since, SYSTEM_ACTOR_ID),
+        );
     if (shouldAutoHide(reporters, settings.autohideReporters)) {
       await profiles.hide(report.targetId).catch((/** @type {unknown} */ err) => {
         logger.error({ err, reportId: id }, 'auto-hide failed');
@@ -115,12 +152,17 @@ export function makeModeration(deps) {
 
   const report = useCase(
     'safety.report',
-    /** @param {{ targetId: string, context: 'profile' | 'chat', reason: string, conversationId?: string, note?: string }} input */
+    /** @param {{ targetId: string, context: 'profile' | 'chat', reason: string, conversationId?: string, note?: string, photoIndexes?: number[], messageSeqs?: number[], photosAreMine?: boolean }} input */
     async (input, ctx) => {
       const reporterId = /** @type {string} */ (ctx.actor?.userId);
       await identity.assertActive(reporterId);
       await rateLimiter.hit([
-        { key: `safety:reports:${reporterId}`, max: settings.reportsPerDay, windowMs: DAY_MS },
+        {
+          key: `safety:reports:${reporterId}`,
+          // Phase 15A: a reporter rate-limited for false reports may file one a day.
+          max: cases ? await cases.flow.reportsPerDayFor(reporterId) : settings.reportsPerDay,
+          windowMs: DAY_MS,
+        },
       ]);
       const target = await userByPublicId(input.targetId);
       if (target.id === reporterId) {
@@ -139,6 +181,13 @@ export function makeModeration(deps) {
         reason: input.reason,
         note: input.note ?? null,
         evidence: { card, messages, note: input.note ?? null },
+        photosAreMine: input.photosAreMine ?? false,
+        photoIds:
+          (input.photoIndexes?.length ?? 0) > 0
+            ? await profiles.photoIdsAt(target.id, input.photoIndexes ?? [])
+            : [],
+        messageSeqs: input.context === 'chat' ? (input.messageSeqs ?? []) : [],
+        conversationId: input.conversationId ?? null,
       });
       return { reportId, status: /** @type {const} */ ('open') };
     },
@@ -155,6 +204,14 @@ export function makeModeration(deps) {
     targetId: pub(row.targetId),
     createdAt: row.createdAt.toISOString(),
     closedAt: row.closedAt?.toISOString() ?? null,
+    // Phase 15A (ADR 0033)
+    category: row.category ?? row.reason,
+    priority: row.priority ?? 'standard',
+    slaDueAt: row.slaDueAt?.toISOString() ?? null,
+    contentDisabledAt: row.contentDisabledAt?.toISOString() ?? null,
+    restoredAt: row.restoredAt?.toISOString() ?? null,
+    via: row.via ?? 'app',
+    burst: row.burst ?? false,
   });
 
   /** @param {string} id */
@@ -174,10 +231,15 @@ export function makeModeration(deps) {
     };
   }
 
-  /** @param {{ status: string, cursor?: string, limit: number }} query */
-  async function listReports({ status, cursor, limit }) {
+  /** @param {{ status: string, cursor?: string, limit: number, priority?: string }} query */
+  async function listReports({ status, cursor, limit, priority }) {
     const rows = await read((stores) =>
-      stores.reports.list({ status, after: decodeCursor(cursor), limit: limit + 1 }),
+      stores.reports.list({
+        status,
+        after: decodeCursor(cursor),
+        limit: limit + 1,
+        priority: priority ?? null,
+      }),
     );
     const page = rows.slice(0, limit);
     const pub = await publicIdsOf(
@@ -187,7 +249,9 @@ export function makeModeration(deps) {
     return {
       items: page.map((/** @type {any} */ r) => summary(r, pub)),
       nextCursor:
-        rows.length > limit && last ? encodeCursor({ at: last.createdAt, id: last.id }) : null,
+        rows.length > limit && last
+          ? encodeCursor({ at: priority ? last.slaDueAt : last.createdAt, id: last.id })
+          : null,
     };
   }
 
@@ -292,7 +356,7 @@ export function makeModeration(deps) {
    * target: warn records the warning only (shown to the user in a later phase); hide and unhide
    * change the profile; ban creates a ban.
    * @param {string} id
-   * @param {{ action: 'dismiss' | 'warn' | 'hide' | 'unhide' | 'ban', note: string, banExpiresAt?: string }} input
+   * @param {{ action: 'dismiss' | 'warn' | 'hide' | 'unhide' | 'ban' | 'restore' | 'request_verification', note: string, banExpiresAt?: string }} input
    * @param {string} actorId
    * @param {import('../../../platform/uow.js').AuditTrail | null} [trail]  Each change (hide, ban, the resolution) is audited in the
    *   transaction that makes it (ADR 0025).
@@ -306,6 +370,17 @@ export function makeModeration(deps) {
       : {};
     if (input.action === 'hide') await profiles.hide(row.targetId, staff);
     if (input.action === 'unhide') await profiles.unhide(row.targetId, staff);
+    // Phase 15A (ADRs 0033, 0035)
+    if (input.action === 'restore') {
+      if (!row.contentDisabledAt) {
+        throw new ServiceError('CONFLICT', { message: 'Nothing was disabled for this report.' });
+      }
+      await cases?.flow.restore(row, actorId, trail);
+    }
+    if (input.action === 'warn') await cases?.flow.warnTarget(row, input.note);
+    if (input.action === 'request_verification') {
+      await cases?.flow.requestVerification(row.targetId, input.note, row.id, actorId, trail);
+    }
     if (input.action === 'ban') {
       const current = await read((stores) => stores.bans.activeFor(row.targetId));
       if (!current || !banActive(current, clock.now())) {
@@ -321,6 +396,7 @@ export function makeModeration(deps) {
     await uow.run(async ({ stores, emit }) => {
       const locked = await stores.reports.findForUpdate(id);
       if (locked?.status !== 'open') throw new ServiceError('CONFLICT');
+      await stores.cases.markReviewed(id, clock.now());
       await stores.reports.resolve(id, {
         status: REPORT_ACTIONS.get(input.action),
         resolution: input.action,
@@ -426,16 +502,25 @@ export function makeModeration(deps) {
       const submission = raw ? JSON.parse(raw) : null;
       if (!submission || submission.userId !== userId) throw new ServiceError('NOT_FOUND');
       await assertAwaitingReview(userId);
-      for (const k of [submission.idKey, submission.selfieKey]) {
-        if (!(await media.privateObjects.exists(k))) throw new ServiceError('UPLOAD_NOT_UPLOADED');
+      /** @type {Record<string, unknown>} */
+      let fields;
+      if (submission.path === 'path2') {
+        // Phase 15A: both sides of the ID are sealed; the face check's evidence moves over.
+        fields = await /** @type {any} */ (deps).path2Flow.sealSubmission(submission);
+      } else {
+        for (const k of [submission.idKey, submission.selfieKey]) {
+          if (!(await media.privateObjects.exists(k))) {
+            throw new ServiceError('UPLOAD_NOT_UPLOADED');
+          }
+        }
+        fields = { idImageKey: submission.idKey, selfieImageKey: submission.selfieKey };
       }
       await uow.run(async ({ stores }) => {
         const inserted = await stores.verifications
           .insert({
             id: input.submissionId,
             userId,
-            idImageKey: submission.idKey,
-            selfieImageKey: submission.selfieKey,
+            ...fields,
             submittedAt: clock.now(),
           })
           .catch((/** @type {any} */ err) => {
@@ -454,12 +539,19 @@ export function makeModeration(deps) {
     reviewId: row.id,
     userId: pub(row.userId),
     status: row.status,
-    idImageUrl: row.idImageKey ? await media.privateObjects.signedUrl(row.idImageKey) : null,
+    // A sealed (Phase 15A) image has no URL: the moderator fetches it decrypted and logged.
+    idImageUrl:
+      row.idImageKey && !row.imagesSealed
+        ? await media.privateObjects.signedUrl(row.idImageKey)
+        : null,
     selfieImageUrl: row.selfieImageKey
       ? await media.privateObjects.signedUrl(row.selfieImageKey)
       : null,
     submittedAt: row.submittedAt.toISOString(),
     decidedAt: row.decidedAt?.toISOString() ?? null,
+    .../** @type {any} */ (
+      deps.path2Flow ? await /** @type {any} */ (deps).path2Flow.reviewExtras(row) : {}
+    ),
   });
 
   /** @param {{ status: string, cursor?: string, limit: number }} query */
@@ -479,8 +571,11 @@ export function makeModeration(deps) {
 
   /**
    * Approves (activates the account) or rejects (the student may submit again) a review.
+   * Phase 15A: when a same-face account has an active ban (possible ban evasion), approval
+   * needs `overrideBanEvasion` and a written reason, kept on the review and audited. Nothing is
+   * ever rejected automatically (twins, false matches).
    * @param {string} id
-   * @param {{ decision: 'approve' | 'reject', reason?: string }} input
+   * @param {{ decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input
    * @param {string} actorId
    * @param {import('../../../platform/uow.js').AuditTrail | null} [trail]
    */
@@ -491,6 +586,18 @@ export function makeModeration(deps) {
       if (!found) throw new ServiceError('NOT_FOUND');
       if (found.status !== 'pending') throw new ServiceError('CONFLICT');
       const status = input.decision === 'approve' ? 'approved' : 'rejected';
+      const others = (found.dedupeHits ?? []).map((/** @type {any} */ h) => h.userId);
+      const evasion = others.length > 0 && (await stores.bans.activeAmong(others, now)).length > 0;
+      const reason = input.reason?.trim() ?? '';
+      if (status === 'approved' && evasion) {
+        if (!input.overrideBanEvasion) throw new ServiceError('BAN_EVASION_OVERRIDE_REQUIRED');
+        if (reason.length === 0) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Write why this is not the banned person.',
+          });
+        }
+        await stores.verifications.recordBanEvasionOverride(id, { by: actorId, reason });
+      }
       await stores.verifications.decide(id, {
         status,
         by: actorId,
@@ -503,14 +610,29 @@ export function makeModeration(deps) {
         decision: status,
         decidedAt: now.toISOString(),
       });
+      // The override's reason is on the review; audit details never hold notes.
       await recordAudit(emit, trail, {
-        action: `verification.${input.decision}`,
+        action:
+          evasion && status === 'approved'
+            ? 'verification.approve_ban_evasion_override'
+            : `verification.${input.decision}`,
         targetType: 'verification',
         targetId: id,
+        ...(evasion ? { details: { possibleBanEvasion: true } } : {}),
       });
       return { ...found, status, decidedAt: now };
     });
-    return reviewView(row, await publicIdsOf([row.userId]));
+    // Phase 15A: an approved face joins the collection; the liveness frame goes either way.
+    await /** @type {any} */ (deps).path2Flow
+      ?.afterDecision(row, row.status)
+      .catch((/** @type {unknown} */ err) =>
+        logger.error({ err, reviewId: id }, 'face template step after decision failed'),
+      );
+    const fresh = (await read((stores) => stores.verifications.find(id))) ?? row;
+    return reviewView(
+      { ...fresh, status: row.status, decidedAt: row.decidedAt },
+      await publicIdsOf([row.userId]),
+    );
   }
 
   // --- Photo review queue ---------------------------------------------------------------
@@ -626,13 +748,17 @@ export function makeModeration(deps) {
       stores.verifications.imagesDecidedBefore(new Date(now.getTime() - 30 * DAY_MS), 500),
     );
     const keys = images.flatMap((/** @type {any} */ r) =>
-      [r.idImageKey, r.selfieImageKey].filter(Boolean),
+      [r.idImageKey, r.selfieImageKey, r.idBackImageKey, r.livenessFrameKey].filter(Boolean),
     );
     await media.privateObjects.remove(keys);
     const counts = await uow.run(async ({ stores }) => {
       await stores.verifications.clearImages(images.map((/** @type {any} */ r) => r.id));
       return {
         reports: await stores.reports.purgeClosed(new Date(now.getTime() - 365 * DAY_MS)),
+        chatFlags: await stores.reports.purgeChatFlags(
+          new Date(now.getTime() - 30 * DAY_MS),
+          new Date(now.getTime() - 365 * DAY_MS),
+        ),
         bans: await stores.bans.purgeFinished(new Date(now.getTime() - 30 * DAY_MS)),
         rejections: await stores.rejections.purge(new Date(now.getTime() - OFFENCE_WINDOW_MS)),
       };
@@ -642,6 +768,8 @@ export function makeModeration(deps) {
 
   return {
     report,
+    // Phase 15A, Stage 5: the public grievance form files reports too (via public_form).
+    fileReport,
     createIdCardUploads,
     submitIdCard,
     admin: {

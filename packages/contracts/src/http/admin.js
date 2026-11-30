@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportContext, ReportReason } from '../common/codes.js';
+import { ReportCategory, ReportContext, ReportPriority, ReportReason } from '../common/codes.js';
 import { Message, PhotoUrls, ProfileCard } from '../common/entities.js';
 import {
   AuditEntryId,
@@ -10,6 +10,7 @@ import {
   ReportId,
   ReviewId,
   Timestamp,
+  Uuidv7,
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
@@ -33,6 +34,16 @@ export const ReportSummary = z.strictObject({
   targetId: PublicUserId,
   createdAt: Timestamp,
   closedAt: Timestamp.nullable(),
+  // Phase 15A (ADR 0033)
+  category: ReportCategory.optional(),
+  priority: ReportPriority.optional(),
+  slaDueAt: Timestamp.nullable().optional().describe('When it must be actioned by.'),
+  contentDisabledAt: Timestamp.nullable()
+    .optional()
+    .describe('When the reported content was disabled automatically (NCII: disable first).'),
+  restoredAt: Timestamp.nullable().optional(),
+  via: z.enum(['app', 'public_form', 'chat_scan']).optional(),
+  burst: z.boolean().optional().describe('Part of a burst of linked reports (possible brigading).'),
 });
 
 /** The evidence snapshot taken when the report was made. */
@@ -55,7 +66,14 @@ export const listReports = defineEndpoint({
   path: '/v1/admin/reports',
   auth: 'admin',
   summary: 'Moderation queue, oldest first, filtered by status.',
-  query: z.strictObject({ ...PageQuery.shape, status: ReportStatus.default('open') }),
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: ReportStatus.default('open'),
+    priority: z
+      .enum(['ncii', 'urgent', 'priority', 'any_priority'])
+      .optional()
+      .describe('Phase 15A: only priority cases, most urgent deadline first.'),
+  }),
   response: { status: 200, schema: page(ReportSummary) },
 });
 
@@ -81,7 +99,17 @@ export const actOnReport = defineEndpoint({
   params: z.strictObject({ id: ReportId }),
   body: z
     .strictObject({
-      action: z.enum(['dismiss', 'warn', 'hide', 'unhide', 'ban']),
+      action: z.enum([
+        'dismiss',
+        'warn',
+        'hide',
+        'unhide',
+        'ban',
+        // Phase 15A: undo an automatic disable (the reporter is marked; ADR 0033), and ask the
+        // reported user for a live face check (ADR 0035).
+        'restore',
+        'request_verification',
+      ]),
       note: z.string().min(1).max(500),
       banExpiresAt: Timestamp.optional().describe('Only for `ban`; omit for a permanent ban.'),
     })
@@ -152,6 +180,69 @@ export const VerificationReview = z.strictObject({
     .describe('Phase 10: the selfie, compared with the ID photo; same lifetime as idImageUrl.'),
   submittedAt: Timestamp,
   decidedAt: Timestamp.nullable(),
+  // Phase 15A (ADR 0032): Path 2 reviews. Images are encrypted: fetch each with
+  // adminGetVerificationImage (every view is logged).
+  path: z.enum(['id_card', 'path2']).optional(),
+  images: z
+    .array(z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']))
+    .optional()
+    .describe('Which encrypted images this review still has.'),
+  faceMatch: z.number().min(0).max(100).nullable().optional(),
+  livenessConfidence: z.number().min(0).max(100).nullable().optional(),
+  phoneVerified: z.boolean().optional(),
+  stated: z
+    .strictObject({
+      collegeName: z.string().max(200).nullable(),
+      gradYear: z.int().nullable(),
+      age: z.int().nullable(),
+    })
+    .optional()
+    .describe('What the student said at sign-up, to check against the ID card.'),
+  possibleDuplicates: z
+    .array(
+      z.strictObject({
+        userId: PublicUserId.nullable().describe('Null when the account is gone.'),
+        similarity: z.number().min(0).max(100),
+        banned: z.boolean(),
+      }),
+    )
+    .optional()
+    .describe('Other accounts with the same face (one face, one account; banned faces).'),
+  possibleBanEvasion: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 15A: a same-face account has an active ban. Never rejected automatically (twins, ' +
+        'false matches); approval needs `overrideBanEvasion` with a written reason (audited).',
+    ),
+  banEvasionOverride: z
+    .strictObject({ reason: z.string().max(500), at: Timestamp })
+    .nullable()
+    .optional()
+    .describe('The override a moderator gave, if any.'),
+});
+
+export const getVerificationImage = defineEndpoint({
+  id: 'adminGetVerificationImage',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-reviews/{id}/images/{kind}',
+  auth: 'admin',
+  summary: 'Phase 15A: one decrypted verification image, for the moderator. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `verification_review`) and the audit log.',
+  params: z.strictObject({
+    id: ReviewId,
+    kind: z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']),
+  }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+      base64: z.string().max(16_000_000),
+    }),
+  },
+  errors: ['NOT_FOUND'],
 });
 
 export const listVerificationReviews = defineEndpoint({
@@ -172,13 +263,18 @@ export const decideVerification = defineEndpoint({
   path: '/v1/admin/verification-reviews/{id}/decision',
   auth: 'admin',
   summary: 'Approve (activates the user) or reject an ID-card verification.',
+  description:
+    'Phase 15A: a review marked `possibleBanEvasion` is approved only with ' +
+    '`overrideBanEvasion: true` and a written `reason` (audited); it is never rejected ' +
+    'automatically.',
   params: z.strictObject({ id: ReviewId }),
   body: z.strictObject({
     decision: z.enum(['approve', 'reject']),
     reason: z.string().max(500).optional(),
+    overrideBanEvasion: z.literal(true).optional(),
   }),
   response: { status: 200, schema: VerificationReview },
-  errors: ['NOT_FOUND', 'CONFLICT'],
+  errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
 });
 
 /** A ban, as shown to staff. */
@@ -367,6 +463,18 @@ const PanelAction = z.strictObject({
   needsNote: z.boolean().default(false),
   confirm: z.boolean().default(false),
   danger: z.boolean().default(false),
+  // Phase 15A: an action only for some rows, an explicit tick, and the body field of the note.
+  showWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe('Shown only on rows where this field equals the value.'),
+  acknowledge: z
+    .string()
+    .min(1)
+    .max(200)
+    .optional()
+    .describe('A checkbox the staff member must tick before the action runs.'),
+  noteField: z.enum(['note', 'reason']).default('note').describe('The body field of the note.'),
 });
 
 /** One admin panel, declared by a module manifest (`admin.panels`) and rendered generically. */
@@ -378,6 +486,17 @@ export const AdminPanel = z.strictObject({
   list: z.strictObject({
     endpoint: z.string().regex(/^admin[A-Z][A-Za-z]{1,79}$/),
     columns: z.array(PanelField).min(1).max(12),
+    query: z
+      .record(z.string().regex(/^[a-z][A-Za-z]{0,39}$/), z.string().max(60))
+      .optional()
+      .describe('Phase 15A: fixed query parameters for the list (e.g. only priority cases).'),
+    alert: z
+      .strictObject({
+        field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/),
+        label: z.string().min(1).max(120),
+      })
+      .optional()
+      .describe('Phase 15A: rows where this field is true are marked at the top of the view.'),
   }),
   detail: z
     .strictObject({
@@ -430,7 +549,400 @@ export const unblockUsers = defineEndpoint({
   errors: ['NOT_FOUND'],
 });
 
+// --- Phase 15A, Stage 4: appeals, chat flags, verification requests ----------------------
+
+const Appeal = z.strictObject({
+  appealId: Uuidv7,
+  userId: PublicUserId,
+  banReason: z.string().max(500),
+  statement: z.string().max(2000),
+  status: z.enum(['pending', 'upheld', 'overturned']),
+  createdAt: Timestamp,
+  decidedAt: Timestamp.nullable(),
+});
+
+export const listAppeals = defineEndpoint({
+  id: 'adminListAppeals',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/appeals',
+  auth: 'admin',
+  summary: 'Phase 15A: ban appeals, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['pending', 'upheld', 'overturned']).default('pending'),
+  }),
+  response: { status: 200, schema: page(Appeal) },
+});
+
+export const decideAppeal = defineEndpoint({
+  id: 'adminDecideAppeal',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/appeals/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: uphold the ban, or overturn it (lifts the ban; face templates are deleted).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['upheld', 'overturned']),
+    note: z.string().min(1).max(500),
+  }),
+  response: { status: 200, schema: Appeal },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+const ChatFlag = z.strictObject({
+  flagId: Uuidv7,
+  ruleId: z.string().max(40),
+  ruleVersion: z.int().min(1),
+  severity: z.enum(['review', 'priority']),
+  senderId: PublicUserId,
+  context: z
+    .array(
+      z.strictObject({
+        seq: z.int().min(1),
+        fromFlaggedSender: z.boolean(),
+        body: z.string().max(4000),
+        createdAt: Timestamp,
+      }),
+    )
+    .max(6),
+  status: z.enum(['open', 'confirmed', 'dismissed']),
+  createdAt: Timestamp,
+});
+
+export const listChatFlags = defineEndpoint({
+  id: 'adminListChatFlags',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/chat-flags',
+  auth: 'admin',
+  summary: 'Phase 15A: messages flagged by the chat-scanning rules, with 5 messages of context.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'confirmed', 'dismissed']).default('open'),
+  }),
+  response: { status: 200, schema: page(ChatFlag) },
+});
+
+export const decideChatFlag = defineEndpoint({
+  id: 'adminDecideChatFlag',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/chat-flags/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: confirm (files a report for follow-up) or dismiss a chat flag.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ decision: z.enum(['confirmed', 'dismissed']) }),
+  response: { status: 200, schema: ChatFlag },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const chatRulePrecision = defineEndpoint({
+  id: 'adminChatRulePrecision',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/chat-rules',
+  auth: 'admin',
+  summary: 'Phase 15A: each chat-scanning rule and how often moderators confirmed it.',
+  response: {
+    status: 200,
+    schema: page(
+      z.strictObject({
+        key: z.string().max(60),
+        ruleId: z.string().max(40),
+        ruleVersion: z.int().min(1),
+        confirmed: z.int().min(0),
+        dismissed: z.int().min(0),
+        open: z.int().min(0),
+        precision: z.number().min(0).max(1).nullable().describe('confirmed / decided'),
+      }),
+    ),
+  },
+});
+
+const RequestStatus = z.enum(['open', 'in_review', 'passed', 'failed', 'expired']);
+
+const VerificationRequest = z.strictObject({
+  requestId: Uuidv7,
+  userId: PublicUserId,
+  reason: z.string().max(500),
+  status: RequestStatus.describe(
+    '`in_review`: a Path 1 account passed the live check; a moderator compares the frame with ' +
+      'the profile photos by eye and decides.',
+  ),
+  dueAt: Timestamp,
+  createdAt: Timestamp,
+  matchPath: z
+    .enum(['path1', 'path2'])
+    .nullable()
+    .optional()
+    .describe(
+      'path2: matched automatically against the sealed reference photo. path1: a moderator ' +
+        'decides. Never matched against the profile photos.',
+    ),
+  images: z
+    .array(z.enum(['liveness']))
+    .optional()
+    .describe('The sealed best frame, while in review (adminGetVerificationRequestImage).'),
+  profilePhotoUrls: z
+    .array(z.url({ protocol: /^https?$/ }))
+    .max(10)
+    .optional()
+    .describe('For the moderator to compare by eye. A photo without a face is never a failure.'),
+  possibleBanEvasion: z
+    .boolean()
+    .optional()
+    .describe('The live face matches an account with an active ban: passing needs the override.'),
+  decidedAt: Timestamp.nullable().optional(),
+});
+
+export const listVerificationRequests = defineEndpoint({
+  id: 'adminListVerificationRequests',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-requests',
+  auth: 'admin',
+  summary: 'Phase 15A: requests for a live face check sent to users, newest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: RequestStatus.default('open'),
+  }),
+  response: { status: 200, schema: page(VerificationRequest) },
+});
+
+export const getVerificationRequestImage = defineEndpoint({
+  id: 'adminGetVerificationRequestImage',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-requests/{id}/image',
+  auth: 'admin',
+  summary: 'Phase 15A: the sealed best frame of a face check in review, decrypted. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `verification_review`) and the audit log.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+      base64: z.string().max(16_000_000),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
+export const decideVerificationRequest = defineEndpoint({
+  id: 'adminDecideVerificationRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/verification-requests/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: pass or fail a Path 1 face check after comparing it by eye (ADR 0035).',
+  description:
+    'Pass lifts the hide; fail keeps the profile hidden. The frame is deleted either way. A ' +
+    'missing face in the profile photos is never a reason to fail. A possible ban evasion is ' +
+    'passed only with `overrideBanEvasion: true` and the reason in `note` (audited).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['pass', 'fail']),
+    note: z.string().trim().min(1).max(500),
+    overrideBanEvasion: z.literal(true).optional(),
+  }),
+  response: { status: 200, schema: VerificationRequest },
+  errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
+});
+
+// --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
+
+const Grievance = z.strictObject({
+  grievanceId: Uuidv7,
+  reference: z.string().max(20),
+  kind: z.enum([
+    'intimate_image',
+    'impersonation',
+    'takedown_order',
+    'urgent',
+    'privacy',
+    'account',
+    'other',
+  ]),
+  targetUserId: PublicUserId.nullable(),
+  targetText: z.string().max(300).nullable(),
+  description: z.string().max(4000),
+  orderReference: z.string().max(200).nullable(),
+  status: z.enum(['open', 'resolved', 'rejected']),
+  ackDueAt: Timestamp,
+  resolveDueAt: Timestamp,
+  acknowledgedAt: Timestamp.nullable(),
+  resolvedAt: Timestamp.nullable(),
+  reportId: ReportId.nullable(),
+  createdAt: Timestamp,
+});
+
+export const listGrievances = defineEndpoint({
+  id: 'adminListGrievances',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/grievances',
+  auth: 'admin',
+  summary: 'Phase 15A: grievances and takedown requests, earliest deadline first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'resolved', 'rejected']).default('open'),
+  }),
+  response: { status: 200, schema: page(Grievance) },
+});
+
+export const resolveGrievance = defineEndpoint({
+  id: 'adminResolveGrievance',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/grievances/{id}/resolution',
+  auth: 'admin',
+  summary: 'Phase 15A: resolve or reject a grievance; the complainant is emailed the outcome.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    outcome: z.enum(['resolved', 'rejected']),
+    note: z.string().trim().min(1).max(1000).describe('Sent to the complainant.'),
+  }),
+  response: { status: 200, schema: Grievance },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+// --- Phase 15A, Stage 5: lawful requests (ADR 0036) -----------------------------------------
+
+const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation']);
+const LawfulStatus = z.enum(['pending', 'approved', 'rejected', 'closed']);
+
+const LawfulRequest = z.strictObject({
+  requestId: Uuidv7,
+  userId: PublicUserId.nullable().describe('Null when the account is gone.'),
+  authority: z.string().max(200),
+  reference: z.string().max(100),
+  legalBasis: z.string().max(500),
+  scope: z.array(LawfulScope).min(1),
+  status: LawfulStatus,
+  requestedBy: z.string().max(100),
+  decisions: z
+    .array(
+      z.strictObject({
+        by: z.string().max(100),
+        decision: z.enum(['approve', 'reject']),
+        at: Timestamp,
+      }),
+    )
+    .max(10),
+  approvalsNeeded: z.int().min(0).max(10),
+  holdActive: z.boolean(),
+  disclosure: z.strictObject({ watermark: z.string().max(500), expiresAt: Timestamp }).nullable(),
+  createdAt: Timestamp,
+});
+
+export const createLawfulRequest = defineEndpoint({
+  id: 'adminCreateLawfulRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/lawful-requests',
+  auth: 'admin',
+  summary: 'Phase 15A: record a lawful request about one account (admin only).',
+  description:
+    'Places a legal hold at once (the data is preserved, also if the account is deleted). ' +
+    'Needs `LAWFUL_EXPORT_APPROVERS` active admins (the requester and at least one other); ' +
+    'with fewer it is refused (LAWFUL_APPROVERS_UNAVAILABLE): follow the manual runbook.',
+  body: z.strictObject({
+    userId: PublicUserId,
+    authority: z.string().trim().min(1).max(200),
+    reference: z.string().trim().min(1).max(100),
+    legalBasis: z.string().trim().min(1).max(500),
+    scope: z.array(LawfulScope).min(1).max(5),
+  }),
+  response: { status: 201, schema: LawfulRequest },
+  errors: ['NOT_FOUND', 'LAWFUL_APPROVERS_UNAVAILABLE'],
+});
+
+export const listLawfulRequests = defineEndpoint({
+  id: 'adminListLawfulRequests',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/lawful-requests',
+  auth: 'admin',
+  summary: 'Phase 15A: lawful requests, newest first (admin only).',
+  query: z.strictObject({ ...PageQuery.shape, status: LawfulStatus.default('pending') }),
+  response: { status: 200, schema: page(LawfulRequest) },
+});
+
+export const decideLawfulRequest = defineEndpoint({
+  id: 'adminDecideLawfulRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/lawful-requests/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15A: approve or reject a lawful request (not its requester).',
+  description:
+    'The requester cannot decide (FORBIDDEN); each admin decides once (CONFLICT). One ' +
+    'rejection rejects it and releases the hold. With enough approvals the package is built, ' +
+    'watermarked and kept for `LAWFUL_EXPORT_TTL_HOURS` (24 h).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'reject']),
+    note: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: LawfulRequest },
+  errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN'],
+});
+
+export const getLawfulPackage = defineEndpoint({
+  id: 'adminGetLawfulPackage',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/lawful-requests/{id}/package',
+  auth: 'admin',
+  summary: 'Phase 15A: the approved, watermarked package (until it expires). Audited.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      watermark: z.string().max(500),
+      expiresAt: Timestamp,
+      package: z.record(z.string(), z.unknown()),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
+export const closeLawfulRequest = defineEndpoint({
+  id: 'adminCloseLawfulRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/lawful-requests/{id}/close',
+  auth: 'admin',
+  summary: 'Phase 15A: close a request and release its legal hold.',
+  description:
+    'Erasure that waited for the hold (a deleted account) starts now. The disclosure record ' +
+    'stays.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: LawfulRequest },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
 export const adminEndpoints = [
+  listGrievances,
+  resolveGrievance,
+  createLawfulRequest,
+  listLawfulRequests,
+  decideLawfulRequest,
+  getLawfulPackage,
+  closeLawfulRequest,
+  listAppeals,
+  decideAppeal,
+  listChatFlags,
+  decideChatFlag,
+  chatRulePrecision,
+  listVerificationRequests,
+  getVerificationRequestImage,
+  decideVerificationRequest,
+  getVerificationImage,
   adminLogin,
   adminLogout,
   listPanels,

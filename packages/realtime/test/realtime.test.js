@@ -172,6 +172,23 @@ describe('realtime client', () => {
     await expect(sent).resolves.toMatchObject({ ok: true, seq: 1 });
   });
 
+  it('auth.revoked ends the session with its reason and does not reconnect (Phase 15A)', async () => {
+    const gateway = await startGateway();
+    cleanups.push(() => gateway.close());
+    const end = vi.fn(async () => {});
+    const { rt } = client(gateway, {
+      session: { accessToken: () => 'tok', expiresAt: () => null, refresh: async () => 'tok', end },
+    });
+    rt.start();
+    await until(() => rt.socket.connected);
+    gateway.io.emit('auth.revoked', { reason: 'signed_in_elsewhere' });
+    gateway.io.disconnectSockets(true);
+    await until(() => end.mock.calls.length === 1);
+    expect(end).toHaveBeenCalledWith('signed_in_elsewhere');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(rt.socket.connected).toBe(false);
+  });
+
   it('refreshes the token a minute before expiry and sends auth.refresh', async () => {
     const gateway = await startGateway();
     cleanups.push(gateway.close);

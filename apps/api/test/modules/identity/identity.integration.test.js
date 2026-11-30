@@ -29,7 +29,7 @@ const H = { 'x-app-version': '1.0.0' };
 const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
-  consent: { noticeVersion: '2026-11-draft', purposes: ['matching'] },
+  consent: { noticeVersion: '2026-12-draft', purposes: ['matching'] },
 };
 
 describe('identity module (ROLE=all, real Postgres and Redis)', () => {
@@ -165,7 +165,7 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     expect(row.status).toBe('active');
     const events =
       await infra.admin`SELECT name FROM platform.outbox WHERE payload->>'userId' = ${row.id}`;
-    expect(events.map((e) => e.name)).toEqual(['user.created.v1']);
+    expect(events.map((e) => e.name).sort()).toEqual(['user.created.v1', 'user.signed_in.v1']);
     expect(
       await infra.admin`SELECT 1 FROM identity.consents WHERE user_id = ${row.id}`,
     ).toHaveLength(1);
@@ -264,36 +264,55 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     ).json();
     expect(second.user.newUser).toBe(false);
 
+    // Single login (SESSIONS_MAX=1, ADR 0031): the first sign-in ended at once.
+    const ended = await app.http.inject({
+      url: '/v1/me/devices',
+      headers: auth(body.tokens.accessToken),
+    });
+    expect(ended.statusCode).toBe(401);
+    expect(ended.json().error.code).toBe('SIGNED_IN_ELSEWHERE');
+    expect(
+      (await post(app, '/v1/auth/refresh', { refreshToken: body.tokens.refreshToken })).json().error
+        .code,
+    ).toBe('SIGNED_IN_ELSEWHERE');
+    const [why] =
+      await infra.admin`SELECT DISTINCT revoked_reason AS reason FROM identity.auth_sessions s
+      JOIN identity.users u ON u.id = s.user_id
+      WHERE u.public_id = ${body.user.userId} AND s.revoked_at IS NOT NULL`;
+    expect(why?.reason).toBe('signed_in_elsewhere');
+
     const list = (
-      await app.http.inject({ url: '/v1/me/devices', headers: auth(body.tokens.accessToken) })
+      await app.http.inject({ url: '/v1/me/devices', headers: auth(second.tokens.accessToken) })
     ).json();
     expect(list.items).toHaveLength(2);
     const other = list.items.find((/** @type {any} */ d) => !d.current);
     const revoked = await app.http.inject({
       method: 'DELETE',
       url: `/v1/me/devices/${other.id}`,
-      headers: auth(body.tokens.accessToken),
+      headers: auth(second.tokens.accessToken),
     });
     expect(revoked.json()).toEqual({ revoked: true });
-    expect(
-      (await post(app, '/v1/auth/refresh', { refreshToken: second.tokens.refreshToken })).json()
-        .error.code,
-    ).toBe('REFRESH_TOKEN_INVALID');
 
     const push = await post(
       app,
       '/v1/devices',
       { pushToken: 'ExponentPushToken[abc]', platform: 'ios' },
-      auth(body.tokens.accessToken),
+      auth(second.tokens.accessToken),
     );
     expect(push.json()).toEqual({ registered: true });
 
-    const loggedOut = await post(app, '/v1/auth/logout', {}, auth(body.tokens.accessToken));
+    const loggedOut = await post(app, '/v1/auth/logout', {}, auth(second.tokens.accessToken));
     expect(loggedOut.json()).toEqual({ loggedOut: true });
     expect(
-      (await post(app, '/v1/auth/refresh', { refreshToken: body.tokens.refreshToken })).json().error
-        .code,
+      (await post(app, '/v1/auth/refresh', { refreshToken: second.tokens.refreshToken })).json()
+        .error.code,
     ).toBe('REFRESH_TOKEN_INVALID');
+    // The revocation marker refuses the logged-out access token at once, on every route.
+    const after = await app.http.inject({
+      url: '/v1/me/devices',
+      headers: auth(second.tokens.accessToken),
+    });
+    expect(after.statusCode).toBe(401);
   });
 
   it('delete account emits user.deleted.v1 once, signs out, and blocks re-sign-up while erasing', async () => {
@@ -311,7 +330,8 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
       headers: auth(body.tokens.accessToken),
     });
     expect(first.statusCode).toBe(202);
-    expect(second.json()).toEqual(first.json());
+    // Deletion signs out everywhere: the same token is refused at once (ADR 0031).
+    expect(second.statusCode).toBe(401);
     expect(
       await infra.admin`SELECT 1 FROM platform.outbox WHERE name = 'user.deleted.v1' AND payload->>'userId' = ${user.id}`,
     ).toHaveLength(1);
@@ -593,6 +613,16 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     await signUp();
   }, 30_000);
 
+  /** Whether `digits` appears in `text` with no digit right before or after it. @param {string} text @param {string} digits */
+  const standalone = (text, digits) => {
+    const isDigit = (/** @type {string | undefined} */ c) =>
+      c !== undefined && c >= '0' && c <= '9';
+    for (let i = text.indexOf(digits); i !== -1; i = text.indexOf(digits, i + 1)) {
+      if (!isDigit(text[i - 1]) && !isDigit(text[i + digits.length])) return true;
+    }
+    return false;
+  };
+
   it('logs contain no email address, OTP code or token', async () => {
     const secrets = [
       DOMAIN,
@@ -602,7 +632,12 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     ];
     const text = logLines.join('');
     expect(text.length).toBeGreaterThan(0);
-    for (const secret of secrets) expect(text).not.toContain(secret);
+    // A six-digit code is looked for as a number on its own: random codes otherwise match
+    // inside timestamps and durations by chance (a flaky test, Phase 15A).
+    for (const secret of secrets) {
+      if (/^\d+$/.test(secret)) expect(standalone(text, secret), secret).toBe(false);
+      else expect(text).not.toContain(secret);
+    }
     expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}\./);
   });
 });

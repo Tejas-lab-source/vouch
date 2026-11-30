@@ -14,6 +14,13 @@ import { SettingsPage } from '../pages/settings/SettingsPage.jsx';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage.jsx';
 import { OnboardingPage } from '../pages/onboarding/OnboardingPage.jsx';
 import { SignInPage } from '../pages/sign-in/SignInPage.jsx';
+import { NotMePage } from '../pages/security/NotMePage.jsx';
+import { FaceLinkPage } from '../pages/verify/FaceLinkPage.jsx';
+import { VerifyPage } from '../pages/verify/VerifyPage.jsx';
+import { VerifyRequestPage } from '../pages/verify/VerifyRequestPage.jsx';
+import { AppealPage } from '../pages/appeal/AppealPage.jsx';
+import { GrievancePage } from '../pages/grievance/GrievancePage.jsx';
+import { VictimHelpPage } from '../pages/safety-help/VictimHelpPage.jsx';
 import { AppShell } from '../widgets/app-shell/AppShell.jsx';
 
 const UiKitPage = lazy(() => import('../pages/ui-kit/UiKitPage.jsx'));
@@ -90,6 +97,11 @@ function RequireOnboarded() {
       </main>
     );
   }
+  if (
+    /** @type {{ code?: string } | null} */ (onboarding.error)?.code === 'ACCOUNT_PENDING_REVIEW'
+  ) {
+    return <Navigate to="/verify" replace />;
+  }
   if (onboarding.isError) {
     return (
       <main className="w-page">
@@ -120,6 +132,16 @@ export function createRouter(services) {
         { path: '/sign-in', element: <SignInRoute /> },
         // The privacy notice is public: it is read before an account exists (Phase 14).
         { path: '/privacy', element: <PrivacyPage backTo="/sign-in" /> },
+        // The login-alert email's "this wasn't me" link (Phase 15A): public, works signed out.
+        { path: '/security/not-me', element: <NotMePage /> },
+        // Phase 15A: the web fallback of the app's face check (single-use link, signed out).
+        { path: '/verify/face', element: <FaceLinkPage /> },
+        // Phase 15A (ADR 0035): a ban appeal, signed out, with the appeal-only token.
+        { path: '/appeal', element: <AppealPage /> },
+        // Phase 15A: victim help is public too (someone may be signed out or blocked).
+        { path: '/safety/help', element: <VictimHelpPage /> },
+        // Phase 15A (ADR 0037): the public grievance and takedown form.
+        { path: '/grievance', element: <GrievancePage /> },
         {
           path: '/ui-kit',
           element: (
@@ -132,6 +154,8 @@ export function createRouter(services) {
           element: <RequireSession />,
           children: [
             { path: '/onboarding', element: <OnboardingPage /> },
+            // Phase 15A, Path 2: an account waiting for review finishes its steps here.
+            { path: '/verify', element: <VerifyPage /> },
             {
               element: <RequireOnboarded />,
               children: [
@@ -140,6 +164,7 @@ export function createRouter(services) {
                   element: <HomeTab item={tab} />,
                 })),
                 { path: '/chats/:conversationId', element: <ChatPage /> },
+                { path: '/verify/request', element: <VerifyRequestPage /> },
                 { path: '/settings', element: <SettingsPage /> },
                 { path: '/settings/safety', element: <SafetyCentrePage /> },
                 { path: '/settings/privacy', element: <PrivacyPage /> },

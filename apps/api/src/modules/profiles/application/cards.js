@@ -29,7 +29,9 @@ export function makeCardQueries({ read, identity, media, cards, pipelines, clock
       identity.getUsersByIds(userIds),
     ]);
     const publicIds = new Map(users.map((u) => [u.id, u.publicId]));
+    const methods = new Map(users.map((u) => [u.id, u.verificationMethod ?? 'college_email']));
     const collegeNames = new Map(data.colleges.map((c) => [c.id, c.name]));
+    const shortNames = new Map(data.colleges.map((c) => [c.id, c.shortName ?? null]));
     const now = clock.now();
     /** @type {Map<string, unknown>} */
     const built = new Map();
@@ -41,6 +43,8 @@ export function makeCardQueries({ read, identity, media, cards, pipelines, clock
         profile,
         publicId,
         collegeName,
+        collegeShortName: shortNames.get(profile.collegeId) ?? null,
+        verification: methods.get(profile.userId) === 'college_email' ? 'college' : 'id',
         photos: data.photos.filter((p) => p.userId === profile.userId),
         sections: data.sections.filter((s) => s.userId === profile.userId),
         url: media.photoUrl,

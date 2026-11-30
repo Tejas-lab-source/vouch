@@ -35,3 +35,31 @@ describe('privacy notice (Phase 14)', () => {
     expect(privacyNotice(undefined)).toBeNull();
   });
 });
+
+describe('privacy notice 2026-12-draft (Phase 15A)', () => {
+  const notice = /** @type {import('../src/privacy-notice.js').PrivacyNotice} */ (
+    privacyNotice('2026-12-draft')
+  );
+  const text = JSON.stringify(notice);
+
+  it('keeps the earlier version, so the text a student agreed to can be shown again', () => {
+    expect(privacyNotice('2026-11-draft')?.version).toBe('2026-11-draft');
+  });
+
+  it('explains biometric data, its separate consent, withdrawal and the ban-time template', () => {
+    const headings = notice.sections.map((s) => s.heading);
+    expect(headings).toContain('Biometric data (the live face check)');
+    expect(text).toContain('separate consent');
+    expect(text).toContain('withdraw this consent');
+    expect(text).toContain('kept while the ban lasts');
+    expect(text).toContain('deleted when the ban ends or an appeal succeeds');
+    expect(text).toContain('never compare your profile photos');
+  });
+
+  it('covers lawful disclosure, legal holds, grievances and the 2-hour NCII handling', () => {
+    expect(text).toContain('Two administrators must approve');
+    expect(text).toContain('legal hold');
+    expect(text).toContain('within 24 hours');
+    expect(text).toContain('within 2 hours');
+  });
+});

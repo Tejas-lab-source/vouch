@@ -47,7 +47,7 @@
  * @property {any} matching  matching's public API (pending likes)
  * @property {{ add: (name: string, payload: unknown, options?: any) => Promise<unknown> }} jobs
  * @property {any} redis  ioredis client
- * @property {{ messageBatchSeconds: number, alertEmail: string | null }} settings
+ * @property {{ messageBatchSeconds: number, alertEmail: string | null, loginAlerts?: boolean }} settings
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {import('pino').Logger} logger

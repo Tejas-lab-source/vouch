@@ -7,7 +7,8 @@
  */
 export function createProfilesStores(tx) {
   const PROFILE = tx`user_id, college_id, cluster_id, name, gender, interested_in, bio,
-    birth_date::text AS birth_date, min_age, max_age, status, created_at, updated_at`;
+    birth_date::text AS birth_date, min_age, max_age, status, created_at, updated_at,
+    only_my_college, hidden_reasons`;
   const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at`;
   /** @param {any[]} rows */
   const first = (rows) => rows[0] ?? null;
@@ -30,8 +31,13 @@ export function createProfilesStores(tx) {
         await tx`UPDATE profiles.profiles SET
             name = ${fields.name}, gender = ${fields.gender}, interested_in = ${fields.interestedIn},
             bio = ${fields.bio}, min_age = ${fields.minAge}, max_age = ${fields.maxAge},
-            status = ${fields.status}, updated_at = ${at}
+            status = ${fields.status}, only_my_college = ${fields.onlyMyCollege ?? false},
+            hidden_reasons = ${fields.status === 'hidden' ? (fields.hiddenReasons ?? ['report']) : []},
+            updated_at = ${at}
           WHERE user_id = ${userId}`;
+      },
+      setHiddenReasons: async (userId, reasons) => {
+        await tx`UPDATE profiles.profiles SET hidden_reasons = ${reasons} WHERE user_id = ${userId}`;
       },
       findActiveMany: async (ids) =>
         ids.length === 0
@@ -72,8 +78,17 @@ export function createProfilesStores(tx) {
           ? []
           : /** @type {any} */ (
               await tx`SELECT ${PHOTO} FROM profiles.photos
-                WHERE user_id = ANY(${ids}) AND status = 'approved' ORDER BY position, created_at`
+                WHERE user_id = ANY(${ids}) AND status = 'approved' AND disabled_at IS NULL
+                ORDER BY position, created_at`
             ),
+      // Phase 15A ("disable first"): a reported photo is off every card until restored.
+      setDisabled: async (userId, photoIds, at) =>
+        photoIds.length === 0
+          ? 0
+          : (
+              await tx`UPDATE profiles.photos SET disabled_at = ${at}
+                WHERE user_id = ${userId} AND id = ANY(${photoIds})`
+            ).count,
     },
     sections: {
       listForUser: async (userId) =>
@@ -100,7 +115,7 @@ export function createProfilesStores(tx) {
         ids.length === 0
           ? []
           : /** @type {any} */ (
-              await tx`SELECT id, name, cluster_id FROM platform.colleges_v WHERE id = ANY(${ids})`
+              await tx`SELECT id, name, cluster_id, short_name FROM platform.colleges_v WHERE id = ANY(${ids})`
             ),
     },
   };

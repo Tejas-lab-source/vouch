@@ -1,10 +1,18 @@
 // @ts-check
 import { isAdult, isEmail, isIsoDate, isOtp } from '@vouch/domain';
-import { errorKey, useConfig, useServices } from '@vouch/features-core';
+import {
+  appealTokenOf,
+  endedNoticeKey,
+  errorKey,
+  gradYearChoices,
+  useConfig,
+  useServices,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import { Button, Icon, Input, Lock, Mail, Modal, OtpInput, ShieldCheck } from '@vouch/ui-web';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
 
 /**
@@ -13,20 +21,29 @@ import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeTe
  * shown through i18n keys.
  */
 export function SignInForm() {
-  const { auth } = useServices();
+  const { auth, session } = useServices();
+  // Why the last session ended (another device signed in), shown once above the form.
+  const [endedNotice] = useState(() => endedNoticeKey(session));
   const config = useConfig();
   const [state, setState] = useState(/** @type {any} */ ({ step: 'signedOut' }));
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
+  const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
   const [consent, setConsent] = useState(false);
+  // Phase 15A, Path 2: a personal email and a student ID, for students without a college email.
+  const [idCard, setIdCard] = useState(false);
+  const [collegeId, setCollegeId] = useState('');
+  const [biometric, setBiometric] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
   const noticeVersion = config.data?.privacyNoticeVersion ?? null;
   // Consent is only asked for a notice this build can show (Phase 14).
   const noticeShown = privacyNotice(noticeVersion) !== null;
   const [readingNotice, setReadingNotice] = useState(false);
+  const navigate = useNavigate();
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -36,6 +53,12 @@ export function SignInForm() {
       const next = await action();
       if (next) setState(next);
     } catch (e) {
+      // Phase 15A (ADR 0035): a banned account may appeal once, with an appeal-only token.
+      const appealToken = appealTokenOf(e);
+      if (appealToken) {
+        navigate('/appeal', { state: { appealToken } });
+        return;
+      }
       setError(t(errorKey(e)));
     } finally {
       setBusy(false);
@@ -49,13 +72,19 @@ export function SignInForm() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!isEmail(email)) return setError(t('auth.email.invalid'));
-          void run(() => auth.requestCode(email.trim()));
+          void run(() => auth.requestCode(email.trim(), { idCard }));
         }}
       >
         <StepIcon icon={Mail} />
-        <h2 className="w-title">{t('auth.title')}</h2>
+        {endedNotice ? (
+          <p className="w-notice" role="alert">
+            {t(endedNotice)}
+          </p>
+        ) : null}
+        <h2 className="w-title">{t(idCard ? 'auth.idCard.title' : 'auth.title')}</h2>
+        {idCard ? <p className="w-muted">{t('auth.idCard.body')}</p> : null}
         <Input
-          label={t('auth.email.label')}
+          label={t(idCard ? 'auth.idCard.email' : 'auth.email.label')}
           type="email"
           autoComplete="email"
           placeholder={t('auth.email.placeholder')}
@@ -67,6 +96,17 @@ export function SignInForm() {
         />
         <Button type="submit" block loading={busy}>
           {t('common.continue')}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          block
+          onClick={() => {
+            setIdCard(!idCard);
+            setError(null);
+          }}
+        >
+          {t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
         </Button>
         <p className="w-fineprint">{t('auth.welcome.terms')}</p>
       </form>
@@ -80,7 +120,7 @@ export function SignInForm() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!isOtp(code)) return setError(t('auth.code.invalid'));
-          void run(() => auth.verify({ email: state.email, code }));
+          void run(() => auth.verify({ email: state.email, code, idCard }));
         }}
       >
         <StepIcon icon={ShieldCheck} />
@@ -96,7 +136,11 @@ export function SignInForm() {
         <Button type="submit" block loading={busy}>
           {t('common.continue')}
         </Button>
-        <Button variant="ghost" block onClick={() => void run(() => auth.requestCode(state.email))}>
+        <Button
+          variant="ghost"
+          block
+          onClick={() => void run(() => auth.requestCode(state.email, { idCard }))}
+        >
           {t('auth.code.resend')}
         </Button>
       </form>
@@ -114,12 +158,18 @@ export function SignInForm() {
           }
           if (!noticeShown || !noticeVersion) return setError(t('privacy.notice.unavailable'));
           if (!consent) return setError(t('auth.signup.consent.required'));
+          if (idCard && !collegeId) return setError(t('auth.idCard.college.required'));
+          if (idCard && !biometric) return setError(t('auth.idCard.biometric.required'));
           void run(() =>
             auth.verify({
               email: state.email,
               code: state.code,
+              idCard,
               signup: {
                 birthDate,
+                ...(idCard
+                  ? { collegeId, biometricConsent: /** @type {const} */ (true) }
+                  : { gradYear }),
                 consent: { noticeVersion, purposes: ['matching'] },
                 ...(inviteCode.trim() ? { inviteCode: inviteCode.trim() } : {}),
               },
@@ -137,6 +187,51 @@ export function SignInForm() {
           onChange={(event) => setBirthDate(event.target.value)}
           required
         />
+        {idCard ? (
+          <div className="v-field">
+            <label className="v-field__label" htmlFor="signup-college">
+              {t('auth.idCard.college')}
+            </label>
+            <select
+              id="signup-college"
+              className="v-input"
+              value={collegeId}
+              onChange={(event) => setCollegeId(event.target.value)}
+            >
+              <option value="">{t('auth.idCard.college.choose')}</option>
+              {
+                /** @type {{ id: string, name: string }[]} */ (
+                  /** @type {any} */ (config.data)?.colleges ?? []
+                ).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))
+              }
+            </select>
+          </div>
+        ) : null}
+        <div className="v-field" hidden={idCard}>
+          <label className="v-field__label" htmlFor="signup-grad-year">
+            {t('auth.signup.gradYear')}
+          </label>
+          <select
+            id="signup-grad-year"
+            className="v-input"
+            aria-describedby="signup-grad-year-hint"
+            value={gradYear}
+            onChange={(event) => setGradYear(Number(event.target.value))}
+          >
+            {gradYearChoices().map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+          <p id="signup-grad-year-hint" className="v-field__hint">
+            {t('auth.signup.gradYear.hint')}
+          </p>
+        </div>
         <Input
           label={t('auth.signup.invite')}
           hint={t('auth.signup.invite.hint')}
@@ -155,6 +250,17 @@ export function SignInForm() {
           />
           <span>{t('auth.signup.consent', { version: noticeVersion ?? '—' })}</span>
         </label>
+        {idCard ? (
+          // Separate and explicit (DPDP; ADR 0032): never bundled with the notice consent.
+          <label className="w-check">
+            <input
+              type="checkbox"
+              checked={biometric}
+              onChange={(event) => setBiometric(event.target.checked)}
+            />
+            <span>{t('auth.idCard.biometric')}</span>
+          </label>
+        ) : null}
         <Button type="button" variant="ghost" onClick={() => setReadingNotice(true)}>
           {t('auth.signup.readNotice')}
         </Button>

@@ -47,7 +47,10 @@ export function makeProfileUseCases(deps) {
 
   /** @param {string} userId */
   async function ownView(userId) {
-    const user = await identity.getUser(userId);
+    const [user, graduation] = await Promise.all([
+      identity.getUser(userId),
+      identity.graduationOf ? identity.graduationOf(userId) : null,
+    ]);
     const data = await read(async (stores) => ({
       profile: await stores.profiles.find(userId),
       photos: await stores.photos.listForUser(userId),
@@ -61,6 +64,7 @@ export function makeProfileUseCases(deps) {
       sections: data.sections,
       url: media.photoUrl,
       now: clock.now(),
+      graduation,
     });
   }
 
@@ -94,7 +98,7 @@ export function makeProfileUseCases(deps) {
 
   const updateMyProfile = useCase(
     'profiles.updateMyProfile',
-    /** @param {{ name?: string, gender?: number, interestedIn?: number[], bio?: string | null, minAge?: number, maxAge?: number }} input */
+    /** @param {{ name?: string, gender?: number, interestedIn?: number[], bio?: string | null, minAge?: number, maxAge?: number, onlyMyCollege?: boolean }} input */
     async (input, ctx) => {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       await change(userId, async (profile) => {
@@ -111,6 +115,7 @@ export function makeProfileUseCases(deps) {
         if (input.interestedIn !== undefined) changed.push('interestedIn');
         if (input.bio !== undefined) changed.push('bio');
         if (input.minAge !== undefined || input.maxAge !== undefined) changed.push('ageRange');
+        if (input.onlyMyCollege !== undefined) changed.push('onlyMyCollege');
         return {
           profile: {
             ...profile,
@@ -118,6 +123,7 @@ export function makeProfileUseCases(deps) {
             gender: input.gender ?? profile.gender,
             interestedIn: input.interestedIn ?? profile.interestedIn,
             bio: input.bio === undefined ? profile.bio : input.bio,
+            onlyMyCollege: input.onlyMyCollege ?? profile.onlyMyCollege ?? false,
             ...range,
           },
           changed,

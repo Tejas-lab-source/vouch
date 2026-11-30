@@ -1,0 +1,146 @@
+// @ts-check
+import { isOtp } from '@vouch/domain';
+import { errorKey, nextVerificationStep, useVerification } from '@vouch/features-core';
+import { t } from '@vouch/i18n';
+import { Button, Input, OtpInput, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import * as ImagePicker from 'expo-image-picker';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
+import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
+
+/**
+ * Path 2 (Phase 15A, ADR 0032) on the phone: phone, reference photo, a short live face check,
+ * the ID's front and back, then review. The server's status decides the step.
+ */
+export function VerifyScreen() {
+  const { space } = useTheme();
+  const v = useVerification();
+  const step = nextVerificationStep(v.status.data);
+  return (
+    <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4] }}>
+      <ScreenHeader title={t('verify.title')} />
+      {step === 'loading' ? <Skeleton height={44} /> : null}
+      {step === 'phone' ? <PhoneStep v={v} /> : null}
+      {step === 'reference' ? <ReferenceStep v={v} /> : null}
+      {step === 'face' || step === 'rejected' ? (
+        <View style={{ gap: space[2] }}>
+          {step === 'rejected' ? (
+            <Text accessibilityRole="alert">{t('verify.rejected')}</Text>
+          ) : null}
+          <Text variant="h2">{t('verify.face.title')}</Text>
+          <FaceCheck
+            start={() => v.startFace.mutateAsync()}
+            finish={(input) => v.finishFace.mutateAsync(input)}
+            webLink={() => v.webLink.mutateAsync()}
+          />
+        </View>
+      ) : null}
+      {step === 'id' ? <IdStep v={v} /> : null}
+      {step === 'waiting' ? <Text accessibilityRole="alert">{t('verify.waiting')}</Text> : null}
+      {step === 'done' ? <Text accessibilityRole="alert">{t('verify.done')}</Text> : null}
+    </ScrollView>
+  );
+}
+
+/** @param {{ v: ReturnType<typeof useVerification> }} props */
+function PhoneStep({ v }) {
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const sent = v.sendPhoneCode.isSuccess;
+  const onError = (/** @type {unknown} */ err) => setError(t(errorKey(err)));
+  return (
+    <View>
+      <Text variant="h2">{t('verify.phone.title')}</Text>
+      <Input
+        label={t('verify.phone.label')}
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        value={phone}
+        onChangeText={setPhone}
+        editable={!sent}
+        error={sent ? null : error}
+      />
+      {sent ? (
+        <OtpInput label={t('verify.phone.code')} value={code} onChange={setCode} error={error} />
+      ) : null}
+      <Button
+        title={sent ? t('common.continue') : t('verify.phone.send')}
+        loading={v.sendPhoneCode.isPending || v.confirmPhone.isPending}
+        onPress={() => {
+          setError(null);
+          if (!sent) v.sendPhoneCode.mutate(phone, { onError });
+          else if (!isOtp(code)) setError(t('auth.code.invalid'));
+          else v.confirmPhone.mutate({ phone, code }, { onError });
+        }}
+      />
+    </View>
+  );
+}
+
+/** Picks one image and returns it as a Blob with its type and size. */
+async function pickImage() {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    exif: false,
+    quality: 0.9,
+  });
+  const asset = result.canceled ? null : result.assets.at(0);
+  if (!asset) return null;
+  const blob = await (await fetch(asset.uri)).blob();
+  return /** @type {Blob & { type: string, size: number }} */ (blob);
+}
+
+/** @param {{ v: ReturnType<typeof useVerification> }} props */
+function ReferenceStep({ v }) {
+  return (
+    <View>
+      <Text variant="h2">{t('verify.reference.title')}</Text>
+      <Text muted>{t('verify.reference.hint')}</Text>
+      {v.uploadReference.isError ? (
+        <Text accessibilityRole="alert">{t(errorKey(v.uploadReference.error))}</Text>
+      ) : null}
+      <Button
+        title={t('verify.reference.label')}
+        loading={v.uploadReference.isPending}
+        onPress={() =>
+          void pickImage().then((file) => {
+            if (file) v.uploadReference.mutate(file);
+          })
+        }
+      />
+    </View>
+  );
+}
+
+/** @param {{ v: ReturnType<typeof useVerification> }} props */
+function IdStep({ v }) {
+  const [front, setFront] = useState(/** @type {any} */ (null));
+  const [back, setBack] = useState(/** @type {any} */ (null));
+  return (
+    <View>
+      <Text variant="h2">{t('verify.id.title')}</Text>
+      <Text muted>{t('verify.id.hint')}</Text>
+      <Button
+        title={`${t('verify.id.front')}${front ? ' ✓' : ''}`}
+        variant="secondary"
+        onPress={() => void pickImage().then((f) => f && setFront(f))}
+      />
+      <Button
+        title={`${t('verify.id.back')}${back ? ' ✓' : ''}`}
+        variant="secondary"
+        onPress={() => void pickImage().then((f) => f && setBack(f))}
+      />
+      {v.uploadId.isError ? (
+        <Text accessibilityRole="alert">{t(errorKey(v.uploadId.error))}</Text>
+      ) : null}
+      <Button
+        title={t('verify.id.submit')}
+        disabled={!front || !back}
+        loading={v.uploadId.isPending}
+        onPress={() => v.uploadId.mutate({ front, back })}
+      />
+    </View>
+  );
+}

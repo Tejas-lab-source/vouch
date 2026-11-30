@@ -1,4 +1,5 @@
 // @ts-check
+import { chatSafetyTip } from '@vouch/domain';
 import { useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { ArrowLeft, Avatar, Button, EmptyState, Icon, Lock, Skeleton } from '@vouch/ui-web';
@@ -98,6 +99,11 @@ export function ConversationView({ conversationId, user, closed = false }) {
       out.push({ type: 'outgoing', key: `o-${o.clientMsgId}`, outgoing: o });
     return out;
   }, [chat]);
+  // Phase 15A: the other person's recent messages, offered when reporting from the chat.
+  const theirSeqs = useMemo(
+    () => chat.messages.filter((m) => m.senderId !== chat.me).map((m) => m.seq),
+    [chat],
+  );
 
   const scroller = useRef(/** @type {HTMLDivElement | null} */ (null));
   const virtualizer = useVirtualizer({
@@ -146,10 +152,14 @@ export function ConversationView({ conversationId, user, closed = false }) {
             user={user}
             context="chat"
             conversationId={conversationId}
+            photoCount={user.photos.length}
+            recentSeqs={theirSeqs}
             onBlocked={() => navigate('/chats', { replace: true })}
           />
         ) : null}
       </header>
+      {/* Phase 15A: the web cannot block screenshots; a reminder instead (owner decision). */}
+      <p className="w-chat__notice">{t('safety.screenshot.warning')}</p>
       {chat.hasOlder ? (
         <Button variant="ghost" loading={chat.loadingOlder} onClick={() => void chat.loadOlder()}>
           {t('chat.older')}
@@ -190,6 +200,18 @@ export function ConversationView({ conversationId, user, closed = false }) {
                       return <Renderer message={row.message} />;
                     })()}
                     {row.state ? <MessageState state={row.state} /> : null}
+                    {(() => {
+                      // Phase 15A: a safety tip under their message, shown only here.
+                      const tip =
+                        !row.mine && row.message.kind === 'text'
+                          ? chatSafetyTip(/** @type {any} */ (row.message).body ?? '')
+                          : null;
+                      return tip ? (
+                        <p className="w-msg__tip" role="note">
+                          {t(tip)}
+                        </p>
+                      ) : null;
+                    })()}
                   </div>
                 ) : null}
                 {row.type === 'outgoing' ? (

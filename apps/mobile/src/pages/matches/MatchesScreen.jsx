@@ -1,4 +1,5 @@
 // @ts-check
+import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { useLikesCount, useMatches } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
@@ -18,13 +19,20 @@ import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { UnmatchButton } from '../../features/unmatch/UnmatchButton.jsx';
 import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
+import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
 const NEW_FOR_MS = 3 * 24 * 60 * 60 * 1000;
 
 /** Matches: new ones in a row, the full list (FlatList, paged), and the likes count. */
 export function MatchesScreen() {
   const { colors, space, radius } = useTheme();
-  const top = <ScreenHeader title={t('matches.title')} />;
+  const top = (
+    <>
+      <ScreenHeader title={t('matches.title')} />
+      <GraduationBanner />
+      <SafetyNotices />
+    </>
+  );
   const router = useRouter();
   const list = useMatches();
   const likes = useLikesCount();

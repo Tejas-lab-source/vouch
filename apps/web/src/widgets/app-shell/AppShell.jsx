@@ -15,6 +15,7 @@ import {
 import { useSyncExternalStore } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
+import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 
 /** Tab icons by tab id (the tabs themselves come from the `home.tabs` slot). */
 const TAB_ICONS = new Map([
@@ -81,6 +82,7 @@ export function AppShell() {
             <Toast message={t('common.offline')} tone="error" />
           </div>
         )}
+        <SafetyNotices />
         <MatchMomentProvider>
           <Outlet />
         </MatchMomentProvider>

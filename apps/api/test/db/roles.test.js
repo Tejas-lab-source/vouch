@@ -26,10 +26,20 @@ const PLATFORM_GRANTS_FOR_MODULES = new Map([
 ]);
 
 /** Extra grants beyond the defaults (Phase 10: admins edit feature flags, ADR 0018). */
-const EXTRA_GRANTS = new Map([['admin platform.feature_flags', ['SELECT', 'INSERT', 'UPDATE']]]);
+const EXTRA_GRANTS = new Map([
+  ['admin platform.feature_flags', ['SELECT', 'INSERT', 'UPDATE']],
+  // Phase 15A (ADR 0030): modules that decrypt personal data record each read; only admin and
+  // safety (lawful requests, appeals, reviews) can read the log. Nobody can edit it.
+  ['identity platform.pii_access_log', ['INSERT']],
+  ['notifications platform.pii_access_log', ['INSERT']],
+  ['safety platform.pii_access_log', ['SELECT', 'INSERT']],
+  ['admin platform.pii_access_log', ['SELECT', 'INSERT']],
+]);
 
 /** Tables whose rows may be added and purged but never edited. */
 const APPEND_ONLY = new Set(['admin.audit_log']);
+/** Tables whose rows may only be added: never edited or deleted (Phase 15A, ADR 0036). */
+const INSERT_ONLY = new Set(['admin.lawful_disclosures']);
 
 /**
  * The privileges a role is expected to hold on a relation.
@@ -43,6 +53,7 @@ function expectedPrivileges(module, relation) {
   if (PUBLISHED_VIEWS.includes(relation)) return ['SELECT'];
   const [schema] = relation.split('.');
   if (schema === module) {
+    if (INSERT_ONLY.has(relation)) return ['SELECT', 'INSERT'];
     return APPEND_ONLY.has(relation) ? WRITE.filter((p) => p !== 'UPDATE') : WRITE;
   }
   if (module === 'platform') return [];
@@ -169,5 +180,24 @@ describe('per-module roles', () => {
     await expect(
       asRole(db.sql, MODULE_ROLES.admin, (tx) => tx`UPDATE admin.audit_log SET action = 'x.y'`),
     ).rejects.toMatchObject({ code: PERMISSION_DENIED });
+  });
+
+  it('lawful disclosures can only be added: not edited or deleted, not even by the owner', async () => {
+    for (const sql of [
+      (/** @type {any} */ tx) => tx`UPDATE admin.lawful_disclosures SET watermark = 'x'`,
+      (/** @type {any} */ tx) => tx`DELETE FROM admin.lawful_disclosures`,
+    ]) {
+      await expect(asRole(db.sql, MODULE_ROLES.admin, sql)).rejects.toMatchObject({
+        code: PERMISSION_DENIED,
+      });
+    }
+    // The trigger stops even the table owner (a migration or a superuser session).
+    const [request] = await db.sql`INSERT INTO admin.lawful_requests
+        (id, subject_user_id, authority, reference, legal_basis, scope, requested_by)
+      VALUES (gen_random_uuid(), gen_random_uuid(), 'a', 'r', 'b', '{account}', gen_random_uuid())
+      RETURNING id`;
+    await db.sql`INSERT INTO admin.lawful_disclosures (id, request_id, watermark, package_sha256, expires_at)
+      VALUES (gen_random_uuid(), ${request.id}, 'w', ${'0'.repeat(64)}, now() + interval '1 hour')`;
+    await expect(db.sql`DELETE FROM admin.lawful_disclosures`).rejects.toThrow(/append-only/);
   });
 });

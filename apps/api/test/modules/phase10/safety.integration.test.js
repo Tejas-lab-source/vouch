@@ -11,7 +11,7 @@ describe('safety part 2: reports, moderation, bans, ID-card reviews (Phase 10)',
   let moderatorToken = '';
 
   beforeAll(async () => {
-    b = await startBackend();
+    b = await startBackend({ REPORTER_MIN_ACCOUNT_DAYS: '0', REPORT_BURST_LINKED: '50' });
     const [admin, moderator] = [await b.createStaff('admin'), await b.createStaff('moderator')];
     adminToken = await admin.login();
     moderatorToken = await moderator.login();

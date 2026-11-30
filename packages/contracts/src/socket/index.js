@@ -110,6 +110,15 @@ export const SERVER_EVENTS = Object.freeze({
       'the server disconnects next. Reconnect with a fresh token, then `sync` (Phase 9).',
     payload: z.strictObject({ reason: z.literal('token_expired') }),
   },
+  'auth.revoked': {
+    description:
+      'Phase 15A (ADR 0031): this session was ended on the server; the socket is disconnected ' +
+      'next. `signed_in_elsewhere`: the account signed in on another device (one sign-in at a ' +
+      'time). Clients sign out locally and say why.',
+    payload: z.strictObject({
+      reason: z.enum(['signed_in_elsewhere', 'signed_out', 'banned', 'security', 'deleted']),
+    }),
+  },
   'config.changed': {
     description: 'Flags or limits changed; refetch `GET /v1/config`.',
     payload: z.strictObject({}),

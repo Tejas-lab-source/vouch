@@ -30,6 +30,12 @@ function OnboardedTabs() {
   const { colors, icon, shadow } = useTheme();
   if (onboarding.isLoading || (!onboarding.step && !onboarding.isError))
     return <Skeleton height={32} />;
+  // Phase 15A, Path 2: an account waiting for review finishes its steps first.
+  if (
+    /** @type {{ code?: string } | null} */ (onboarding.error)?.code === 'ACCOUNT_PENDING_REVIEW'
+  ) {
+    return <Redirect href="/verify" />;
+  }
   if (onboarding.step && onboarding.step !== 'done') return <Redirect href="/onboarding" />;
   const visible = new Set(tabs.map((tab) => tab.id));
   return (

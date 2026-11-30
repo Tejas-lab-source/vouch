@@ -23,6 +23,8 @@ const ERROR_KEYS = new Map([
   ['INVITE_CODE_REQUIRED', 'auth.signup.invite.required'],
   ['INVITE_CODE_INVALID', 'auth.signup.invite.invalid'],
   ['ACCOUNT_BANNED', 'auth.banned'],
+  ['SIGNED_IN_ELSEWHERE', 'auth.signedInElsewhere'],
+  ['SECURITY_LINK_INVALID', 'security.notMe.invalid'],
   ['ACCOUNT_PENDING_REVIEW', 'auth.pendingReview'],
   ['RATE_LIMITED', 'auth.rateLimited'],
   ['NETWORK', 'common.offline'],
@@ -41,31 +43,48 @@ export function errorKey(error) {
  *   platform: 'ios' | 'android' | 'web',
  *   appVersion: string,
  *   captchaToken: () => Promise<string>,
- * }} deps
+ *   installId?: () => string | null | Promise<string | null>,
+ * }} deps  `installId` (Phase 15A) is a random id kept per installation, so the server can
+ *   tell a known device from a new one (login alerts). It is hashed server-side.
  */
-export function createAuthFlow({ client, session, platform, appVersion, captchaToken }) {
+export function createAuthFlow({ client, session, platform, appVersion, captchaToken, installId }) {
+  async function deviceInfo() {
+    const id = installId ? await installId() : null;
+    return { platform, appVersion, ...(id ? { installId: id } : {}) };
+  }
   return {
-    /** @param {string} email @returns {Promise<AuthState>} */
-    async requestCode(email) {
-      await requestOtp(client, { body: { email, turnstileToken: await captchaToken() } });
+    /**
+     * `idCard` (Phase 15A, Path 2): a personal email, for students without a college email.
+     * @param {string} email @param {{ idCard?: boolean }} [options] @returns {Promise<AuthState>}
+     */
+    async requestCode(email, { idCard = false } = {}) {
+      await requestOtp(client, {
+        body: {
+          email,
+          turnstileToken: await captchaToken(),
+          ...(idCard ? { verification: /** @type {const} */ ('id_card') } : {}),
+        },
+      });
       return { step: 'codeSent', email };
     },
     /**
      * Verifies the code. A new account answers SIGNUP_DETAILS_REQUIRED (the code is kept) and
      * the flow asks for the birth date, consent and (at invite-only colleges) an invite code.
      * An invite error keeps the step: the code is still valid, so the user fixes the invite.
-     * @param {{ email: string, code: string, signup?: { birthDate: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] } } }} input
+     * Path 2 (`idCard`) sign-ups add the college and the separate biometric consent.
+     * @param {{ email: string, code: string, idCard?: boolean, signup?: { birthDate: string, gradYear?: number, inviteCode?: string, collegeId?: string, biometricConsent?: true, consent: { noticeVersion: string, purposes: string[] } } }} input
      * @returns {Promise<AuthState>}
      */
-    async verify({ email, code, signup }) {
+    async verify({ email, code, signup, idCard = false }) {
       try {
         const result = await verifyOtp(client, {
           body: {
             email,
             code,
-            device: { platform, appVersion },
+            device: await deviceInfo(),
             tokenTransport: session.transport,
             ...(signup ? { signup } : {}),
+            ...(idCard ? { verification: /** @type {const} */ ('id_card') } : {}),
           },
         });
         await session.accept(result.tokens);
@@ -78,4 +97,43 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
       }
     },
   };
+}
+
+/** Where the installation id lives in Prefs. */
+export const INSTALL_ID_KEY = 'vouch.installId';
+
+/**
+ * A random id per installation, made once and kept in Prefs (Phase 15A, ADR 0031): the server
+ * uses its hash to tell a known device from a new one (login alerts). It identifies nothing
+ * beyond "this install", is never shown, and goes when the app is removed.
+ * @param {import('./onboarding/index.js').Prefs} prefs
+ * @param {() => string} newId  A UUID generator.
+ * @returns {() => Promise<string>}
+ */
+export function createInstallId(prefs, newId) {
+  /** @type {Promise<string> | null} */
+  let cached = null;
+  return () => {
+    cached ??= (async () => {
+      const known = await prefs.get(INSTALL_ID_KEY);
+      if (known && /^[0-9a-f-]{36}$/i.test(known)) return known;
+      const id = newId();
+      await prefs.set(INSTALL_ID_KEY, id);
+      return id;
+    })();
+    return cached;
+  };
+}
+
+/**
+ * The notice to show on the sign-in screen for why the last session ended (Phase 15A), as an
+ * i18n key, or null.
+ * @param {{ endedReason?: () => string | null }} session
+ * @returns {'auth.signedInElsewhere' | 'auth.signedOutBanned' | null}
+ */
+export function endedNoticeKey(session) {
+  const reason = session.endedReason?.() ?? null;
+  if (reason === 'signed_in_elsewhere') return 'auth.signedInElsewhere';
+  if (reason === 'banned') return 'auth.signedOutBanned';
+  return null;
 }

@@ -10,6 +10,10 @@ const GRAFANA = new URL('../../../../infra/grafana/', import.meta.url);
 const MODULE_GAUGES = new Map([
   ['vouch_consistency_violations', '../../src/platform/jobs/consistency.js'],
   ['vouch_photo_reviews_overdue', '../../src/modules/media/application/review.js'],
+  ['vouch_ncii_cases_overdue', '../../src/modules/safety/application/cases.js'],
+  ['vouch_ncii_disable_pending', '../../src/modules/safety/application/cases.js'],
+  ['vouch_sms_cap_reached', '../../src/modules/identity/application/phone.js'],
+  ['vouch_grievances_overdue', '../../src/modules/safety/application/grievances.js'],
 ]);
 
 /** Every metric name the API exports, with histogram and counter series expanded. */

@@ -4,6 +4,7 @@ import { reportEvidenceStep } from '../application/evidence.js';
 import { makeChatConsumers } from '../application/consumers.js';
 import { makeConversations } from '../application/conversations.js';
 import { makeChatExport } from '../application/export.js';
+import { makeConversationExport } from '../application/conversation-export.js';
 import { MESSAGE_FILTERS, messageFilterSteps } from '../application/filters.js';
 import { makeChatRetention } from '../application/retention.js';
 import { makeSend } from '../application/send.js';
@@ -39,6 +40,7 @@ export function buildChatDeps(ctx) {
       messagesPerMinute: config.RATE_LIMIT_MESSAGES_MINUTE,
       maxLinksPerMessage: config.CHAT_MAX_LINKS_PER_MESSAGE,
       linksAfterMessages: config.CHAT_LINKS_AFTER_MESSAGES,
+      chatScan: config.CHAT_SCAN ?? true,
     },
     clock,
     newId: ctx.newId,
@@ -84,6 +86,7 @@ export function buildChatHandlers(deps) {
     consumers: makeChatConsumers(helpers),
     purgeClosed: makeChatRetention(deps),
     exportFor: makeChatExport(deps),
+    exportConversation: makeConversationExport(deps),
     presence: deps.presence,
     reportEvidence: reportEvidenceStep(helpers),
   };

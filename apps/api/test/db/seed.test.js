@@ -67,7 +67,12 @@ describe('seed script', () => {
     }
     const [{ columns }] = await db.sql`
       SELECT count(*)::int AS columns FROM information_schema.columns
-      WHERE table_schema = 'identity' AND column_name ILIKE '%email%' AND column_name <> 'email_hmac'`;
+      WHERE table_schema = 'identity' AND column_name ILIKE '%email%'
+        AND column_name NOT IN ('email_hmac', 'email_enc')`;
     expect(columns).toBe(0);
+    // The only other email column is the AES-GCM sealed copy (ADR 0030), never text.
+    const [{ type }] = await db.sql`SELECT data_type AS type FROM information_schema.columns
+      WHERE table_schema = 'identity' AND table_name = 'users' AND column_name = 'email_enc'`;
+    expect(type).toBe('bytea');
   });
 });

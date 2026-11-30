@@ -2,6 +2,8 @@
 
 - Status: Accepted (owner instruction, Phase 14). Extends ADR 0011 (user sessions) and ADR 0018
   (admin sign-in).
+- Amended by ADR 0031 (Phase 15A): every user request and socket event now checks the session
+  (Redis revocation marker, then Postgres), not only sensitive routes.
 - Phase: 14
 
 ## Context

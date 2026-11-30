@@ -16,6 +16,9 @@ export function SafetyCentrePage() {
       </ul>
       <h2 className="w-subtitle">{t('safety.howToReport.title')}</h2>
       <p>{t('safety.howToReport.body')}</p>
+      <p>
+        <Link to="/safety/help">{t('help.title')}</Link>
+      </p>
     </div>
   );
 }

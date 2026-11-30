@@ -1,6 +1,7 @@
 // @ts-check
+import { collegeChip, verificationKey } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Chip, GraduationCap, Icon } from '@vouch/ui-web';
+import { Button, Chip, GraduationCap, Icon, StatusBadge } from '@vouch/ui-web';
 import { useState } from 'react';
 
 /**
@@ -41,8 +42,10 @@ export function ProfileCard({ card, badges = null, actions = null, headingLevel 
         <div className="w-row">
           <Chip>
             <Icon icon={GraduationCap} size={14} />
-            {card.collegeName}
+            <span title={card.collegeName}>{collegeChip(card)}</span>
           </Chip>
+          {/* Phase 15A (ADR 0029): every card says how the student was verified. */}
+          <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>
           {badges}
         </div>
         {card.bio && !open ? <p className="w-card__bio">{card.bio}</p> : null}

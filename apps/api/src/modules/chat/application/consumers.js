@@ -85,5 +85,19 @@ export function makeChatConsumers(deps) {
         await scope.stores.conversations.replaceMembers(c.id, low, high);
       }
     },
+
+    /**
+     * `report.content_disabled.v1` (Phase 15A, "disable first"): reported messages stop being
+     * served at once, and come back if a moderator restores them.
+     * @param {{ conversationId: string, seqs: number[], disabled: boolean, at: string }} payload
+     * @param {Scope} scope
+     */
+    async onContentDisabled({ conversationId, seqs, disabled, at }, scope) {
+      await /** @type {any} */ (scope.stores.messages).setDisabled(
+        conversationId,
+        seqs,
+        disabled ? new Date(at) : null,
+      );
+    },
   };
 }

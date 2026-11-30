@@ -1,6 +1,11 @@
 // @ts-check
 import { createSession, createSessionClient, keys } from '@vouch/api-client';
-import { createAuthFlow, createEventHub, createLogAnalytics } from '@vouch/features-core';
+import {
+  createAuthFlow,
+  createEventHub,
+  createInstallId,
+  createLogAnalytics,
+} from '@vouch/features-core';
 import { createRealtime, memoryCursors, queryCacheAdapter } from '@vouch/realtime';
 import { QueryClient } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
@@ -42,12 +47,14 @@ export function createServices({ fetch, baseUrl = API_BASE || globalThis.locatio
       queryClient.clear();
     }
   });
+  const prefs = createLocalPrefs();
   const auth = createAuthFlow({
     client,
     session,
     platform: 'web',
     appVersion: APP_VERSION,
     captchaToken,
+    installId: createInstallId(prefs, () => globalThis.crypto.randomUUID()),
   });
   // Analytics only logs in v1 (development builds), never personal data (docs/analytics.md).
   const dev = Boolean(/** @type {any} */ (import.meta).env?.DEV);
@@ -64,7 +71,7 @@ export function createServices({ fetch, baseUrl = API_BASE || globalThis.locatio
     auth,
     events,
     analytics,
-    prefs: createLocalPrefs(),
+    prefs,
     photoIo: webPhotoIo,
   };
 }

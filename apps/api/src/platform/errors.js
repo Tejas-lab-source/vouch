@@ -28,6 +28,20 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
     'Add your date of birth and accept the privacy notice to finish signing up.',
   UNDERAGE: 'You must be 18 or older to use Vouch.',
   REFRESH_TOKEN_INVALID: 'Your session has ended. Sign in again.',
+  SIGNED_IN_ELSEWHERE:
+    'You were logged out because your account was used on another device. Sign in again.',
+  PHONE_IN_USE: 'This phone number is already used by another account.',
+  FACE_CHECK_FAILED: 'The face check did not pass. Try again in good light, facing the camera.',
+  FACE_CHECK_LIMIT: 'You have used today’s face checks. Try again tomorrow.',
+  VERIFICATION_STEP_MISSING: 'Finish the earlier verification step first.',
+  GRAD_YEAR_ALREADY_SET: 'Your graduation year is already set. Re-verify to change it.',
+  APPEAL_EXISTS: 'You have already appealed this ban. Sign in again later to see the decision.',
+  LAWFUL_APPROVERS_UNAVAILABLE:
+    'A lawful request needs another admin to approve it. Follow the manual runbook with the lawyer.',
+  BAN_EVASION_OVERRIDE_REQUIRED:
+    'This face matches a banned account. Approve only with the override and a written reason.',
+  SECURITY_LINK_INVALID:
+    'This link has expired or was already used. Sign in to check your account.',
   REFRESH_TOKEN_REUSED: 'Your session has ended. Sign in again.',
   ACCOUNT_BANNED: 'This account has been suspended.',
   CONFLICT: 'This conflicts with the current state. Refresh and try again.',

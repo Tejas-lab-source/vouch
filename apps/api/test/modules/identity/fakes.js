@@ -2,6 +2,7 @@
 import { ServiceError } from '@vouch/contracts';
 import { createIdGenerator } from '../../../src/platform/ids.js';
 import { createIdentityCrypto } from '../../../src/modules/identity/adapters/crypto/node-crypto.js';
+import { createPiiCrypto } from '../../../src/platform/pii-crypto.js';
 
 export const COLLEGE = {
   id: '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e5f',
@@ -12,13 +13,14 @@ export const NOW = new Date('2026-11-21T10:00:00Z');
 
 /**
  * In-memory identity dependencies for use-case tests. Everything is inspectable.
- * @param {{ codes?: string[], limiter?: 'ok' | 'down' | 'limited', otpDown?: boolean, inviteOnly?: boolean }} [options]
+ * @param {{ codes?: string[], limiter?: 'ok' | 'down' | 'limited', otpDown?: boolean, inviteOnly?: boolean, sessionsMax?: number }} [options]
  */
 export function fakeDeps({
   codes = ['123456'],
   limiter = 'ok',
   otpDown = false,
   inviteOnly = false,
+  sessionsMax = 1,
 } = {}) {
   let nowMs = NOW.getTime();
   /** A clock tests can move forward with `advance(ms)`. */
@@ -35,9 +37,15 @@ export function fakeDeps({
     devices: /** @type {Map<string, any>} */ (new Map()),
     consents: /** @type {any[]} */ ([]),
     bannedEmails: /** @type {Map<string, any>} */ (new Map()),
+    bannedPhones: /** @type {Map<string, any>} */ (new Map()),
+    appealTokens: /** @type {Map<string, any>} */ (new Map()),
+    sms: /** @type {{ to: string, code: string }[]} */ ([]),
     inviteCodes: /** @type {Map<string, any>} */ (new Map()),
     otp: /** @type {Map<string, { codeHash: string, attempts: number }>} */ (new Map()),
     sent: /** @type {{ to: string, code: string }[]} */ ([]),
+    alerts: /** @type {{ to: string, platform: string, notMeUrl: string }[]} */ ([]),
+    announced: /** @type {{ familyIds: readonly string[], reason: string }[]} */ ([]),
+    securityActions: /** @type {Map<string, any>} */ (new Map()),
     events: /** @type {{ name: string, payload: any }[]} */ ([]),
     limiterCalls: /** @type {any[]} */ ([]),
   };
@@ -51,10 +59,51 @@ export function fakeDeps({
       findManyByIds: async (ids) => ids.map((id) => state.users.get(id)).filter(Boolean),
       findManyByPublicIds: async (publicIds) =>
         [...state.users.values()].filter((u) => publicIds.includes(u.publicId)),
-      insert: async (u) => void state.users.set(u.id, { ...u, deletedAt: null }),
+      insert: async (u) =>
+        void state.users.set(u.id, {
+          verificationMethod: 'college_email',
+          graduationStatus: 'ok',
+          emailEnc: null,
+          securityReverifyAt: null,
+          ...u,
+          deletedAt: null,
+        }),
+      setEmailEnc: async (id, emailEnc) => {
+        const u = state.users.get(id);
+        if (u && !u.emailEnc) u.emailEnc = emailEnc;
+      },
+      setGraduation: async (id, { gradYear, status, verifiedAt }) =>
+        void Object.assign(state.users.get(id), {
+          gradYear,
+          graduationStatus: status,
+          ...(verifiedAt ? { graduationVerifiedAt: verifiedAt } : {}),
+        }),
+      graduationCandidates: async (_now, _rules, limit) =>
+        [...state.users.values()]
+          .filter(
+            (u) =>
+              u.verificationMethod === 'college_email' &&
+              u.status === 'active' &&
+              u.gradYear !== null &&
+              u.graduationStatus !== 'lapsed',
+          )
+          .slice(0, limit),
+      findByPhoneHmac: async (h) =>
+        [...state.users.values()].find((u) => u.phoneHmac?.equals(h)) ?? null,
+      setPhone: async (id, { phoneHmac, phoneEnc, at }) => {
+        const taken = [...state.users.values()].some(
+          (u) => u.id !== id && u.phoneHmac?.equals(phoneHmac),
+        );
+        if (taken) throw Object.assign(new Error('unique'), { code: '23505' });
+        Object.assign(state.users.get(id), { phoneHmac, phoneEnc, phoneVerifiedAt: at });
+      },
+      setSecurityReverify: async (id, at) =>
+        void Object.assign(state.users.get(id), { securityReverifyAt: at }),
       markDeleted: async (id, at) =>
         void Object.assign(state.users.get(id), { status: 'deleted', deletedAt: at }),
       setStatus: async (id, status) => void Object.assign(state.users.get(id), { status }),
+      setErasureDeferred: async (id, at) =>
+        void Object.assign(state.users.get(id), { erasureDeferredAt: at }),
       deletedBefore: async (cutoff, limit) =>
         [...state.users.values()]
           .filter((u) => u.status === 'deleted' && u.deletedAt < cutoff)
@@ -62,7 +111,12 @@ export function fakeDeps({
     },
     sessions: {
       insert: async (s) =>
-        void state.sessions.set(s.id, { ...s, replacedBy: null, revokedAt: null }),
+        void state.sessions.set(s.id, {
+          ...s,
+          replacedBy: null,
+          revokedAt: null,
+          revokedReason: null,
+        }),
       findByTokenHashForUpdate: async (h) =>
         [...state.sessions.values()].find((s) => s.tokenHash.equals(h)) ?? null,
       findById: async (id) => state.sessions.get(id) ?? null,
@@ -76,15 +130,53 @@ export function fakeDeps({
           [...state.sessions.values()].some((f) => f.familyId === s.familyId && !f.revokedAt)
         );
       },
+      liveness: async (id, userId) => {
+        const live = await stores.sessions.isLive(id, userId);
+        const s = state.sessions.get(id);
+        if (live || !s || s.userId !== userId) return { live, reason: null };
+        const reasons = [...state.sessions.values()]
+          .filter(
+            (f) => f.familyId === s.familyId && f.revokedReason && f.revokedReason !== 'rotated',
+          )
+          .map((f) => f.revokedReason);
+        return { live: false, reason: reasons.at(-1) ?? null };
+      },
       markRotated: async (id, replacedBy, at) =>
-        void Object.assign(state.sessions.get(id), { replacedBy, revokedAt: at }),
-      revokeFamily: async (familyId, at) => revokeWhere((s) => s.familyId === familyId, at),
-      revokeAllForUser: async (userId, at) => revokeWhere((s) => s.userId === userId, at),
-      revokeAllForDevice: async (deviceId, at) => revokeWhere((s) => s.deviceId === deviceId, at),
+        void Object.assign(state.sessions.get(id), {
+          replacedBy,
+          revokedAt: at,
+          revokedReason: 'rotated',
+        }),
+      revokeFamily: async (familyId, at, reason) =>
+        revokeWhere((s) => s.familyId === familyId, at, reason),
+      revokeAllForUser: async (userId, at, reason) =>
+        revokeWhere((s) => s.userId === userId, at, reason),
+      revokeAllForDevice: async (deviceId, at, reason) =>
+        revokeWhere((s) => s.deviceId === deviceId, at, reason),
+      revokeOlderFamilies: async (userId, currentFamilyId, keep, at, reason) => {
+        /** @type {Map<string, number>} */
+        const newest = new Map();
+        for (const s of state.sessions.values()) {
+          if (s.userId !== userId || s.revokedAt || s.familyId === currentFamilyId) continue;
+          newest.set(s.familyId, Math.max(newest.get(s.familyId) ?? 0, s.createdAt.getTime()));
+        }
+        const kept = [...newest.entries()]
+          .sort((a, b) => b[1] - a[1] || (b[0] > a[0] ? 1 : -1))
+          .slice(0, keep - 1)
+          .map(([familyId]) => familyId)
+          .concat(currentFamilyId);
+        return revokeWhere((s) => s.userId === userId && !kept.includes(s.familyId), at, reason);
+      },
     },
     devices: {
+      findByInstall: async (userId, installHash) =>
+        [...state.devices.values()].find(
+          (d) => d.userId === userId && !d.revokedAt && d.installHash?.equals(installHash),
+        ) ?? null,
+      hasAny: async (userId) => [...state.devices.values()].some((d) => d.userId === userId),
       insert: async (d) =>
         void state.devices.set(d.id, {
+          installHash: null,
           ...d,
           createdAt: d.at,
           lastSeenAt: d.at,
@@ -117,6 +209,31 @@ export function fakeDeps({
           (b) => b.emailHmac.equals(emailHmac) && (!b.expiresAt || b.expiresAt > now),
         ),
     },
+    bannedPhones: {
+      insert: async (b) => void state.bannedPhones.set(b.banId, b),
+      removeByBan: async (banId) => void state.bannedPhones.delete(banId),
+      isBanned: async (phoneHmac, now) =>
+        [...state.bannedPhones.values()].some(
+          (b) => b.phoneHmac.equals(phoneHmac) && (!b.expiresAt || b.expiresAt > now),
+        ),
+    },
+    appealTokens: {
+      insert: async (t) => void state.appealTokens.set(t.tokenHash.toString('hex'), t),
+      resolve: async (h, now) => {
+        const t = state.appealTokens.get(h.toString('hex'));
+        return t && t.expiresAt > now ? t.userId : null;
+      },
+      purge: async (before) => {
+        let n = 0;
+        for (const [k, t] of state.appealTokens) {
+          if (t.expiresAt < before) {
+            state.appealTokens.delete(k);
+            n += 1;
+          }
+        }
+        return n;
+      },
+    },
     inviteCodes: {
       insert: async (c) =>
         void state.inviteCodes.set(c.codeHash.toString('hex'), { ...c, uses: 0, revokedAt: null }),
@@ -145,20 +262,50 @@ export function fakeDeps({
             noticeVersion: c.noticeVersion,
             purposes: c.purposes,
             grantedAt: c.at,
-            withdrawnAt: null,
+            withdrawnAt: c.withdrawnAt ?? null,
           })),
+      withdrawPurpose: async (userId, purpose, at) => {
+        let n = 0;
+        for (const c of state.consents) {
+          if (c.userId === userId && c.purposes.includes(purpose) && !c.withdrawnAt) {
+            c.withdrawnAt = at;
+            n += 1;
+          }
+        }
+        return n;
+      },
+    },
+    legalHolds: {
+      insert: async () => {},
+      active: async () => [],
+      release: async () => null,
+    },
+    retainedContacts: { find: async () => null, purge: async () => 0 },
+    piiAccess: { log: async () => {} },
+    securityActions: {
+      insert: async (a) =>
+        void state.securityActions.set(a.id, {
+          ...a,
+          createdAt: a.at,
+          usedAt: null,
+        }),
+      findByTokenHashForUpdate: async (h) =>
+        [...state.securityActions.values()].find((a) => a.tokenHash.equals(h)) ?? null,
+      markUsed: async (id, at) => void Object.assign(state.securityActions.get(id), { usedAt: at }),
     },
   };
 
-  /** @param {(s: any) => boolean} match @param {Date} at */
-  function revokeWhere(match, at) {
-    let n = 0;
+  /** @param {(s: any) => boolean} match @param {Date} at @param {string} reason */
+  function revokeWhere(match, at, reason) {
+    /** @type {Set<string>} */
+    const families = new Set();
     for (const s of state.sessions.values())
       if (match(s) && !s.revokedAt) {
         s.revokedAt = at;
-        n += 1;
+        s.revokedReason = reason;
+        families.add(s.familyId);
       }
-    return n;
+    return [...families];
   }
 
   const down = () => {
@@ -205,8 +352,13 @@ export function fakeDeps({
         expiresAt: new Date(NOW.getTime() + 900_000),
       }),
     },
-    email: { sendOtp: async ({ to, code }) => void state.sent.push({ to, code }) },
+    email: {
+      sendOtp: async ({ to, code }) => void state.sent.push({ to, code }),
+      sendLoginAlert: async ({ to, platform, notMeUrl }) =>
+        void state.alerts.push({ to, platform, notMeUrl }),
+    },
     captcha: { verify: async (token) => token !== 'bad-captcha' },
+    sms: { name: 'test', sendOtp: async ({ to, code }) => void state.sms.push({ to, code }) },
     rateLimiter: {
       hit: async (limits, options) => {
         state.limiterCalls.push({ limits, options });
@@ -223,12 +375,25 @@ export function fakeDeps({
       verifyIp15m: 300,
       refreshSessionHour: 60,
       refreshReuseGraceMs: 30_000,
+      phoneOtpHour: 3,
+      phoneOtpDay: 6,
+      smsDailyCap: 2000,
     },
     clock,
     newId: createIdGenerator({ clock }),
     privacyNoticeVersion: '2026-11',
     idCardFallback: true,
     exporters: new Map(),
+    revocations: {
+      announce: async (familyIds, reason) => {
+        if (familyIds.length > 0) state.announced.push({ familyIds, reason });
+      },
+    },
+    sessionsMax,
+    pii: createPiiCrypto({ keyId: 'k1' }),
+    loginAlerts: { enabled: true, webAppUrl: 'https://app.example.test', linkTtlMs: 24 * 3600_000 },
+    graduation: { date: '07-01', reminderDays: 30, requireAtSignup: true },
+    appealTokenTtlMs: 30 * 60 * 1000,
   };
   return { deps, state, advance };
 }

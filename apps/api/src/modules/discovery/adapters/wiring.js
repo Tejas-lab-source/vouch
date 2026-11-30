@@ -7,6 +7,7 @@ import { excludeInactive } from '../application/filters/exclude-inactive.js';
 import { excludeSelf } from '../application/filters/exclude-self.js';
 import { excludeSwiped } from '../application/filters/exclude-swiped.js';
 import { mutualPreferences } from '../application/filters/mutual-preferences.js';
+import { sameCollege } from '../application/filters/same-college.js';
 import { makeNextCards } from '../application/next-cards.js';
 import { completeness } from '../application/scorers/completeness.js';
 import { exposureCap } from '../application/scorers/exposure-cap.js';
@@ -79,6 +80,7 @@ export function buildDiscoveryDeps(ctx) {
       excludeBlocked({ blockedAmong: safety.blockPolicy.blockedAmong }),
       excludeInactive({ bannedAmong: safety.bannedAmong }),
       mutualPreferences(),
+      sameCollege(),
     ]) {
       pipelines.contribute(CANDIDATE_FILTERS, step);
     }

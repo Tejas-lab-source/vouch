@@ -60,13 +60,18 @@ export function makePush(deps) {
       await (scope ? scope.stores.prefs.find(userId) : read((stores) => stores.prefs.find(userId))),
     );
     const now = clock.now();
+    const always = definition.pref === null; // security notices (Phase 15A)
     const suppressedBy = batched
       ? 'batched'
-      : !prefs[definition.pref]
-        ? 'preference'
-        : inQuietHours(prefs.quietHours, prefs.timezone, now)
-          ? 'quiet_hours'
-          : null;
+      : always
+        ? null
+        : !prefs[
+              /** @type {'pushMatches' | 'pushMessages' | 'pushLikesDigest'} */ (definition.pref)
+            ]
+          ? 'preference'
+          : inQuietHours(prefs.quietHours, prefs.timezone, now)
+            ? 'quiet_hours'
+            : null;
     const id = newId();
     const inserted = await inTx((stores) =>
       stores.deliveries.insert({

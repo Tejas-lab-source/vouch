@@ -37,17 +37,45 @@ export default defineModule({
         onPhotoRejected(payload, createSafetyStores(tx), emit);
     },
     'user.deleted.v1': async (/** @type {any} */ ctx) => (await handlersOf(ctx)).eraseUser,
+    // Phase 15A (ADR 0034): a chat-scanning match becomes a flag (and, if priority, a report).
+    'message.flagged.v1': async (/** @type {any} */ ctx) => {
+      const { onMessageFlagged } = await handlersOf(ctx);
+      return (/** @type {any} */ payload, /** @type {any} */ context) =>
+        onMessageFlagged(payload, context);
+    },
+    // Phase 15A: a withdrawn biometric consent deletes the face data (ADR 0032).
+    'user.biometric_withdrawn.v1': async (/** @type {any} */ ctx) => {
+      const { onBiometricWithdrawn } = await handlersOf(ctx);
+      return (/** @type {any} */ payload) => onBiometricWithdrawn(payload);
+    },
+    // Phase 15A: a lifted ban (or a won appeal) deletes the face templates kept for it.
+    'user.unbanned.v1': async (/** @type {any} */ ctx) => {
+      const { onUnbanned } = await handlersOf(ctx);
+      return (/** @type {any} */ payload) => onUnbanned(payload);
+    },
   },
   jobs: {
     queue: 'bulk',
     handlers: {
+      'safety.slaTick': async (/** @type {any} */ ctx) => {
+        const { slaTick } = await handlersOf(ctx);
+        return () => slaTick();
+      },
       'safety.retentionTick': async (/** @type {any} */ ctx) => {
-        const { retention } = await handlersOf(ctx);
-        return () => retention();
+        const { retention, path2Retention, grievanceRetention } = await handlersOf(ctx);
+        return async () => {
+          await path2Retention();
+          await grievanceRetention();
+          return retention();
+        };
       },
     },
   },
-  schedules: [{ id: 'safety.retention-tick', cron: '7 4 * * *', job: 'safety.retentionTick' }],
+  schedules: [
+    { id: 'safety.retention-tick', cron: '7 4 * * *', job: 'safety.retentionTick' },
+    // Phase 15A (ADR 0033): SLA alerts, disable retries, request expiry.
+    { id: 'safety.sla-tick', cron: '*/5 * * * *', job: 'safety.slaTick' },
+  ],
   admin: {
     panels: async () => (await import('./adapters/admin/panels.js')).safetyPanels,
   },

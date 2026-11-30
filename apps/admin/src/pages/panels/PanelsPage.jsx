@@ -4,10 +4,12 @@ import { t } from '@vouch/i18n';
 import { Button, EmptyState, ListItem, LogOut, Skeleton, Wordmark } from '@vouch/ui-web';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { LawfulRequest } from '../../features/lawful-request/LawfulRequest.jsx';
 import { UserLookup } from '../../features/user-lookup/UserLookup.jsx';
 import { PanelView } from '../../widgets/panel/PanelView.jsx';
 
 const LOOKUP = 'users.lookup';
+const LAWFUL = 'lawful.record';
 
 /**
  * The console: the panels this staff member may use (`GET /v1/admin/panels`, filtered by role
@@ -54,11 +56,21 @@ export function PanelsPage({ client, staff, onSignOut }) {
           subtitle="identity"
           onClick={() => setSelected(LOOKUP)}
         />
+        {staff.role === 'admin' ? (
+          <ListItem
+            title={t('admin.lawful.title')}
+            subtitle="admin"
+            onClick={() => setSelected(LAWFUL)}
+          />
+        ) : null}
       </nav>
       <main className="a-main">
         {selected === LOOKUP ? <UserLookup client={client} role={staff.role} /> : null}
         {panel ? <PanelView key={panel.id} client={client} panel={panel} /> : null}
-        {!panel && selected !== LOOKUP ? <EmptyState title={t('admin.panels.choose')} /> : null}
+        {selected === LAWFUL ? <LawfulRequest client={client} /> : null}
+        {!panel && selected !== LOOKUP && selected !== LAWFUL ? (
+          <EmptyState title={t('admin.panels.choose')} />
+        ) : null}
       </main>
     </div>
   );

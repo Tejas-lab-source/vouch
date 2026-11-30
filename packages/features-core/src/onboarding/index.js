@@ -104,6 +104,8 @@ export function useOnboarding() {
     step,
     isLoading: profile.isLoading || (Boolean(profile.data) && !confirmed),
     isError: profile.isError,
+    /** The load error, if any (Phase 15A: `ACCOUNT_PENDING_REVIEW` routes to verification). */
+    error: profile.error ?? null,
     profile: profile.data ?? null,
     complete,
   };

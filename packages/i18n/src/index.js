@@ -1,10 +1,14 @@
 // @ts-check
 import { en } from './en.js';
+import { hi } from './hi.js';
 
 /** @typedef {keyof typeof en} MessageKey */
 
-/** Locales shipped in v1. Others fall back to English. */
-export const LOCALES = Object.freeze({ en });
+/**
+ * Locales shipped. A locale may be partial (Hindi covers the victim help screen, Phase 15A):
+ * any key it lacks falls back to English.
+ */
+export const LOCALES = Object.freeze({ en, hi });
 
 /**
  * Builds a translator. `{name}` placeholders are replaced from `params`; an unknown key is a
@@ -12,7 +16,10 @@ export const LOCALES = Object.freeze({ en });
  * @param {keyof typeof LOCALES} [locale]
  */
 export function createTranslator(locale = 'en') {
-  const messages = new Map(Object.entries(new Map(Object.entries(LOCALES)).get(locale) ?? en));
+  const messages = new Map([
+    ...Object.entries(en),
+    ...Object.entries(new Map(Object.entries(LOCALES)).get(locale) ?? {}),
+  ]);
   /**
    * @param {MessageKey} key
    * @param {Record<string, string | number>} [params]
@@ -30,4 +37,4 @@ export function createTranslator(locale = 'en') {
 /** The default (English) translator. */
 export const t = createTranslator('en');
 
-export { en };
+export { en, hi };

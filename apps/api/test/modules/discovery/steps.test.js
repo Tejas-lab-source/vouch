@@ -5,6 +5,7 @@ import { excludeInactive } from '../../../src/modules/discovery/application/filt
 import { excludeSelf } from '../../../src/modules/discovery/application/filters/exclude-self.js';
 import { excludeSwiped } from '../../../src/modules/discovery/application/filters/exclude-swiped.js';
 import { mutualPreferences } from '../../../src/modules/discovery/application/filters/mutual-preferences.js';
+import { sameCollege } from '../../../src/modules/discovery/application/filters/same-college.js';
 import { completeness } from '../../../src/modules/discovery/application/scorers/completeness.js';
 import { exposureCap } from '../../../src/modules/discovery/application/scorers/exposure-cap.js';
 import { newUser } from '../../../src/modules/discovery/application/scorers/new-user.js';
@@ -81,6 +82,21 @@ describe('candidate filters (each reports what it removed)', () => {
     });
     expect(out.candidates.map((/** @type {any} */ c) => c.userId)).toEqual([fits.userId]);
     expect(mutuallyInterested(viewer, fits)).toBe(true);
+  });
+});
+
+describe('only my college (Phase 15A)', () => {
+  it('keeps other colleges unless either side turned the setting on', async () => {
+    const viewer = { ...VIEWER, collegeId: 'c1', onlyMyCollege: false };
+    const same = person({ collegeId: 'c1', onlyMyCollege: true });
+    const other = person({ collegeId: 'c2' });
+    const otherOnly = person({ collegeId: 'c2', onlyMyCollege: true });
+    const ids = async (/** @type {any} */ v) =>
+      (await sameCollege().run({ viewer: v, candidates: [same, other, otherOnly] })).candidates.map(
+        (/** @type {any} */ c) => c.userId,
+      );
+    expect(await ids(viewer)).toEqual([same.userId, other.userId]);
+    expect(await ids({ ...viewer, onlyMyCollege: true })).toEqual([same.userId]);
   });
 });
 

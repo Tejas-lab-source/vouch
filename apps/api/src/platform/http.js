@@ -43,6 +43,7 @@ export const rateLimitKey = (request) =>
  * @property {import('./config.js').Config} config
  * @property {import('pino').Logger} logger
  * @property {import('./auth.js').TokenVerifier} verifier
+ * @property {import('./session-liveness.js').SessionLiveness} [sessions]  Live session check (ADR 0031).
  * @property {import('ioredis').Redis} redis  Backs the rate limiter.
  * @property {ReturnType<import('./health.js').createReadiness>} readiness
  * @property {import('./metrics.js').Metrics} metrics
@@ -99,6 +100,7 @@ export async function buildHttpServer({
   config,
   logger,
   verifier,
+  sessions,
   redis,
   readiness,
   metrics,
@@ -178,6 +180,7 @@ export async function buildHttpServer({
   // and before `enforce` rejects unauthenticated requests.
   const auth = authHooks({
     verifier,
+    sessions,
     adminIpAllowlist: config.ADMIN_IP_ALLOWLIST ?? [],
     clientIp: clientIpOf,
   });

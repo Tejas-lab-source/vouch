@@ -41,6 +41,7 @@ export function buildNotificationDeps(ctx) {
     jobs,
     redis: redis.command,
     settings: {
+      loginAlerts: config.LOGIN_ALERTS ?? true,
       messageBatchSeconds: config.PUSH_MESSAGE_BATCH_SECONDS,
       alertEmail: config.ADMIN_ALERT_EMAIL ?? null,
     },

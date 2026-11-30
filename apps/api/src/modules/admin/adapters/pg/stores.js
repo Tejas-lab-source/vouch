@@ -27,6 +27,13 @@ export function createAdminStores(tx) {
           await tx`UPDATE admin.admin_users SET last_totp_step = ${step}, last_login_at = ${at}
             WHERE id = ${id} AND last_totp_step < ${step}`
         ).count === 1,
+      countActiveAdmins: async () =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM admin.admin_users
+              WHERE role = 'admin' AND status = 'active'`
+          )[0]?.n ?? 0,
+        ),
       namesOf: async (ids) =>
         ids.length === 0
           ? new Map()
@@ -35,6 +42,72 @@ export function createAdminStores(tx) {
                 (r) => [/** @type {string} */ (r.id), /** @type {string} */ (r.displayName)],
               ),
             ),
+    },
+    // Phase 15A, Stage 5 (ADR 0036)
+    lawful: {
+      insert: async (r) => {
+        await tx`INSERT INTO admin.lawful_requests (id, subject_user_id, authority, reference,
+            legal_basis, scope, requested_by, hold_id, created_at)
+          VALUES (${r.id}, ${r.subjectUserId}, ${r.authority}, ${r.reference}, ${r.legalBasis},
+            ${r.scope}, ${r.requestedBy}, ${r.holdId}, ${r.at})`;
+      },
+      find: async (id) =>
+        /** @type {any} */ ((await tx`SELECT * FROM admin.lawful_requests WHERE id = ${id}`)[0]) ??
+        null,
+      findForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM admin.lawful_requests WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      list: async ({ status, after, limit }) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM admin.lawful_requests WHERE status = ${status}
+            AND (${after?.at ?? null}::timestamptz IS NULL
+              OR (created_at, id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY created_at DESC, id DESC LIMIT ${limit}`
+        ),
+      setStatus: async (id, status, at) => {
+        await tx`UPDATE admin.lawful_requests SET status = ${status},
+            decided_at = CASE WHEN ${status} IN ('approved', 'rejected') THEN ${at} ELSE decided_at END,
+            closed_at = CASE WHEN ${status} = 'closed' THEN ${at} ELSE closed_at END
+          WHERE id = ${id}`;
+      },
+      insertDecision: async (d) =>
+        (
+          await tx`INSERT INTO admin.lawful_approvals (request_id, admin_id, decision, note, decided_at)
+            VALUES (${d.requestId}, ${d.adminId}, ${d.decision}, ${d.note}, ${d.at})
+            ON CONFLICT DO NOTHING`
+        ).count === 1,
+      decisionsOf: async (ids) =>
+        ids.length === 0
+          ? []
+          : /** @type {any} */ (
+              await tx`SELECT request_id, admin_id, decision, decided_at FROM admin.lawful_approvals
+                WHERE request_id = ANY(${ids}) ORDER BY decided_at`
+            ),
+      insertDisclosure: async (d) => {
+        await tx`INSERT INTO admin.lawful_disclosures (id, request_id, watermark, package_sha256, created_at, expires_at)
+          VALUES (${d.id}, ${d.requestId}, ${d.watermark}, ${d.sha256}, ${d.at}, ${d.expiresAt})`;
+        await tx`INSERT INTO admin.lawful_packages (disclosure_id, package_enc, expires_at)
+          VALUES (${d.id}, ${d.packageEnc}, ${d.expiresAt})`;
+      },
+      disclosuresOf: async (ids) =>
+        ids.length === 0
+          ? []
+          : /** @type {any} */ (
+              await tx`SELECT * FROM admin.lawful_disclosures WHERE request_id = ANY(${ids})
+                ORDER BY created_at`
+            ),
+      packageOf: async (requestId, now) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT d.id, d.watermark, d.expires_at, p.package_enc
+              FROM admin.lawful_disclosures d JOIN admin.lawful_packages p ON p.disclosure_id = d.id
+              WHERE d.request_id = ${requestId} AND p.expires_at > ${now}
+              ORDER BY d.created_at DESC LIMIT 1`
+          )[0]
+        ) ?? null,
+      purgePackages: async (now) =>
+        (await tx`DELETE FROM admin.lawful_packages WHERE expires_at <= ${now}`).count,
     },
     sessions: {
       insert: async (s) => {

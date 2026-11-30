@@ -8,7 +8,15 @@ import {
   registerDevice,
   requestOtp,
   revokeDevice,
+  requestPhoneOtp,
+  requestReverifyOtp,
+  reverify,
+  securityNotMe,
+  setGradYear,
+  giveBiometricConsent,
+  withdrawBiometricConsent,
   verifyOtp,
+  verifyPhone,
 } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
 import { clientIpOf } from '../../../../platform/client-ip.js';
@@ -34,6 +42,14 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} registerDevice
  * @property {import('../../../../platform/use-case.js').Handler} deleteAccount
  * @property {import('../../../../platform/use-case.js').Handler} exportData
+ * @property {import('../../../../platform/use-case.js').Handler} securityNotMe
+ * @property {import('../../../../platform/use-case.js').Handler} setGradYear
+ * @property {import('../../../../platform/use-case.js').Handler} giveBiometricConsent
+ * @property {import('../../../../platform/use-case.js').Handler} withdrawBiometricConsent
+ * @property {import('../../../../platform/use-case.js').Handler} requestReverifyOtp
+ * @property {import('../../../../platform/use-case.js').Handler} reverify
+ * @property {import('../../../../platform/use-case.js').Handler} requestPhoneOtp
+ * @property {import('../../../../platform/use-case.js').Handler} verifyPhone
  */
 
 /**
@@ -128,6 +144,47 @@ export function identityRoutes(handlers) {
 
     app.route(
       contractRoute(exportData, async (request) => handlers.exportData({}, contextOf(request))),
+    );
+
+    app.route(
+      contractRoute(securityNotMe, async (request) =>
+        handlers.securityNotMe(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(withdrawBiometricConsent, async (request) =>
+        handlers.withdrawBiometricConsent({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(giveBiometricConsent, async (request) =>
+        handlers.giveBiometricConsent(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(setGradYear, async (request) =>
+        handlers.setGradYear(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(requestReverifyOtp, async (request) =>
+        handlers.requestReverifyOtp(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(reverify, async (request) =>
+        handlers.reverify(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(requestPhoneOtp, async (request) =>
+        handlers.requestPhoneOtp(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(verifyPhone, async (request) =>
+        handlers.verifyPhone(request.body, contextOf(request)),
+      ),
     );
   };
 }

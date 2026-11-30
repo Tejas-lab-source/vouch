@@ -29,6 +29,15 @@ export function configRoute({ config, db, flags, apis, sections }) {
     return row ? { id: row.id, name: row.name, clusterId: row.clusterId } : null;
   };
 
+  /** Active colleges for the Path 2 sign-up picker (Phase 15A). */
+  const colleges = async () =>
+    (
+      await db.read(
+        'platform',
+        (tx) => tx`SELECT id, name, short_name FROM platform.colleges_v ORDER BY name LIMIT 1000`,
+      )
+    ).map((row) => ({ id: row.id, name: row.name, shortName: row.shortName ?? null }));
+
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
     app.route(
@@ -60,6 +69,7 @@ export function configRoute({ config, db, flags, apis, sections }) {
             maxAge: AGE.MAX,
           },
           sectionTypes: [...sections.keys()],
+          ...(user ? {} : { colleges: await colleges() }),
         };
       }),
     );

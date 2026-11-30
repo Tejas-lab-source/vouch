@@ -1,6 +1,60 @@
 // @ts-check
 import * as s from './samples.js';
 
+const LAWFUL = {
+  requestId: s.ID,
+  userId: s.PUBLIC_ID,
+  authority: 'Cyber Crime Cell, Pune',
+  reference: 'FIR 123/2026',
+  legalBasis: 'BNSS section 94 notice',
+  scope: ['account', 'contact'],
+  status: 'pending',
+  requestedBy: 'Asha Admin',
+  decisions: [],
+  approvalsNeeded: 1,
+  holdActive: true,
+  disclosure: null,
+  createdAt: s.TS,
+};
+
+const GRIEVANCE = {
+  grievanceId: s.ID,
+  reference: 'G-ABCD2345',
+  kind: 'intimate_image',
+  targetUserId: s.PUBLIC_ID,
+  targetText: 'https://vouch.example/u/aB3dE5fG7hJ9kL1mN3pQ5r',
+  description: 'Someone posted my photos without consent.',
+  orderReference: null,
+  status: 'open',
+  ackDueAt: s.TS,
+  resolveDueAt: s.TS,
+  acknowledgedAt: s.TS,
+  resolvedAt: null,
+  reportId: s.ID2,
+  createdAt: s.TS,
+};
+
+const APPEAL = {
+  appealId: s.ID,
+  userId: s.PUBLIC_ID,
+  banReason: 'harassment',
+  statement: 'This was a mistake, please look again.',
+  status: 'pending',
+  createdAt: s.TS,
+  decidedAt: null,
+};
+
+const CHAT_FLAG = {
+  flagId: s.ID,
+  ruleId: 'money_request',
+  ruleVersion: 1,
+  severity: 'review',
+  senderId: s.PUBLIC_ID,
+  context: [{ seq: 3, fromFlaggedSender: true, body: 'send me money', createdAt: s.TS }],
+  status: 'open',
+  createdAt: s.TS,
+};
+
 /**
  * Fixtures for every endpoint part, keyed `<endpointId>.<part>`.
  * Each has at least one valid and one invalid example.
@@ -87,6 +141,29 @@ export const httpFixtures = {
   },
   'registerDevice.response': { valid: [{ registered: true }], invalid: [{}] },
   'logout.body': { valid: [{}], invalid: [{ everywhere: true }] },
+  'setGradYear.body': { valid: [{ gradYear: 2028 }], invalid: [{ gradYear: 1999 }, {}] },
+  'setGradYear.response': {
+    valid: [{ gradYear: 2028, status: 'ok' }],
+    invalid: [{ gradYear: 2028, status: 'needs_grad_year' }],
+  },
+  'requestReverifyOtp.body': {
+    valid: [{ email: 'a@northfield.example.edu' }],
+    invalid: [{ email: 'not-an-email' }],
+  },
+  'requestReverifyOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
+  'reverify.body': {
+    valid: [{ email: 'a@northfield.example.edu', code: '123456', gradYear: 2029 }],
+    invalid: [{ email: 'a@northfield.example.edu', code: '12345', gradYear: 2029 }],
+  },
+  'reverify.response': {
+    valid: [{ gradYear: 2029, status: 'ok' }],
+    invalid: [{ gradYear: 2029, status: 'lapsed' }],
+  },
+  'securityNotMe.body': {
+    valid: [{ token: 'x'.repeat(43) }],
+    invalid: [{ token: 'short' }, { token: 'x'.repeat(43), userId: 'u' }],
+  },
+  'securityNotMe.response': { valid: [{ signedOut: true }], invalid: [{ signedOut: false }] },
   'logout.response': { valid: [{ loggedOut: true }], invalid: [{ loggedOut: false }] },
   'listDevices.response': {
     valid: [
@@ -125,7 +202,11 @@ export const httpFixtures = {
 
   // platform
   'getConfig.response': {
-    valid: [s.config, { ...s.config, college: null }],
+    valid: [
+      s.config,
+      { ...s.config, college: null },
+      { ...s.config, college: null, colleges: [{ id: s.ID, name: 'Northfield', shortName: null }] },
+    ],
     invalid: [{ ...s.config, minSupportedVersion: 'latest' }],
   },
 
@@ -330,12 +411,160 @@ export const httpFixtures = {
         conversationId: s.ID,
         note: 'rude',
       },
+      {
+        targetId: s.PUBLIC_ID,
+        context: 'chat',
+        reason: 'intimate_image',
+        conversationId: s.ID,
+        photoIndexes: [0, 2],
+        messageSeqs: [4, 5],
+      },
+      { targetId: s.PUBLIC_ID, context: 'profile', reason: 'fake_profile', photosAreMine: true },
     ],
-    invalid: [{ targetId: s.PUBLIC_ID, context: 'chat', reason: 'harassment' }],
+    invalid: [
+      { targetId: s.PUBLIC_ID, context: 'chat', reason: 'harassment' },
+      { targetId: s.PUBLIC_ID, context: 'profile', reason: 'intimate_image', photoIndexes: [6] },
+      { targetId: s.PUBLIC_ID, context: 'profile', reason: 'catfish' },
+    ],
   },
   'reportUser.response': {
     valid: [{ reportId: s.ID, status: 'open' }],
     invalid: [{ reportId: s.ID, status: 'closed' }],
+  },
+  // Phase 15A, Path 2
+  'requestPhoneOtp.body': { valid: [{ phone: '+91 98765 43210' }], invalid: [{ phone: '12' }] },
+  'requestPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
+  'verifyPhone.body': {
+    valid: [{ phone: '9876543210', code: '123456' }],
+    invalid: [{ phone: '9876543210', code: '12a456' }],
+  },
+  'verifyPhone.response': {
+    valid: [{ phoneVerified: true, phone: '+91 ••••• •3210' }],
+    invalid: [{ phoneVerified: false, phone: 'x' }],
+  },
+  'getVerificationStatus.response': {
+    valid: [
+      {
+        phoneVerified: true,
+        referencePhoto: true,
+        faceCheck: 'passed',
+        faceChecksLeftToday: 2,
+        idCard: 'pending',
+        provider: 'dev',
+      },
+    ],
+    invalid: [
+      {
+        phoneVerified: true,
+        referencePhoto: true,
+        faceCheck: 'maybe',
+        faceChecksLeftToday: 2,
+        idCard: 'pending',
+        provider: 'dev',
+      },
+    ],
+  },
+  'createReferencePhotoUpload.body': {
+    valid: [{ photo: { contentType: 'image/jpeg', sizeBytes: 1000 } }],
+    invalid: [{ photo: { contentType: 'image/gif', sizeBytes: 1000 } }],
+  },
+  'createReferencePhotoUpload.response': {
+    valid: [
+      {
+        uploadId: s.ID,
+        photo: { url: 'https://r2.example.com/a', method: 'PUT', headers: {} },
+        expiresAt: s.TS,
+      },
+    ],
+    invalid: [{ uploadId: s.ID, expiresAt: s.TS }],
+  },
+  'submitReferencePhoto.body': { valid: [{ uploadId: s.ID }], invalid: [{ uploadId: 'x' }] },
+  'submitReferencePhoto.response': { valid: [{ stored: true }], invalid: [{ stored: false }] },
+  'startFaceCheck.body': { valid: [{}], invalid: [{ simulate: 'pass' }] },
+  'startFaceCheck.response': {
+    valid: [
+      {
+        faceCheckId: s.ID,
+        sessionId: 'a1b2c3d4-0000-4000-8000-000000000000',
+        provider: 'rekognition',
+        credentials: {
+          region: 'ap-south-1',
+          accessKeyId: 'ASIAEXAMPLE',
+          secretAccessKey: 'placeholder',
+          sessionToken: 'placeholder-token',
+          expiration: s.TS,
+        },
+      },
+    ],
+    invalid: [{ faceCheckId: s.ID, sessionId: 'x', provider: 'other', credentials: {} }],
+  },
+  'completeFaceCheck.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'completeFaceCheck.body': {
+    valid: [{}, { simulate: 'spoof' }],
+    invalid: [{ simulate: 'trust-me' }],
+  },
+  'completeFaceCheck.response': {
+    valid: [{ status: 'passed', attemptsLeftToday: 1 }],
+    invalid: [{ status: 'maybe', attemptsLeftToday: 1 }],
+  },
+  'createFaceCheckWebLink.body': { valid: [{}], invalid: [{ ttl: 60 }] },
+  'createFaceCheckWebLink.response': {
+    valid: [{ url: 'https://app.example.com/verify/face#token=abc', expiresAt: s.TS }],
+    invalid: [{ url: 'not a url', expiresAt: s.TS }],
+  },
+  'startFaceCheckFromLink.body': { valid: [{ token: 'x'.repeat(43) }], invalid: [{ token: 'x' }] },
+  'startFaceCheckFromLink.response': {
+    valid: [
+      {
+        faceCheckId: s.ID,
+        sessionId: 'dev-1',
+        provider: 'dev',
+        credentials: {
+          region: 'dev',
+          accessKeyId: 'DEV',
+          secretAccessKey: 'DEV',
+          sessionToken: 'DEV',
+          expiration: s.TS,
+        },
+      },
+    ],
+    invalid: [{}],
+  },
+  'completeFaceCheckFromLink.body': {
+    valid: [{ token: 'x'.repeat(43), faceCheckId: s.ID }],
+    invalid: [{ token: 'x'.repeat(43) }],
+  },
+  'completeFaceCheckFromLink.response': {
+    valid: [{ status: 'failed', attemptsLeftToday: 0 }],
+    invalid: [{ status: 'failed', attemptsLeftToday: -1 }],
+  },
+  'createIdDocumentUploads.body': {
+    valid: [
+      {
+        front: { contentType: 'image/jpeg', sizeBytes: 1000 },
+        back: { contentType: 'image/png', sizeBytes: 1000 },
+      },
+    ],
+    invalid: [{ front: { contentType: 'image/jpeg', sizeBytes: 1000 } }],
+  },
+  'createIdDocumentUploads.response': {
+    valid: [
+      {
+        submissionId: s.ID,
+        front: { url: 'https://r2.example.com/a', method: 'PUT', headers: {} },
+        back: { url: 'https://r2.example.com/b', method: 'PUT', headers: {} },
+        expiresAt: s.TS,
+      },
+    ],
+    invalid: [{ submissionId: s.ID, front: { url: 'x', method: 'PUT', headers: {} } }],
+  },
+  'adminGetVerificationImage.params': {
+    valid: [{ id: s.ID, kind: 'reference' }],
+    invalid: [{ id: s.ID, kind: 'passport' }],
+  },
+  'adminGetVerificationImage.response': {
+    valid: [{ contentType: 'image/jpeg', base64: 'AAAA' }],
+    invalid: [{ contentType: 'image/gif', base64: 'AAAA' }],
   },
   'createIdCardUploads.body': {
     valid: [
@@ -674,4 +903,345 @@ export const httpFixtures = {
     ],
   },
   'adminPutFlag.response': { valid: [s.flag], invalid: [{ ...s.flag, updatedAt: 'now' }] },
+
+  // Phase 15A, Stage 4
+  'giveBiometricConsent.body': {
+    valid: [{ noticeVersion: '2026-12-draft' }],
+    invalid: [{ noticeVersion: '' }, {}],
+  },
+  'giveBiometricConsent.response': {
+    valid: [{ biometricConsent: true }],
+    invalid: [{ biometricConsent: false }],
+  },
+  'listMyWarnings.response': {
+    valid: [
+      { items: [] },
+      { items: [{ warningId: s.ID, reason: 'Be kind.', createdAt: s.TS, acknowledgedAt: null }] },
+    ],
+    invalid: [{ items: [{ warningId: s.ID, reason: '', createdAt: s.TS, acknowledgedAt: null }] }],
+  },
+  'acknowledgeWarning.params': { valid: [{ id: s.ID }], invalid: [{ id: 'w1' }] },
+  'acknowledgeWarning.body': { valid: [{}], invalid: [{ ack: true }] },
+  'acknowledgeWarning.response': {
+    valid: [{ warningId: s.ID, reason: 'Be kind.', createdAt: s.TS, acknowledgedAt: s.TS }],
+    invalid: [{ warningId: s.ID, reason: 'Be kind.', createdAt: s.TS }],
+  },
+  'submitAppeal.body': {
+    valid: [{ token: 'a'.repeat(43), statement: 'This was a mistake, please look again.' }],
+    invalid: [
+      { token: 'short', statement: 'This was a mistake, please look again.' },
+      { token: 'a'.repeat(43), statement: 'no' },
+    ],
+  },
+  'submitAppeal.response': {
+    valid: [{ appealId: s.ID, status: 'pending' }],
+    invalid: [{ appealId: s.ID, status: 'upheld' }],
+  },
+  'getAppealStatus.body': { valid: [{ token: 'a'.repeat(43) }], invalid: [{}] },
+  'getAppealStatus.response': {
+    valid: [
+      { status: 'none', decidedAt: null },
+      { status: 'overturned', decidedAt: s.TS },
+    ],
+    invalid: [{ status: 'lost', decidedAt: null }],
+  },
+  'getMyVerificationRequest.response': {
+    valid: [{ request: null }, { request: { requestId: s.ID, status: 'open', dueAt: s.TS } }],
+    invalid: [{ request: { requestId: s.ID, status: 'waiting', dueAt: s.TS } }],
+  },
+  'exportConversation.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c1' }] },
+  'exportConversation.response': {
+    valid: [
+      {
+        conversationId: s.ID,
+        exportedAt: s.TS,
+        otherName: 'Asha',
+        messages: [{ seq: 1, from: 'them', body: 'hi', createdAt: s.TS }],
+      },
+      { conversationId: s.ID, exportedAt: s.TS, otherName: null, messages: [] },
+    ],
+    invalid: [
+      {
+        conversationId: s.ID,
+        exportedAt: s.TS,
+        otherName: null,
+        messages: [{ seq: 1, from: 'someone', body: 'hi', createdAt: s.TS }],
+      },
+    ],
+  },
+  'adminListAppeals.query': {
+    valid: [{}, { status: 'upheld', limit: 20 }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListAppeals.response': {
+    valid: [{ items: [APPEAL], nextCursor: null }],
+    invalid: [{ items: [{ ...APPEAL, userId: s.ID }], nextCursor: null }],
+  },
+  'adminDecideAppeal.params': { valid: [{ id: s.ID }], invalid: [{ id: 'a1' }] },
+  'adminDecideAppeal.body': {
+    valid: [{ decision: 'overturned', note: 'Wrong person.' }],
+    invalid: [
+      { decision: 'maybe', note: 'x' },
+      { decision: 'upheld', note: '' },
+    ],
+  },
+  'adminDecideAppeal.response': {
+    valid: [{ ...APPEAL, status: 'upheld', decidedAt: s.TS }],
+    invalid: [{ ...APPEAL, status: 'closed' }],
+  },
+  'adminListChatFlags.query': {
+    valid: [{}, { status: 'dismissed' }],
+    invalid: [{ status: 'pending' }],
+  },
+  'adminListChatFlags.response': {
+    valid: [{ items: [CHAT_FLAG], nextCursor: null }],
+    invalid: [{ items: [{ ...CHAT_FLAG, severity: 'low' }], nextCursor: null }],
+  },
+  'adminDecideChatFlag.params': { valid: [{ id: s.ID }], invalid: [{ id: 'f1' }] },
+  'adminDecideChatFlag.body': {
+    valid: [{ decision: 'confirmed' }],
+    invalid: [{ decision: 'open' }],
+  },
+  'adminDecideChatFlag.response': {
+    valid: [{ ...CHAT_FLAG, status: 'confirmed' }],
+    invalid: [{ ...CHAT_FLAG, senderId: s.ID }],
+  },
+  'adminChatRulePrecision.response': {
+    valid: [
+      {
+        items: [
+          {
+            key: 'money_request@1',
+            ruleId: 'money_request',
+            ruleVersion: 1,
+            confirmed: 3,
+            dismissed: 1,
+            open: 2,
+            precision: 0.75,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+    invalid: [
+      {
+        items: [
+          {
+            key: 'k',
+            ruleId: 'r',
+            ruleVersion: 1,
+            confirmed: 1,
+            dismissed: 0,
+            open: 0,
+            precision: 2,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+  },
+  'adminGetVerificationRequestImage.params': {
+    valid: [{ id: s.ID }],
+    invalid: [{ id: 'not-an-id' }],
+  },
+  'adminGetVerificationRequestImage.response': {
+    valid: [{ contentType: 'image/webp', base64: 'AAAA' }],
+    invalid: [{ contentType: 'image/gif', base64: 'AAAA' }],
+  },
+  'adminDecideVerificationRequest.params': {
+    valid: [{ id: s.ID }],
+    invalid: [{}],
+  },
+  'adminDecideVerificationRequest.body': {
+    valid: [
+      { decision: 'pass', note: 'Same person as the profile photos.' },
+      { decision: 'pass', note: 'Twin; checked the ID.', overrideBanEvasion: true },
+      { decision: 'fail', note: 'Not the person in the photos.' },
+    ],
+    invalid: [
+      { decision: 'pass' },
+      { decision: 'approve', note: 'x' },
+      { decision: 'pass', note: 'x', overrideBanEvasion: false },
+    ],
+  },
+  'adminDecideVerificationRequest.response': {
+    valid: [
+      {
+        requestId: s.ID,
+        userId: s.PUBLIC_ID,
+        reason: 'Photos may not be yours.',
+        status: 'passed',
+        dueAt: s.TS,
+        createdAt: s.TS,
+        matchPath: 'path1',
+        images: [],
+        profilePhotoUrls: [],
+        possibleBanEvasion: false,
+        decidedAt: s.TS,
+      },
+    ],
+    invalid: [
+      {
+        requestId: s.ID,
+        userId: s.PUBLIC_ID,
+        reason: 'x',
+        status: 'approved',
+        dueAt: s.TS,
+        createdAt: s.TS,
+      },
+    ],
+  },
+  'adminListVerificationRequests.query': {
+    valid: [{}, { status: 'expired' }, { status: 'in_review' }],
+    invalid: [{ status: 'pending' }],
+  },
+  'adminListVerificationRequests.response': {
+    valid: [
+      {
+        items: [
+          {
+            requestId: s.ID,
+            userId: s.PUBLIC_ID,
+            reason: 'Photos may not be yours.',
+            status: 'open',
+            dueAt: s.TS,
+            createdAt: s.TS,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+    invalid: [
+      {
+        items: [
+          {
+            requestId: s.ID,
+            userId: s.ID,
+            reason: 'x',
+            status: 'open',
+            dueAt: s.TS,
+            createdAt: s.TS,
+          },
+        ],
+        nextCursor: null,
+      },
+    ],
+  },
+
+  // Phase 15A, Stage 5
+  'withdrawBiometricConsent.response': {
+    valid: [{ biometricConsent: false, reverify: true }],
+    invalid: [{ biometricConsent: true, reverify: false }],
+  },
+  'submitGrievance.body': {
+    valid: [
+      {
+        kind: 'intimate_image',
+        email: 'victim@example.com',
+        target: 'https://vouch.example/u/aB3dE5fG7hJ9kL1mN3pQ5r',
+        description: 'Someone posted my photos without consent.',
+        turnstileToken: 'tok',
+      },
+      {
+        kind: 'takedown_order',
+        email: 'officer@police.example.gov.in',
+        name: 'Inspector R',
+        description: 'Order attached by email; please act on the account named.',
+        orderReference: 'Order 45/2026',
+        turnstileToken: 'tok',
+      },
+    ],
+    invalid: [
+      { kind: 'spam', email: 'a@b.com', description: 'long enough text', turnstileToken: 't' },
+      {
+        kind: 'other',
+        email: 'not-an-email',
+        description: 'long enough text',
+        turnstileToken: 't',
+      },
+      { kind: 'other', email: 'a@b.com', description: 'short', turnstileToken: 't' },
+    ],
+  },
+  'submitGrievance.response': {
+    valid: [{ reference: 'G-ABCD2345', acknowledged: true, resolveDueAt: s.TS }],
+    invalid: [{ reference: 'G-1', acknowledged: true, resolveDueAt: s.TS }],
+  },
+  'adminListGrievances.query': { valid: [{}, { status: 'resolved' }], invalid: [{ status: 'x' }] },
+  'adminListGrievances.response': {
+    valid: [{ items: [GRIEVANCE], nextCursor: null }],
+    invalid: [{ items: [{ ...GRIEVANCE, kind: 'spam' }], nextCursor: null }],
+  },
+  'adminResolveGrievance.params': { valid: [{ id: s.ID }], invalid: [{ id: 'g1' }] },
+  'adminResolveGrievance.body': {
+    valid: [{ outcome: 'resolved', note: 'The profile was removed.' }],
+    invalid: [
+      { outcome: 'closed', note: 'x' },
+      { outcome: 'resolved', note: '' },
+    ],
+  },
+  'adminResolveGrievance.response': {
+    valid: [{ ...GRIEVANCE, status: 'resolved', resolvedAt: s.TS }],
+    invalid: [{ ...GRIEVANCE, status: 'closed' }],
+  },
+  'adminCreateLawfulRequest.body': {
+    valid: [
+      {
+        userId: s.PUBLIC_ID,
+        authority: 'Cyber Crime Cell, Pune',
+        reference: 'FIR 123/2026',
+        legalBasis: 'BNSS section 94 notice',
+        scope: ['account', 'contact', 'activity'],
+      },
+    ],
+    invalid: [
+      { userId: s.PUBLIC_ID, authority: 'x', reference: 'y', legalBasis: 'z', scope: [] },
+      { userId: s.PUBLIC_ID, authority: 'x', reference: 'y', legalBasis: 'z', scope: ['all'] },
+    ],
+  },
+  'adminCreateLawfulRequest.response': {
+    valid: [LAWFUL],
+    invalid: [{ ...LAWFUL, status: 'open' }],
+  },
+  'adminListLawfulRequests.query': {
+    valid: [{}, { status: 'approved', limit: 10 }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListLawfulRequests.response': {
+    valid: [{ items: [LAWFUL], nextCursor: null }],
+    invalid: [{ items: [{ ...LAWFUL, userId: s.ID }], nextCursor: null }],
+  },
+  'adminDecideLawfulRequest.params': { valid: [{ id: s.ID }], invalid: [{ id: 'l1' }] },
+  'adminDecideLawfulRequest.body': {
+    valid: [{ decision: 'approve', note: 'Order checked with the lawyer.' }],
+    invalid: [
+      { decision: 'maybe', note: 'x' },
+      { decision: 'approve', note: '' },
+    ],
+  },
+  'adminDecideLawfulRequest.response': {
+    valid: [
+      {
+        ...LAWFUL,
+        status: 'approved',
+        decisions: [{ by: 'Ravi Admin', decision: 'approve', at: s.TS }],
+        approvalsNeeded: 0,
+        disclosure: { watermark: 'Vouch lawful disclosure', expiresAt: s.TS },
+      },
+    ],
+    invalid: [{ ...LAWFUL, decisions: [{ by: 'R', decision: 'yes', at: s.TS }] }],
+  },
+  'adminGetLawfulPackage.params': { valid: [{ id: s.ID }], invalid: [{ id: 'l1' }] },
+  'adminGetLawfulPackage.response': {
+    valid: [{ watermark: 'Vouch lawful disclosure', expiresAt: s.TS, package: { account: {} } }],
+    invalid: [{ watermark: 'w', expiresAt: 'tomorrow', package: {} }],
+  },
+  'adminCloseLawfulRequest.params': { valid: [{ id: s.ID }], invalid: [{ id: 'l1' }] },
+  'adminCloseLawfulRequest.body': {
+    valid: [{ note: 'Disclosed and acknowledged.' }],
+    invalid: [{ note: '' }],
+  },
+  'adminCloseLawfulRequest.response': {
+    valid: [{ ...LAWFUL, status: 'closed', holdActive: false }],
+    invalid: [{ ...LAWFUL, status: 'done' }],
+  },
 };

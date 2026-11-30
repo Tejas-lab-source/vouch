@@ -5,7 +5,7 @@ import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@vouch/contracts';
 import { Server } from 'socket.io';
-import { AUDIENCE } from './auth.js';
+import { assertLive, AUDIENCE } from './auth.js';
 import { createProxyTrust } from './client-ip.js';
 import { runWithContext } from './context.js';
 import { AppError, normaliseError as normalise } from './errors.js';
@@ -26,6 +26,8 @@ const DRAIN_SPREAD_MS = 20_000;
 
 /** @param {string} userId */
 export const userRoom = (userId) => `user:${userId}`;
+/** The sockets of one sign-in (refresh-token family), for revocation kicks (ADR 0031). @param {string} familyId */
+export const familyRoom = (familyId) => `fam:${familyId}`;
 
 const clientEvents = new Map(Object.entries(CLIENT_EVENTS));
 const serverEvents = new Map(Object.entries(SERVER_EVENTS));
@@ -67,6 +69,21 @@ export function createSocketEmitter({ redis, logger }) {
       const definition = serverEvents.get(event);
       if (!definition) throw new Error(`unknown server event: ${event}`);
       emitter.emit(event, definition.payload.parse(payload));
+    },
+    /**
+     * Ends the sockets of revoked sign-ins on every gateway (ADR 0031): tells them why, then
+     * disconnects them.
+     * @param {readonly string[]} familyIds
+     * @param {'signed_in_elsewhere' | 'signed_out' | 'banned' | 'security' | 'deleted'} reason
+     */
+    revokeFamilies(familyIds, reason) {
+      const payload = /** @type {any} */ (serverEvents.get('auth.revoked')).payload.parse({
+        reason,
+      });
+      for (const familyId of familyIds) {
+        emitter.to(familyRoom(familyId)).emit('auth.revoked', payload);
+        emitter.in(familyRoom(familyId)).disconnectSockets(true);
+      }
     },
   };
 }
@@ -142,13 +159,15 @@ function ackError(error, requestId) {
  *   modules: readonly { module: string, handlers: SocketHandlers }[],
  *   pressure?: import('./pressure.js').PressureGauge,
  *   metrics?: import('./metrics.js').Metrics,
- * }} options
+ *   sessions?: import('./session-liveness.js').SessionLiveness,
+ * }} options  `sessions`: the live session check, on the handshake and every event (ADR 0031).
  */
 export function createSocketGateway({
   server,
   config,
   logger,
   verifier,
+  sessions,
   redis,
   clock,
   modules,
@@ -208,6 +227,7 @@ export function createSocketGateway({
     try {
       if (typeof token !== 'string' || token.length === 0) throw new AppError('UNAUTHENTICATED');
       const principal = await verifier.verify(token, AUDIENCE.USER);
+      await assertLive(sessions, principal);
       // No chat while the account waits for ID-card review (Phase 10).
       if (principal.pendingReview) throw new AppError('ACCOUNT_PENDING_REVIEW');
       socket.data.user = principal;
@@ -243,6 +263,20 @@ export function createSocketGateway({
     };
     scheduleExpiry(user.expiresAt);
     void socket.join(userRoom(user.userId));
+    if (user.familyId) void socket.join(familyRoom(user.familyId));
+    /**
+     * The live session check for each event: a revoked sign-in is told why and disconnected.
+     * @returns {Promise<boolean>}
+     */
+    const stillLive = async () => {
+      if (!sessions) return true;
+      const state = await sessions.check(socket.data.user);
+      if (state.live) return true;
+      const reason = state.reason === 'signed_in_elsewhere' ? 'signed_in_elsewhere' : 'signed_out';
+      socket.emit('auth.revoked', { reason });
+      socket.disconnect(true);
+      return false;
+    };
     void each('onConnect', ctx);
     socket.conn.on('heartbeat', () => void each('onHeartbeat', ctx));
 
@@ -258,6 +292,7 @@ export function createSocketGateway({
           const principal = await verifier.verify(token, AUDIENCE.USER);
           // A refresh may extend this session only, never switch the socket to another user.
           if (principal.userId !== user.userId) throw new AppError('UNAUTHENTICATED');
+          await assertLive(sessions, principal);
           socket.data.user = principal;
           scheduleExpiry(principal.expiresAt);
           reply({ ok: true, expiresAt: (principal.expiresAt ?? clock.now()).toISOString() });
@@ -274,6 +309,7 @@ export function createSocketGateway({
         const reply = typeof ack === 'function' ? ack : null;
         await runWithContext({ requestId, traceId: requestId }, async () => {
           try {
+            if (!(await stillLive())) return;
             const parsed = definition?.payload.safeParse(payload);
             if (!parsed?.success) {
               throw new AppError('VALIDATION_FAILED', {

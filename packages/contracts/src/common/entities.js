@@ -30,6 +30,31 @@ export const ProfileCard = z.strictObject({
   bio: z.string().max(500).nullable(),
   photos: z.array(PhotoUrls).min(1).max(6),
   sections: z.array(SectionEntry),
+  verification: z
+    .enum(['college', 'id'])
+    .optional()
+    .describe(
+      'Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a ' +
+        'student ID reviewed by staff. Shown as "College verified" / "ID verified".',
+    ),
+  collegeShortName: z
+    .string()
+    .min(1)
+    .max(40)
+    .optional()
+    .describe('Phase 15A: the short name for the college chip (falls back to collegeName).'),
+});
+
+/** Graduation re-verification state of the signed-in user (Phase 15A, ADR 0038). */
+export const Graduation = z.strictObject({
+  gradYear: z.int().min(2000).max(2100).nullable(),
+  status: z
+    .enum(['ok', 'due_soon', 'lapsed', 'needs_grad_year', 'not_applicable'])
+    .describe(
+      '`needs_grad_year`: ask for it (nothing is hidden). `due_soon`: re-verify before `dueAt`. ' +
+        '`lapsed`: the profile is hidden until re-verified. `not_applicable`: ID-verified accounts.',
+    ),
+  dueAt: Timestamp.nullable(),
 });
 
 /** A photo on the owner's own profile. */
@@ -57,6 +82,11 @@ export const OwnProfile = z.strictObject({
   photos: z.array(OwnPhoto).max(6),
   sections: z.array(SectionEntry),
   missing: z.array(ProfileRequirement).describe('Empty when the profile is complete.'),
+  onlyMyCollege: z
+    .boolean()
+    .optional()
+    .describe('Phase 15A: show me only to, and only show me, students of my college.'),
+  graduation: Graduation.optional(),
 });
 
 /**

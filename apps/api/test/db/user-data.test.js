@@ -16,10 +16,31 @@ const EXEMPT = new Map([
   ['identity.devices.user_id', 'revoked at deletion; purged by identity retention after 30 days'],
   ['identity.auth_sessions.user_id', 'revoked at deletion; purged after 30 days'],
   ['identity.consents.user_id', 'proof of consent, kept for the legal record (DPDP)'],
+  [
+    'identity.security_actions.user_id',
+    'single-use links that expire in 24 h; purged with sessions',
+  ],
   // Safety keeps moderation records (ADR 0020).
   ['safety.reports.reporter_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.reports.target_id', 'moderation record, evidence deleted 1 year after close'],
   ['safety.bans.user_id', 'an active ban stays so the account cannot come back'],
+  // Phase 15A, Stage 5 (ADRs 0036, 0037)
+  ['identity.legal_holds.user_id', 'a legal hold is a legal record; it is what defers erasure'],
+  [
+    'identity.retained_contacts.user_id',
+    'contact data kept after deletion for LEGAL_RETENTION_DAYS (IT Rules 3(1)(h)), then purged',
+  ],
+  // Phase 15A, Stage 4 (ADRs 0033–0035)
+  ['identity.appeal_tokens.user_id', '30-minute appeal-only tokens; purged by identity retention'],
+  ['safety.appeals.user_id', 'moderation record of a ban appeal, kept with the ban'],
+  [
+    'safety.chat_flags.sender_id',
+    'moderation record; dismissed context cleared after 30 days, all decided flags after 1 year',
+  ],
+  [
+    'safety.face_templates.user_id',
+    'face vectors kept only while a ban is active (ban evasion); deleted on unban',
+  ],
 ]);
 
 /**

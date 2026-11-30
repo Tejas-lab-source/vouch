@@ -44,6 +44,8 @@ export const SESSION_OVER = new Set([
   'REFRESH_TOKEN_INVALID',
   'REFRESH_TOKEN_REUSED',
   'ACCOUNT_BANNED',
+  // Phase 15A (ADR 0031): another device signed in. No refresh can help.
+  'SIGNED_IN_ELSEWHERE',
 ]);
 
 /**
@@ -155,6 +157,10 @@ export function createApiClient({
     let response = await send(token);
     if (!response.ok && response.status === 401 && token && endpoint.auth !== 'public') {
       const error = await toError(response);
+      if (SESSION_OVER.has(error.code)) {
+        onSessionEnded(error);
+        throw error;
+      }
       if (!REFRESHABLE.has(error.code)) throw error;
       let fresh;
       try {

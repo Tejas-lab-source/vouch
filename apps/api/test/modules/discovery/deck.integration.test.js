@@ -14,6 +14,7 @@ import { createLogger } from '../../../src/platform/logger.js';
 import {
   eventually,
   HOOK_TIMEOUT_MS,
+  liveSessionId,
   makeKeys,
   startInfra,
   testEnv,
@@ -39,7 +40,7 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
   /** @param {string} userId */
   const auth = async (userId) => ({
     ...H,
-    authorization: `Bearer ${await keys.sign({ sub: userId, sid: randomUUID() })}`,
+    authorization: `Bearer ${await keys.sign({ sub: userId, sid: await liveSessionId(infra.admin, userId) })}`,
   });
   /** @param {string} userId */
   const deck = async (userId) => {

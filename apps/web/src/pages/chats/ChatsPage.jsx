@@ -4,6 +4,7 @@ import { useConversations } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Avatar, Badge, Button, EmptyState, Illustration, ListItem, Skeleton } from '@vouch/ui-web';
 import { useNavigate } from 'react-router';
+import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
 /** The conversation list: last message, unread count, newest activity first. */
 export function ChatsPage() {
@@ -13,6 +14,7 @@ export function ChatsPage() {
   return (
     <div className="w-page">
       <h1 className="w-title">{t('chats.title')}</h1>
+      <GraduationBanner />
       {list.isLoading ? (
         <div aria-busy="true" aria-label={t('common.loading')}>
           <Skeleton height={64} />

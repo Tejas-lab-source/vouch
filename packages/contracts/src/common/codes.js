@@ -39,6 +39,30 @@ export const ReportReason = z.enum([
 ]);
 
 /** Where a report was made from. */
+/**
+ * Phase 15A (ADR 0033): the full report category set. A report sends one of these as `reason`
+ * (`ReportReason` values stay valid). Responses keep `reason` in the Phase 10 set (each new
+ * category maps to its closest old reason) and add `category`.
+ */
+export const ReportCategory = z.enum([
+  'fake_profile',
+  'harassment',
+  'inappropriate_content',
+  'underage',
+  'spam',
+  'other',
+  'threat',
+  'blackmail_extortion',
+  'sexual_content',
+  'nudity',
+  'intimate_image',
+  'suspected_minor',
+  'impersonation',
+]);
+
+/** How fast a report must be handled (ADR 0033). */
+export const ReportPriority = z.enum(['ncii', 'urgent', 'priority', 'standard']);
+
 export const ReportContext = z.enum(['profile', 'chat']);
 
 /** Image types accepted for photo uploads. */

@@ -1,4 +1,5 @@
 // @ts-check
+import { logPiiAccess } from '../../../../platform/pii-crypto.js';
 
 /**
  * Postgres implementation of the identity stores, bound to one transaction running as
@@ -24,16 +25,58 @@ export function createIdentityStores(tx) {
           ? []
           : (await tx`SELECT * FROM identity.users WHERE public_id = ANY(${publicIds})`).map(user),
       insert: async (u) => {
-        await tx`INSERT INTO identity.users (id, public_id, college_id, email_hmac, status, birth_date, grad_year, created_at, updated_at, invite_code_id)
-          VALUES (${u.id}, ${u.publicId}, ${u.collegeId}, ${u.emailHmac}, ${u.status}, ${u.birthDate}, ${u.gradYear}, ${u.createdAt}, ${u.createdAt}, ${u.inviteCodeId ?? null})`;
+        await tx`INSERT INTO identity.users (id, public_id, college_id, email_hmac, status, birth_date, grad_year, created_at, updated_at, invite_code_id, verification_method, email_enc)
+          VALUES (${u.id}, ${u.publicId}, ${u.collegeId}, ${u.emailHmac}, ${u.status}, ${u.birthDate}, ${u.gradYear}, ${u.createdAt}, ${u.createdAt}, ${u.inviteCodeId ?? null}, ${u.verificationMethod ?? 'college_email'}, ${u.emailEnc ?? null})`;
+      },
+      setGraduation: async (id, { gradYear, status, verifiedAt }) => {
+        await tx`UPDATE identity.users SET grad_year = ${gradYear}, graduation_status = ${status},
+          graduation_verified_at = COALESCE(${verifiedAt}, graduation_verified_at), updated_at = now()
+          WHERE id = ${id}`;
+      },
+      // College-email accounts whose reminder window has begun and that are not lapsed yet.
+      graduationCandidates: async (now, rules, limit) => {
+        const [month, day] = rules.date.split('-').map(Number);
+        return (
+          await tx`SELECT * FROM identity.users
+            WHERE verification_method = 'college_email' AND status = 'active'
+              AND grad_year IS NOT NULL AND graduation_status <> 'lapsed'
+              AND (make_date(grad_year, ${month}, ${day})::timestamp AT TIME ZONE 'Asia/Kolkata')
+                - make_interval(days => ${rules.reminderDays}) <= ${now}
+            ORDER BY grad_year, id LIMIT ${limit}`
+        ).map(user);
+      },
+      findByPhoneHmac: async (phoneHmac) =>
+        user((await tx`SELECT * FROM identity.users WHERE phone_hmac = ${phoneHmac}`)[0]) ?? null,
+      setPhone: async (id, { phoneHmac, phoneEnc, at }) => {
+        await tx`UPDATE identity.users SET phone_hmac = ${phoneHmac}, phone_enc = ${phoneEnc},
+          phone_verified_at = ${at}, updated_at = ${at} WHERE id = ${id}`;
+      },
+      setSecurityReverify: async (id, at) => {
+        await tx`UPDATE identity.users SET security_reverify_at = ${at}, updated_at = ${at} WHERE id = ${id}`;
+      },
+      setEmailEnc: async (id, emailEnc) => {
+        await tx`UPDATE identity.users SET email_enc = ${emailEnc} WHERE id = ${id} AND email_enc IS NULL`;
       },
       deletedBefore: async (cutoff, limit) =>
         (
           await tx`SELECT * FROM identity.users WHERE status = 'deleted' AND deleted_at < ${cutoff}
             ORDER BY deleted_at LIMIT ${limit}`
         ).map(user),
-      markDeleted: async (id, at) => {
-        await tx`UPDATE identity.users SET status = 'deleted', deleted_at = ${at}, updated_at = ${at} WHERE id = ${id}`;
+      markDeleted: async (id, at, retainUntil = null) => {
+        // Phase 15A (ADR 0036): the encrypted contact data moves to retained_contacts for
+        // LEGAL_RETENTION_DAYS (lawyer to confirm), read only for a lawful request.
+        if (retainUntil) {
+          await tx`INSERT INTO identity.retained_contacts (user_id, email_enc, phone_enc, deleted_at, purge_after)
+            SELECT id, email_enc, phone_enc, ${at}, ${retainUntil} FROM identity.users
+            WHERE id = ${id} AND (email_enc IS NOT NULL OR phone_enc IS NOT NULL)
+            ON CONFLICT (user_id) DO NOTHING`;
+        }
+        // Contact data goes from the account at deletion (ADR 0030); the HMACs stay until erasure.
+        await tx`UPDATE identity.users SET status = 'deleted', deleted_at = ${at}, updated_at = ${at},
+          email_enc = NULL, phone_enc = NULL, phone_hmac = NULL WHERE id = ${id}`;
+      },
+      setErasureDeferred: async (id, at) => {
+        await tx`UPDATE identity.users SET erasure_deferred_at = ${at}, updated_at = now() WHERE id = ${id}`;
       },
       setStatus: async (id, status) => {
         await tx`UPDATE identity.users SET status = ${status}, updated_at = now() WHERE id = ${id}`;
@@ -59,7 +102,8 @@ export function createIdentityStores(tx) {
         ) ?? null,
       // An access token's session is live when it is not revoked, or when it was only rotated
       // (refresh) and its family still has a live session. Every revocation (logout, device
-      // sign-out, ban, deletion, reuse) revokes all live rows of the family, user or device.
+      // sign-out, ban, deletion, reuse, a sign-in elsewhere) revokes all live rows of the
+      // family, user or device, and records why (ADR 0031).
       isLive: async (id, userId) =>
         (
           await tx`SELECT 1 FROM identity.auth_sessions s
@@ -68,27 +112,67 @@ export function createIdentityStores(tx) {
                 SELECT 1 FROM identity.auth_sessions f
                 WHERE f.family_id = s.family_id AND f.revoked_at IS NULL)))`
         ).length === 1,
-      markRotated: async (id, replacedBy, at) => {
-        await tx`UPDATE identity.auth_sessions SET replaced_by = ${replacedBy}, revoked_at = ${at} WHERE id = ${id}`;
+      liveness: async (id, userId) => {
+        const row = (
+          await tx`SELECT s.revoked_at IS NULL OR (s.replaced_by IS NOT NULL AND EXISTS (
+                SELECT 1 FROM identity.auth_sessions f
+                WHERE f.family_id = s.family_id AND f.revoked_at IS NULL)) AS live,
+              (SELECT f.revoked_reason FROM identity.auth_sessions f
+                WHERE f.family_id = s.family_id AND f.revoked_reason IS NOT NULL
+                  AND f.revoked_reason <> 'rotated'
+                ORDER BY f.revoked_at DESC LIMIT 1) AS reason
+            FROM identity.auth_sessions s WHERE s.id = ${id} AND s.user_id = ${userId}`
+        ).at(0);
+        if (!row) return { live: false, reason: null };
+        return { live: Boolean(row.live), reason: row.live ? null : (row.reason ?? null) };
       },
-      revokeFamily: async (familyId, at) =>
-        (
-          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at} WHERE family_id = ${familyId} AND revoked_at IS NULL`
-        ).count,
-      revokeAllForUser: async (userId, at) =>
-        (
-          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at} WHERE user_id = ${userId} AND revoked_at IS NULL`
-        ).count,
-      revokeAllForDevice: async (deviceId, at) =>
-        (
-          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at} WHERE device_id = ${deviceId} AND revoked_at IS NULL`
-        ).count,
+      markRotated: async (id, replacedBy, at) => {
+        await tx`UPDATE identity.auth_sessions SET replaced_by = ${replacedBy}, revoked_at = ${at},
+          revoked_reason = 'rotated' WHERE id = ${id}`;
+      },
+      revokeFamily: async (familyId, at, reason) =>
+        familiesOf(
+          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at}, revoked_reason = ${reason}
+            WHERE family_id = ${familyId} AND revoked_at IS NULL RETURNING family_id`,
+        ),
+      revokeAllForUser: async (userId, at, reason) =>
+        familiesOf(
+          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at}, revoked_reason = ${reason}
+            WHERE user_id = ${userId} AND revoked_at IS NULL RETURNING family_id`,
+        ),
+      revokeAllForDevice: async (deviceId, at, reason) =>
+        familiesOf(
+          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at}, revoked_reason = ${reason}
+            WHERE device_id = ${deviceId} AND revoked_at IS NULL RETURNING family_id`,
+        ),
+      // Single login (SESSIONS_MAX): keeps the new sign-in's family plus the user's `keep - 1`
+      // most recent other live families, and revokes the rest.
+      revokeOlderFamilies: async (userId, currentFamilyId, keep, at, reason) =>
+        familiesOf(
+          await tx`UPDATE identity.auth_sessions SET revoked_at = ${at}, revoked_reason = ${reason}
+            WHERE user_id = ${userId} AND revoked_at IS NULL AND family_id <> ${currentFamilyId}
+              AND family_id NOT IN (
+                SELECT family_id FROM identity.auth_sessions
+                WHERE user_id = ${userId} AND revoked_at IS NULL AND family_id <> ${currentFamilyId}
+                GROUP BY family_id ORDER BY max(created_at) DESC, family_id DESC LIMIT ${keep - 1})
+            RETURNING family_id`,
+        ),
     },
     devices: {
       insert: async (d) => {
-        await tx`INSERT INTO identity.devices (id, user_id, platform, app_version, created_at, last_seen_at)
-          VALUES (${d.id}, ${d.userId}, ${d.platform}, ${d.appVersion}, ${d.at}, ${d.at})`;
+        await tx`INSERT INTO identity.devices (id, user_id, platform, app_version, created_at, last_seen_at, install_hash)
+          VALUES (${d.id}, ${d.userId}, ${d.platform}, ${d.appVersion}, ${d.at}, ${d.at}, ${d.installHash ?? null})`;
       },
+      findByInstall: async (userId, installHash) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM identity.devices WHERE user_id = ${userId}
+              AND install_hash = ${installHash} AND revoked_at IS NULL
+              ORDER BY last_seen_at DESC LIMIT 1`
+          )[0]
+        ) ?? null,
+      hasAny: async (userId) =>
+        (await tx`SELECT 1 FROM identity.devices WHERE user_id = ${userId} LIMIT 1`).length > 0,
       listActive: async (userId) =>
         /** @type {any} */ (
           await tx`SELECT * FROM identity.devices WHERE user_id = ${userId} AND revoked_at IS NULL ORDER BY last_seen_at DESC LIMIT 50`
@@ -132,6 +216,20 @@ export function createIdentityStores(tx) {
             AND (expires_at IS NULL OR expires_at > ${now}) LIMIT 1`
         ).length > 0,
     },
+    bannedPhones: {
+      insert: async ({ banId, phoneHmac, expiresAt }) => {
+        await tx`INSERT INTO identity.banned_phones (ban_id, phone_hmac, expires_at)
+          VALUES (${banId}, ${phoneHmac}, ${expiresAt}) ON CONFLICT (ban_id) DO NOTHING`;
+      },
+      removeByBan: async (banId) => {
+        await tx`DELETE FROM identity.banned_phones WHERE ban_id = ${banId}`;
+      },
+      isBanned: async (phoneHmac, now) =>
+        (
+          await tx`SELECT 1 FROM identity.banned_phones WHERE phone_hmac = ${phoneHmac}
+            AND (expires_at IS NULL OR expires_at > ${now}) LIMIT 1`
+        ).length > 0,
+    },
     inviteCodes: {
       insert: async (c) => {
         await tx`INSERT INTO identity.invite_codes (id, code_hash, college_id, label, max_uses, expires_at, created_at)
@@ -162,9 +260,91 @@ export function createIdentityStores(tx) {
         /** @type {any} */ (
           await tx`SELECT notice_version, purposes, granted_at, withdrawn_at FROM identity.consents WHERE user_id = ${userId} ORDER BY granted_at`
         ),
+      // Phase 15A: withdraws one purpose. A consent that also covers other purposes is withdrawn
+      // and re-recorded without it (same notice and time), so the other purposes stand.
+      withdrawPurpose: async (userId, purpose, at, newId) => {
+        const rows = /** @type {any[]} */ (
+          await tx`UPDATE identity.consents SET withdrawn_at = ${at}
+            WHERE user_id = ${userId} AND ${purpose} = ANY(purposes) AND withdrawn_at IS NULL
+            RETURNING notice_version, purposes, granted_at`
+        );
+        for (const row of rows) {
+          const rest = row.purposes.filter((/** @type {string} */ p) => p !== purpose);
+          if (rest.length === 0) continue;
+          await tx`INSERT INTO identity.consents (id, user_id, notice_version, purposes, granted_at)
+            VALUES (${newId()}, ${userId}, ${row.noticeVersion}, ${rest}, ${row.grantedAt})`;
+        }
+        return rows.length;
+      },
+    },
+    legalHolds: {
+      insert: async (h) => {
+        await tx`INSERT INTO identity.legal_holds (id, user_id, reason, reference, placed_by, placed_at)
+          VALUES (${h.id}, ${h.userId}, ${h.reason}, ${h.reference}, ${h.placedBy}, ${h.at})`;
+      },
+      active: async (userId) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM identity.legal_holds WHERE user_id = ${userId} AND released_at IS NULL
+            ORDER BY placed_at`
+        ),
+      release: async (id, releasedBy, at) =>
+        /** @type {string | null} */ (
+          (
+            await tx`UPDATE identity.legal_holds SET released_at = ${at}, released_by = ${releasedBy}
+              WHERE id = ${id} AND released_at IS NULL RETURNING user_id`
+          ).at(0)?.userId ?? null
+        ),
+    },
+    piiAccess: { log: (/** @type {any} */ entry) => logPiiAccess(tx, entry) },
+    retainedContacts: {
+      find: async (userId) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM identity.retained_contacts WHERE user_id = ${userId}`)[0]
+        ) ?? null,
+      purge: async (now) =>
+        (
+          await tx`DELETE FROM identity.retained_contacts r WHERE purge_after < ${now}
+            AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h
+              WHERE h.user_id = r.user_id AND h.released_at IS NULL)`
+        ).count,
+    },
+    appealTokens: {
+      insert: async ({ tokenHash, userId, at, expiresAt }) => {
+        await tx`INSERT INTO identity.appeal_tokens (token_hash, user_id, created_at, expires_at)
+          VALUES (${tokenHash}, ${userId}, ${at}, ${expiresAt})`;
+      },
+      resolve: async (tokenHash, now) =>
+        /** @type {string | null} */ (
+          (
+            await tx`SELECT user_id FROM identity.appeal_tokens
+              WHERE token_hash = ${tokenHash} AND expires_at > ${now}`
+          )[0]?.userId ?? null
+        ),
+      purge: async (before) =>
+        (await tx`DELETE FROM identity.appeal_tokens WHERE expires_at < ${before}`).count,
+    },
+    securityActions: {
+      insert: async (a) => {
+        await tx`INSERT INTO identity.security_actions (id, user_id, kind, token_hash, device_id, created_at, expires_at)
+          VALUES (${a.id}, ${a.userId}, ${a.kind}, ${a.tokenHash}, ${a.deviceId}, ${a.at}, ${a.expiresAt})`;
+      },
+      findByTokenHashForUpdate: async (tokenHash) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM identity.security_actions WHERE token_hash = ${tokenHash} FOR UPDATE`
+          )[0]
+        ) ?? null,
+      markUsed: async (id, at) => {
+        await tx`UPDATE identity.security_actions SET used_at = ${at} WHERE id = ${id}`;
+      },
     },
     retention: retentionQueries(tx),
   };
+}
+
+/** Distinct family ids of revoked rows. @param {readonly any[]} rows @returns {string[]} */
+function familiesOf(rows) {
+  return [...new Set(rows.map((r) => /** @type {string} */ (r.familyId)))];
 }
 
 /**
@@ -178,15 +358,31 @@ function retentionQueries(tx) {
       (
         await tx`DELETE FROM identity.auth_sessions WHERE expires_at < ${olderThan} OR revoked_at < ${olderThan}`
       ).count,
-    /** Ban records of bans that expired before the cutoff. @param {Date} olderThan */
+    /** Ban records of bans that expired before the cutoff (emails and phones). @param {Date} olderThan */
     purgeExpiredBannedEmails: async (olderThan) =>
-      (await tx`DELETE FROM identity.banned_emails WHERE expires_at <= ${olderThan}`).count,
+      (await tx`DELETE FROM identity.banned_emails WHERE expires_at <= ${olderThan}`).count +
+      (await tx`DELETE FROM identity.banned_phones WHERE expires_at <= ${olderThan}`).count,
     /** Devices revoked before the cutoff. @param {Date} olderThan */
     purgeDevices: async (olderThan) =>
       (await tx`DELETE FROM identity.devices WHERE revoked_at < ${olderThan}`).count,
+    /** Security links and appeal tokens that expired before the cutoff. @param {Date} olderThan */
+    purgeSecurityActions: async (olderThan) =>
+      (await tx`DELETE FROM identity.security_actions WHERE expires_at < ${olderThan}`).count +
+      (await tx`DELETE FROM identity.appeal_tokens WHERE expires_at < ${olderThan}`).count,
     /** Accounts deleted before the cutoff (erasure). Cascades to sessions, devices, consents. @param {Date} olderThan */
+    // A held account (or one whose erasure is still deferred) is never purged (ADR 0036).
     purgeDeletedUsers: async (olderThan) =>
-      (await tx`DELETE FROM identity.users WHERE deleted_at < ${olderThan}`).count,
+      (
+        await tx`DELETE FROM identity.users u WHERE deleted_at < ${olderThan}
+          AND erasure_deferred_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h WHERE h.user_id = u.id)`
+      ).count,
+    purgeRetainedContacts: async () =>
+      (
+        await tx`DELETE FROM identity.retained_contacts r WHERE purge_after < now()
+          AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h
+            WHERE h.user_id = r.user_id AND h.released_at IS NULL)`
+      ).count,
   };
 }
 

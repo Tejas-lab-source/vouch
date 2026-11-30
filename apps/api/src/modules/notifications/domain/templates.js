@@ -6,7 +6,7 @@
  * knows (conversation and match ids), never internal user ids.
  * @typedef {object} PushTemplate
  * @property {string} name
- * @property {'pushMatches' | 'pushMessages' | 'pushLikesDigest'} pref  The preference that turns it off.
+ * @property {'pushMatches' | 'pushMessages' | 'pushLikesDigest' | null} pref  The preference that turns it off; null for security notices, which cannot be turned off or held for quiet hours (Phase 15A).
  * @property {(params: Record<string, string>) => { title: string, body: string, data: Record<string, string> }} render
  */
 
@@ -40,6 +40,50 @@ export const V1_TEMPLATES = [
           ? 'Someone liked your profile.'
           : `${Number(p.count) > 99 ? '99+' : Number(p.count)} people liked your profile.`,
       data: { type: 'likes.digest' },
+    }),
+  },
+  {
+    // Phase 15A (ADR 0031): a new-device sign-in. No device name, place or time on the lock
+    // screen; the email has the "this wasn't me" link.
+    name: 'security.new_sign_in',
+    pref: null,
+    render: () => ({
+      title: 'New sign-in',
+      body: 'Your account was signed in on another device. If this wasn’t you, check your email.',
+      data: { type: 'security.new_sign_in' },
+    }),
+  },
+  {
+    // Phase 15A (ADR 0038): graduation re-verification. An account notice, not marketing.
+    name: 'graduation.reminder',
+    pref: null,
+    render: (p) => ({
+      title: p.status === 'lapsed' ? 'Your profile is paused' : 'Still a student?',
+      body:
+        p.status === 'lapsed'
+          ? 'Confirm with your college email to show your profile again.'
+          : 'Confirm with your college email to keep your profile visible after graduation.',
+      data: { type: 'graduation.reminder' },
+    }),
+  },
+  {
+    // Phase 15A (ADR 0035): a moderator's warning. The reason is shown only in the app.
+    name: 'safety.warning',
+    pref: null,
+    render: () => ({
+      title: 'A note from Vouch safety',
+      body: 'Open the app to read a message about your account.',
+      data: { type: 'safety.warning' },
+    }),
+  },
+  {
+    // Phase 15A (ADR 0035): a moderator asked for a short live face check.
+    name: 'verification.request',
+    pref: null,
+    render: () => ({
+      title: 'Please confirm it’s you',
+      body: 'Your profile is paused until you complete a short live face check.',
+      data: { type: 'verification.request' },
     }),
   },
 ];

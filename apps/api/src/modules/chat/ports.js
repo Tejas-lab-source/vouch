@@ -39,8 +39,9 @@
  *   insert(m: MessageRecord): Promise<void>,
  *   byClientId(conversationId: string, clientMsgId: string): Promise<MessageRecord | null>,
  *   last(conversationId: string, seq: number): Promise<MessageRecord | null>,
- *   after(conversationId: string, afterSeq: number, limit: number): Promise<MessageRecord[]>,
- *   before(conversationId: string, beforeSeq: number, limit: number): Promise<MessageRecord[]>,
+ *   after(conversationId: string, afterSeq: number, limit: number, options?: { includeDisabled?: boolean }): Promise<MessageRecord[]>,
+ *   before(conversationId: string, beforeSeq: number, limit: number, options?: { includeDisabled?: boolean }): Promise<MessageRecord[]>,
+ *   setDisabled(conversationId: string, seqs: readonly number[], at: Date | null): Promise<number>,
  *   countBySender(conversationId: string, senderId: string, upTo: number): Promise<number>,
  *   sentBy(userId: string): Promise<MessageRecord[]>,
  *   removeBySender(userId: string): Promise<number>,
@@ -82,7 +83,7 @@
  * @property {{ getCards: (ids: readonly string[]) => Promise<any[]> }} profiles
  * @property {{ blockPolicy: { isBlocked: (a: string, b: string) => Promise<boolean> }, bannedAmong: (ids: readonly string[]) => Promise<Set<string>>, blockersBetween: (a: string, b: string) => Promise<string[]> }} safety
  * @property {{ getMatch: (id: string) => Promise<{ id: string, userLow: string, userHigh: string, unmatchedAt: Date | null, anonymisedAt: Date | null } | null> }} matching
- * @property {{ messagesPerMinute: number, maxLinksPerMessage: number, linksAfterMessages: number }} settings
+ * @property {{ messagesPerMinute: number, maxLinksPerMessage: number, linksAfterMessages: number, chatScan?: boolean }} settings
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId  Tombstone ids for deleted members (Phase 14).
  * @property {import('pino').Logger} logger

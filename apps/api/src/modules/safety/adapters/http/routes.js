@@ -1,6 +1,21 @@
 // @ts-check
 import {
+  acknowledgeWarning,
+  getAppealStatus,
+  getMyVerificationRequest,
+  listMyWarnings,
+  submitAppeal,
+  submitGrievance,
   blockUser,
+  completeFaceCheck,
+  completeFaceCheckFromLink,
+  createFaceCheckWebLink,
+  createIdDocumentUploads,
+  createReferencePhotoUpload,
+  getVerificationStatus,
+  startFaceCheck,
+  startFaceCheckFromLink,
+  submitReferencePhoto,
   createIdCardUploads,
   listMyBlocks,
   reportUser,
@@ -25,7 +40,8 @@ function contextOf(request) {
 
 /**
  * HTTP adapter for safety: blocking (Phase 7), reports and the ID-card fallback (Phase 10).
- * @param {Record<'block' | 'report' | 'createIdCardUploads' | 'submitIdCard' | 'listMyBlocks' | 'unblockMine', import('../../../../platform/use-case.js').Handler>} handlers
+ * Phase 15A adds the Path 2 steps (ADR 0032), warnings, appeals and verification requests.
+ * @param {Record<'submitGrievance' | 'listMyWarnings' | 'acknowledgeWarning' | 'submitAppeal' | 'getAppealStatus' | 'getMyVerificationRequest' | 'block' | 'report' | 'createIdCardUploads' | 'submitIdCard' | 'listMyBlocks' | 'unblockMine' | 'getVerificationStatus' | 'createReferencePhotoUpload' | 'submitReferencePhoto' | 'startFaceCheck' | 'completeFaceCheck' | 'createFaceCheckWebLink' | 'startFaceCheckFromLink' | 'completeFaceCheckFromLink' | 'createIdDocumentUploads', import('../../../../platform/use-case.js').Handler>} handlers
  */
 export function safetyRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
@@ -54,5 +70,91 @@ export function safetyRoutes(handlers) {
         }),
       );
     }
+    app.route(
+      contractRoute(getVerificationStatus, async (request) =>
+        handlers.getVerificationStatus({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(createReferencePhotoUpload, async (request, reply) => {
+        reply.code(201);
+        return handlers.createReferencePhotoUpload(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(submitReferencePhoto, async (request, reply) => {
+        reply.code(201);
+        return handlers.submitReferencePhoto(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(startFaceCheck, async (request, reply) => {
+        reply.code(201);
+        return handlers.startFaceCheck({}, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(completeFaceCheck, async (request) =>
+        handlers.completeFaceCheck(
+          { .../** @type {any} */ (request.body), id: /** @type {any} */ (request.params).id },
+          contextOf(request),
+        ),
+      ),
+    );
+    app.route(
+      contractRoute(createFaceCheckWebLink, async (request, reply) => {
+        reply.code(201);
+        return handlers.createFaceCheckWebLink({}, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(startFaceCheckFromLink, async (request, reply) => {
+        reply.code(201);
+        return handlers.startFaceCheckFromLink(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(completeFaceCheckFromLink, async (request) =>
+        handlers.completeFaceCheckFromLink(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(createIdDocumentUploads, async (request, reply) => {
+        reply.code(201);
+        return handlers.createIdDocumentUploads(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(listMyWarnings, async (request) =>
+        handlers.listMyWarnings({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(acknowledgeWarning, async (request) =>
+        handlers.acknowledgeWarning(request.params, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(submitGrievance, async (request, reply) => {
+        reply.code(201);
+        return handlers.submitGrievance(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(submitAppeal, async (request, reply) => {
+        reply.code(201);
+        return handlers.submitAppeal(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(getAppealStatus, async (request) =>
+        handlers.getAppealStatus(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(getMyVerificationRequest, async (request) =>
+        handlers.getMyVerificationRequest({}, contextOf(request)),
+      ),
+    );
   };
 }

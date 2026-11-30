@@ -132,6 +132,50 @@ jobs:
       - name: Bundle for Android and iOS (Metro, Hermes)
         run: pnpm --filter @vouch/mobile export:check
 
+  mobile-native:
+    # Phase 15A (owner-approved): the native face-liveness module (apps/mobile/modules/
+    # face-liveness, Amplify Swift and Android pinned) must compile. This needs an EAS build,
+    # so it runs only when the owner has added the EXPO_ACCESS_TOKEN repository secret (read by
+    # eas-cli as EXPO_TOKEN); without it the
+    # job passes with a notice (an owner check after adding keys).
+    name: Mobile native build (EAS, face liveness module)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
+    steps:
+      - name: Skipped without EXPO_TOKEN
+        if: env.EXPO_TOKEN == ''
+        run: echo "::notice::EXPO_ACCESS_TOKEN is not set, so the EAS native build check is skipped."
+
+      - uses: actions/checkout@v7
+        if: env.EXPO_TOKEN != ''
+
+      - uses: pnpm/action-setup@v6
+        if: env.EXPO_TOKEN != ''
+
+      - uses: actions/setup-node@v7
+        if: env.EXPO_TOKEN != ''
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        if: env.EXPO_TOKEN != ''
+        run: pnpm install --frozen-lockfile
+
+      - name: EAS development build, Android (compiles the native modules)
+        if: env.EXPO_TOKEN != ''
+        working-directory: apps/mobile
+        run: pnpm exec eas build --platform android --profile development --non-interactive --wait
+
+      - name: EAS development build, iOS simulator (compiles the Swift module)
+        if: env.EXPO_TOKEN != ''
+        working-directory: apps/mobile
+        run: pnpm exec eas build --platform ios --profile development-simulator --non-interactive --wait
+
   docker:
     name: Compose services and Docker image
     runs-on: ubuntu-latest

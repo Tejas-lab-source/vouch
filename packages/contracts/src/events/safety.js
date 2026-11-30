@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportContext, ReportReason } from '../common/codes.js';
+import { ReportCategory, ReportContext, ReportPriority, ReportReason } from '../common/codes.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 import { defineEvent } from './envelope.js';
 
@@ -22,6 +22,8 @@ export const reportCreated = defineEvent({
     context: ReportContext,
     reason: ReportReason,
     createdAt: Timestamp,
+    category: ReportCategory.optional().describe('Phase 15A: the precise category.'),
+    priority: ReportPriority.optional(),
   }),
 });
 
@@ -56,7 +58,83 @@ export const verificationDecided = defineEvent({
   }),
 });
 
+export const reportContentDisabled = defineEvent({
+  name: 'report.content_disabled.v1',
+  producer: 'safety',
+  description:
+    'Phase 15A (ADR 0033, "disable first"): reported chat messages are disabled (or restored ' +
+    'after review). Chat stops serving them. Photos and the profile are handled through the ' +
+    'profiles API in the same request.',
+  payload: z.strictObject({
+    reportId: Uuidv7,
+    conversationId: Uuidv7,
+    seqs: z.array(z.int().min(1)).min(1).max(20),
+    disabled: z.boolean(),
+    at: Timestamp,
+  }),
+});
+
+export const userWarned = defineEvent({
+  name: 'user.warned.v1',
+  producer: 'safety',
+  description:
+    'Phase 15A (ADR 0035): a warning for the user, shown in the app. Notifications pushes.',
+  payload: z.strictObject({ userId: Uuidv7, warningId: Uuidv7, createdAt: Timestamp }),
+});
+
+export const verificationRequested = defineEvent({
+  name: 'verification.requested.v1',
+  producer: 'safety',
+  description:
+    'Phase 15A (ADR 0035): a moderator asked a user for a live face check. Profiles hides the ' +
+    'profile until it passes (`resolved`); notifications tells the user.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    requestId: Uuidv7,
+    status: z.enum(['open', 'in_review', 'passed', 'failed', 'expired']),
+    dueAt: Timestamp,
+    at: Timestamp,
+  }),
+});
+
+export const appealDecided = defineEvent({
+  name: 'appeal.decided.v1',
+  producer: 'safety',
+  description:
+    'Phase 15A (ADR 0035): a ban appeal was decided. An overturned ban is lifted (user.unbanned.v1 ' +
+    'follows); identity emails nothing (the student signs in again).',
+  payload: z.strictObject({
+    appealId: Uuidv7,
+    userId: Uuidv7,
+    banId: Uuidv7,
+    decision: z.enum(['upheld', 'overturned']),
+    decidedAt: Timestamp,
+  }),
+});
+
+export const reportSlaAlert = defineEvent({
+  name: 'report.sla_alert.v1',
+  producer: 'safety',
+  description:
+    'Phase 15A (ADR 0033): a priority case needs attention (NCII at 1 h if not yet disabled ' +
+    'or reviewed; other priority cases at 12 and 20 h). Notifications emails the staff alert ' +
+    'address (ids and category only).',
+  payload: z.strictObject({
+    reportId: Uuidv7,
+    priority: ReportPriority,
+    category: ReportCategory,
+    hoursOpen: z.int().min(0),
+    dueAt: Timestamp,
+    contentDisabled: z.boolean(),
+  }),
+});
+
 export const safetyEvents = [
+  reportSlaAlert,
+  reportContentDisabled,
+  userWarned,
+  verificationRequested,
+  appealDecided,
   userBlocked,
   reportCreated,
   userBanned,

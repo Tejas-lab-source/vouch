@@ -60,7 +60,7 @@ export function makeReview({ read, storage, clock, logger, settings, metrics }) 
       return { overdue };
     },
 
-    /** Private objects under `verification/` (ID cards and selfies). */
+    /** Private objects under `verification/` (ID cards, selfies; Phase 15A: sealed images). */
     privateObjects: {
       /** @param {{ key: string, contentType: string, contentLength: number }} input */
       presignPut: async ({ key, contentType, contentLength }) => {
@@ -86,6 +86,23 @@ export function makeReview({ read, storage, clock, logger, settings, metrics }) 
       remove: async (objectKeys) => {
         objectKeys.forEach(assertPrivateKey);
         if (objectKeys.length > 0) await storage.remove(objectKeys);
+      },
+      /**
+       * Reads a private object (Phase 15A: safety seals uploads with PII encryption, then
+       * deletes the plain copy). At most `maxBytes`.
+       * @param {string} key @param {number} maxBytes
+       */
+      read: async (key, maxBytes) => {
+        assertPrivateKey(key);
+        return storage.read(key, maxBytes);
+      },
+      /**
+       * Writes an already-encrypted private object (never served by the CDN).
+       * @param {string} key @param {Buffer} body
+       */
+      write: async (key, body) => {
+        assertPrivateKey(key);
+        await storage.write(key, body, { contentType: 'application/octet-stream' });
       },
     },
   };

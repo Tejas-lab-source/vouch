@@ -5,7 +5,13 @@ export {
   noAnalytics,
   sanitizeProps,
 } from './analytics/index.js';
-export { createAuthFlow, errorKey } from './auth.js';
+export {
+  createAuthFlow,
+  createInstallId,
+  endedNoticeKey,
+  errorKey,
+  INSTALL_ID_KEY,
+} from './auth.js';
 export {
   mergeMessages,
   messageState,
@@ -36,7 +42,15 @@ export {
   useReorderPhotos,
   xhrPut,
 } from './photos/index.js';
-export { useMyProfile, useUpdateProfile } from './profile/index.js';
+export {
+  collegeChip,
+  gradYearChoices,
+  graduationNotice,
+  useGraduation,
+  useMyProfile,
+  useUpdateProfile,
+  verificationKey,
+} from './profile/index.js';
 export {
   AppServicesProvider,
   Slot,
@@ -48,7 +62,23 @@ export {
   useSlotItems,
 } from './react.jsx';
 export { createFeatureRegistry, defineClientFeature, SLOTS } from './registry.js';
-export { useBlock, useReport } from './safety/index.js';
+export {
+  appealTokenOf,
+  conversationAsText,
+  unacknowledged,
+  useAppeal,
+  useBlock,
+  useConversationExport,
+  useGrievance,
+  useWithdrawBiometric,
+  useReport,
+  useVerificationRequest,
+  useWarnings,
+  VERIFICATION_REQUEST_KEY,
+  WARNINGS_KEY,
+} from './safety/index.js';
+export { useScreenshotWarning } from './safety/screenshot.js';
+/** @typedef {import('./safety/screenshot.js').ScreenshotSubscribe} ScreenshotSubscribe */
 export {
   minutesToTime,
   timeToMinutes,
@@ -82,3 +112,12 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./push/index.js').PushPort} PushPort
  * @typedef {import('./chat/persist.js').KeyValueStorage} KeyValueStorage
  */
+export {
+  nextVerificationStep,
+  openFaceCheckOnWeb,
+  putToTarget,
+  runNativeFaceCheck,
+  useFaceCheckLink,
+  useVerification,
+  VERIFICATION_KEY,
+} from './verification/index.js';

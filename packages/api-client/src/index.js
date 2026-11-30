@@ -46,6 +46,8 @@ export function createSession({
   if (transport === 'body' && !storage) throw new Error('body transport needs a token storage');
   /** @type {{ token: string, expiresAt: number } | null} */
   let access = null;
+  /** Why the last session ended, for the sign-in screen (Phase 15A). @type {string | null} */
+  let endedReason = null;
   /** @type {Set<(signedIn: boolean) => void>} */
   const listeners = new Set();
   const notify = () => listeners.forEach((listener) => listener(access !== null));
@@ -62,6 +64,7 @@ export function createSession({
 
   /** @param {{ accessToken: string, accessTokenExpiresAt: string, refreshToken?: string }} pair */
   async function accept(pair) {
+    endedReason = null;
     access = { token: pair.accessToken, expiresAt: Date.parse(pair.accessTokenExpiresAt) };
     if (transport === 'body' && pair.refreshToken) await storage?.set(pair.refreshToken);
     notify();
@@ -82,12 +85,19 @@ export function createSession({
       await accept(tokens);
       return tokens.accessToken;
     } catch (error) {
-      if (error instanceof ApiError && SESSION_OVER.has(error.code)) await end();
+      if (error instanceof ApiError && SESSION_OVER.has(error.code))
+        await end(reasonOf(error.code));
       throw error;
     }
   }
 
-  async function end() {
+  /**
+   * Ends the session. `reason` (for example `signed_in_elsewhere`) is kept until the next
+   * sign-in so the sign-in screen can say why.
+   * @param {string | null} [reason]
+   */
+  async function end(reason = null) {
+    if (reason) endedReason = reason;
     access = null;
     if (transport === 'body') await storage?.clear();
     notify();
@@ -98,6 +108,8 @@ export function createSession({
     accept,
     refresh,
     end,
+    /** Why the session last ended (`signed_in_elsewhere`, `banned`, …), or null. */
+    endedReason: () => endedReason,
     /** The current access token, or null when signed out. */
     accessToken: () => access?.token ?? null,
     /** Epoch ms when the access token expires (for the socket's `auth.refresh`). */
@@ -126,8 +138,19 @@ export function createSessionClient({ session, baseUrl, appVersion, fetch: fetch
     ...(newKey ? { newKey } : {}),
     credentials: session.transport === 'cookie' ? 'include' : 'omit',
     tokens: { get: () => session.accessToken(), refresh: () => session.refresh() },
-    onSessionEnded: () => void session.end(),
+    onSessionEnded: (error) => void session.end(reasonOf(error.code)),
   });
 }
 
 export { ENDPOINTS };
+
+/**
+ * The reason a client shows for an ended session.
+ * @param {string} code
+ * @returns {string | null}
+ */
+export function reasonOf(code) {
+  if (code === 'SIGNED_IN_ELSEWHERE') return 'signed_in_elsewhere';
+  if (code === 'ACCOUNT_BANNED') return 'banned';
+  return null;
+}

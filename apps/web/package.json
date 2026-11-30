@@ -19,6 +19,8 @@
     "design:shots": "playwright test --config playwright.design.config.js --trace off"
   },
   "dependencies": {
+    "@aws-amplify/ui-react": "6.15.6",
+    "@aws-amplify/ui-react-liveness": "3.7.0",
     "@sentry/react": "11.11.0",
     "@tanstack/react-query": "5.107.1",
     "@tanstack/react-virtual": "3.14.26",
@@ -28,6 +30,7 @@
     "@vouch/i18n": "workspace:*",
     "@vouch/realtime": "workspace:*",
     "@vouch/ui-web": "workspace:*",
+    "aws-amplify": "6.22.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-router": "8.5.1",

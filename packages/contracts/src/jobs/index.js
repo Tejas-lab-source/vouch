@@ -93,7 +93,15 @@ export const JOBS = Object.freeze(
         payload: z.strictObject({
           deliveryId: Uuidv7,
           userId: Uuidv7,
-          template: z.enum(['match.new', 'message.new', 'likes.digest']),
+          template: z.enum([
+            'match.new',
+            'message.new',
+            'likes.digest',
+            'security.new_sign_in',
+            'graduation.reminder',
+            'safety.warning',
+            'verification.request',
+          ]),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),
       }),
@@ -127,6 +135,22 @@ export const JOBS = Object.freeze(
         name: 'platform.consistencyCheck',
         queue: 'bulk',
         description: 'Nightly: count cross-module invariant violations (metrics and alerts).',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'safety.slaTick',
+        queue: 'bulk',
+        description:
+          'Every 5 minutes (Phase 15A, ADR 0033): SLA alerts for priority cases, a retry of ' +
+          'any automatic disable that failed, and expiry of verification requests.',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'identity.graduationTick',
+        queue: 'bulk',
+        description:
+          'Daily (Phase 15A, ADR 0038): move college-email accounts to due_soon or lapsed ' +
+          'and emit user.graduation_changed.v1.',
         payload: z.strictObject({}),
       }),
       defineJob({

@@ -46,6 +46,8 @@ export default defineModule({
     'match.unmatched.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.unmatched.v1'),
     'user.blocked.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.blocked.v1'),
     'user.deleted.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.deleted.v1'),
+    'report.content_disabled.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'report.content_disabled.v1'),
   },
   jobs: {
     queue: 'bulk',

@@ -80,6 +80,102 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `user.signed_in.v1` (Phase 15A): a sign-in on a new device pushes a security notice to
+     * the account's devices. Identity emails the "this wasn't me" link itself.
+     * @param {{ userId: string, deviceId: string, newDevice: boolean }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onUserSignedIn(payload, { tx }) {
+      if (!payload.newDevice || !settings.loginAlerts) return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'security.new_sign_in',
+          params: {},
+          dedupeKey: `sign-in:${payload.deviceId}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `user.graduation_changed.v1` (Phase 15A): a reminder when re-verification is due soon,
+     * and when the profile was paused for it. One per state change.
+     * @param {{ userId: string, status: 'ok' | 'due_soon' | 'lapsed', changedAt: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onGraduationChanged(payload, { tx }) {
+      if (payload.status === 'ok') return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'graduation.reminder',
+          params: { status: payload.status },
+          dedupeKey: `graduation:${payload.userId}:${payload.status}:${payload.changedAt.slice(0, 10)}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `user.warned.v1` (Phase 15A): one push per warning; the text is read in the app.
+     * @param {{ userId: string, warningId: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onUserWarned(payload, { tx }) {
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'safety.warning',
+          params: {},
+          dedupeKey: `warning:${payload.warningId}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `verification.requested.v1` (Phase 15A): a push when a moderator opens the request.
+     * @param {{ userId: string, requestId: string, status: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onVerificationRequested(payload, { tx }) {
+      if (payload.status !== 'open') return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'verification.request',
+          params: {},
+          dedupeKey: `verification-request:${payload.requestId}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `report.sla_alert.v1` (Phase 15A, ADR 0033): emails the staff alert address. Ids,
+     * category and hours only. Without ADMIN_ALERT_EMAIL the alert is logged (and the Grafana
+     * alert on open NCII cases still fires).
+     * @param {{ reportId: string, priority: string, category: string, hoursOpen: number }} payload
+     */
+    async onReportSlaAlert(payload) {
+      const subject = `[${payload.priority.toUpperCase()}] report open ${payload.hoursOpen} h (${payload.category})`;
+      if (!settings.alertEmail) {
+        logger.warn({ reportId: payload.reportId, priority: payload.priority }, subject);
+        return;
+      }
+      await email
+        .send({
+          to: settings.alertEmail,
+          subject,
+          text: `A ${payload.priority} case (${payload.category}) has been open for ${payload.hoursOpen} h. Report id: ${payload.reportId}.`,
+        })
+        .catch((err) =>
+          logger.error({ err, reportId: payload.reportId }, 'SLA alert email failed'),
+        );
+    },
+
+    /**
      * `user.deleted.v1`: preferences and the delivery log go.
      * @param {{ userId: string }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context

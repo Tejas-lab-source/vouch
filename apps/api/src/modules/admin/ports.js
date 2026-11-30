@@ -7,6 +7,7 @@
  * @property {StoreGroup} staff  `admin.admin_users`
  * @property {StoreGroup} sessions  `admin.sessions` (Phase 14)
  * @property {StoreGroup} audit  `admin.audit_log` (append-only)
+ * @property {StoreGroup} lawful  Lawful requests, approvals, disclosures (append-only) and packages (Phase 15A)
  * @property {StoreGroup} flags  `platform.feature_flags`
  * @property {StoreGroup} platform  colleges and deletion progress (read-only)
  */
@@ -37,6 +38,9 @@
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {import('pino').Logger} logger
+ * @property {{ seal: (p: string | Buffer, aad: string) => Buffer, open: (s: Buffer, aad: string) => Buffer }} [pii]  Seals lawful packages (Phase 15A).
+ * @property {(text: string) => string} [sha256]
+ * @property {{ approvers: number, ttlHours: number }} [lawfulSettings]  LAWFUL_EXPORT_APPROVERS, LAWFUL_EXPORT_TTL_HOURS.
  */
 
 export {};

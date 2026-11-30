@@ -1,0 +1,157 @@
+// @ts-check
+import { isOtp } from '@vouch/domain';
+import { errorKey, nextVerificationStep, useVerification } from '@vouch/features-core';
+import { t } from '@vouch/i18n';
+import { Button, Input, OtpInput, Skeleton } from '@vouch/ui-web';
+import { useId, useState } from 'react';
+import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
+
+/**
+ * Path 2 (Phase 15A, ADR 0032): the steps after a student-ID sign-up, in the server's order:
+ * phone, reference photo, a short live face check, the ID's front and back, then review.
+ */
+export function VerifyPage() {
+  const v = useVerification();
+  const step = nextVerificationStep(v.status.data);
+  const steps = /** @type {const} */ (['phone', 'reference', 'face', 'id']);
+  const index = steps.indexOf(/** @type {any} */ (step));
+  return (
+    <main className="w-page w-auth">
+      <section className="w-auth__card" aria-labelledby="verify-title">
+        <h1 id="verify-title" className="w-title">
+          {t('verify.title')}
+        </h1>
+        {index >= 0 ? (
+          <p className="w-muted">{t('verify.progress', { n: index + 1, total: steps.length })}</p>
+        ) : null}
+        {step === 'loading' ? <Skeleton height={44} /> : null}
+        {step === 'phone' ? <PhoneStep v={v} /> : null}
+        {step === 'reference' ? <ReferenceStep v={v} /> : null}
+        {step === 'face' || step === 'rejected' ? (
+          <>
+            {step === 'rejected' ? <p role="alert">{t('verify.rejected')}</p> : null}
+            <h2 className="w-subtitle">{t('verify.face.title')}</h2>
+            <FaceCheck
+              start={() => v.startFace.mutateAsync()}
+              finish={({ faceCheckId, simulate }) =>
+                v.finishFace.mutateAsync({ id: faceCheckId, ...(simulate ? { simulate } : {}) })
+              }
+              onPassed={() => {}}
+            />
+          </>
+        ) : null}
+        {step === 'id' ? <IdStep v={v} /> : null}
+        {step === 'waiting' ? <p role="status">{t('verify.waiting')}</p> : null}
+        {step === 'done' ? <p role="status">{t('verify.done')}</p> : null}
+      </section>
+    </main>
+  );
+}
+
+/** @param {{ v: ReturnType<typeof useVerification> }} props */
+function PhoneStep({ v }) {
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  const sent = v.sendPhoneCode.isSuccess;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError(null);
+        const onError = (/** @type {unknown} */ err) => setError(t(errorKey(err)));
+        if (!sent) v.sendPhoneCode.mutate(phone, { onError });
+        else if (!isOtp(code)) setError(t('auth.code.invalid'));
+        else v.confirmPhone.mutate({ phone, code }, { onError });
+      }}
+    >
+      <h2 className="w-subtitle">{t('verify.phone.title')}</h2>
+      <Input
+        label={t('verify.phone.label')}
+        type="tel"
+        autoComplete="tel"
+        inputMode="tel"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+        error={sent ? null : error}
+        disabled={sent}
+      />
+      {sent ? (
+        <OtpInput label={t('verify.phone.code')} value={code} onChange={setCode} error={error} />
+      ) : null}
+      <Button type="submit" block loading={v.sendPhoneCode.isPending || v.confirmPhone.isPending}>
+        {sent ? t('common.continue') : t('verify.phone.send')}
+      </Button>
+    </form>
+  );
+}
+
+/** @param {{ label: string, onFile: (file: File) => void, hint?: string }} props */
+function FilePicker({ label, onFile, hint }) {
+  const id = useId();
+  return (
+    <div className="v-field">
+      <label className="v-field__label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onFile(file);
+        }}
+      />
+      {hint ? <p className="v-field__hint">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** @param {{ v: ReturnType<typeof useVerification> }} props */
+function ReferenceStep({ v }) {
+  const [file, setFile] = useState(/** @type {File | null} */ (null));
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (file) v.uploadReference.mutate(file);
+      }}
+    >
+      <h2 className="w-subtitle">{t('verify.reference.title')}</h2>
+      <FilePicker
+        label={t('verify.reference.label')}
+        hint={t('verify.reference.hint')}
+        onFile={setFile}
+      />
+      {v.uploadReference.isError ? (
+        <p role="alert">{t(errorKey(v.uploadReference.error))}</p>
+      ) : null}
+      <Button type="submit" block disabled={!file} loading={v.uploadReference.isPending}>
+        {t('common.continue')}
+      </Button>
+    </form>
+  );
+}
+
+/** @param {{ v: ReturnType<typeof useVerification> }} props */
+function IdStep({ v }) {
+  const [front, setFront] = useState(/** @type {File | null} */ (null));
+  const [back, setBack] = useState(/** @type {File | null} */ (null));
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (front && back) v.uploadId.mutate({ front, back });
+      }}
+    >
+      <h2 className="w-subtitle">{t('verify.id.title')}</h2>
+      <FilePicker label={t('verify.id.front')} onFile={setFront} />
+      <FilePicker label={t('verify.id.back')} onFile={setBack} hint={t('verify.id.hint')} />
+      {v.uploadId.isError ? <p role="alert">{t(errorKey(v.uploadId.error))}</p> : null}
+      <Button type="submit" block disabled={!front || !back} loading={v.uploadId.isPending}>
+        {t('verify.id.submit')}
+      </Button>
+    </form>
+  );
+}

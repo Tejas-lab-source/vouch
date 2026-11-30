@@ -23,7 +23,7 @@ const base = {
 
 describe('endpoint definitions', () => {
   it('every path is under /v1 and every id and route is unique', () => {
-    expect(ENDPOINTS.length).toBe(53);
+    expect(ENDPOINTS.length).toBe(93);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);
@@ -74,11 +74,17 @@ describe('endpoint definitions', () => {
 });
 
 describe('events', () => {
-  it('defines the 16 v1 events, all named noun.verb.vN', () => {
+  it('defines the 26 v1 events, all named noun.verb.vN', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(
       [
+        'appeal.decided.v1',
         'audit.recorded.v1',
         'deck.served.v1',
+        'message.flagged.v1',
+        'report.content_disabled.v1',
+        'report.sla_alert.v1',
+        'user.warned.v1',
+        'verification.requested.v1',
         'match.created.v1',
         'match.unmatched.v1',
         'message.created.v1',
@@ -88,9 +94,13 @@ describe('events', () => {
         'profile.updated.v1',
         'report.created.v1',
         'user.banned.v1',
+        'user.biometric_withdrawn.v1',
         'user.blocked.v1',
         'user.created.v1',
         'user.deleted.v1',
+        'user.erasure_deferred.v1',
+        'user.graduation_changed.v1',
+        'user.signed_in.v1',
         'user.unbanned.v1',
         'verification.decided.v1',
       ].sort(),

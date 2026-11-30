@@ -8,6 +8,7 @@ import { hotp, stepAt } from '../../../src/modules/admin/domain/totp.js';
 import modules from '../../../src/modules/index.js';
 import { createS3Storage } from '../../../src/modules/media/adapters/storage/s3.js';
 import { createLogPush } from '../../../src/modules/notifications/adapters/push/log.js';
+import { createDevFaceVerification } from '../../../src/modules/safety/adapters/face/dev.js';
 import { createPlatform, startRole } from '../../../src/platform/boot.js';
 import { loadConfig } from '../../../src/platform/config.js';
 import { createLogger } from '../../../src/platform/logger.js';
@@ -23,7 +24,7 @@ const H = { 'x-app-version': '1.0.0' };
 export const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
-  consent: { noticeVersion: '2026-11-draft', purposes: ['matching'] },
+  consent: { noticeVersion: '2026-12-draft', purposes: ['matching'] },
 };
 
 /**
@@ -57,9 +58,13 @@ export async function startBackend(env = {}) {
   /** @type {{ to: string, code: string }[]} */
   const mail = [];
   /** @type {{ to: string, subject: string, text: string }[]} */
+  const notices = [];
+  /** @type {{ to: string, subject: string, text: string }[]} */
   const alerts = [];
   /** @type {(import('../../../src/modules/notifications/ports.js').PushMessage & { at: number })[]} */
   const pushes = [];
+  /** SMS codes (Phase 15A, Path 2). @type {{ to: string, code: string }[]} */
+  const sms = [];
   const invalidTokens = new Set();
   const moderation = { verdict: /** @type {'approve' | 'reject' | 'review'} */ ('approve') };
 
@@ -84,6 +89,16 @@ export async function startBackend(env = {}) {
     }),
   );
   const logger = createLogger({ level: /** @type {any} */ (process.env.P10_LOG ?? 'silent') });
+  const devFace = createDevFaceVerification();
+  /** @type {{ source: Buffer, target: Buffer }[]} */
+  const faceCompares = [];
+  const face = {
+    ...devFace,
+    compareFaces: async (/** @type {Buffer} */ source, /** @type {Buffer} */ target) => {
+      faceCompares.push({ source, target });
+      return devFace.compareFaces(source, target);
+    },
+  };
   const platform = await createPlatform({ config, logger });
   /** @type {any} */
   const app = await startRole({
@@ -93,8 +108,16 @@ export async function startBackend(env = {}) {
         identity: {
           email: {
             sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
+            sendNotice: async (/** @type {any} */ m) => void notices.push(m),
+          },
+          sms: {
+            name: 'test',
+            sendOtp: async (/** @type {any} */ m) => void sms.push({ to: m.to, code: m.code }),
           },
         },
+        // Phase 15A: the dev face provider, with every 1:1 comparison recorded (owner rule:
+        // a requested face check is never compared with the profile photos).
+        safety: { face },
         media: {
           contentCheck: {
             check: async () => ({ verdict: moderation.verdict, reasons: [], provider: 'test' }),
@@ -159,7 +182,12 @@ export async function startBackend(env = {}) {
         email,
         code,
         device: { platform: 'ios' },
-        signup: { ...SIGNUP, ...(opts.collegeId ? { collegeId: opts.collegeId } : {}) },
+        signup: {
+          ...SIGNUP,
+          ...(opts.collegeId ? { collegeId: opts.collegeId } : {}),
+          // Phase 15A: a Path 2 sign-up gives the separate biometric consent.
+          ...(opts.verification === 'id_card' ? { biometricConsent: true } : {}),
+        },
         ...extra,
       },
     });
@@ -360,12 +388,16 @@ export async function startBackend(env = {}) {
   };
 
   return {
+    sms,
+    faceCompares,
+    storage,
     infra,
     s3,
     keys,
     app,
     url,
     mail,
+    notices,
     alerts,
     pushes,
     invalidTokens,

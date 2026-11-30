@@ -1,6 +1,7 @@
 // @ts-check
 import { nextPhotoPosition } from '../domain/profile.js';
 import { applyChange } from './changes.js';
+import { makeProfileModeration } from './moderation.js';
 
 /**
  * Consumers of identity and media events. Each runs in the consumer's inbox transaction, so a
@@ -9,6 +10,7 @@ import { applyChange } from './changes.js';
  */
 export function makeProfileConsumers(deps) {
   const { media, cards, clock, photosMax, createEmptyProfile, identity } = deps;
+  const { applyHidden } = makeProfileModeration(deps);
 
   /**
    * @typedef {import('./changes.js').ChangeScope & { afterCommit: (fn: () => unknown) => void }} Scope
@@ -97,6 +99,61 @@ export function makeProfileConsumers(deps) {
       }
       await applyChange(scope, profile, ['photos'], clock.now());
       scope.afterCommit(() => cards.invalidate(payload.userId));
+    },
+
+    /**
+     * `user.graduation_changed.v1` (Phase 15A, ADR 0038): a lapsed graduation hides the
+     * profile; a re-verification lifts that reason (other reasons, like a report, stay).
+     * @param {{ userId: string, status: 'ok' | 'due_soon' | 'lapsed' }} payload
+     * @param {Scope} scope
+     */
+    async onGraduationChanged({ userId, status }, scope) {
+      if (status === 'due_soon') return;
+      const profile = await scope.stores.profiles.findForUpdate(userId);
+      if (!profile) return;
+      await applyHidden(
+        scope,
+        userId,
+        status === 'lapsed' ? { add: 'graduation' } : { remove: ['graduation'] },
+      );
+      scope.afterCommit(() => cards.invalidate(userId));
+    },
+
+    /**
+     * `user.biometric_withdrawn.v1` (Phase 15A): a student-ID account that must verify again
+     * is hidden until its new review is approved.
+     * @param {{ userId: string, reverify: boolean }} payload
+     * @param {Scope} scope
+     */
+    async onBiometricWithdrawn({ userId, reverify }, scope) {
+      if (!reverify) return;
+      if (!(await scope.stores.profiles.findForUpdate(userId))) return;
+      await applyHidden(scope, userId, { add: 'reverification' });
+      scope.afterCommit(() => cards.invalidate(userId));
+    },
+
+    /**
+     * `verification.decided.v1` (Phase 15A): an approved review shows a re-verified profile.
+     * @param {{ userId: string, decision: string }} payload
+     * @param {Scope} scope
+     */
+    async onVerificationDecided({ userId, decision }, scope) {
+      if (decision !== 'approved') return;
+      if (!(await scope.stores.profiles.findForUpdate(userId))) return;
+      await applyHidden(scope, userId, { remove: ['reverification'] });
+      scope.afterCommit(() => cards.invalidate(userId));
+    },
+
+    /**
+     * `user.erasure_deferred.v1` (Phase 15A, ADR 0036): a deleted account under a legal hold
+     * disappears now; its data is erased when the hold is released (user.deleted.v1).
+     * @param {{ userId: string }} payload
+     * @param {Scope} scope
+     */
+    async onErasureDeferred({ userId }, scope) {
+      if (!(await scope.stores.profiles.findForUpdate(userId))) return;
+      await applyHidden(scope, userId, { add: 'account_deleted' });
+      scope.afterCommit(() => cards.invalidate(userId));
     },
 
     /**

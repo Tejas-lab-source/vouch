@@ -3,6 +3,7 @@ import { createSession, createSessionClient, keys } from '@vouch/api-client';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   createAuthFlow,
+  createInstallId,
   createEventHub,
   createLogAnalytics,
   createMessagePersistence,
@@ -63,7 +64,14 @@ export function createServices() {
     }
   });
   const platform = Platform.OS === 'ios' ? 'ios' : 'android';
-  const auth = createAuthFlow({ client, session, platform, appVersion: APP_VERSION, captchaToken });
+  const auth = createAuthFlow({
+    client,
+    session,
+    platform,
+    appVersion: APP_VERSION,
+    captchaToken,
+    installId: createInstallId(securePrefs, randomUUID),
+  });
   // Analytics only logs in v1 (development builds), never personal data (docs/analytics.md).
   const analytics = createLogAnalytics((line) => {
     // eslint-disable-next-line no-console -- the v1 analytics adapter is a development log
