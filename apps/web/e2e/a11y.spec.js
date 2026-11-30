@@ -64,7 +64,7 @@ test('sign-up by keyboard only: the notice opens in a dialog, Escape closes it, 
   await expect(read).toBeFocused();
 
   // The consent checkbox is reachable and operable by keyboard.
-  const consent = page.getByLabel(/I agree to the privacy notice \(version 2026-12-draft\)/);
+  const consent = page.getByLabel(/I agree to the privacy notice \(version 2026-12-draft-2\)/);
   await consent.focus();
   await page.keyboard.press('Space');
   await expect(consent).toBeChecked();

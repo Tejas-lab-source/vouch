@@ -108,7 +108,7 @@ test('club feed: request → approve → post → review → in the feed → rep
   await admin.screenshot({ path: new URL('phase15b-admin-post-review.png', SHOTS).pathname });
 
   // Another student sees it in the Feed tab: the club, never the poster.
-  const reader = await onboard(browser, { name: 'Kabir', gender: 'Man', seeking: 'Woman' });
+  const reader = await onboard(browser, { name: 'Zubin', gender: 'Man', seeking: 'Woman' });
   const r = reader.page;
   await r.getByRole('navigation').getByRole('link', { name: 'Feed' }).click();
   const card = r.getByRole('article').filter({ hasText: 'Robotics night this Friday' });
