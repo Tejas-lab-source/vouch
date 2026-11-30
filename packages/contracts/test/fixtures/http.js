@@ -97,6 +97,7 @@ const ADMIN_POST = {
   reviewReasons: ['first_posts'],
   reviewReason: null,
   official: false,
+  pinned: null,
   disabled: false,
   hidden: false,
   hiddenReason: null,
@@ -1637,6 +1638,47 @@ export const httpFixtures = {
   'adminRevokeClubGrant.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
   'adminRevokeClubGrant.body': { valid: [{ note: 'Left the club.' }], invalid: [{ note: '' }] },
   'adminRevokeClubGrant.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
+  // Phase 15B, Stage 4: pins and Post as Vouch
+  'adminPinPost.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminPinPost.body': {
+    valid: [{ scope: 'all' }, { scope: 'college' }],
+    invalid: [{ scope: 'city' }, {}],
+  },
+  'adminPinPost.response': {
+    valid: [{ ...ADMIN_POST, status: 'published', pinned: 'all' }],
+    invalid: [{ ...ADMIN_POST, pinned: true }],
+  },
+  'adminUnpinPost.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminUnpinPost.body': { valid: [{}], invalid: [{ scope: 'all' }] },
+  'adminUnpinPost.response': {
+    valid: [ADMIN_POST],
+    invalid: [{ ...ADMIN_POST, pinned: 'nowhere' }],
+  },
+  'adminCreatePost.body': {
+    valid: [
+      { kind: 'update', body: 'Welcome to the feed!' },
+      {
+        clubId: s.ID,
+        kind: 'event',
+        body: 'Fest',
+        event: { title: 'Fest', startsAt: s.TS, registrationUrl: 'https://fest.example.org' },
+        audience: 'college',
+      },
+    ],
+    invalid: [
+      { kind: 'event', body: 'No details' },
+      { kind: 'update', body: 'Hi', imageUploadIds: [s.ID] },
+      {
+        kind: 'event',
+        body: 'Fest',
+        event: { title: 'Fest', startsAt: s.TS, registrationUrl: 'http://fest.example.org' },
+      },
+    ],
+  },
+  'adminCreatePost.response': {
+    valid: [{ ...ADMIN_POST, status: 'published', official: true }],
+    invalid: [{ ...ADMIN_POST, official: 'yes' }],
+  },
   // Phase 15B, Stage 3: the feed
   'getFeed.query': {
     valid: [{}, { kind: 'event', category: 'tech', scope: 'college', limit: 10 }],

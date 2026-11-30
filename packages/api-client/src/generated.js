@@ -69,6 +69,15 @@ export const adminCreateLawfulRequest = (client, input) =>
   client.call(ENDPOINTS.adminCreateLawfulRequest, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/posts — Phase 15B: Post as Vouch, or as any club (admin). Published at once; audited.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createAdminPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createAdminPost.response.schema>>}
+ */
+export const adminCreatePost = (client, input) =>
+  client.call(ENDPOINTS.adminCreatePost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/appeals/{id}/decision — Phase 15A: uphold the ban, or overturn it (lifts the ban; face templates are deleted).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideAppeal.params>, body: import('zod').input<typeof import('@vouch/contracts').decideAppeal.body>, signal?: AbortSignal }} input
@@ -420,6 +429,15 @@ export const adminLogout = (client, input) =>
   client.call(ENDPOINTS.adminLogout, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/posts/{id}/pin — Phase 15B: pin a published post for everyone or for its club's college (admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').pinAdminPost.params>, body: import('zod').input<typeof import('@vouch/contracts').pinAdminPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').pinAdminPost.response.schema>>}
+ */
+export const adminPinPost = (client, input) =>
+  client.call(ENDPOINTS.adminPinPost, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/admin/flags/{key} — Create or replace a flag. Connected clients receive `config.changed`.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putFlag.params>, body: import('zod').input<typeof import('@vouch/contracts').putFlag.body>, signal?: AbortSignal }} input
@@ -463,6 +481,15 @@ export const adminRevokeClubGrant = (client, input) =>
  */
 export const adminUnblock = (client, input) =>
   client.call(ENDPOINTS.adminUnblock, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/posts/{id}/unpin — Phase 15B: unpin a post (admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').unpinAdminPost.params>, body: import('zod').input<typeof import('@vouch/contracts').unpinAdminPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').unpinAdminPost.response.schema>>}
+ */
+export const adminUnpinPost = (client, input) =>
+  client.call(ENDPOINTS.adminUnpinPost, /** @type {CallInput} */ (input));
 
 /**
  * PATCH /v1/admin/clubs/{id} — Phase 15B: edit a club (admin).
@@ -1226,6 +1253,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminCreatePost: {
+    id: 'adminCreatePost',
+    method: 'POST',
+    path: '/v1/admin/posts',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminDecideAppeal: {
     id: 'adminDecideAppeal',
     method: 'POST',
@@ -1499,6 +1533,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminPinPost: {
+    id: 'adminPinPost',
+    method: 'POST',
+    path: '/v1/admin/posts/{id}/pin',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminPutFlag: {
     id: 'adminPutFlag',
     method: 'PUT',
@@ -1533,6 +1574,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/users/{userId}/unblock',
     auth: 'admin',
     idempotency: 'body',
+  },
+  adminUnpinPost: {
+    id: 'adminUnpinPost',
+    method: 'POST',
+    path: '/v1/admin/posts/{id}/unpin',
+    auth: 'admin',
+    idempotency: 'header',
   },
   adminUpdateClub: {
     id: 'adminUpdateClub',

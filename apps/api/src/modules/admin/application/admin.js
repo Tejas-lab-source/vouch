@@ -471,6 +471,26 @@ export function makeAdmin(deps) {
     async ({ id }, staff, trail) => clubsAdmin().postHistory(id, staff.id, trail),
   );
 
+  // Phase 15B, Stage 4 (ADR 0045): pins and Post as Vouch (admins).
+  const pinAdminPost = action(
+    'pinAdminPost',
+    'admin',
+    /** @param {{ id: string, scope: 'all' | 'college' }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().pinPost(id, body, staff.id, trail),
+  );
+  const unpinAdminPost = action(
+    'unpinAdminPost',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => clubsAdmin().unpinPost(id, {}, staff.id, trail),
+  );
+  const createAdminPost = action(
+    'createAdminPost',
+    'admin',
+    /** @param {any} input */
+    async (input, staff, trail) => clubsAdmin().createStaffPost(input, staff.id, trail),
+  );
+
   // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
   const getVerificationRequestImage = action(
     'getVerificationRequestImage',
@@ -658,6 +678,9 @@ export function makeAdmin(deps) {
     hideAdminPost,
     removeAdminPost,
     getPostHistory,
+    pinAdminPost,
+    unpinAdminPost,
+    createAdminPost,
     listBans,
     createBan,
     liftBan,

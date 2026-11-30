@@ -122,6 +122,19 @@ rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
     tab registry tests; 130 endpoints.
   - **Web initial JS:** 162.1 KB (budget 200 KB). It was 157.0 KB after Stage 0; the new
     strings and hooks account for most of it.
+- **Stage 4, admin panels (done):**
+  - **Panels** (generic, declared by the modules):
+    - club access requests, with a logged "show the coordinator and proof" view;
+    - posts to review: approve, hold or reject, with a reason the poster sees;
+    - all club posts: hide and show (moderators); remove, pin for everyone or for the club's
+      college (at most 3 each), unpin, and "who posted, and versions" (admins, audited);
+    - clubs and posters (admins);
+    - reports on posts and clubs (restore, keep disabled, remove, dismiss).
+  - **Post as Vouch** (admins), as the official Vouch club or as any club: published at once and
+    audited; the link rules still apply. Text and event details only (no images in this phase,
+    since media uploads belong to user accounts).
+  - **Tests:** `phase15b/club-admin` (3 tests: Post as Vouch, the pin limit and college pins,
+    roles); 133 endpoints.
 
 ## Phase 15A run (owner, 2026-11-28)
 

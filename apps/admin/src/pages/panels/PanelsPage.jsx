@@ -66,7 +66,9 @@ export function PanelsPage({ client, staff, onSignOut }) {
       </nav>
       <main className="a-main">
         {selected === LOOKUP ? <UserLookup client={client} role={staff.role} /> : null}
-        {panel ? <PanelView key={panel.id} client={client} panel={panel} /> : null}
+        {panel ? (
+          <PanelView key={panel.id} client={client} panel={panel} role={staff.role} />
+        ) : null}
         {selected === LAWFUL ? <LawfulRequest client={client} /> : null}
         {!panel && selected !== LOOKUP && selected !== LAWFUL ? (
           <EmptyState title={t('admin.panels.choose')} />

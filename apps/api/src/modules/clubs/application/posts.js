@@ -55,10 +55,14 @@ export function makePosts(deps, common) {
    * @param {any} stores
    */
   async function context(posts, stores) {
-    const [clubs, images] = await Promise.all([
+    const [clubs, images, pins] = await Promise.all([
       stores.clubs.byIds([...new Set(posts.map((p) => p.clubId))]),
       stores.postImages.ofPosts(posts.map((p) => p.id)),
+      stores.pins.ofPosts(posts.map((p) => p.id)),
     ]);
+    const pinOf = new Map(
+      pins.map((/** @type {any} */ p) => [p.postId, p.scopeCollegeId ? 'college' : 'all']),
+    );
     const colleges = await collegesOf(clubs.map((/** @type {any} */ c) => c.collegeId));
     const clubById = new Map(clubs.map((/** @type {any} */ c) => [c.id, c]));
     /** @type {Map<string, any[]>} */
@@ -68,7 +72,7 @@ export function makePosts(deps, common) {
       list.push(image);
       imagesOf.set(image.postId, list);
     }
-    return { clubById, colleges, imagesOf };
+    return { clubById, colleges, imagesOf, pinOf };
   }
 
   /** The user-facing post: the club, never a person. @param {any} post @param {Awaited<ReturnType<typeof context>>} c */
@@ -125,6 +129,7 @@ export function makePosts(deps, common) {
     reviewReasons: post.reviewReasons ?? [],
     reviewReason: post.reviewReason ?? null,
     official: Boolean(post.authorStaffId),
+    pinned: c.pinOf.get(post.id) ?? null,
     disabled: Boolean(post.disabledAt),
     hidden: Boolean(post.hiddenAt),
     hiddenReason: post.hiddenReason ?? null,
@@ -711,6 +716,105 @@ export function makePosts(deps, common) {
     return viewOne(row, adminPost);
   }
 
+  /**
+   * Pins a published post for everyone or for its club's college (admin; ADR 0045, D4).
+   * @param {string} id @param {{ scope: 'all' | 'college' }} input @param {string} staffId @param {any} trail
+   */
+  async function pinPost(id, input, staffId, trail = null) {
+    const at = clock.now();
+    const row = await uow.run(async (/** @type {any} */ { stores, emit }) => {
+      const post = await stores.posts.findForUpdate(id);
+      if (!post || post.deletedAt) throw new ServiceError('NOT_FOUND');
+      if (post.status !== 'published') {
+        throw new ServiceError('CONFLICT', { message: 'Only published posts can be pinned.' });
+      }
+      const collegeId = input.scope === 'college' ? post.collegeId : null;
+      if (input.scope === 'college' && !collegeId) {
+        throw new ServiceError('CONFLICT', { message: 'Pin Vouch posts for everyone.' });
+      }
+      const current = await stores.pins.of(id);
+      const same = current && (current.scopeCollegeId ?? null) === collegeId;
+      if (!same && (await stores.pins.countIn(collegeId)) >= settings.maxPins) {
+        throw new ServiceError('CONFLICT', {
+          message: `At most ${settings.maxPins} pinned posts here. Unpin one first.`,
+        });
+      }
+      await stores.pins.put({ postId: id, collegeId, by: staffId, at });
+      await recordAudit(emit, trail, {
+        action: 'club.post_pinned',
+        targetType: 'club_post',
+        targetId: id,
+      });
+      return stores.posts.find(id);
+    });
+    return viewOne(row, adminPost);
+  }
+
+  /** @param {string} id @param {object} _input @param {string} _staffId @param {any} trail */
+  async function unpinPost(id, _input, _staffId, trail = null) {
+    const row = await uow.run(async (/** @type {any} */ { stores, emit }) => {
+      const post = await stores.posts.find(id);
+      if (!post) throw new ServiceError('NOT_FOUND');
+      if (await stores.pins.remove(id)) {
+        await recordAudit(emit, trail, {
+          action: 'club.post_unpinned',
+          targetType: 'club_post',
+          targetId: id,
+        });
+      }
+      return post;
+    });
+    return viewOne(row, adminPost);
+  }
+
+  /**
+   * Post as Vouch, or as a club (admin): published at once; the link rules still apply.
+   * @param {{ clubId?: string, kind: 'event' | 'update', body: string, event?: any, audience: 'all' | 'college' }} input
+   * @param {string} staffId @param {any} trail
+   */
+  async function createStaffPost(input, staffId, trail = null) {
+    const clubId = input.clubId ?? VOUCH_CLUB_ID;
+    const club = await read((/** @type {any} */ stores) => stores.clubs.find(clubId));
+    if (!club || club.status !== 'active') throw new ServiceError('NOT_FOUND');
+    const text = checkText(input);
+    const at = clock.now();
+    const id = newId();
+    const row = await uow.run(async (/** @type {any} */ { stores, emit }) => {
+      const post = {
+        id,
+        clubId,
+        collegeId: club.collegeId,
+        category: club.category,
+        authorStaffId: staffId,
+        kind: input.kind,
+        body: input.body,
+        links: text.links,
+        ...eventColumns(input.event),
+        registrationUrl: text.registrationUrl,
+        audience: club.collegeId ? input.audience : 'all',
+        status: 'published',
+        reviewReasons: [],
+        publishedAt: at,
+        at,
+      };
+      await stores.posts.insert(post);
+      await stores.edits.append({
+        id: newId(),
+        postId: id,
+        editorStaffId: staffId,
+        snapshot: snapshotOf({ ...post, imageUploadIds: [] }),
+        at,
+      });
+      await recordAudit(emit, trail, {
+        action: 'club.post_created_by_staff',
+        targetType: 'club_post',
+        targetId: id,
+      });
+      return stores.posts.find(id);
+    });
+    return viewOne(row, adminPost);
+  }
+
   /** @param {string | null} userId @param {string | null} staffId */
   async function personOf(userId, staffId) {
     if (staffId) return { type: /** @type {const} */ ('staff'), staffId };
@@ -918,7 +1022,17 @@ export function makePosts(deps, common) {
     deleteClubPost,
     listMyClubPosts,
     onImage,
-    admin: { listPostReviews, listAdminPosts, decidePost, setPostHidden, removePost, postHistory },
+    admin: {
+      listPostReviews,
+      listAdminPosts,
+      decidePost,
+      setPostHidden,
+      removePost,
+      postHistory,
+      pinPost,
+      unpinPost,
+      createStaffPost,
+    },
     contentEvidenceStep,
     contentActionStep,
     purgeTick,

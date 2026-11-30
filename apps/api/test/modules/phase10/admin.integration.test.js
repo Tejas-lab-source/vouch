@@ -103,7 +103,12 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       'safety.verification-requests',
     ];
     // Phase 15B added club access requests (moderators) and clubs and posters (admins).
-    const CLUBS = ['clubs.club-requests'];
+    const CLUBS = [
+      'clubs.club-requests',
+      'clubs.post-reviews',
+      'clubs.posts',
+      'safety.content-reports',
+    ];
     expect(ids(forAdmin)).toEqual(
       [
         'admin.audit-log',

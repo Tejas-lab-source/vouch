@@ -9,6 +9,9 @@ import { FlagToggle } from '../../features/flag-toggle/FlagToggle.jsx';
 import { ActionButton } from '../../features/panel-action/ActionButton.jsx';
 import { getPath, rowId } from '../../shared/lib/panels.js';
 import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
+import { ClubEvidence } from '../../features/club-evidence/ClubEvidence.jsx';
+import { PostAsVouch } from '../../features/post-as-vouch/PostAsVouch.jsx';
+import { PostHistory } from '../../features/post-history/PostHistory.jsx';
 
 /**
  * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
@@ -21,9 +24,9 @@ const endpointOf = (id) => new Map(Object.entries(ENDPOINTS)).get(id);
 /**
  * Renders any panel from its definition: the list (paged), an optional detail view and the
  * actions on each row. Nothing here knows which module a panel comes from.
- * @param {{ client: import('@vouch/api-client').ApiClient, panel: Panel }} props
+ * @param {{ client: import('@vouch/api-client').ApiClient, panel: Panel, role?: 'moderator' | 'admin' }} props
  */
-export function PanelView({ client, panel }) {
+export function PanelView({ client, panel, role = 'moderator' }) {
   const list = useInfiniteQuery({
     queryKey: ['admin', 'panel', panel.id],
     initialPageParam: /** @type {string | undefined} */ (undefined),
@@ -54,6 +57,9 @@ export function PanelView({ client, panel }) {
           {t('admin.panel.refresh')}
         </Button>
       </div>
+      {panel.id === 'clubs.posts' && role === 'admin' ? (
+        <PostAsVouch client={client} onDone={refresh} />
+      ) : null}
       {alert && alerted.length > 0 ? (
         <div className="a-alert" role="alert">
           <strong>{alert.label}</strong>
@@ -111,6 +117,12 @@ export function PanelView({ client, panel }) {
                     {panel.id === 'safety.verification-reviews' ||
                     panel.id === 'safety.verification-requests' ? (
                       <SealedImages client={client} row={row} />
+                    ) : null}
+                    {panel.id === 'clubs.club-requests' ? (
+                      <ClubEvidence client={client} row={row} />
+                    ) : null}
+                    {panel.id === 'clubs.posts' && role === 'admin' ? (
+                      <PostHistory client={client} row={row} />
                     ) : null}
                     {panel.id === 'admin.flags' ? (
                       <FlagToggle

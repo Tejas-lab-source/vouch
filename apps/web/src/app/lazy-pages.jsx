@@ -88,5 +88,10 @@ export const ClubPostingPage = page(
   'ClubPostingPage',
 );
 
+export const ClubGuidelinesPage = page(
+  () => import('../pages/club-guidelines/ClubGuidelinesPage.jsx'),
+  'ClubGuidelinesPage',
+);
+
 /** What the idle prefetch loads right after the first render (owner decision D5). */
 export const PREFETCH_ON_IDLE = [ChatsPage, ChatPage, OnboardingPage];

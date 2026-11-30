@@ -1008,6 +1008,10 @@ const AdminPost = z.strictObject({
     .describe('Why the checks sent it to review (rule ids, "first_posts", "image").'),
   reviewReason: z.string().max(500).nullable(),
   official: z.boolean().describe('Posted by staff as the club or as Vouch.'),
+  pinned: z
+    .enum(['all', 'college'])
+    .nullable()
+    .describe("Pinned for everyone, or for the club's college (admins)."),
   disabled: z.boolean().describe('Disabled by a report (disable first).'),
   hidden: z.boolean(),
   hiddenReason: z.string().max(500).nullable(),
@@ -1087,6 +1091,72 @@ export const removeAdminPost = defineEndpoint({
   body: z.strictObject({ reason: z.string().trim().min(1).max(500) }),
   response: { status: 200, schema: AdminPost },
   errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const pinAdminPost = defineEndpoint({
+  id: 'adminPinPost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/pin',
+  auth: 'admin',
+  summary: "Phase 15B: pin a published post for everyone or for its club's college (admin).",
+  description: 'At most FEED_MAX_PINS per scope (everyone, and each college).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ scope: z.enum(['all', 'college']) }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const unpinAdminPost = defineEndpoint({
+  id: 'adminUnpinPost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/unpin',
+  auth: 'admin',
+  summary: 'Phase 15B: unpin a post (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({}),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND'],
+});
+
+export const createAdminPost = defineEndpoint({
+  id: 'adminCreatePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts',
+  auth: 'admin',
+  summary: 'Phase 15B: Post as Vouch, or as any club (admin). Published at once; audited.',
+  description:
+    'The link rules of the feed apply. Staff posts have no poster: the history names the staff ' +
+    'member. Text and event details only (no images in this phase).',
+  body: z
+    .strictObject({
+      clubId: Uuidv7.optional().describe('Defaults to the official Vouch club.'),
+      kind: z.enum(['event', 'update']),
+      body: z.string().trim().min(1).max(2000),
+      event: z
+        .strictObject({
+          title: z.string().trim().min(2).max(120),
+          startsAt: Timestamp,
+          endsAt: Timestamp.optional(),
+          venue: z.string().trim().max(160).optional(),
+          city: z.string().trim().max(80).optional(),
+          registrationUrl: z
+            .string()
+            .trim()
+            .max(300)
+            .regex(/^https:\/\/[^\s]+$/)
+            .optional(),
+        })
+        .optional(),
+      audience: z.enum(['all', 'college']).default('all'),
+    })
+    .refine((b) => (b.kind === 'event') === (b.event !== undefined), {
+      message: 'an event needs event details, and an update has none',
+    }),
+  response: { status: 201, schema: AdminPost },
+  errors: ['NOT_FOUND', 'LINK_NOT_ALLOWED'],
 });
 
 export const getPostHistory = defineEndpoint({
@@ -1333,6 +1403,9 @@ export const adminEndpoints = [
   hideAdminPost,
   removeAdminPost,
   getPostHistory,
+  pinAdminPost,
+  unpinAdminPost,
+  createAdminPost,
   getVerificationImage,
   adminLogin,
   adminLogout,

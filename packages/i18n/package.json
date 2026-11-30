@@ -9,6 +9,7 @@
   },
   "exports": {
     ".": "./src/index.js",
+    "./club-guidelines": "./src/club-guidelines.js",
     "./privacy-notice": "./src/privacy-notice.js",
     "./privacy-notice-versions": "./src/privacy-notice-versions.js"
   },

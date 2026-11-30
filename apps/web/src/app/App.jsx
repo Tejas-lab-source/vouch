@@ -15,6 +15,7 @@ import {
   AppealPage,
   ChatPage,
   ClubAccessPage,
+  ClubGuidelinesPage,
   ClubPage,
   ClubPostingPage,
   FeedPage,
@@ -152,6 +153,8 @@ export function createRouter(services) {
         { path: '/safety/help', element: <VictimHelpPage /> },
         // Phase 15A (ADR 0037): the public grievance and takedown form.
         { path: '/grievance', element: <GrievancePage /> },
+        // Phase 15B: the club posting guidelines are public (read before asking for access).
+        { path: '/club-guidelines', element: <ClubGuidelinesPage /> },
         {
           path: '/ui-kit',
           element: (

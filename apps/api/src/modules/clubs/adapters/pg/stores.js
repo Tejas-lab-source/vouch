@@ -447,6 +447,38 @@ export function createClubsStores(tx) {
       },
     },
 
+    pins: {
+      /** @param {string} postId */
+      of: async (postId) => one(await tx`SELECT * FROM clubs.pins WHERE post_id = ${postId}`),
+      /** @param {readonly string[]} postIds */
+      ofPosts: async (postIds) =>
+        postIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT * FROM clubs.pins WHERE post_id = ANY(${postIds})`
+            ),
+      /** Pins in one scope (null: everyone), locked so the limit holds. @param {string | null} collegeId */
+      countIn: async (collegeId) => {
+        await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'clubs.pins:' + (collegeId ?? 'all')}, 0))`;
+        return Number(
+          one(
+            await tx`SELECT count(*)::int AS n FROM clubs.pins
+              WHERE scope_college_id IS NOT DISTINCT FROM ${collegeId}::uuid`,
+          )?.n ?? 0,
+        );
+      },
+      /** @param {{ postId: string, collegeId: string | null, by: string, at: Date }} p */
+      put: async ({ postId, collegeId, by, at }) => {
+        await tx`INSERT INTO clubs.pins (post_id, scope_college_id, pinned_by, pinned_at)
+          VALUES (${postId}, ${collegeId}, ${by}, ${at})
+          ON CONFLICT (post_id) DO UPDATE SET scope_college_id = EXCLUDED.scope_college_id,
+            pinned_by = EXCLUDED.pinned_by, pinned_at = EXCLUDED.pinned_at`;
+      },
+      /** @param {string} postId */
+      remove: async (postId) =>
+        (await tx`DELETE FROM clubs.pins WHERE post_id = ${postId}`).count === 1,
+    },
+
     postImages: {
       /** Uploads already used by another post. @param {readonly string[]} uploadIds @param {string} postId */
       usedElsewhere: async (uploadIds, postId) =>
