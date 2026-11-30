@@ -33,9 +33,24 @@ describe('web app', () => {
     expect(window.location.pathname).toBe('/sign-in');
   });
 
-  it('registers the four home tabs in order', () => {
+  it('registers the four home tabs in order, and Feed second while the club.feed flag is on', () => {
     const tabs = createWebRegistry().itemsFor('home.tabs', {});
     expect(tabs.map((t) => t.props?.path)).toEqual(['/', '/matches', '/chats', '/profile']);
+    const withFeed = createWebRegistry().itemsFor('home.tabs', { 'club.feed': true });
+    expect(withFeed.map((t) => t.props?.path)).toEqual([
+      '/',
+      '/feed',
+      '/matches',
+      '/chats',
+      '/profile',
+    ]);
+    const rows = createWebRegistry().itemsFor('settings.rows', { 'club.feed': true });
+    expect(rows.map((r) => r.id)).toContain('club-access');
+    expect(
+      createWebRegistry()
+        .itemsFor('settings.rows', {})
+        .map((r) => r.id),
+    ).not.toContain('club-access');
   });
 
   it('victim help is public: 1930, cybercrime.gov.in and the four steps (evidence by download, not screenshots), in English and Hindi', async () => {

@@ -14,6 +14,12 @@ import { AppShell } from '../widgets/app-shell/AppShell.jsx';
 import {
   AppealPage,
   ChatPage,
+  ClubAccessPage,
+  ClubPage,
+  ClubPostingPage,
+  FeedPage,
+  PostPage,
+  SavedPage,
   FaceLinkPage,
   GrievancePage,
   NotMePage,
@@ -168,6 +174,15 @@ export function createRouter(services) {
                   element: <HomeTab item={tab} />,
                 })),
                 { path: '/chats/:conversationId', element: <ChatPage /> },
+                // Phase 15B: the club feed. The pages show "not found" while the flag is off.
+                ...(tabs.some((tab) => tab.id === 'feed')
+                  ? []
+                  : [{ path: '/feed', element: <FeedPage /> }]),
+                { path: '/feed/saved', element: <SavedPage /> },
+                { path: '/feed/posts/:postId', element: <PostPage /> },
+                { path: '/clubs/:clubId', element: <ClubPage /> },
+                { path: '/club-access', element: <ClubAccessPage /> },
+                { path: '/club-posting/:clubId', element: <ClubPostingPage /> },
                 { path: '/verify/request', element: <VerifyRequestPage /> },
                 { path: '/settings', element: <SettingsPage /> },
                 { path: '/settings/safety', element: <SafetyCentrePage /> },

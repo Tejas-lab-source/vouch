@@ -3,6 +3,7 @@ import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { makeAccess } from '../application/access.js';
 import { makeCommon } from '../application/common.js';
 import { makeClubConsumers } from '../application/consumers.js';
+import { makeFeed } from '../application/feed.js';
 import { makePosts } from '../application/posts.js';
 import { createClubsStores } from './pg/stores.js';
 
@@ -69,9 +70,11 @@ export function buildClubsHandlers(deps) {
     onImage: posts.onImage,
     onUserGone: posts.eraseUser,
   });
+  const feed = makeFeed(deps, common, posts);
   return {
     ...access,
     ...posts,
+    ...feed,
     admin: { ...access.admin, ...posts.admin },
     consumers,
     tick: async () => ({ ...(await access.accessTick()), ...(await posts.purgeTick()) }),
@@ -139,6 +142,12 @@ export function buildClubsHandlers(deps) {
           createdAt: p.createdAt,
           deletedAt: p.deletedAt,
         })),
+        interestedIn: (await deps.read((stores) => stores.interests.ofUser(userId))).map(
+          (/** @type {any} */ i) => ({ postId: i.postId, at: i.createdAt.toISOString() }),
+        ),
+        hiddenClubs: (await deps.read((stores) => stores.mutes.ofUser(userId))).map(
+          (/** @type {any} */ m) => ({ clubId: m.clubId, at: m.createdAt.toISOString() }),
+        ),
         guidelinesAccepted: guidelines.map((/** @type {any} */ g) => ({
           version: g.version,
           acceptedAt: g.acceptedAt.toISOString(),

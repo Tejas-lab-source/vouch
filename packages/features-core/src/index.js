@@ -21,6 +21,32 @@ export {
   useMessages,
   useSendMessage,
 } from './chat/index.js';
+export {
+  CLUB_CATEGORIES,
+  CLUB_FEED_FLAG,
+  clubKeys,
+  eventWhen,
+  postShareUrl,
+  uploadClubImage,
+  useClub,
+  useClubAccessUpload,
+  useClubFeedEnabled,
+  useClubPostActions,
+  useClubPosts,
+  useCollegeClubs,
+  useFeed,
+  useFeedPost,
+  useInterest,
+  useMutedClubs,
+  useMuteClub,
+  useMyClubAccess,
+  useMyClubPosts,
+  usePostImageUpload,
+  useRenewClubAccess,
+  useReportContent,
+  useRequestClubAccess,
+  useSavedEvents,
+} from './clubs/index.js';
 export { mergePage, PREFETCH_AT, removeCard, restoreCard, useDeck } from './deck/index.js';
 export { createEventHub } from './events/index.js';
 export { monitoringOptions, scrubBreadcrumb, scrubEvent } from './monitoring/index.js';

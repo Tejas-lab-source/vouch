@@ -37,6 +37,7 @@ export {
   LogOut,
   Mail,
   MessageCircle,
+  Newspaper,
   Send,
   Settings,
   ShieldCheck,

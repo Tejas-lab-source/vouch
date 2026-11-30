@@ -505,7 +505,153 @@ export function createClubsStores(tx) {
         ),
     },
 
+    // --- Stage 3: the feed (ADR 0045) ----------------------------------------------------------
+    feed: {
+      /**
+       * Pinned posts for me: global pins and my college's, each at most `perScope`.
+       * @param {{ collegeId: string, userId: string, perScope: number }} q
+       */
+      pinned: async ({ collegeId, userId, perScope }) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.*, pin.scope_college_id FROM clubs.pins pin
+            JOIN clubs.posts p ON p.id = pin.post_id
+            JOIN clubs.clubs c ON c.id = p.club_id
+            WHERE (pin.scope_college_id IS NULL OR pin.scope_college_id = ${collegeId})
+              AND p.status = 'published' AND p.disabled_at IS NULL AND p.hidden_at IS NULL
+              AND p.deleted_at IS NULL AND (p.audience = 'all' OR p.college_id = ${collegeId})
+              AND c.status = 'active' AND c.disabled_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${userId}
+                AND m.club_id = p.club_id)
+            ORDER BY pin.scope_college_id NULLS FIRST, pin.pinned_at DESC
+            LIMIT ${perScope * 2}`
+        ),
+      /**
+       * Upcoming events (not ended), soonest first, after the cursor.
+       * @param {{ collegeId: string, userId: string, now: Date, category: string | null, collegeOnly: boolean, exclude: readonly string[], after: { at: Date, id: string } | null, limit: number }} q
+       */
+      events: async (q) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.* FROM clubs.posts p JOIN clubs.clubs c ON c.id = p.club_id
+            WHERE p.kind = 'event' AND p.status = 'published' AND p.disabled_at IS NULL
+              AND p.hidden_at IS NULL AND p.deleted_at IS NULL
+              AND COALESCE(p.ends_at, p.starts_at) >= ${q.now}
+              AND (p.audience = 'all' OR p.college_id = ${q.collegeId})
+              AND (${!q.collegeOnly} OR p.college_id = ${q.collegeId} OR c.official)
+              AND (${q.category}::text IS NULL OR p.category = ${q.category}::text)
+              AND c.status = 'active' AND c.disabled_at IS NULL
+              AND NOT (p.id = ANY(${q.exclude}::uuid[]))
+              AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${q.userId}
+                AND m.club_id = p.club_id)
+              AND (${q.after?.at ?? null}::timestamptz IS NULL
+                OR (p.starts_at, p.id) > (${q.after?.at ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
+            ORDER BY p.starts_at, p.id LIMIT ${q.limit}`
+        ),
+      /**
+       * Updates, newest first, after the cursor.
+       * @param {{ collegeId: string, userId: string, category: string | null, collegeOnly: boolean, exclude: readonly string[], after: { at: Date, id: string } | null, limit: number }} q
+       */
+      updates: async (q) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.* FROM clubs.posts p JOIN clubs.clubs c ON c.id = p.club_id
+            WHERE p.kind = 'update' AND p.status = 'published' AND p.disabled_at IS NULL
+              AND p.hidden_at IS NULL AND p.deleted_at IS NULL
+              AND (p.audience = 'all' OR p.college_id = ${q.collegeId})
+              AND (${!q.collegeOnly} OR p.college_id = ${q.collegeId} OR c.official)
+              AND (${q.category}::text IS NULL OR p.category = ${q.category}::text)
+              AND c.status = 'active' AND c.disabled_at IS NULL
+              AND NOT (p.id = ANY(${q.exclude}::uuid[]))
+              AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${q.userId}
+                AND m.club_id = p.club_id)
+              AND (${q.after?.at ?? null}::timestamptz IS NULL
+                OR (p.published_at, p.id) < (${q.after?.at ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
+            ORDER BY p.published_at DESC, p.id DESC LIMIT ${q.limit}`
+        ),
+      /**
+       * One club's posts: upcoming or past events, or updates.
+       * @param {{ clubId: string, collegeId: string, when: 'upcoming' | 'past' | 'updates', now: Date, after: { at: Date, id: string } | null, limit: number }} q
+       */
+      ofClub: async (q) => {
+        const visible = tx`p.club_id = ${q.clubId} AND p.status = 'published'
+          AND p.disabled_at IS NULL AND p.hidden_at IS NULL AND p.deleted_at IS NULL
+          AND (p.audience = 'all' OR p.college_id = ${q.collegeId})`;
+        const at = q.after?.at ?? null;
+        const id = q.after?.id ?? null;
+        if (q.when === 'upcoming') {
+          return /** @type {any[]} */ (
+            await tx`SELECT p.* FROM clubs.posts p WHERE ${visible} AND p.kind = 'event'
+              AND COALESCE(p.ends_at, p.starts_at) >= ${q.now}
+              AND (${at}::timestamptz IS NULL OR (p.starts_at, p.id) > (${at}::timestamptz, ${id}::uuid))
+              ORDER BY p.starts_at, p.id LIMIT ${q.limit}`
+          );
+        }
+        if (q.when === 'past') {
+          return /** @type {any[]} */ (
+            await tx`SELECT p.* FROM clubs.posts p WHERE ${visible} AND p.kind = 'event'
+              AND COALESCE(p.ends_at, p.starts_at) < ${q.now}
+              AND (${at}::timestamptz IS NULL OR (p.starts_at, p.id) < (${at}::timestamptz, ${id}::uuid))
+              ORDER BY p.starts_at DESC, p.id DESC LIMIT ${q.limit}`
+          );
+        }
+        return /** @type {any[]} */ (
+          await tx`SELECT p.* FROM clubs.posts p WHERE ${visible} AND p.kind = 'update'
+            AND (${at}::timestamptz IS NULL OR (p.published_at, p.id) < (${at}::timestamptz, ${id}::uuid))
+            ORDER BY p.published_at DESC, p.id DESC LIMIT ${q.limit}`
+        );
+      },
+      /** The post ids in `postIds` that are pinned. @param {readonly string[]} postIds */
+      pinnedOf: async (postIds) =>
+        postIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT post_id FROM clubs.pins WHERE post_id = ANY(${postIds})`
+            ),
+    },
+
     interests: {
+      /** @param {string} postId @param {string} userId @param {Date} at */
+      add: async (postId, userId, at) => {
+        const added = await tx`INSERT INTO clubs.interests (post_id, user_id, created_at)
+          VALUES (${postId}, ${userId}, ${at}) ON CONFLICT DO NOTHING`;
+        if (added.count === 1) {
+          await tx`UPDATE clubs.posts SET interest_count = interest_count + 1 WHERE id = ${postId}`;
+        }
+      },
+      /** @param {string} postId @param {string} userId */
+      remove: async (postId, userId) => {
+        const removed =
+          await tx`DELETE FROM clubs.interests WHERE post_id = ${postId} AND user_id = ${userId}`;
+        if (removed.count === 1) {
+          await tx`UPDATE clubs.posts SET interest_count = GREATEST(interest_count - 1, 0)
+            WHERE id = ${postId}`;
+        }
+      },
+      /** Which of these posts I marked. @param {string} userId @param {readonly string[]} postIds */
+      mine: async (userId, postIds) =>
+        postIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT post_id FROM clubs.interests
+                WHERE user_id = ${userId} AND post_id = ANY(${postIds})`
+            ),
+      /** My saved posts that are still visible, newest first. @param {{ userId: string, collegeId: string, after: { at: Date, id: string } | null, limit: number }} q */
+      saved: async ({ userId, collegeId, after, limit }) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.*, i.created_at AS saved_at FROM clubs.interests i
+            JOIN clubs.posts p ON p.id = i.post_id JOIN clubs.clubs c ON c.id = p.club_id
+            WHERE i.user_id = ${userId} AND p.status = 'published' AND p.disabled_at IS NULL
+              AND p.hidden_at IS NULL AND p.deleted_at IS NULL
+              AND (p.audience = 'all' OR p.college_id = ${collegeId})
+              AND c.status = 'active' AND c.disabled_at IS NULL
+              AND (${after?.at ?? null}::timestamptz IS NULL
+                OR (i.created_at, p.id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY i.created_at DESC, p.id DESC LIMIT ${limit}`
+        ),
+      /** @param {string} userId */
+      ofUser: async (userId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT post_id, created_at FROM clubs.interests WHERE user_id = ${userId}
+            ORDER BY created_at`
+        ),
       /** @param {string} userId */
       erase: async (userId) => {
         const gone = /** @type {any[]} */ (

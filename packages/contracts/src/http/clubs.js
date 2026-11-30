@@ -385,6 +385,147 @@ export const listMyClubPosts = defineEndpoint({
   errors: ['FEATURE_DISABLED'],
 });
 
+// --- Stage 3: the feed (ADR 0045) ------------------------------------------------------------
+
+/** A post in the feed or on a club page, with my own state. Never names a poster. */
+export const FeedPost = z.strictObject({
+  ...ClubPost.shape,
+  interested: z.boolean().describe('I marked it "Interested" (events) or saved it (updates).'),
+  pinned: z.boolean(),
+  ended: z.boolean().describe('An event that has ended (club page "Past").'),
+});
+
+export const getFeed = defineEndpoint({
+  id: 'getFeed',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/feed',
+  auth: 'user',
+  summary: 'Phase 15B: the club feed — pinned, then upcoming events, then updates.',
+  description:
+    'Pinned posts (at most FEED_MAX_PINS for everyone plus as many for my college) come on the ' +
+    'first page only. Events that have ended leave the feed. Clubs I hid are left out.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    kind: PostKind.optional(),
+    category: ClubCategory.optional(),
+    scope: z.enum(['all', 'college']).default('all').describe('"college": my college only.'),
+  }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      pinned: z.array(FeedPost).max(6),
+      items: z.array(FeedPost).max(100),
+      nextCursor: z.string().nullable(),
+    }),
+  },
+  errors: ['FEATURE_DISABLED'],
+});
+
+export const getFeedPost = defineEndpoint({
+  id: 'getFeedPost',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/feed/posts/{id}',
+  auth: 'user',
+  summary: 'Phase 15B: one post (a shared link).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: FeedPost },
+  errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+export const listClubPosts = defineEndpoint({
+  id: 'listClubPosts',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/clubs/{id}/posts',
+  auth: 'user',
+  summary: "Phase 15B: a club page's upcoming events, past events or updates.",
+  params: z.strictObject({ id: Uuidv7 }),
+  query: z.strictObject({
+    ...PageQuery.shape,
+    when: z.enum(['upcoming', 'past', 'updates']).default('upcoming'),
+  }),
+  response: { status: 200, schema: page(FeedPost) },
+  errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+const Interest = z.strictObject({ interested: z.boolean(), interestCount: z.int().min(0) });
+
+export const markInterested = defineEndpoint({
+  id: 'markInterested',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/feed/posts/{id}/interest',
+  auth: 'user',
+  summary: 'Phase 15B: "Interested" in an event, or save an update (only a count is shown).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Interest },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const unmarkInterested = defineEndpoint({
+  id: 'unmarkInterested',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/feed/posts/{id}/interest',
+  auth: 'user',
+  summary: 'Phase 15B: no longer interested (or unsave).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Interest },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const listSavedEvents = defineEndpoint({
+  id: 'listSavedEvents',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/saved-events',
+  auth: 'user',
+  summary: 'Phase 15B: posts I marked "Interested" or saved, newest first.',
+  query: PageQuery,
+  response: { status: 200, schema: page(FeedPost) },
+  errors: ['FEATURE_DISABLED'],
+});
+
+const Muted = z.strictObject({ muted: z.boolean() });
+
+export const muteClub = defineEndpoint({
+  id: 'muteClub',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/mute',
+  auth: 'user',
+  summary: 'Phase 15B: "Hide this club" from my feed.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Muted },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const unmuteClub = defineEndpoint({
+  id: 'unmuteClub',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/clubs/{id}/mute',
+  auth: 'user',
+  summary: 'Phase 15B: show a hidden club again.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Muted },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const listMutedClubs = defineEndpoint({
+  id: 'listMutedClubs',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/muted-clubs',
+  auth: 'user',
+  summary: 'Phase 15B: the clubs I hid.',
+  query: PageQuery,
+  response: { status: 200, schema: page(ClubSummary) },
+  errors: ['FEATURE_DISABLED'],
+});
+
 export const clubsEndpoints = [
   listClubs,
   getClub,
@@ -397,4 +538,13 @@ export const clubsEndpoints = [
   updateClubPost,
   deleteClubPost,
   listMyClubPosts,
+  getFeed,
+  getFeedPost,
+  listClubPosts,
+  markInterested,
+  unmarkInterested,
+  listSavedEvents,
+  muteClub,
+  unmuteClub,
+  listMutedClubs,
 ];

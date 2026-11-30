@@ -107,6 +107,21 @@ rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
   - **Fixed from Stage 1:** a deletion under a legal hold (`user.erasure_deferred`) erased
     club data; it now only ends access.
   - **Tests:** `phase15b/club-posts` (8 tests); 121 endpoints; `contracts:diff` is additive.
+- **Stage 3, the feed and the clients (done):** ADR 0045.
+  - **Feed API:** pinned, then upcoming events, then updates. Ended and other-college-only posts
+    are left out; filters by kind, category and my college; cursor pages; a per-viewer cache
+    with my own changes shown at once.
+  - **Club pages** (upcoming, past, updates), Interested and Save (a count only), saved posts,
+    Hide this club, and shared post links.
+  - **Web and mobile:** the Feed tab second in the bar, shown only with the `club.feed` flag;
+    the post card (club, never a person; links with their domains); report post and club; the
+    club page; "Get club access" in Settings with the request form and the status screen; and
+    the poster tools (composer, the club's posts with status and staff reasons).
+    - Edit is on the web; mobile has create and delete.
+  - **Tests:** `phase15b/club-feed` (8), features-core `clubs` (4), web `club-post` (2) and the
+    tab registry tests; 130 endpoints.
+  - **Web initial JS:** 162.1 KB (budget 200 KB). It was 157.0 KB after Stage 0; the new
+    strings and hooks account for most of it.
 
 ## Phase 15A run (owner, 2026-11-28)
 

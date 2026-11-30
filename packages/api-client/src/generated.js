@@ -672,6 +672,24 @@ export const getDeck = (client, input = {}) =>
   client.call(ENDPOINTS.getDeck, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/feed — Phase 15B: the club feed — pinned, then upcoming events, then updates.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').getFeed.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFeed.response.schema>>}
+ */
+export const getFeed = (client, input = {}) =>
+  client.call(ENDPOINTS.getFeed, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/feed/posts/{id} — Phase 15B: one post (a shared link).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getFeedPost.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFeedPost.response.schema>>}
+ */
+export const getFeedPost = (client, input) =>
+  client.call(ENDPOINTS.getFeedPost, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/likes/count — How many people liked you and are still waiting for your swipe.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -735,6 +753,15 @@ export const giveBiometricConsent = (client, input) =>
   client.call(ENDPOINTS.giveBiometricConsent, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/clubs/{id}/posts — Phase 15B: a club page's upcoming events, past events or updates.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').listClubPosts.params>, query?: import('zod').input<typeof import('@vouch/contracts').listClubPosts.query>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listClubPosts.response.schema>>}
+ */
+export const listClubPosts = (client, input) =>
+  client.call(ENDPOINTS.listClubPosts, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/clubs — Phase 15B: the active clubs of my college (for the club access request).
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listClubs.query>, signal?: AbortSignal }} [input]
@@ -780,6 +807,15 @@ export const listMessages = (client, input) =>
   client.call(ENDPOINTS.listMessages, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/muted-clubs — Phase 15B: the clubs I hid.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listMutedClubs.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listMutedClubs.response.schema>>}
+ */
+export const listMutedClubs = (client, input = {}) =>
+  client.call(ENDPOINTS.listMutedClubs, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/blocks — The people you blocked, newest first.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -807,6 +843,15 @@ export const listMyWarnings = (client, input = {}) =>
   client.call(ENDPOINTS.listMyWarnings, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/saved-events — Phase 15B: posts I marked "Interested" or saved, newest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listSavedEvents.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listSavedEvents.response.schema>>}
+ */
+export const listSavedEvents = (client, input = {}) =>
+  client.call(ENDPOINTS.listSavedEvents, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/auth/logout — Sign out this device: revokes the current session and its refresh-token family.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').logout.body>, signal?: AbortSignal }} input
@@ -814,6 +859,24 @@ export const listMyWarnings = (client, input = {}) =>
  */
 export const logout = (client, input) =>
   client.call(ENDPOINTS.logout, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/feed/posts/{id}/interest — Phase 15B: "Interested" in an event, or save an update (only a count is shown).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').markInterested.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').markInterested.response.schema>>}
+ */
+export const markInterested = (client, input) =>
+  client.call(ENDPOINTS.markInterested, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/clubs/{id}/mute — Phase 15B: "Hide this club" from my feed.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').muteClub.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').muteClub.response.schema>>}
+ */
+export const muteClub = (client, input) =>
+  client.call(ENDPOINTS.muteClub, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/me/chat-settings — Replace your chat privacy settings.
@@ -1041,6 +1104,15 @@ export const unblockUser = (client, input) =>
   client.call(ENDPOINTS.unblockUser, /** @type {CallInput} */ (input));
 
 /**
+ * DELETE /v1/feed/posts/{id}/interest — Phase 15B: no longer interested (or unsave).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').unmarkInterested.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').unmarkInterested.response.schema>>}
+ */
+export const unmarkInterested = (client, input) =>
+  client.call(ENDPOINTS.unmarkInterested, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/matches/{id}/unmatch — Unmatch permanently; the conversation closes for both users.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').unmatch.params>, body: import('zod').input<typeof import('@vouch/contracts').unmatch.body>, signal?: AbortSignal }} input
@@ -1048,6 +1120,15 @@ export const unblockUser = (client, input) =>
  */
 export const unmatch = (client, input) =>
   client.call(ENDPOINTS.unmatch, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/clubs/{id}/mute — Phase 15B: show a hidden club again.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').unmuteClub.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').unmuteClub.response.schema>>}
+ */
+export const unmuteClub = (client, input) =>
+  client.call(ENDPOINTS.unmuteClub, /** @type {CallInput} */ (input));
 
 /**
  * PATCH /v1/clubs/{id}/posts/{postId} — Phase 15B: edit a post (every version is kept for staff).
@@ -1608,6 +1689,14 @@ export const ENDPOINTS = Object.freeze({
     idempotency: 'none',
   },
   getDeck: { id: 'getDeck', method: 'GET', path: '/v1/deck', auth: 'user', idempotency: 'none' },
+  getFeed: { id: 'getFeed', method: 'GET', path: '/v1/feed', auth: 'user', idempotency: 'none' },
+  getFeedPost: {
+    id: 'getFeedPost',
+    method: 'GET',
+    path: '/v1/feed/posts/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getLikesCount: {
     id: 'getLikesCount',
     method: 'GET',
@@ -1657,6 +1746,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  listClubPosts: {
+    id: 'listClubPosts',
+    method: 'GET',
+    path: '/v1/clubs/{id}/posts',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listClubs: {
     id: 'listClubs',
     method: 'GET',
@@ -1692,6 +1788,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listMutedClubs: {
+    id: 'listMutedClubs',
+    method: 'GET',
+    path: '/v1/me/muted-clubs',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listMyBlocks: {
     id: 'listMyBlocks',
     method: 'GET',
@@ -1713,10 +1816,31 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listSavedEvents: {
+    id: 'listSavedEvents',
+    method: 'GET',
+    path: '/v1/me/saved-events',
+    auth: 'user',
+    idempotency: 'none',
+  },
   logout: {
     id: 'logout',
     method: 'POST',
     path: '/v1/auth/logout',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  markInterested: {
+    id: 'markInterested',
+    method: 'POST',
+    path: '/v1/feed/posts/{id}/interest',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  muteClub: {
+    id: 'muteClub',
+    method: 'POST',
+    path: '/v1/clubs/{id}/mute',
     auth: 'user',
     idempotency: 'header',
   },
@@ -1889,12 +2013,26 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  unmarkInterested: {
+    id: 'unmarkInterested',
+    method: 'DELETE',
+    path: '/v1/feed/posts/{id}/interest',
+    auth: 'user',
+    idempotency: 'none',
+  },
   unmatch: {
     id: 'unmatch',
     method: 'POST',
     path: '/v1/matches/{id}/unmatch',
     auth: 'user',
     idempotency: 'path',
+  },
+  unmuteClub: {
+    id: 'unmuteClub',
+    method: 'DELETE',
+    path: '/v1/clubs/{id}/mute',
+    auth: 'user',
+    idempotency: 'none',
   },
   updateClubPost: {
     id: 'updateClubPost',

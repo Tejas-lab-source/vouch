@@ -3,6 +3,8 @@ import { createFeatureRegistry, defineClientFeature } from '@vouch/features-core
 import { DiscoverScreen } from '../pages/discover/DiscoverScreen.jsx';
 import { TextMessage } from '../entities/message/TextMessage.jsx';
 import { ChatsScreen } from '../pages/chats/ChatsScreen.jsx';
+import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
+import { FeedScreen } from '../pages/feed/FeedScreen.jsx';
 import { MatchesScreen } from '../pages/matches/MatchesScreen.jsx';
 import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
 
@@ -23,6 +25,17 @@ export function createMobileRegistry() {
             props: { labelKey: 'home.tabs.discover' },
           },
         ],
+      },
+    }),
+    // Phase 15B: the club feed, second in the tab bar, while the `club.feed` flag is on (D1).
+    defineClientFeature({
+      id: 'clubs.feed',
+      flag: 'club.feed',
+      slots: {
+        'home.tabs': [
+          { id: 'feed', order: 15, component: FeedScreen, props: { labelKey: 'home.tabs.feed' } },
+        ],
+        'settings.rows': [{ id: 'club-access', component: ClubAccessRow }],
       },
     }),
     defineClientFeature({

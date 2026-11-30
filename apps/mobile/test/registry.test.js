@@ -9,6 +9,8 @@ describe('mobile routes', () => {
     expect(files.sort()).toEqual([
       '_layout.jsx',
       'chats.jsx',
+      // Phase 15B: the club feed tab (shown while the club.feed flag is on).
+      'feed.jsx',
       'index.jsx',
       'matches.jsx',
       'profile.jsx',

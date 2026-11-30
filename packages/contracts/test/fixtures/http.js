@@ -105,6 +105,7 @@ const ADMIN_POST = {
   createdAt: s.TS,
   updatedAt: s.TS,
 };
+const FEED_POST = { ...CLUB_POST, interested: false, pinned: false, ended: false };
 const ACCESS_BODY = {
   roleInClub: 'Secretary',
   clubLink: 'https://instagram.com/debate',
@@ -1636,6 +1637,56 @@ export const httpFixtures = {
   'adminRevokeClubGrant.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
   'adminRevokeClubGrant.body': { valid: [{ note: 'Left the club.' }], invalid: [{ note: '' }] },
   'adminRevokeClubGrant.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
+  // Phase 15B, Stage 3: the feed
+  'getFeed.query': {
+    valid: [{}, { kind: 'event', category: 'tech', scope: 'college', limit: 10 }],
+    invalid: [{ scope: 'city' }, { kind: 'poll' }],
+  },
+  'getFeed.response': {
+    valid: [
+      { pinned: [{ ...FEED_POST, pinned: true }], items: [FEED_POST], nextCursor: 'abc' },
+      { pinned: [], items: [], nextCursor: null },
+    ],
+    invalid: [
+      { items: [FEED_POST], nextCursor: null },
+      { pinned: [], items: [{ ...FEED_POST, posterId: s.PUBLIC_ID }], nextCursor: null },
+    ],
+  },
+  'getFeedPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'getFeedPost.response': { valid: [FEED_POST], invalid: [{ ...FEED_POST, ended: 'no' }] },
+  'listClubPosts.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c' }] },
+  'listClubPosts.query': { valid: [{}, { when: 'past' }], invalid: [{ when: 'tomorrow' }] },
+  'listClubPosts.response': {
+    valid: [{ items: [{ ...FEED_POST, ended: true }], nextCursor: null }],
+    invalid: [{ items: [CLUB_POST], nextCursor: null }],
+  },
+  'markInterested.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'markInterested.response': {
+    valid: [{ interested: true, interestCount: 4 }],
+    invalid: [
+      { interested: true, interestCount: -1 },
+      { interested: true, interestCount: 1, users: [] },
+    ],
+  },
+  'unmarkInterested.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'unmarkInterested.response': {
+    valid: [{ interested: false, interestCount: 0 }],
+    invalid: [{ interested: 'no', interestCount: 0 }],
+  },
+  'listSavedEvents.query': { valid: [{}, { limit: 5 }], invalid: [{ limit: 0 }] },
+  'listSavedEvents.response': {
+    valid: [{ items: [{ ...FEED_POST, interested: true }], nextCursor: null }],
+    invalid: [{ items: [{ postId: s.ID }], nextCursor: null }],
+  },
+  'muteClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c' }] },
+  'muteClub.response': { valid: [{ muted: true }], invalid: [{ muted: 'yes' }] },
+  'unmuteClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c' }] },
+  'unmuteClub.response': { valid: [{ muted: false }], invalid: [{}] },
+  'listMutedClubs.query': { valid: [{}], invalid: [{ limit: 500 }] },
+  'listMutedClubs.response': {
+    valid: [{ items: [CLUB], nextCursor: null }],
+    invalid: [{ items: [{ ...CLUB, followers: 10 }], nextCursor: null }],
+  },
   // Phase 15B, Stage 2: posts
   'createClubPostUpload.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
   'createClubPostUpload.body': {

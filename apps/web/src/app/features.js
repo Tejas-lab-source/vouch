@@ -4,7 +4,8 @@ import { TextMessage } from '../entities/message/TextMessage.jsx';
 import { DiscoverPage } from '../pages/discover/DiscoverPage.jsx';
 import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
 import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
-import { ChatsPage } from './lazy-pages.jsx';
+import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
+import { ChatsPage, FeedPage } from './lazy-pages.jsx';
 
 /**
  * The web app's client features, each registering its home tab; chat also registers the `text`
@@ -23,6 +24,22 @@ export function createWebRegistry() {
             props: { path: '/', labelKey: 'home.tabs.discover' },
           },
         ],
+      },
+    }),
+    // Phase 15B: the club feed, second in the tab bar, while the `club.feed` flag is on (D1).
+    defineClientFeature({
+      id: 'clubs.feed',
+      flag: 'club.feed',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'feed',
+            order: 15,
+            component: FeedPage,
+            props: { path: '/feed', labelKey: 'home.tabs.feed' },
+          },
+        ],
+        'settings.rows': [{ id: 'club-access', component: ClubAccessRow }],
       },
     }),
     defineClientFeature({

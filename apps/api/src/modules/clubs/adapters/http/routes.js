@@ -4,6 +4,15 @@ import {
   createClubPost,
   createClubPostUpload,
   deleteClubPost,
+  getFeed,
+  getFeedPost,
+  listClubPosts,
+  listMutedClubs,
+  listSavedEvents,
+  markInterested,
+  muteClub,
+  unmarkInterested,
+  unmuteClub,
   listMyClubPosts,
   updateClubPost,
   getClub,
@@ -96,6 +105,45 @@ export function clubsRoutes(handlers) {
     app.route(
       contractRoute(deleteClubPost, async (request) =>
         handlers.deleteClubPost(request.params, contextOf(request)),
+      ),
+    );
+    // Stage 3: the feed (ADR 0045)
+    app.route(
+      contractRoute(getFeed, async (request) =>
+        handlers.getFeed(request.query, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(getFeedPost, async (request) =>
+        handlers.getFeedPost(request.params, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(listClubPosts, async (request) =>
+        handlers.listClubPosts(
+          { .../** @type {any} */ (request.params), .../** @type {any} */ (request.query) },
+          contextOf(request),
+        ),
+      ),
+    );
+    for (const [endpoint, handler] of /** @type {const} */ ([
+      [markInterested, handlers.markInterested],
+      [unmarkInterested, handlers.unmarkInterested],
+      [muteClub, handlers.muteClub],
+      [unmuteClub, handlers.unmuteClub],
+    ])) {
+      app.route(
+        contractRoute(endpoint, async (request) => handler(request.params, contextOf(request))),
+      );
+    }
+    app.route(
+      contractRoute(listSavedEvents, async (request) =>
+        handlers.listSavedEvents(request.query, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(listMutedClubs, async (request) =>
+        handlers.listMutedClubs(request.query, contextOf(request)),
       ),
     );
     app.route(

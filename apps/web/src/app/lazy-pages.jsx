@@ -74,5 +74,19 @@ export const VictimHelpPage = page(
   'VictimHelpPage',
 );
 
+// Phase 15B: the club feed (its own chunk; the tab shows only while the flag is on).
+export const FeedPage = page(() => import('../pages/feed/FeedPage.jsx'), 'FeedPage');
+export const PostPage = page(() => import('../pages/feed/PostPage.jsx'), 'PostPage');
+export const SavedPage = page(() => import('../pages/feed/SavedPage.jsx'), 'SavedPage');
+export const ClubPage = page(() => import('../pages/club/ClubPage.jsx'), 'ClubPage');
+export const ClubAccessPage = page(
+  () => import('../pages/club-access/ClubAccessPage.jsx'),
+  'ClubAccessPage',
+);
+export const ClubPostingPage = page(
+  () => import('../pages/club-posting/ClubPostingPage.jsx'),
+  'ClubPostingPage',
+);
+
 /** What the idle prefetch loads right after the first render (owner decision D5). */
 export const PREFETCH_ON_IDLE = [ChatsPage, ChatPage, OnboardingPage];

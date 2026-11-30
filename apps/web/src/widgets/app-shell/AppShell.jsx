@@ -6,6 +6,7 @@ import {
   Icon,
   LogOut,
   MessageCircle,
+  Newspaper,
   Settings,
   Toast,
   UserRound,
@@ -20,6 +21,7 @@ import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 /** Tab icons by tab id (the tabs themselves come from the `home.tabs` slot). */
 const TAB_ICONS = new Map([
   ['discover', Heart],
+  ['feed', Newspaper],
   ['matches', Users],
   ['chats', MessageCircle],
   ['profile', UserRound],
