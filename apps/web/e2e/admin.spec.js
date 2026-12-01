@@ -58,7 +58,7 @@ test('a reported user is banned from the admin console, with the audit entry sho
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page
     .getByRole('navigation')
-    .getByRole('button', { name: /^Reports/ })
+    .getByRole('button', { name: /^Reports(?! on club)/ })
     .click();
   const row = page.getByRole('row').filter({ hasText: 'harassment' }).first();
   await expect(row).toBeVisible();

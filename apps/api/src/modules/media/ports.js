@@ -13,12 +13,14 @@
  * @property {string | null} photoKey  Random key for the photo's public variants.
  * @property {string | null} errorCode
  * @property {Date} createdAt
+ * @property {import('./domain/upload.js').UploadPurpose} [purpose]  Phase 15B (ADR 0040).
  */
 
 /**
  * @typedef {object} UploadStore
- * @property {(upload: { id: string, userId: string, rawKey: string, contentType: string, maxBytes: number, createdAt: Date }) => Promise<void>} insert
+ * @property {(upload: { id: string, userId: string, rawKey: string, contentType: string, maxBytes: number, createdAt: Date, purpose?: import('./domain/upload.js').UploadPurpose }) => Promise<void>} insert
  * @property {(id: string, userId: string) => Promise<UploadRecord | null>} findForUser
+ * @property {(id: string) => Promise<UploadRecord | null>} [find]  Phase 15B: no lock (reads).
  * @property {(id: string) => Promise<UploadRecord | null>} findForUpdate  Locks the row.
  * @property {(userId: string) => Promise<UploadRecord[]>} listForUser
  * @property {(id: string, at: Date) => Promise<void>} markUploaded
@@ -73,6 +75,7 @@
 /**
  * @typedef {object} MediaSettings
  * @property {number} photosMax
+ * @property {Partial<Record<'post_image' | 'club_logo' | 'club_proof', number>>} [purposeLimits]  Phase 15B.
  * @property {number} uploadMaxBytes
  * @property {number} uploadUrlTtlSeconds
  * @property {string} cdnBaseUrl

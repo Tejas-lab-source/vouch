@@ -1,0 +1,550 @@
+// @ts-check
+import { z } from 'zod';
+import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
+import { PhotoUrls } from '../common/entities.js';
+import { Timestamp, Uuidv7 } from '../common/ids.js';
+import { page, PageQuery } from '../common/pagination.js';
+import { defineEndpoint } from './endpoint.js';
+
+/**
+ * Phase 15B — the club feed (ADRs 0043–0046). Club and post responses describe the club only:
+ * they never contain a user id, public id, name, photo or profile of whoever posted
+ * (owner rule: posters are anonymous to users, known to Vouch).
+ */
+
+export const ClubCategory = z.enum([
+  'debate',
+  'dance',
+  'music',
+  'drama',
+  'tech',
+  'sports',
+  'cultural',
+  'literary',
+  'social_service',
+  'other',
+]);
+
+/** An https link with its domain, which clients always show next to it. */
+export const ShownLink = z.strictObject({
+  url: z.url({ protocol: /^https$/ }).max(300),
+  host: z.string().min(1).max(253),
+});
+
+/** How a club appears to users: the club, never a person. */
+export const ClubSummary = z.strictObject({
+  clubId: Uuidv7,
+  name: z.string().min(1).max(80),
+  category: ClubCategory,
+  collegeName: z.string().max(200).nullable().describe('Null for the official Vouch club.'),
+  official: z.boolean().describe('The official Vouch club (staff).'),
+  logo: PhotoUrls.nullable(),
+});
+
+export const ClubView = z.strictObject({
+  ...ClubSummary.shape,
+  about: z.string().max(1000),
+  instagram: ShownLink.nullable(),
+  website: ShownLink.nullable(),
+  muted: z.boolean().describe('Whether I chose "Hide this club".'),
+});
+
+const UploadTarget = z.strictObject({
+  uploadId: Uuidv7,
+  url: z.url({ protocol: /^https?$/ }),
+  method: z.literal('PUT'),
+  headers: z.record(z.string(), z.string()),
+  expiresAt: Timestamp,
+});
+
+const ImageFile = z.strictObject({
+  contentType: ImageContentType,
+  sizeBytes: z.int().min(1).max(MAX_UPLOAD_BYTES),
+});
+
+const Https = z
+  .string()
+  .trim()
+  .max(300)
+  .regex(/^https:\/\/[^\s]+$/, 'must be an https:// link');
+
+export const ClubAccessRequest = z.strictObject({
+  requestId: Uuidv7,
+  kind: z.enum(['new', 'renewal']),
+  status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']),
+  club: z
+    .strictObject({ clubId: Uuidv7.nullable(), name: z.string().max(80) })
+    .describe('The club, or the proposed new club (no id until approved).'),
+  decisionReason: z.string().max(500).nullable().describe('Shown to the requester.'),
+  createdAt: Timestamp,
+  decidedAt: Timestamp.nullable(),
+});
+
+export const ClubGrant = z.strictObject({
+  grantId: Uuidv7,
+  club: ClubSummary,
+  expiresAt: Timestamp,
+  renewable: z.boolean().describe('Within the renewal window (30 days before expiry).'),
+});
+
+export const listClubs = defineEndpoint({
+  id: 'listClubs',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/clubs',
+  auth: 'user',
+  summary: 'Phase 15B: the active clubs of my college (for the club access request).',
+  query: z.strictObject({ ...PageQuery.shape, q: z.string().trim().max(80).optional() }),
+  response: { status: 200, schema: page(ClubSummary) },
+  errors: ['FEATURE_DISABLED'],
+});
+
+export const getClub = defineEndpoint({
+  id: 'getClub',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/clubs/{id}',
+  auth: 'user',
+  summary: 'Phase 15B: a club page (the club, never its posters).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: ClubView },
+  errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+export const createClubAccessUpload = defineEndpoint({
+  id: 'createClubAccessUpload',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/club-access/uploads',
+  auth: 'user',
+  summary: 'Phase 15B: an upload for a club access request: the proof (private) or a new logo.',
+  description:
+    'A proof is private: never processed or published, stored sealed and deleted 30 days after ' +
+    'the decision. Confirm it with `POST /v1/media/uploads/{id}/confirm`.',
+  body: z.strictObject({ purpose: z.enum(['club_proof', 'club_logo']), file: ImageFile }),
+  response: { status: 201, schema: UploadTarget },
+  errors: ['FORBIDDEN', 'PHOTO_LIMIT_REACHED', 'FILE_TOO_LARGE', 'FEATURE_DISABLED'],
+});
+
+export const requestClubAccess = defineEndpoint({
+  id: 'requestClubAccess',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/club-access/requests',
+  auth: 'user',
+  summary: 'Phase 15B: ask to post for a club of my college (staff decide).',
+  description:
+    'For an existing club of my college (`clubId`) or a new one (`proposed`). One open request ' +
+    'per person. Only students of the club’s college. The club posting guidelines version must ' +
+    'be the current one. The faculty coordinator’s details are sealed and seen only by staff.',
+  body: z
+    .strictObject({
+      clubId: Uuidv7.optional(),
+      proposed: z
+        .strictObject({
+          name: z.string().trim().min(2).max(80),
+          category: ClubCategory,
+          about: z.string().trim().max(1000).default(''),
+          logoUploadId: Uuidv7.optional(),
+        })
+        .optional(),
+      roleInClub: z.string().trim().min(2).max(80),
+      clubLink: Https.describe("The club's Instagram or website."),
+      coordinatorName: z.string().trim().min(2).max(100),
+      coordinatorEmail: z.email().max(254),
+      proofUploadId: Uuidv7.optional(),
+      guidelinesVersion: z.string().min(1).max(40),
+      turnstileToken: z.string().min(1).max(2048),
+    })
+    .refine((b) => (b.clubId === undefined) !== (b.proposed === undefined), {
+      message: 'give either clubId or proposed',
+    }),
+  response: { status: 201, schema: ClubAccessRequest },
+  errors: [
+    'CAPTCHA_FAILED',
+    'CLUB_REQUEST_OPEN',
+    'CLUB_WRONG_COLLEGE',
+    'CLUB_POSTERS_FULL',
+    'NOT_FOUND',
+    'FORBIDDEN',
+    'LINK_NOT_ALLOWED',
+    'RATE_LIMITED',
+    'CONFLICT',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const renewClubAccess = defineEndpoint({
+  id: 'renewClubAccess',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/club-access/renewals',
+  auth: 'user',
+  summary: 'Phase 15B: renew a grant in its last 30 days (a short request; staff decide).',
+  body: z.strictObject({
+    grantId: Uuidv7,
+    roleInClub: z.string().trim().min(2).max(80),
+    guidelinesVersion: z.string().min(1).max(40),
+  }),
+  response: { status: 201, schema: ClubAccessRequest },
+  errors: ['NOT_FOUND', 'CLUB_REQUEST_OPEN', 'CONFLICT', 'FORBIDDEN', 'FEATURE_DISABLED'],
+});
+
+export const getMyClubAccess = defineEndpoint({
+  id: 'getMyClubAccess',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/club-access',
+  auth: 'user',
+  summary: 'Phase 15B: my club access requests (with the reasons) and active grants.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      requests: z.array(ClubAccessRequest).max(50),
+      grants: z.array(ClubGrant).max(20),
+      guidelinesVersion: z.string().max(40).describe('The version a new request must accept.'),
+      eligible: z
+        .enum(['ok', 'not_active', 'graduation_lapsed'])
+        .describe('Whether I may ask for club access now.'),
+    }),
+  },
+  errors: ['FEATURE_DISABLED'],
+});
+
+// --- Stage 2: posts (ADR 0044) ---------------------------------------------------------------
+
+export const PostKind = z.enum(['event', 'update']);
+export const PostAudience = z
+  .enum(['all', 'college'])
+  .describe('Everyone on Vouch, or only students of the club’s college.');
+
+/** An event's details, as shown. */
+export const PostEvent = z.strictObject({
+  title: z.string().min(2).max(120),
+  startsAt: Timestamp,
+  endsAt: Timestamp.nullable(),
+  venue: z.string().max(160).nullable(),
+  city: z.string().max(80).nullable(),
+  registration: ShownLink.nullable().describe('An https link; clients show its domain.'),
+});
+
+/**
+ * A club post as users see it: the club, never whoever posted it (owner rule). Links are
+ * https-only and come with their domain.
+ */
+export const ClubPost = z.strictObject({
+  postId: Uuidv7,
+  club: ClubSummary,
+  kind: PostKind,
+  body: z.string().min(1).max(2000),
+  links: z.array(ShownLink).max(2),
+  images: z.array(PhotoUrls).max(6),
+  event: PostEvent.nullable(),
+  audience: PostAudience,
+  publishedAt: Timestamp.nullable(),
+  editedAt: Timestamp.nullable(),
+  interestCount: z.int().min(0),
+});
+
+/** A post of a club I post for, with its moderation state (never who wrote it, D7). */
+export const MyClubPost = z.strictObject({
+  ...ClubPost.shape,
+  status: z.enum(['processing', 'in_review', 'published', 'held', 'rejected', 'hidden']),
+  reviewReason: z.string().max(500).nullable().describe('Why staff held or rejected it.'),
+  imagesPending: z.int().min(0).max(6).describe('Images still being checked.'),
+  editable: z.boolean(),
+  createdAt: Timestamp,
+});
+
+const EventInput = z
+  .strictObject({
+    title: z.string().trim().min(2).max(120),
+    startsAt: Timestamp,
+    endsAt: Timestamp.optional(),
+    venue: z.string().trim().max(160).optional(),
+    city: z.string().trim().max(80).optional(),
+    registrationUrl: Https.optional(),
+  })
+  .refine((e) => !e.endsAt || Date.parse(e.endsAt) >= Date.parse(e.startsAt), {
+    message: 'endsAt is before startsAt',
+  });
+
+const ClubIdParams = z.strictObject({ id: Uuidv7 });
+const PostParams = z.strictObject({ id: Uuidv7, postId: Uuidv7 });
+
+export const createClubPostUpload = defineEndpoint({
+  id: 'createClubPostUpload',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/post-uploads',
+  auth: 'user',
+  summary: 'Phase 15B: an upload for a post image (club posters only).',
+  description:
+    'Confirm it with `POST /v1/media/uploads/{id}/confirm`; it is checked like a profile photo ' +
+    'and never face-indexed.',
+  params: ClubIdParams,
+  body: z.strictObject({ file: ImageFile }),
+  response: { status: 201, schema: UploadTarget },
+  errors: [
+    'CLUB_ACCESS_REQUIRED',
+    'NOT_FOUND',
+    'FILE_TOO_LARGE',
+    'PHOTO_LIMIT_REACHED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const createClubPost = defineEndpoint({
+  id: 'createClubPost',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/posts',
+  auth: 'user',
+  summary: 'Phase 15B: post an event or an update for a club I post for.',
+  description:
+    'At most CLUB_POSTS_PER_DAY posts per club per day. Text over the feed rules (links) is ' +
+    'refused; a text rule match, an image in review or one of my first CLUB_PREMOD_POSTS posts ' +
+    'goes to staff review first. The post shows the club, never me.',
+  params: ClubIdParams,
+  body: z
+    .strictObject({
+      kind: PostKind,
+      body: z.string().trim().min(1).max(2000),
+      imageUploadIds: z.array(Uuidv7).max(6).default([]),
+      event: EventInput.optional(),
+      audience: PostAudience.default('all'),
+    })
+    .refine((b) => (b.kind === 'event') === (b.event !== undefined), {
+      message: 'an event needs event details, and an update has none',
+    }),
+  response: { status: 201, schema: MyClubPost },
+  errors: [
+    'CLUB_ACCESS_REQUIRED',
+    'CLUB_DAILY_LIMIT',
+    'LINK_NOT_ALLOWED',
+    'NOT_FOUND',
+    'UPLOAD_NOT_UPLOADED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const updateClubPost = defineEndpoint({
+  id: 'updateClubPost',
+  module: 'clubs',
+  method: 'PATCH',
+  path: '/v1/clubs/{id}/posts/{postId}',
+  auth: 'user',
+  summary: 'Phase 15B: edit a post (every version is kept for staff).',
+  description:
+    'An edit is checked again; if it needs review the post is hidden until a moderator ' +
+    'approves it (owner decision D8). Rejected and removed posts cannot be edited.',
+  params: PostParams,
+  body: z
+    .strictObject({
+      body: z.string().trim().min(1).max(2000).optional(),
+      imageUploadIds: z.array(Uuidv7).max(6).optional(),
+      event: EventInput.optional(),
+      audience: PostAudience.optional(),
+    })
+    .refine((b) => Object.keys(b).length > 0, { message: 'nothing to change' }),
+  response: { status: 200, schema: MyClubPost },
+  errors: [
+    'CLUB_ACCESS_REQUIRED',
+    'POST_NOT_EDITABLE',
+    'LINK_NOT_ALLOWED',
+    'NOT_FOUND',
+    'UPLOAD_NOT_UPLOADED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
+});
+
+export const deleteClubPost = defineEndpoint({
+  id: 'deleteClubPost',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/clubs/{id}/posts/{postId}',
+  auth: 'user',
+  summary: 'Phase 15B: delete a post (kept hidden for LEGAL_RETENTION_DAYS, then erased).',
+  params: PostParams,
+  response: { status: 200, schema: z.strictObject({ deleted: z.literal(true) }) },
+  errors: ['CLUB_ACCESS_REQUIRED', 'NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+export const listMyClubPosts = defineEndpoint({
+  id: 'listMyClubPosts',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/club-posts',
+  auth: 'user',
+  summary: 'Phase 15B: the posts of the clubs I post for, newest first, with their status.',
+  query: z.strictObject({ ...PageQuery.shape, clubId: Uuidv7.optional() }),
+  response: { status: 200, schema: page(MyClubPost) },
+  errors: ['FEATURE_DISABLED'],
+});
+
+// --- Stage 3: the feed (ADR 0045) ------------------------------------------------------------
+
+/** A post in the feed or on a club page, with my own state. Never names a poster. */
+export const FeedPost = z.strictObject({
+  ...ClubPost.shape,
+  interested: z.boolean().describe('I marked it "Interested" (events) or saved it (updates).'),
+  pinned: z.boolean(),
+  ended: z.boolean().describe('An event that has ended (club page "Past").'),
+});
+
+export const getFeed = defineEndpoint({
+  id: 'getFeed',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/feed',
+  auth: 'user',
+  summary: 'Phase 15B: the club feed — pinned, then upcoming events, then updates.',
+  description:
+    'Pinned posts (at most FEED_MAX_PINS for everyone plus as many for my college) come on the ' +
+    'first page only. Events that have ended leave the feed. Clubs I hid are left out.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    kind: PostKind.optional(),
+    category: ClubCategory.optional(),
+    scope: z.enum(['all', 'college']).default('all').describe('"college": my college only.'),
+  }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      pinned: z.array(FeedPost).max(6),
+      items: z.array(FeedPost).max(100),
+      nextCursor: z.string().nullable(),
+    }),
+  },
+  errors: ['FEATURE_DISABLED'],
+});
+
+export const getFeedPost = defineEndpoint({
+  id: 'getFeedPost',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/feed/posts/{id}',
+  auth: 'user',
+  summary: 'Phase 15B: one post (a shared link).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: FeedPost },
+  errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+export const listClubPosts = defineEndpoint({
+  id: 'listClubPosts',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/clubs/{id}/posts',
+  auth: 'user',
+  summary: "Phase 15B: a club page's upcoming events, past events or updates.",
+  params: z.strictObject({ id: Uuidv7 }),
+  query: z.strictObject({
+    ...PageQuery.shape,
+    when: z.enum(['upcoming', 'past', 'updates']).default('upcoming'),
+  }),
+  response: { status: 200, schema: page(FeedPost) },
+  errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+const Interest = z.strictObject({ interested: z.boolean(), interestCount: z.int().min(0) });
+
+export const markInterested = defineEndpoint({
+  id: 'markInterested',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/feed/posts/{id}/interest',
+  auth: 'user',
+  summary: 'Phase 15B: "Interested" in an event, or save an update (only a count is shown).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Interest },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const unmarkInterested = defineEndpoint({
+  id: 'unmarkInterested',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/feed/posts/{id}/interest',
+  auth: 'user',
+  summary: 'Phase 15B: no longer interested (or unsave).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Interest },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const listSavedEvents = defineEndpoint({
+  id: 'listSavedEvents',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/saved-events',
+  auth: 'user',
+  summary: 'Phase 15B: posts I marked "Interested" or saved, newest first.',
+  query: PageQuery,
+  response: { status: 200, schema: page(FeedPost) },
+  errors: ['FEATURE_DISABLED'],
+});
+
+const Muted = z.strictObject({ muted: z.boolean() });
+
+export const muteClub = defineEndpoint({
+  id: 'muteClub',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/mute',
+  auth: 'user',
+  summary: 'Phase 15B: "Hide this club" from my feed.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Muted },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const unmuteClub = defineEndpoint({
+  id: 'unmuteClub',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/clubs/{id}/mute',
+  auth: 'user',
+  summary: 'Phase 15B: show a hidden club again.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: Muted },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const listMutedClubs = defineEndpoint({
+  id: 'listMutedClubs',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/muted-clubs',
+  auth: 'user',
+  summary: 'Phase 15B: the clubs I hid.',
+  query: PageQuery,
+  response: { status: 200, schema: page(ClubSummary) },
+  errors: ['FEATURE_DISABLED'],
+});
+
+export const clubsEndpoints = [
+  listClubs,
+  getClub,
+  createClubAccessUpload,
+  requestClubAccess,
+  renewClubAccess,
+  getMyClubAccess,
+  createClubPostUpload,
+  createClubPost,
+  updateClubPost,
+  deleteClubPost,
+  listMyClubPosts,
+  getFeed,
+  getFeedPost,
+  listClubPosts,
+  markInterested,
+  unmarkInterested,
+  listSavedEvents,
+  muteClub,
+  unmuteClub,
+  listMutedClubs,
+];

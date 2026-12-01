@@ -163,6 +163,9 @@ export function makeLawful(deps, helpers) {
     if (scope.has('profile')) pkg.profile = part(await profiles.getCard(userId));
     if (scope.has('activity')) pkg.activity = part(await identity.personalDataOf(userId));
     if (scope.has('moderation')) pkg.moderation = part(await safety.moderation.userFacts(userId));
+    // Phase 15B (ADR 0044): what the account did as a club poster, with every post version.
+    if (scope.has('clubs'))
+      pkg.clubs = part(await /** @type {any} */ (deps).clubs.lawfulExport(userId));
     return pkg;
   }
 

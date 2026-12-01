@@ -23,7 +23,7 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
     expect(exported.status).toBe(200);
     const erasing = b.app.boot.subscriptions.get('user.deleted.v1') ?? [];
     expect([...erasing].sort()).toEqual(
-      ['chat', 'matching', 'media', 'notifications', 'profiles', 'safety'].sort(),
+      ['chat', 'clubs', 'matching', 'media', 'notifications', 'profiles', 'safety'].sort(),
     );
     for (const module of ['identity', ...erasing]) {
       expect(Object.keys(exported.body.data)).toContain(module);
@@ -31,8 +31,8 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
     // The consent the student gave, with the notice version they were shown.
     const [{ notice_version: version }] = await b.infra
       .admin`SELECT notice_version FROM identity.consents WHERE user_id = ${user.id}`;
-    expect(version).toBe('2026-12-draft');
-    expect(exported.body.data.identity.consents[0].noticeVersion).toBe('2026-12-draft');
+    expect(version).toBe('2026-12-draft-2');
+    expect(exported.body.data.identity.consents[0].noticeVersion).toBe('2026-12-draft-2');
   });
 
   it("safety exports the user's own blocks and reports, never reports about them", async () => {

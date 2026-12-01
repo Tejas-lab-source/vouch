@@ -640,3 +640,73 @@ export function Wordmark({ height = 32 }) {
     </View>
   );
 }
+
+/**
+ * Phase 15B (ADR 0047): the photos of a post, matching ui-web's ImageGrid. One photo is shown
+ * large (4:3); two side by side; three to six in a grid of three, with "+n" on the last tile
+ * when more are hidden. Each image has an accessibility label; pressing one calls
+ * `onOpen(index)`.
+ * @param {{ images: { src400: string, src1080: string, alt: string }[], onOpen?: (index: number) => void, max?: number }} props
+ */
+export function ImageGrid({ images, onOpen, max = 6 }) {
+  const { colors, radius } = useTheme();
+  const [width, setWidth] = useState(0);
+  if (images.length === 0) return null;
+  const shown = images.slice(0, Math.min(max, images.length));
+  const hidden = images.length - shown.length;
+  const columns = shown.length === 1 ? 1 : shown.length === 2 ? 2 : 3;
+  const gap = 4;
+  const tile = width > 0 ? (width - gap * (columns - 1)) / columns : 0;
+  return (
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap,
+        borderRadius: radius.card,
+        overflow: 'hidden',
+      }}
+    >
+      {shown.map((image, i) => {
+        const more = i === shown.length - 1 && hidden > 0 ? hidden : 0;
+        const size = { width: tile, height: columns === 1 ? (tile * 3) / 4 : tile };
+        return (
+          <Pressable
+            key={`${image.src400}-${i}`}
+            accessibilityRole={onOpen ? 'imagebutton' : 'image'}
+            accessibilityLabel={more > 0 ? `${image.alt} (+${more})` : image.alt}
+            disabled={!onOpen}
+            onPress={() => onOpen?.(i)}
+            style={{ ...size, backgroundColor: colors.surfaceMuted }}
+          >
+            <Image
+              source={{ uri: columns === 1 ? image.src1080 : image.src400 }}
+              accessible={false}
+              style={size}
+              resizeMode="cover"
+            />
+            {more > 0 ? (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: colors.scrim,
+                }}
+              >
+                <RNText style={{ color: colors.onPrimary, fontSize: 24, fontWeight: '600' }}>
+                  +{more}
+                </RNText>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

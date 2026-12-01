@@ -104,6 +104,8 @@ export const PII_PURPOSES = Object.freeze(
     'face_match',
     'security_notice',
     'user_export',
+    'club_notice',
+    'club_review',
   ]),
 );
 

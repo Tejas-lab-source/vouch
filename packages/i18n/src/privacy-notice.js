@@ -201,16 +201,70 @@ const V2026_12_DRAFT = {
   ],
 };
 
+/**
+ * Phase 15B (the club feed; owner decision D10: the default version, existing consents are asked
+ * again at the next sign-in). Adds club access requests (the sealed proof and faculty
+ * coordinator), club posts and their anonymity, Interested and Hide this club, and their
+ * retention. LEGAL REVIEW REQUIRED, like every draft.
+ * @type {PrivacyNotice}
+ */
+const V2026_12_DRAFT_2 = {
+  version: '2026-12-draft-2',
+  effectiveDate: '2026-12-15',
+  status: 'draft',
+  sections: V2026_12_DRAFT.sections.flatMap((section) => {
+    if (section.heading === 'What we collect') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            "If you ask to post for a college club: your role in the club, the club's public link, your faculty coordinator's name and email, and optionally a photo of proof that you hold the role. The coordinator's details and the proof are encrypted, seen only by our team, and deleted 30 days after the decision.",
+            'If you use the club feed: the posts you write for a club (with every edit), and the posts you mark Interested or save, and the clubs you hide.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'Biometric data (the live face check)') {
+      return [
+        section,
+        {
+          heading: 'The club feed',
+          paragraphs: [
+            'Verified college clubs post events and news in the Feed. Posts show the club, never who wrote them. Only our team can see who wrote a post, for safety and legal requests, and every such view is recorded.',
+            'Club posts are checked like profile photos and against the club posting guidelines; some go to a moderator before they are shown. Posts and clubs can be reported; intimate images and impersonation are hidden at once.',
+            'Other students see only how many people marked a post Interested, never who. Hiding a club affects only your own feed.',
+            'If you hold club access, it ends when you graduate, are banned, delete your account, or after 12 months (we remind you 30 days before).',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'How long we keep it') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            "Club posts: a deleted post is hidden at once and kept for [LEGAL_RETENTION_DAYS] days for legal requests, then erased with its photos, unless a legal hold applies. When you delete your account, the club posts you wrote stay as the club's posts, but the link to you is erased.",
+          ],
+        },
+      ];
+    }
+    return [section];
+  }),
+};
+
 /** Every published version, by version id. */
 export const PRIVACY_NOTICES = Object.freeze(
   new Map([
     [V2026_11_DRAFT.version, V2026_11_DRAFT],
     [V2026_12_DRAFT.version, V2026_12_DRAFT],
+    [V2026_12_DRAFT_2.version, V2026_12_DRAFT_2],
   ]),
 );
 
 /** The version the clients ship with (the server's PRIVACY_NOTICE_VERSION must name one). */
-export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT.version;
+export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT_2.version;
 
 /**
  * The notice for a version, or null when this build does not ship it (the app must be

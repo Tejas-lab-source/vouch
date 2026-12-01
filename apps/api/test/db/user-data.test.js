@@ -37,6 +37,16 @@ const EXEMPT = new Map([
     'safety.chat_flags.sender_id',
     'moderation record; dismissed context cleared after 30 days, all decided flags after 1 year',
   ],
+  // Phase 15B (ADR 0043): who could post for a club stays with the club's posts for
+  // LEGAL_RETENTION_DAYS (posts are anonymous to users, known to Vouch), then is purged.
+  [
+    'clubs.grants.user_id',
+    'club access record kept with the posts for LEGAL_RETENTION_DAYS, then purged',
+  ],
+  [
+    'clubs.access_requests.user_id',
+    'kept only for a request that became a grant (same period); others erased at deletion',
+  ],
   [
     'safety.face_templates.user_id',
     'face vectors kept only while a ban is active (ban evasion); deleted on unban',

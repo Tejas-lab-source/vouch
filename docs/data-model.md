@@ -289,3 +289,62 @@ A **legal hold** defers erasure, never skips it:
 - When the last hold is released, `user.deleted.v1` starts the normal 30-day erasure.
 - Identity's purge skips held and deferred accounts.
 - Safety keeps face data under a hold, even on unban or consent withdrawal.
+
+## Phase 15B: the club feed
+
+### Stage 0: extension points
+
+| Change                                                                                                                    | Migration                              | Notes                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `media.uploads.purpose`                                                                                                   | `20261201100000_media_upload_purpose`  | `profile_photo` (default) \| `post_image` \| `club_logo` \| `club_proof`; index `(user_id, purpose, created_at)` (ADR 0040) |
+| `safety.reports.target_type`, `target_ref`; `target_id` nullable; `context` adds `post`, `club`; resolution adds `remove` | `20261201200000_safety_report_targets` | content reports name no user (ADR 0041)                                                                                     |
+
+Retention for Stage 0:
+
+- Post images and club logos are deleted with the post or club they belong to, not with the
+  uploader's account.
+- Club proofs are deleted when the account is deleted; once read and sealed by clubs, the
+  plain upload is gone.
+
+### Stage 1: the clubs module (ADR 0043)
+
+Schema `clubs`, role `vouch_clubs` (migrations `platform/20261201000100_platform_clubs_role`,
+`clubs/20261201300000_clubs_schema`, `platform/20261201300100_platform_clubs_grants`). The
+whole schema is created in Stage 1; the post tables are used from Stage 2 (ADR 0044).
+
+| Table                                                           | Holds                                                                                                                 | Personal data                                                     |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `clubs`                                                         | name, category, college, about, links, logo keys, status, hidden reason, disabled; the official Vouch club is seeded  | none                                                              |
+| `access_requests`                                               | requester, club or proposed club, role, club link, sealed proof and coordinator, guidelines version, status, decision | requester id; proof and coordinator sealed, deleted 30 days later |
+| `grants`                                                        | who may post for which club, start, expiry, reminder sent, end reason                                                 | user id (staff only)                                              |
+| `guideline_acceptances`                                         | which guidelines version a user accepted, and when                                                                    | user id; deleted with the account                                 |
+| `posts`, `post_images`, `post_edits`, `pins`, `approved_images` | Stage 2 (ADR 0044)                                                                                                    | the poster id, staff only                                         |
+| `interests`, `mutes`                                            | Stage 3: "Interested"/"Saved" and "Hide this club"                                                                    | user id; deleted with the account                                 |
+
+Retention for Stage 1:
+
+- Proof and coordinator details: deleted `CLUB_PROOF_RETENTION_DAYS` (30) after the decision
+  (`clubs.tick`).
+- On account deletion (or deferred erasure): grants end at once; requests that never led to a
+  grant, guideline acceptances and mutes are deleted; a request behind a grant stays as the
+  grant's record but loses its proof and coordinator details at once. Grants and those requests
+  are listed as exempt in `user-data.test.js` (they name a club poster for staff only).
+- `platform.pii_access_log` gains purposes `club_notice` and `club_review`.
+
+### Stage 2: posts (ADR 0044)
+
+Migration `clubs/20261201400000_clubs_post_author_erasure`: `posts.edited_at`, and column
+`UPDATE (editor_user_id)` on `post_edits` (for erasure only; the table stays append-only).
+
+| Table         | Use from Stage 2                                                                                                  | Personal data                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `posts`       | event or update, links with domains, audience, status, review reasons, staff reason, hide, disable, delete, purge | `author_user_id` (staff only); set to the erased id on deletion |
+| `post_images` | up to 6 per post, with their check status and keys; disabled per image by a report                                | none                                                            |
+| `post_edits`  | every version (created and each edit), append-only                                                                | `editor_user_id` (staff only); set to the erased id on deletion |
+
+Retention for Stage 2:
+
+- Deleted posts stay hidden for `LEGAL_RETENTION_DAYS` (180), then `clubs.tick` erases the post,
+  its versions and image files, unless the author is under a legal hold.
+- On account deletion, posts stay as the club's posts and the author and editor ids become
+  `00000000-0000-0000-0000-000000000000`; interests are deleted.

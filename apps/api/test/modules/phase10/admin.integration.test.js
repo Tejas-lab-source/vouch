@@ -102,6 +102,13 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       'safety.priority-cases',
       'safety.verification-requests',
     ];
+    // Phase 15B added club access requests (moderators) and clubs and posters (admins).
+    const CLUBS = [
+      'clubs.club-requests',
+      'clubs.post-reviews',
+      'clubs.posts',
+      'safety.content-reports',
+    ];
     expect(ids(forAdmin)).toEqual(
       [
         'admin.audit-log',
@@ -114,10 +121,19 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         'safety.reports',
         'safety.verification-reviews',
         ...STAGE_4,
+        ...CLUBS,
+        'clubs.clubs',
+        'clubs.club-posters',
       ].sort(),
     );
     expect(ids(forModerator)).toEqual(
-      ['safety.photo-reviews', 'safety.reports', 'safety.verification-reviews', ...STAGE_4].sort(),
+      [
+        'safety.photo-reviews',
+        'safety.reports',
+        'safety.verification-reviews',
+        ...STAGE_4,
+        ...CLUBS,
+      ].sort(),
     );
   });
 

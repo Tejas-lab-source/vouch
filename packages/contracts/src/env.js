@@ -36,7 +36,7 @@ export const EnvSchema = z
       .string()
       .regex(/^\d+\.\d+\.\d+$/)
       .default('0.0.0'),
-    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft'),
+    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-2'),
     METRICS_PORT: z.coerce
       .number()
       .int()
@@ -418,6 +418,42 @@ export const EnvSchema = z
       .max(3650)
       .default(180)
       .describe('Contact data and verification records kept after deletion (lawyer to set).'),
+
+    // Phase 15B: the club feed (ADRs 0040–0047). No secrets.
+    MEDIA_LIMIT_POST_IMAGE: z.coerce.number().int().min(1).max(100).default(24),
+    MEDIA_LIMIT_CLUB_LOGO: z.coerce.number().int().min(1).max(10).default(2),
+    MEDIA_LIMIT_CLUB_PROOF: z.coerce.number().int().min(1).max(10).default(3),
+    CLUB_MAX_POSTERS: z.coerce.number().int().min(1).max(20).default(3),
+    CLUB_GRANT_MONTHS: z.coerce.number().int().min(1).max(24).default(12),
+    CLUB_GRANT_REMINDER_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+    CLUB_PROOF_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    CLUB_POSTS_PER_DAY: z.coerce.number().int().min(1).max(50).default(5),
+    CLUB_PREMOD_POSTS: z.coerce.number().int().min(0).max(50).default(3),
+    CLUB_AUTOPUBLISH: z.stringbool().default(true),
+    CLUB_REQUESTS_PER_DAY: z.coerce.number().int().min(1).max(20).default(3),
+    CLUB_GUIDELINES_VERSION: z.string().min(1).max(40).default('2026-12-draft'),
+    FEED_CACHE_SECONDS: z.coerce.number().int().min(0).max(600).default(30),
+    FEED_MAX_PINS: z.coerce.number().int().min(0).max(10).default(3),
+    FEED_SHORTENER_HOSTS: z
+      .string()
+      .max(2000)
+      .default('')
+      .describe('Comma-separated hosts added to the built-in shortener list.'),
+    FEED_BLOCKED_TERMS: z
+      .string()
+      .max(4000)
+      .default('')
+      .describe(
+        'Comma-separated terms added to the built-in list; a match sends a post to review.',
+      ),
+    FEED_ENABLED: z
+      .stringbool()
+      .default(true)
+      .describe(
+        'Owner decision D1: the club feed when no "club.feed" flag is stored. Production sets ' +
+          'false; admins then store the flag with a `users` rule (test accounts by public id), ' +
+          'changed at runtime with no redeploy (docs/runbooks/club-feed.md).',
+      ),
 
     // Observability
     SENTRY_DSN: z.url().optional(),

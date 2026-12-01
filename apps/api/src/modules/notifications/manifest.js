@@ -45,6 +45,37 @@ export default defineModule({
     'user.warned.v1': consumer((c) => c.onUserWarned),
     'verification.requested.v1': consumer((c) => c.onVerificationRequested),
     'report.sla_alert.v1': consumer((c) => c.onReportSlaAlert),
+    // Phase 15B: the student's own club access and post outcomes.
+    'club.access_decided.v1': consumer(
+      (c) => (/** @type {any} */ p, /** @type {any} */ ctx) =>
+        c.onClubNotice(
+          'club.access_decided',
+          p.userId,
+          { decision: p.decision, clubName: p.clubName, requestId: p.requestId },
+          `club-access:${p.requestId}`,
+          ctx,
+        ),
+    ),
+    'club.grant_expiring.v1': consumer(
+      (c) => (/** @type {any} */ p, /** @type {any} */ ctx) =>
+        c.onClubNotice(
+          'club.grant_expiring',
+          p.userId,
+          { clubName: p.clubName },
+          `club-grant-expiring:${p.grantId}`,
+          ctx,
+        ),
+    ),
+    'club.post_moderated.v1': consumer(
+      (c) => (/** @type {any} */ p, /** @type {any} */ ctx) =>
+        c.onClubNotice(
+          'club.post_moderated',
+          p.posterUserId,
+          { outcome: p.outcome, postId: p.postId },
+          `club-post:${p.postId}:${p.outcome}:${p.at}`,
+          ctx,
+        ),
+    ),
   },
   jobs: {
     queue: 'external',

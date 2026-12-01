@@ -34,10 +34,13 @@ const EXTRA_GRANTS = new Map([
   ['notifications platform.pii_access_log', ['INSERT']],
   ['safety platform.pii_access_log', ['SELECT', 'INSERT']],
   ['admin platform.pii_access_log', ['SELECT', 'INSERT']],
+  // Phase 15B (ADR 0043): clubs logs staff views of a request's proof and coordinator.
+  ['clubs platform.pii_access_log', ['INSERT']],
 ]);
 
 /** Tables whose rows may be added and purged but never edited. */
-const APPEND_ONLY = new Set(['admin.audit_log']);
+// Phase 15B: a post's edit history is kept as written (ADR 0044).
+const APPEND_ONLY = new Set(['admin.audit_log', 'clubs.post_edits']);
 /** Tables whose rows may only be added: never edited or deleted (Phase 15A, ADR 0036). */
 const INSERT_ONLY = new Set(['admin.lawful_disclosures']);
 

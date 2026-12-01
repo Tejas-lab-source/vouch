@@ -379,3 +379,55 @@ export function Wordmark({ height = 32, className }) {
     </svg>
   );
 }
+
+/**
+ * Phase 15B (ADR 0047): the photos of a post. One photo is shown large; two side by side;
+ * three to six in a grid of three, with "+n" on the last visible tile when more are hidden.
+ * Images load lazily, in fixed-ratio boxes (no layout shift). Each image needs `alt`.
+ * Activating a tile calls `onOpen(index)` (a full-size view).
+ * @param {{ images: { src400: string, src1080: string, alt: string }[], onOpen?: (index: number) => void, max?: number, label?: string }} props
+ */
+export function ImageGrid({ images, onOpen, max = 6, label }) {
+  if (images.length === 0) return null;
+  const shown = images.slice(0, Math.min(max, images.length));
+  const hidden = images.length - shown.length;
+  const layout = shown.length === 1 ? 'one' : shown.length === 2 ? 'two' : 'many';
+  return (
+    <ul className={cx('v-image-grid', `v-image-grid--${layout}`)} aria-label={label}>
+      {shown.map((image, i) => {
+        const more = i === shown.length - 1 && hidden > 0 ? hidden : 0;
+        const img = (
+          <img
+            src={layout === 'one' ? image.src1080 : image.src400}
+            srcSet={`${image.src400} 400w, ${image.src1080} 1080w`}
+            sizes={layout === 'one' ? '(max-width: 640px) 100vw, 640px' : '33vw'}
+            alt={image.alt}
+            loading="lazy"
+            decoding="async"
+          />
+        );
+        return (
+          <li key={`${image.src400}-${i}`} className="v-image-grid__item">
+            {onOpen ? (
+              <button
+                type="button"
+                className="v-image-grid__open"
+                onClick={() => onOpen(i)}
+                aria-label={more > 0 ? `${image.alt} (+${more})` : image.alt}
+              >
+                {img}
+                {more > 0 ? (
+                  <span className="v-image-grid__more" aria-hidden="true">
+                    +{more}
+                  </span>
+                ) : null}
+              </button>
+            ) : (
+              img
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

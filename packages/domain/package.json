@@ -2,13 +2,14 @@
   "name": "@vouch/domain",
   "version": "0.0.0",
   "private": true,
-  "description": "Pure rules shared by the apps (age, validators, formatting).",
+  "description": "Pure rules shared by the apps (age, validators, formatting) and the server's text-safety rules.",
   "type": "module",
   "engines": {
     "node": ">=24 <25"
   },
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./text-safety": "./src/text-safety.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

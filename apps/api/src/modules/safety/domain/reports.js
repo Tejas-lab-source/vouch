@@ -19,6 +19,8 @@ export const REPORT_ACTIONS = new Map([
   // Phase 15A
   ['restore', 'dismissed'],
   ['request_verification', 'actioned'],
+  // Phase 15B (ADR 0041): reported content removed by its owning module.
+  ['remove', 'actioned'],
 ]);
 
 /**
@@ -87,6 +89,8 @@ const LEGACY_REASON = new Map([
   ['intimate_image', 'inappropriate_content'],
   ['suspected_minor', 'underage'],
   ['impersonation', 'fake_profile'],
+  // Phase 15B (owner decision D3): a fake event or fee, on posts and clubs.
+  ['scam', 'spam'],
 ]);
 /** @param {string} category */
 export const legacyReason = (category) => LEGACY_REASON.get(category) ?? category;
@@ -96,7 +100,8 @@ export const legacyReason = (category) => LEGACY_REASON.get(category) ?? categor
  * - `ncii` (intimate images, impersonation): the content is disabled at once with no human in
  *   the loop (IT Rules: within NCII_ACTION_HOURS, 2 h); a moderator reviews after.
  * - `urgent` (a suspected minor): the profile is hidden at once; reviewed within 24 h.
- * - `priority` (threats, blackmail, sexual content, nudity): reviewed within 24 h.
+ * - `priority` (threats, blackmail, sexual content, nudity; Phase 15B: a scam): reviewed
+ *   within 24 h.
  * - `standard`: the queue.
  * @param {string} category
  * @returns {'ncii' | 'urgent' | 'priority' | 'standard'}
@@ -104,7 +109,7 @@ export const legacyReason = (category) => LEGACY_REASON.get(category) ?? categor
 export function priorityOf(category) {
   if (category === 'intimate_image' || category === 'impersonation') return 'ncii';
   if (category === 'suspected_minor') return 'urgent';
-  if (['threat', 'blackmail_extortion', 'sexual_content', 'nudity'].includes(category)) {
+  if (['threat', 'blackmail_extortion', 'sexual_content', 'nudity', 'scam'].includes(category)) {
     return 'priority';
   }
   return 'standard';

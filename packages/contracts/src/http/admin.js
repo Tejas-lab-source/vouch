@@ -1,6 +1,13 @@
 // @ts-check
 import { z } from 'zod';
-import { ReportCategory, ReportContext, ReportPriority, ReportReason } from '../common/codes.js';
+import {
+  ContentReportCategory,
+  ContentTargetType,
+  ReportCategory,
+  ReportContext,
+  ReportPriority,
+  ReportReason,
+} from '../common/codes.js';
 import { Message, PhotoUrls, ProfileCard } from '../common/entities.js';
 import {
   AuditEntryId,
@@ -13,6 +20,7 @@ import {
   Uuidv7,
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
+import { ClubCategory, ClubPost, ShownLink } from './clubs.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
 
@@ -752,6 +760,443 @@ export const decideVerificationRequest = defineEndpoint({
   errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
 });
 
+// --- Phase 15B: reports on posts and clubs (ADR 0041) ---------------------------------------
+
+const ContentReport = z.strictObject({
+  reportId: ReportId,
+  status: z.enum(['open', 'actioned', 'dismissed']),
+  targetType: ContentTargetType,
+  targetId: Uuidv7.describe('The post or club id (no person: posters are anonymous).'),
+  category: ContentReportCategory,
+  priority: ReportPriority,
+  slaDueAt: Timestamp.nullable(),
+  contentDisabledAt: Timestamp.nullable(),
+  restoredAt: Timestamp.nullable(),
+  burst: z.boolean(),
+  reporterId: PublicUserId,
+  note: z.string().max(500).nullable(),
+  snapshot: z.record(z.string(), z.unknown()).describe('The content as it was when reported.'),
+  resolution: z.enum(['dismiss', 'restore', 'hide', 'remove']).nullable(),
+  createdAt: Timestamp,
+  closedAt: Timestamp.nullable(),
+});
+
+export const listContentReports = defineEndpoint({
+  id: 'adminListContentReports',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/content-reports',
+  auth: 'admin',
+  summary: 'Phase 15B: reports on club posts and clubs, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['open', 'actioned', 'dismissed']).default('open'),
+  }),
+  response: { status: 200, schema: page(ContentReport) },
+});
+
+export const actOnContentReport = defineEndpoint({
+  id: 'adminActOnContentReport',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/content-reports/{id}/actions',
+  auth: 'admin',
+  summary: 'Phase 15B: restore, keep disabled, remove (admin) or dismiss a content report.',
+  params: z.strictObject({ id: ReportId }),
+  body: z.strictObject({
+    action: z.enum(['dismiss', 'restore', 'hide', 'remove']),
+    note: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: ContentReport },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+// --- Phase 15B: club access and clubs (ADR 0043) --------------------------------------------
+
+const AdminClubRequest = z.strictObject({
+  requestId: Uuidv7,
+  userId: PublicUserId.describe('The requester (staff only).'),
+  collegeName: z.string().max(200).nullable(),
+  kind: z.enum(['new', 'renewal']),
+  club: z.strictObject({ clubId: Uuidv7, name: z.string().max(80) }).nullable(),
+  proposed: z
+    .strictObject({
+      name: z.string().max(80),
+      category: ClubCategory,
+      about: z.string().max(1000),
+      similarClubs: z.array(z.string().max(80)).max(5).describe('Existing names that look alike.'),
+    })
+    .nullable(),
+  roleInClub: z.string().max(80),
+  clubLink: ShownLink,
+  hasProof: z.boolean(),
+  hasCoordinator: z.boolean(),
+  guidelinesVersion: z.string().max(40),
+  status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']),
+  decisionReason: z.string().max(500).nullable(),
+  createdAt: Timestamp,
+  decidedAt: Timestamp.nullable(),
+});
+
+export const listClubRequests = defineEndpoint({
+  id: 'adminListClubRequests',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-requests',
+  auth: 'admin',
+  summary: 'Phase 15B: club access requests, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']).default('pending'),
+  }),
+  response: { status: 200, schema: page(AdminClubRequest) },
+});
+
+export const getClubRequestEvidence = defineEndpoint({
+  id: 'adminGetClubRequestEvidence',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-requests/{id}/evidence',
+  auth: 'admin',
+  summary: 'Phase 15B: the faculty coordinator and proof of a request, decrypted. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `club_review`) and the audit log. Both ' +
+    'are deleted CLUB_PROOF_RETENTION_DAYS after the decision.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      coordinator: z
+        .strictObject({ name: z.string().max(100), email: z.string().max(254) })
+        .nullable(),
+      proof: z
+        .strictObject({
+          contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+          base64: z.string().max(16_000_000),
+        })
+        .nullable(),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
+export const decideClubRequest = defineEndpoint({
+  id: 'adminDecideClubRequest',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/club-requests/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15B: approve or reject club access, with a reason shown to the requester.',
+  description:
+    'Approving a new club creates it. A grant lasts CLUB_GRANT_MONTHS; at most CLUB_MAX_POSTERS ' +
+    'active posters per club.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'reject']),
+    reason: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminClubRequest },
+  errors: ['NOT_FOUND', 'CONFLICT', 'CLUB_POSTERS_FULL'],
+});
+
+const AdminClub = z.strictObject({
+  clubId: Uuidv7,
+  name: z.string().max(80),
+  category: ClubCategory,
+  collegeName: z.string().max(200).nullable(),
+  about: z.string().max(1000),
+  instagram: ShownLink.nullable(),
+  website: ShownLink.nullable(),
+  status: z.enum(['active', 'hidden']),
+  hiddenReason: z.string().max(500).nullable(),
+  disabled: z.boolean().describe('Disabled by a report (disable first).'),
+  official: z.boolean(),
+  activePosters: z.int().min(0),
+  createdAt: Timestamp,
+});
+
+export const listAdminClubs = defineEndpoint({
+  id: 'adminListClubs',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/clubs',
+  auth: 'admin',
+  summary: 'Phase 15B: clubs, by name.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['active', 'hidden']).default('active'),
+    q: z.string().trim().max(80).optional(),
+  }),
+  response: { status: 200, schema: page(AdminClub) },
+});
+
+export const updateAdminClub = defineEndpoint({
+  id: 'adminUpdateClub',
+  module: 'admin',
+  method: 'PATCH',
+  path: '/v1/admin/clubs/{id}',
+  auth: 'admin',
+  summary: 'Phase 15B: edit a club (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    name: z.string().trim().min(2).max(80).optional(),
+    category: ClubCategory.optional(),
+    about: z.string().trim().max(1000).optional(),
+    instagramUrl: ShownLink.shape.url.nullable().optional(),
+    websiteUrl: ShownLink.shape.url.nullable().optional(),
+    note: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND', 'CONFLICT', 'LINK_NOT_ALLOWED'],
+});
+
+export const hideAdminClub = defineEndpoint({
+  id: 'adminHideClub',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/clubs/{id}/visibility',
+  auth: 'admin',
+  summary: 'Phase 15B: hide a club (and all its posts) or show it again (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ hidden: z.boolean(), note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND'],
+});
+
+const ClubPoster = z.strictObject({
+  grantId: Uuidv7,
+  clubId: Uuidv7,
+  clubName: z.string().max(80),
+  userId: PublicUserId,
+  startsAt: Timestamp,
+  expiresAt: Timestamp,
+});
+
+export const listClubPosters = defineEndpoint({
+  id: 'adminListClubPosters',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-posters',
+  auth: 'admin',
+  summary: 'Phase 15B: who can post for which club (admin only).',
+  query: z.strictObject({ ...PageQuery.shape, clubId: Uuidv7.optional() }),
+  response: { status: 200, schema: page(ClubPoster) },
+});
+
+export const revokeClubGrant = defineEndpoint({
+  id: 'adminRevokeClubGrant',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/club-posters/{id}/revoke',
+  auth: 'admin',
+  summary: "Phase 15B: end a poster's club access now (admin).",
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: z.strictObject({ revoked: z.literal(true) }) },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+// --- Phase 15B, Stage 2: club posts (ADR 0044) ----------------------------------------------
+
+/** A post as staff see it: its state and checks; who wrote it is only in its history (admin). */
+const AdminPost = z.strictObject({
+  ...ClubPost.shape,
+  status: z.enum(['processing', 'in_review', 'published', 'held', 'rejected']),
+  reviewReasons: z
+    .array(z.string().max(80))
+    .max(20)
+    .describe('Why the checks sent it to review (rule ids, "first_posts", "image").'),
+  reviewReason: z.string().max(500).nullable(),
+  official: z.boolean().describe('Posted by staff as the club or as Vouch.'),
+  pinned: z
+    .enum(['all', 'college'])
+    .nullable()
+    .describe("Pinned for everyone, or for the club's college (admins)."),
+  disabled: z.boolean().describe('Disabled by a report (disable first).'),
+  hidden: z.boolean(),
+  hiddenReason: z.string().max(500).nullable(),
+  deleted: z.boolean(),
+  imagesPending: z.int().min(0).max(6),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+});
+
+const PostStatus = z.enum(['processing', 'in_review', 'published', 'held', 'rejected']);
+
+export const listPostReviews = defineEndpoint({
+  id: 'adminListPostReviews',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/post-reviews',
+  auth: 'admin',
+  summary: 'Phase 15B: club posts waiting for review, oldest first.',
+  query: PageQuery,
+  response: { status: 200, schema: page(AdminPost) },
+});
+
+export const decidePost = defineEndpoint({
+  id: 'adminDecidePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 15B: approve, hold or reject a club post, with a reason the poster sees.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'hold', 'reject']),
+    reason: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const listAdminPosts = defineEndpoint({
+  id: 'adminListPosts',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/posts',
+  auth: 'admin',
+  summary: 'Phase 15B: club posts, newest first, by club and status.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    clubId: Uuidv7.optional(),
+    status: PostStatus.optional(),
+    deleted: z.stringbool().default(false),
+  }),
+  response: { status: 200, schema: page(AdminPost) },
+});
+
+export const hideAdminPost = defineEndpoint({
+  id: 'adminHidePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/visibility',
+  auth: 'admin',
+  summary: 'Phase 15B: hide a post from the feed or show it again (moderators).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ hidden: z.boolean(), note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const removeAdminPost = defineEndpoint({
+  id: 'adminRemovePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/removal',
+  auth: 'admin',
+  summary: 'Phase 15B: remove a post (admin), with a reason the poster sees.',
+  description: 'The post is kept hidden for LEGAL_RETENTION_DAYS (longer under a legal hold).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ reason: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const pinAdminPost = defineEndpoint({
+  id: 'adminPinPost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/pin',
+  auth: 'admin',
+  summary: "Phase 15B: pin a published post for everyone or for its club's college (admin).",
+  description: 'At most FEED_MAX_PINS per scope (everyone, and each college).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ scope: z.enum(['all', 'college']) }),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const unpinAdminPost = defineEndpoint({
+  id: 'adminUnpinPost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts/{id}/unpin',
+  auth: 'admin',
+  summary: 'Phase 15B: unpin a post (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({}),
+  response: { status: 200, schema: AdminPost },
+  errors: ['NOT_FOUND'],
+});
+
+export const createAdminPost = defineEndpoint({
+  id: 'adminCreatePost',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/posts',
+  auth: 'admin',
+  summary: 'Phase 15B: Post as Vouch, or as any club (admin). Published at once; audited.',
+  description:
+    'The link rules of the feed apply. Staff posts have no poster: the history names the staff ' +
+    'member. Text and event details only (no images in this phase).',
+  body: z
+    .strictObject({
+      clubId: Uuidv7.optional().describe('Defaults to the official Vouch club.'),
+      kind: z.enum(['event', 'update']),
+      body: z.string().trim().min(1).max(2000),
+      event: z
+        .strictObject({
+          title: z.string().trim().min(2).max(120),
+          startsAt: Timestamp,
+          endsAt: Timestamp.optional(),
+          venue: z.string().trim().max(160).optional(),
+          city: z.string().trim().max(80).optional(),
+          registrationUrl: z
+            .string()
+            .trim()
+            .max(300)
+            .regex(/^https:\/\/[^\s]+$/)
+            .optional(),
+        })
+        .optional(),
+      audience: z.enum(['all', 'college']).default('all'),
+    })
+    .refine((b) => (b.kind === 'event') === (b.event !== undefined), {
+      message: 'an event needs event details, and an update has none',
+    }),
+  response: { status: 201, schema: AdminPost },
+  errors: ['NOT_FOUND', 'LINK_NOT_ALLOWED'],
+});
+
+export const getPostHistory = defineEndpoint({
+  id: 'adminGetPostHistory',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/posts/{id}/history',
+  auth: 'admin',
+  summary: 'Phase 15B: who wrote a post and every version of it (admin only; audited).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      author: z.discriminatedUnion('type', [
+        z.strictObject({
+          type: z.literal('user'),
+          userId: PublicUserId.nullable().describe('Null once the account is deleted.'),
+        }),
+        z.strictObject({ type: z.literal('staff'), staffId: Uuidv7 }),
+      ]),
+      versions: z
+        .array(
+          z.strictObject({
+            at: Timestamp,
+            editor: z.discriminatedUnion('type', [
+              z.strictObject({
+                type: z.literal('user'),
+                userId: PublicUserId.nullable().describe('Null once the account is deleted.'),
+              }),
+              z.strictObject({ type: z.literal('staff'), staffId: Uuidv7 }),
+            ]),
+            snapshot: z.record(z.string(), z.unknown()),
+          }),
+        )
+        .max(200),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
 // --- Phase 15A, Stage 5: grievances (ADR 0037) ----------------------------------------------
 
 const Grievance = z.strictObject({
@@ -811,7 +1256,7 @@ export const resolveGrievance = defineEndpoint({
 
 // --- Phase 15A, Stage 5: lawful requests (ADR 0036) -----------------------------------------
 
-const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation']);
+const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation', 'clubs']);
 const LawfulStatus = z.enum(['pending', 'approved', 'rejected', 'closed']);
 
 const LawfulRequest = z.strictObject({
@@ -854,7 +1299,7 @@ export const createLawfulRequest = defineEndpoint({
     authority: z.string().trim().min(1).max(200),
     reference: z.string().trim().min(1).max(100),
     legalBasis: z.string().trim().min(1).max(500),
-    scope: z.array(LawfulScope).min(1).max(5),
+    scope: z.array(LawfulScope).min(1).max(6),
   }),
   response: { status: 201, schema: LawfulRequest },
   errors: ['NOT_FOUND', 'LAWFUL_APPROVERS_UNAVAILABLE'],
@@ -942,6 +1387,25 @@ export const adminEndpoints = [
   listVerificationRequests,
   getVerificationRequestImage,
   decideVerificationRequest,
+  listContentReports,
+  actOnContentReport,
+  listClubRequests,
+  getClubRequestEvidence,
+  decideClubRequest,
+  listAdminClubs,
+  updateAdminClub,
+  hideAdminClub,
+  listClubPosters,
+  revokeClubGrant,
+  listPostReviews,
+  decidePost,
+  listAdminPosts,
+  hideAdminPost,
+  removeAdminPost,
+  getPostHistory,
+  pinAdminPost,
+  unpinAdminPost,
+  createAdminPost,
   getVerificationImage,
   adminLogin,
   adminLogout,

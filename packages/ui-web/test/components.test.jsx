@@ -14,6 +14,7 @@ import {
   Heart,
   IconButton,
   Illustration,
+  ImageGrid,
   Input,
   ListItem,
   Modal,
@@ -23,6 +24,36 @@ import {
   Toast,
   Wordmark,
 } from '../src/index.js';
+
+describe('ImageGrid (Phase 15B)', () => {
+  const images = Array.from({ length: 6 }, (_, i) => ({
+    src400: `https://cdn.example/posts/k/${i}_400.webp`,
+    src1080: `https://cdn.example/posts/k/${i}_1080.webp`,
+    alt: `Photo ${i + 1} of the club's post`,
+  }));
+
+  it('shows one photo large, lazy-loaded, with its text alternative', () => {
+    render(<ImageGrid images={images.slice(0, 1)} label="Post photos" />);
+    const img = screen.getByRole('img', { name: "Photo 1 of the club's post" });
+    expect(img.getAttribute('loading')).toBe('lazy');
+    expect(img.getAttribute('src')).toBe(images[0]?.src1080);
+    expect(screen.getByRole('list', { name: 'Post photos' }).className).toContain('--one');
+  });
+
+  it('a grid of three for 3–6 photos; "+n" on the last tile when some are hidden; opens by index', () => {
+    const onOpen = vi.fn();
+    render(<ImageGrid images={images} max={4} onOpen={onOpen} />);
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+    const last = screen.getByRole('button', { name: "Photo 4 of the club's post (+2)" });
+    fireEvent.click(last);
+    expect(onOpen).toHaveBeenCalledWith(3);
+  });
+
+  it('renders nothing without photos', () => {
+    const { container } = render(<ImageGrid images={[]} />);
+    expect(container.innerHTML).toBe('');
+  });
+});
 
 describe('ui-web components', () => {
   it('Button: a real button, busy while loading, disabled when asked', () => {

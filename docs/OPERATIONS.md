@@ -24,6 +24,27 @@ Every push to `main` runs `.github/workflows/deploy.yml`:
 
 To redeploy without a new commit: Actions → Deploy → **Run workflow** on `main`.
 
+## CI jobs
+
+`.github/workflows/ci.yml` runs on every branch push and pull request, and inside Deploy
+(which needs all of it to pass). Six jobs run in parallel:
+
+| Job (check name)                                            | Limit  |
+| ----------------------------------------------------------- | ------ |
+| Lint, format, boundaries, tests                             | 15 min |
+| Invariant tests (run alone; concurrency and timing targets) | 15 min |
+| Web build, bundle budget and end-to-end tests               | 25 min |
+| Mobile bundle (Expo export, Android and iOS)                | 15 min |
+| Mobile native build (EAS, face liveness module)             | 60 min |
+| Compose services and Docker image                           | 10 min |
+
+The invariant tests were the last step of the first job until Phase 15B; they now have their
+own job (and runner), so they still run alone.
+
+**Branch protection:** `main` has no branch protection or rulesets yet, so no check is
+required by GitHub. To require them: Settings → Branches → add a rule for `main` (or a
+ruleset) → "Require status checks to pass" → add the six check names above.
+
 ## Roll back
 
 - **Automatic:** if the production smoke suite or the 10-minute watch fails (5xx above 2%,

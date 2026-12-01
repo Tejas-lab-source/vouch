@@ -22,6 +22,137 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md         |
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
+| 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
+
+## Phase 15B approved (owner, 2026-12-01)
+
+**Approval:** "Approved: Phase 15B complete." Decisions 1–11 of the report are accepted. PR #13
+(branch `claude/lucid-rubin-foq2uj`, last commit `3b64715`). The follow-ups are under "Notes
+for later phases". Phase 15 stays paused, waiting for the owner's account items.
+
+## Phase 15B inserted: Club Feed (owner, 2026-11-30)
+
+**Request:** "NEW PHASE — Phase 15B — Club Feed". The Start Plan is `docs/phases/PHASE-15B.md`
+(from `main` = `2945e0c`, PR #12 merged).
+
+- A Feed tab (web and mobile) where verified college clubs post events and updates for every
+  verified student.
+- Posting needs admin-approved club access.
+- Posters are anonymous to users and known to Vouch.
+
+**Rules:** the same as Phase 15A.
+
+- Every stage runs in one go after approval, with CI green after each.
+- ADRs from 0040. Additive contracts, expand-only migrations, providers behind ports.
+- Never merge, force-push, rewrite history or touch production. Never ask for keys.
+
+The plan lists decisions D1–D10 for the owner.
+
+**Phase 15:** stays paused for the owner's account items.
+
+**Approval (owner, 2026-11-30):** "Approved: start Phase 15B". D1–D10 are all yes, with these
+additions:
+
+- **D1:** the feed flag is on in staging and off in production.
+  - Production has an allowlist of test accounts, by public id, set in config (no redeploy).
+  - Turning it on for everyone is a config change, recorded in the runbook.
+- **D5:** chat, onboarding and the realtime client are lazy-loaded and **prefetched on idle**
+  right after the first render, with the socket connecting then. The time to open Chats after
+  app load must not regress against the current build; report the numbers.
+
+Everything else is as in the plan and the brief: build all stages in one run with the 15A
+rules, then the report, the checklist and the PR "Phase 15B — Club Feed".
+
+### Phase 15B stage log
+
+- **Stage 0, extension points (done):**
+  - **Media purpose** (ADR 0040): public uploads stay profile-only; limits per purpose; post
+    images go under `posts/` and logos under `clubs/`; private, sealed club proofs; profiles
+    ignores other purposes.
+  - **Report targets** (ADR 0041): new content-report routes; posts and clubs are disabled,
+    restored and removed through the `safety.contentEvidence` and `safety.contentAction`
+    pipelines, so safety does not depend on clubs (a change from the plan); category `scam`.
+  - **Text rules** (ADR 0042): moved unchanged to `@vouch/domain/text-safety`; the feed profile
+    is https-only, with no shorteners, at most 2 links, the domain shown, and blocked terms
+    sending a post to review.
+  - **Bundle** (ADR 0047): lazy pages, idle prefetch and a lazy realtime client.
+    - Initial JS went from 181.6 to **157.0 KB**.
+    - Opening Chats did not regress (`docs/performance/phase-15b-chats.md`).
+  - **ImageGrid** in ui-web and ui-native.
+- **Stage 1, the clubs module (done):** ADR 0043; runbook `docs/runbooks/club-feed.md`.
+  - **Clubs, access requests and grants.** Rules enforced on the server:
+    - same college only, one open request per person, at most 3 posters per club;
+    - Turnstile and rate limits (fail closed); https links only, no shorteners.
+  - **Sealed evidence.** The proof and the faculty coordinator are sealed and seen only by
+    staff (logged, purpose `club_review`). They are deleted 30 days after the decision, and at
+    once on account deletion.
+  - **Grants end** on graduation lapse, ban, deletion, 12 months (with a reminder 30 days
+    before) and admin revoke.
+  - **Outcomes** reach only the requester, by push and email.
+  - **D1 flag.** The stored flag `club.feed` (flag keys are lowercase, so not `clubFeed`), or
+    `FEED_ENABLED` when none is stored: on in staging, off in production. A `users` rule
+    (public ids) allowlists test accounts without a redeploy.
+  - **Fixed on the way:** an extra shortener list replaced the built-in one (now it adds to
+    it); `PII_PURPOSES` lacked the club purposes.
+  - **Tests:** `phase15b/club-access` (5 tests); 110 endpoints, 30 events; `contracts:diff`
+    is additive.
+- **Stage 2, posts (done):** ADR 0044.
+  - **Posting:** events and updates (2,000 characters, 0–6 images, https links shown with
+    their domain), at most 5 per club per day, by grant holders only.
+  - **Checks:** broken link rules refuse the post; review rules, held images and a poster's first
+    3 posts go to staff review. Image results from media publish or reject the post.
+  - **Staff:** approve, hold or reject with a reason (the poster is told), hide, remove (admin),
+    and the history of who wrote what (admin, audited).
+  - **Edits** keep every version; an edit that needs review is hidden until approved (D8).
+  - **Privacy:** no poster identity in any user, poster or moderator response (tested).
+  - **Reports:** clubs adds the content evidence and action steps; disable-first works for
+    posts. Clubs now depends on safety (for pipeline order only).
+  - **Retention:** deleted posts are kept hidden for 180 days, then erased, unless a legal hold
+    applies. Account deletion erases the author link.
+  - **Lawful requests:** a new `clubs` scope.
+  - **Fixed from Stage 1:** a deletion under a legal hold (`user.erasure_deferred`) erased
+    club data; it now only ends access.
+  - **Tests:** `phase15b/club-posts` (8 tests); 121 endpoints; `contracts:diff` is additive.
+- **Stage 3, the feed and the clients (done):** ADR 0045.
+  - **Feed API:** pinned, then upcoming events, then updates. Ended and other-college-only posts
+    are left out; filters by kind, category and my college; cursor pages; a per-viewer cache
+    with my own changes shown at once.
+  - **Club pages** (upcoming, past, updates), Interested and Save (a count only), saved posts,
+    Hide this club, and shared post links.
+  - **Web and mobile:** the Feed tab second in the bar, shown only with the `club.feed` flag;
+    the post card (club, never a person; links with their domains); report post and club; the
+    club page; "Get club access" in Settings with the request form and the status screen; and
+    the poster tools (composer, the club's posts with status and staff reasons).
+    - Edit is on the web; mobile has create and delete.
+  - **Tests:** `phase15b/club-feed` (8), features-core `clubs` (4), web `club-post` (2) and the
+    tab registry tests; 130 endpoints.
+  - **Web initial JS:** 162.1 KB (budget 200 KB). It was 157.0 KB after Stage 0; the new
+    strings and hooks account for most of it.
+- **Stage 4, admin panels (done):**
+  - **Panels** (generic, declared by the modules):
+    - club access requests, with a logged "show the coordinator and proof" view;
+    - posts to review: approve, hold or reject, with a reason the poster sees;
+    - all club posts: hide and show (moderators); remove, pin for everyone or for the club's
+      college (at most 3 each), unpin, and "who posted, and versions" (admins, audited);
+    - clubs and posters (admins);
+    - reports on posts and clubs (restore, keep disabled, remove, dismiss).
+  - **Post as Vouch** (admins), as the official Vouch club or as any club: published at once and
+    audited; the link rules still apply. Text and event details only (no images in this phase,
+    since media uploads belong to user accounts).
+  - **Tests:** `phase15b/club-admin` (3 tests: Post as Vouch, the pin limit and college pins,
+    roles); 133 endpoints.
+- **Stage 5, legal and hardening (done):** ADR 0046; report `docs/phases/PHASE-15B-REPORT.md`.
+  - **Club posting guidelines** `2026-12-draft`, versioned and public.
+  - **Privacy notice `2026-12-draft-2`** is the default; beta consents are asked again once
+    at the next sign-in (D10). The grievance form's link field names posts and clubs (D9).
+  - **Tests:**
+    - `club-hardening` (6): sessions, cross-club authorization, a revoked poster, request and
+      toggle limits, re-consent;
+    - `club-rules` (7) and 5 new mutants (15/15 killed);
+    - web e2e `club-feed.spec.js` (request → approve → post → feed → report → disabled).
+  - **Load:** the k6 feed scenario `load/k6/feed.js` is written but was not run here (it needs
+    the Docker load stack).
+  - **Results:** full API suite 88 files, 639 passing. Web initial JS 162.7 KB.
 
 ## Phase 15A run (owner, 2026-11-28)
 
@@ -668,3 +799,14 @@ Owner instructions recorded here so the phase that owns them picks them up.
   After every (re)connect, a client must send `sync` with its last seq per conversation,
   merge messages by `(conversationId, seq)`, and send `auth.refresh` before the access token
   expires (the server disconnects 60 s after expiry with `auth.expired`).
+- **Phase 15B follow-ups (owner, 2026-12-01, from the Phase 15B report; not now):**
+  - Mobile post editing in the poster tools, on the same API as the web
+    (`PATCH /v1/clubs/{id}/posts/{postId}`).
+  - Post as Vouch with images: a staff upload path (media uploads belong to user accounts
+    today).
+  - Phase 15's load check on the beta plan: run the k6 feed script `load/k6/feed.js` and report
+    the feed p95.
+  - CI (found while confirming CI for the approval): the "Lint, format, boundaries, tests"
+    job now takes 8–9 minutes against `timeout-minutes: 10`. It timed out twice (`dc7aa35`,
+    and the pull-request run of `3b64715`) during the invariant tests. Raise the limit (for
+    example to 15 minutes) or split the invariant tests into their own job.

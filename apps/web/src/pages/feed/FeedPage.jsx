@@ -1,0 +1,130 @@
+// @ts-check
+import { CLUB_CATEGORIES as CATEGORIES, useClubFeedEnabled, useFeed } from '@vouch/features-core';
+import { t } from '@vouch/i18n';
+import { Button, EmptyState, Illustration, Skeleton } from '@vouch/ui-web';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { PostCard } from '../../widgets/club-post/PostCard.jsx';
+
+/**
+ * A row of toggle buttons for one filter.
+ * @template {string} V
+ * @param {{ label: string, value: V, options: readonly (readonly [V, string])[], onChange: (v: V) => void }} props
+ */
+function Segmented({ label, value, options, onChange }) {
+  return (
+    <div className="w-segmented" role="group" aria-label={label}>
+      {options.map(([v, key]) => (
+        <button
+          key={v}
+          type="button"
+          className={`w-segmented__item${v === value ? ' w-segmented__item--on' : ''}`}
+          aria-pressed={v === value}
+          onClick={() => onChange(v)}
+        >
+          {t(/** @type {any} */ (key))}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The Feed tab (Phase 15B): pinned, upcoming events, then updates, with filters. */
+export function FeedPage() {
+  const enabled = useClubFeedEnabled();
+  const [kind, setKind] = useState(/** @type {'all' | 'event' | 'update'} */ ('all'));
+  const [scope, setScope] = useState(/** @type {'all' | 'college'} */ ('all'));
+  const [category, setCategory] = useState('');
+  const feed = useFeed({
+    ...(kind === 'all' ? {} : { kind }),
+    ...(category ? { category } : {}),
+    scope,
+  });
+  if (!enabled) return <EmptyState title={t('feed.notFound')} />;
+
+  return (
+    <div className="w-page w-feed">
+      <h1 className="w-title">{t('feed.title')}</h1>
+      <p className="w-muted">{t('feed.intro')}</p>
+      <div className="w-feed__filters">
+        <Segmented
+          label={t('feed.filter.label')}
+          value={kind}
+          onChange={setKind}
+          options={[
+            ['all', 'feed.filter.all'],
+            ['event', 'feed.filter.events'],
+            ['update', 'feed.filter.updates'],
+          ]}
+        />
+        <Segmented
+          label={t('feed.filter.label')}
+          value={scope}
+          onChange={setScope}
+          options={[
+            ['all', 'feed.filter.everywhere'],
+            ['college', 'feed.filter.myCollege'],
+          ]}
+        />
+        <label className="v-field w-feed__category">
+          <span className="v-field__label">{t('feed.filter.category')}</span>
+          <select
+            className="v-input"
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            <option value="">{t('feed.filter.anyCategory')}</option>
+            {CATEGORIES.map(([value, key]) => (
+              <option key={value} value={value}>
+                {t(key)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Link to="/feed/saved" className="w-header__link">
+          {t('feed.saved')}
+        </Link>
+      </div>
+      {feed.isLoading ? (
+        <div aria-busy="true" aria-label={t('common.loading')}>
+          <Skeleton height={160} />
+          <Skeleton height={160} />
+        </div>
+      ) : null}
+      {feed.isError ? (
+        <EmptyState
+          title={t('common.error')}
+          action={<Button onClick={() => void feed.refetch()}>{t('common.retry')}</Button>}
+        />
+      ) : null}
+      {feed.isSuccess && feed.pinned.length === 0 && feed.posts.length === 0 ? (
+        <EmptyState
+          art={<Illustration name="campus" className="w-empty-art" />}
+          title={t('feed.empty.title')}
+          body={t('feed.empty.body')}
+        />
+      ) : null}
+      {feed.pinned.length > 0 ? (
+        <section aria-label={t('feed.pinned')} className="w-stack">
+          {feed.pinned.map((/** @type {any} */ post) => (
+            <PostCard key={post.postId} post={post} />
+          ))}
+        </section>
+      ) : null}
+      <section className="w-stack" aria-label={t('feed.title')}>
+        {feed.posts.map((post) => (
+          <PostCard key={post.postId} post={post} />
+        ))}
+      </section>
+      {feed.hasNextPage ? (
+        <Button
+          variant="secondary"
+          loading={feed.isFetchingNextPage}
+          onClick={() => void feed.fetchNextPage()}
+        >
+          {t('feed.more')}
+        </Button>
+      ) : null}
+    </div>
+  );
+}

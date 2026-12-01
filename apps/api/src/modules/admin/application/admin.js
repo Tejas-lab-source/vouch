@@ -371,6 +371,126 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {any} q */ (q) => m.listVerificationRequests(q),
   );
+  // Phase 15B (ADR 0041): reports on posts and clubs.
+  const listContentReports = reader(
+    'listContentReports',
+    'moderator',
+    /** @param {any} q */ (q) => m.listContentReports(q),
+  );
+  const actOnContentReport = action(
+    'actOnContentReport',
+    // Removing content outright is an admin decision; the rest is moderation.
+    /** @param {{ action: string }} input */ (input) =>
+      input.action === 'remove' ? 'admin' : 'moderator',
+    /** @param {{ id: string, action: 'dismiss' | 'restore' | 'hide' | 'remove', note: string }} input */
+    async ({ id, ...body }, staff, trail) => m.actOnContentReport(id, body, staff.id, trail),
+  );
+  // Phase 15B (ADR 0043): club access requests (moderators), clubs and posters (admins).
+  const clubsAdmin = () => /** @type {any} */ (deps).clubs.admin;
+  const listClubRequests = reader(
+    'listClubRequests',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listClubRequests(q),
+  );
+  const getClubRequestEvidence = action(
+    'getClubRequestEvidence',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => clubsAdmin().clubRequestEvidence(id, staff.id, trail),
+  );
+  const decideClubRequest = action(
+    'decideClubRequest',
+    'moderator',
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason: string }} input */
+    async ({ id, ...body }, staff, trail) =>
+      clubsAdmin().decideClubRequest(id, body, staff.id, trail),
+  );
+  const listAdminClubs = reader(
+    'listAdminClubs',
+    'admin',
+    /** @param {any} q */ (q) => clubsAdmin().listAdminClubs(q),
+  );
+  const updateAdminClub = action(
+    'updateAdminClub',
+    'admin',
+    /** @param {any} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().updateClub(id, body, staff.id, trail),
+  );
+  const hideAdminClub = action(
+    'hideAdminClub',
+    'admin',
+    /** @param {{ id: string, hidden: boolean, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().setClubHidden(id, body, staff.id, trail),
+  );
+  const listClubPosters = reader(
+    'listClubPosters',
+    'admin',
+    /** @param {any} q */ (q) => clubsAdmin().listClubPosters(q),
+  );
+  const revokeClubGrant = action(
+    'revokeClubGrant',
+    'admin',
+    /** @param {{ id: string, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().revokeGrant(id, body, staff.id, trail),
+  );
+
+  // Phase 15B, Stage 2 (ADR 0044): club posts. Review and hiding are moderation; removing a
+  // post and seeing who wrote it are admin decisions.
+  const listPostReviews = reader(
+    'listPostReviews',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listPostReviews(q),
+  );
+  const decidePost = action(
+    'decidePost',
+    'moderator',
+    /** @param {{ id: string, decision: 'approve' | 'hold' | 'reject', reason: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().decidePost(id, body, staff.id, trail),
+  );
+  const listAdminPosts = reader(
+    'listAdminPosts',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listAdminPosts(q),
+  );
+  const hideAdminPost = action(
+    'hideAdminPost',
+    'moderator',
+    /** @param {{ id: string, hidden: boolean, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().setPostHidden(id, body, staff.id, trail),
+  );
+  const removeAdminPost = action(
+    'removeAdminPost',
+    'admin',
+    /** @param {{ id: string, reason: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().removePost(id, body, staff.id, trail),
+  );
+  const getPostHistory = action(
+    'getPostHistory',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => clubsAdmin().postHistory(id, staff.id, trail),
+  );
+
+  // Phase 15B, Stage 4 (ADR 0045): pins and Post as Vouch (admins).
+  const pinAdminPost = action(
+    'pinAdminPost',
+    'admin',
+    /** @param {{ id: string, scope: 'all' | 'college' }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().pinPost(id, body, staff.id, trail),
+  );
+  const unpinAdminPost = action(
+    'unpinAdminPost',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => clubsAdmin().unpinPost(id, {}, staff.id, trail),
+  );
+  const createAdminPost = action(
+    'createAdminPost',
+    'admin',
+    /** @param {any} input */
+    async (input, staff, trail) => clubsAdmin().createStaffPost(input, staff.id, trail),
+  );
+
   // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
   const getVerificationRequestImage = action(
     'getVerificationRequestImage',
@@ -542,6 +662,25 @@ export function makeAdmin(deps) {
     listVerificationRequests,
     getVerificationRequestImage,
     decideVerificationRequest,
+    listContentReports,
+    actOnContentReport,
+    listClubRequests,
+    getClubRequestEvidence,
+    decideClubRequest,
+    listAdminClubs,
+    updateAdminClub,
+    hideAdminClub,
+    listClubPosters,
+    revokeClubGrant,
+    listPostReviews,
+    decidePost,
+    listAdminPosts,
+    hideAdminPost,
+    removeAdminPost,
+    getPostHistory,
+    pinAdminPost,
+    unpinAdminPost,
+    createAdminPost,
     listBans,
     createBan,
     liftBan,

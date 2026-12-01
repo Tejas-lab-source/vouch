@@ -6,6 +6,15 @@ import { defineEvent } from './envelope.js';
 
 const ObjectKey = z.string().min(1).max(300);
 
+/**
+ * Phase 15B (ADR 0040): what the upload is for. Absent means a profile photo, so old payloads
+ * and consumers are unchanged; profiles ignores every other purpose.
+ */
+const Purpose = z
+  .enum(['profile_photo', 'post_image', 'club_logo', 'club_proof'])
+  .optional()
+  .describe('Absent = profile_photo.');
+
 export const photoUploaded = defineEvent({
   name: 'photo.uploaded.v1',
   producer: 'media',
@@ -16,6 +25,7 @@ export const photoUploaded = defineEvent({
     rawKey: ObjectKey,
     contentType: ImageContentType,
     confirmedAt: Timestamp,
+    purpose: Purpose,
   }),
 });
 
@@ -29,6 +39,7 @@ export const photoApproved = defineEvent({
     userId: Uuidv7,
     keys: z.strictObject({ w400: ObjectKey, w1080: ObjectKey }),
     approvedAt: Timestamp,
+    purpose: Purpose,
   }),
 });
 
@@ -42,6 +53,7 @@ export const photoRejected = defineEvent({
     userId: Uuidv7,
     reason: z.enum(['not_an_image', 'too_large', 'moderation', 'processing_failed']),
     rejectedAt: Timestamp,
+    purpose: Purpose,
   }),
 });
 

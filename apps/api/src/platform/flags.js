@@ -10,6 +10,7 @@ export const FLAG_CACHE_TTL_S = 30;
  * Who a flag is evaluated for. Every field is optional: a signed-out caller has none.
  * @typedef {object} FlagSubject
  * @property {string} [userId]
+ * @property {string} [publicId]  Phase 15B: for the `users` rule (an allowlist by public id).
  * @property {string} [collegeId]
  * @property {string[]} [cohorts]
  * @property {'ios' | 'android' | 'web'} [platform]
@@ -77,6 +78,8 @@ function ruleMatches(flagKey, rule, subject) {
       );
     case 'killSwitch':
       return false;
+    case 'users':
+      return subject.publicId !== undefined && rule.publicIds.includes(subject.publicId);
     default:
       return false;
   }
@@ -138,6 +141,16 @@ export function createFlags({ db, redis, logger }) {
      */
     async isEnabled(key, subject = {}) {
       return evaluateFlag((await load()).get(key), subject);
+    },
+    /**
+     * Phase 15B (owner decision D1): a flag with a configured default. With no stored flag the
+     * default applies (`FEED_ENABLED` for `club.feed`); once an admin stores one, it decides
+     * (for example on for an allowlist of test accounts only).
+     * @param {string} key @param {FlagSubject} subject @param {boolean} fallback
+     */
+    async isEnabledOr(key, subject, fallback) {
+      const flag = (await load()).get(key);
+      return flag ? evaluateFlag(flag, subject) : fallback;
     },
     /**
      * Every flag evaluated for one subject (for `GET /v1/config`).

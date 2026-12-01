@@ -1,8 +1,10 @@
 // @ts-check
 import {
+  acceptNotice,
   deleteAccount,
   exportData,
   getChatSettings,
+  getNoticeConsent,
   getNotificationPrefs,
   listDevices,
   listMyBlocks,
@@ -152,4 +154,24 @@ export function useAccountActions() {
     },
   });
   return { signOut, signOutEverywhere, deleteAccount: remove };
+}
+
+/**
+ * Phase 15B (owner decision D10): whether I must agree to a new privacy notice, and agreeing.
+ * The app asks once, at the next sign-in after the notice changes.
+ */
+export function useNoticeConsent() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  const state = useQuery({
+    queryKey: ['vouch', 'notice-consent'],
+    queryFn: () => getNoticeConsent(client),
+    staleTime: Infinity,
+  });
+  const accept = useMutation({
+    /** @param {string} noticeVersion */
+    mutationFn: (noticeVersion) => acceptNotice(client, { body: { noticeVersion } }),
+    onSuccess: (data) => queryClient.setQueryData(['vouch', 'notice-consent'], data),
+  });
+  return { state, accept };
 }

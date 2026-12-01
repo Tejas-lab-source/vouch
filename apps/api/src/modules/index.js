@@ -1,6 +1,7 @@
 // @ts-check
 import admin from './admin/manifest.js';
 import chat from './chat/manifest.js';
+import clubs from './clubs/manifest.js';
 import discovery from './discovery/manifest.js';
 import identity from './identity/manifest.js';
 import matching from './matching/manifest.js';
@@ -14,4 +15,15 @@ import safety from './safety/manifest.js';
  * one line here. `_example` is test-only and never listed.
  * @type {import('../platform/registry.js').Manifest[]}
  */
-export default [identity, profiles, media, safety, discovery, matching, chat, notifications, admin];
+export default [
+  identity,
+  profiles,
+  media,
+  clubs,
+  safety,
+  discovery,
+  matching,
+  chat,
+  notifications,
+  admin,
+];

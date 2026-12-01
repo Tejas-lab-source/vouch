@@ -30,6 +30,7 @@
  * @property {any} identity  identity's public API
  * @property {any} profiles  profiles' public API
  * @property {any} safety  safety's public API
+ * @property {any} [clubs]  clubs' public API (Phase 15B)
  * @property {{ invalidate: () => Promise<void> }} flags
  * @property {{ broadcast: (event: string, payload: unknown) => void }} sockets
  * @property {any[]} panels  Every module's admin panels (filled during boot).

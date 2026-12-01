@@ -101,6 +101,10 @@ export const JOBS = Object.freeze(
             'graduation.reminder',
             'safety.warning',
             'verification.request',
+            // Phase 15B
+            'club.access_decided',
+            'club.grant_expiring',
+            'club.post_moderated',
           ]),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),
@@ -166,6 +170,16 @@ export const JOBS = Object.freeze(
         payload: z.strictObject({
           ticketIds: z.array(z.string().min(1).max(100)).min(1).max(1000),
         }),
+      }),
+      // Phase 15B (ADRs 0043–0045)
+      defineJob({
+        name: 'clubs.tick',
+        queue: 'bulk',
+        description:
+          'Daily: end expired club grants and send renewal reminders; delete proofs and ' +
+          'coordinator details after CLUB_PROOF_RETENTION_DAYS; purge deleted posts after ' +
+          'LEGAL_RETENTION_DAYS (unless a legal hold applies).',
+        payload: z.strictObject({}),
       }),
       defineJob({
         name: 'identity.retention',

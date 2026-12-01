@@ -204,7 +204,15 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
     const deleted = await b.call('DELETE', '/v1/me', { token: x.token });
     expect(deleted.status).toBeLessThan(300);
     const consumers = [...(b.app.boot.subscriptions.get('user.deleted.v1') ?? [])].sort();
-    expect(consumers).toEqual(['chat', 'matching', 'media', 'notifications', 'profiles', 'safety']);
+    expect(consumers).toEqual([
+      'chat',
+      'clubs',
+      'matching',
+      'media',
+      'notifications',
+      'profiles',
+      'safety',
+    ]);
     await eventually(async () => {
       const rows = await b.infra.admin`SELECT module FROM platform.deletion_tasks
         WHERE user_id = ${x.id} AND completed_at IS NOT NULL`;

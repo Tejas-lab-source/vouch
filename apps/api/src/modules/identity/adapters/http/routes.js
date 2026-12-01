@@ -15,6 +15,8 @@ import {
   setGradYear,
   giveBiometricConsent,
   withdrawBiometricConsent,
+  getNoticeConsent,
+  acceptNotice,
   verifyOtp,
   verifyPhone,
 } from '@vouch/contracts';
@@ -45,6 +47,8 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} securityNotMe
  * @property {import('../../../../platform/use-case.js').Handler} setGradYear
  * @property {import('../../../../platform/use-case.js').Handler} giveBiometricConsent
+ * @property {import('../../../../platform/use-case.js').Handler} getNoticeConsent
+ * @property {import('../../../../platform/use-case.js').Handler} acceptNotice
  * @property {import('../../../../platform/use-case.js').Handler} withdrawBiometricConsent
  * @property {import('../../../../platform/use-case.js').Handler} requestReverifyOtp
  * @property {import('../../../../platform/use-case.js').Handler} reverify
@@ -159,6 +163,17 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(giveBiometricConsent, async (request) =>
         handlers.giveBiometricConsent(request.body, contextOf(request)),
+      ),
+    );
+    // Phase 15B (D10): a new privacy notice is asked for at the next sign-in.
+    app.route(
+      contractRoute(getNoticeConsent, async (request) =>
+        handlers.getNoticeConsent({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(acceptNotice, async (request) =>
+        handlers.acceptNotice(request.body, contextOf(request)),
       ),
     );
     app.route(

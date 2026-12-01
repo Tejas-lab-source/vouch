@@ -38,6 +38,13 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   APPEAL_EXISTS: 'You have already appealed this ban. Sign in again later to see the decision.',
   LAWFUL_APPROVERS_UNAVAILABLE:
     'A lawful request needs another admin to approve it. Follow the manual runbook with the lawyer.',
+  CLUB_ACCESS_REQUIRED: 'Only people with club access can post for this club.',
+  CLUB_REQUEST_OPEN: 'You already have a club access request waiting for a decision.',
+  CLUB_WRONG_COLLEGE: 'Only students of the club’s college can ask for club access.',
+  CLUB_POSTERS_FULL: 'This club already has the most people allowed to post for it.',
+  CLUB_DAILY_LIMIT: 'This club has posted the most it can today. Try again tomorrow.',
+  LINK_NOT_ALLOWED: 'Use at most 2 links, each starting with https://, and no link shorteners.',
+  POST_NOT_EDITABLE: 'This post can no longer be changed.',
   BAN_EVASION_OVERRIDE_REQUIRED:
     'This face matches a banned account. Approve only with the override and a written reason.',
   SECURITY_LINK_INVALID:

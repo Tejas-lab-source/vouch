@@ -1,0 +1,113 @@
+// @ts-check
+import { useClub, useClubFeedEnabled, useClubPosts, useMuteClub } from '@vouch/features-core';
+import { t } from '@vouch/i18n';
+import { Badge, Button, Card, EmptyState, Flag, Skeleton } from '@vouch/ui-web';
+import { useState } from 'react';
+import { useParams } from 'react-router';
+import { ReportContentModal } from '../../features/content-report/ReportContentModal.jsx';
+import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
+
+const TABS = /** @type {const} */ ([
+  ['upcoming', 'club.tab.upcoming'],
+  ['past', 'club.tab.past'],
+  ['updates', 'club.tab.updates'],
+]);
+
+/** A club page: the club (never its posters), its events and updates, hide and report. */
+export function ClubPage() {
+  const { clubId = '' } = useParams();
+  const enabled = useClubFeedEnabled();
+  const club = useClub(clubId);
+  const [when, setWhen] = useState(/** @type {'upcoming' | 'past' | 'updates'} */ ('upcoming'));
+  const posts = useClubPosts(clubId, when);
+  const mute = useMuteClub();
+  const [reporting, setReporting] = useState(false);
+  if (!enabled) return <EmptyState title={t('feed.notFound')} />;
+  if (club.isLoading) return <Skeleton height={200} />;
+  if (!club.data) return <EmptyState title={t('feed.notFound')} />;
+  const c = club.data;
+
+  return (
+    <div className="w-page w-feed">
+      <Card as="section" className="w-club">
+        <header className="w-post__club">
+          <ClubLogo club={c} />
+          <div>
+            <h1 className="w-title">{c.name}</h1>
+            {c.official ? <Badge tone="accent">{t('feed.official')}</Badge> : null}
+            <p className="w-muted">{c.collegeName ?? 'Vouch'}</p>
+          </div>
+        </header>
+        {c.about ? (
+          <>
+            <h2 className="w-subtitle">{t('club.about')}</h2>
+            <p className="w-post__body">{c.about}</p>
+          </>
+        ) : null}
+        {c.instagram || c.website ? (
+          <ul className="w-post__links" aria-label={t('club.links')}>
+            {c.instagram ? (
+              <li>
+                <ShownLink link={c.instagram} />
+              </li>
+            ) : null}
+            {c.website ? (
+              <li>
+                <ShownLink link={c.website} />
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
+        {c.official ? null : (
+          <div className="w-row">
+            <Button
+              variant="secondary"
+              loading={mute.isPending}
+              onClick={() => mute.mutate({ clubId: c.clubId, muted: !c.muted })}
+            >
+              {c.muted ? t('feed.showClub') : t('feed.hideClub')}
+            </Button>
+            <Button variant="ghost" icon={Flag} onClick={() => setReporting(true)}>
+              {t('feed.reportClub')}
+            </Button>
+          </div>
+        )}
+      </Card>
+      <div className="w-segmented" role="tablist">
+        {TABS.map(([value, key]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={when === value}
+            className={`w-segmented__item${when === value ? ' w-segmented__item--on' : ''}`}
+            onClick={() => setWhen(value)}
+          >
+            {t(key)}
+          </button>
+        ))}
+      </div>
+      {posts.isSuccess && posts.posts.length === 0 ? (
+        <p className="w-muted">{t('club.empty')}</p>
+      ) : null}
+      <div className="w-stack">
+        {posts.posts.map((post) => (
+          <PostCard key={post.postId} post={post} showClub={false} />
+        ))}
+      </div>
+      {posts.hasNextPage ? (
+        <Button variant="secondary" onClick={() => void posts.fetchNextPage()}>
+          {t('feed.more')}
+        </Button>
+      ) : null}
+      {reporting ? (
+        <ReportContentModal
+          open
+          onClose={() => setReporting(false)}
+          targetType="club"
+          targetId={c.clubId}
+        />
+      ) : null}
+    </div>
+  );
+}

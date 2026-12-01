@@ -24,7 +24,7 @@ const H = { 'x-app-version': '1.0.0' };
 export const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
-  consent: { noticeVersion: '2026-12-draft', purposes: ['matching'] },
+  consent: { noticeVersion: '2026-12-draft-2', purposes: ['matching'] },
 };
 
 /**
@@ -106,6 +106,8 @@ export async function startBackend(env = {}) {
       ...platform,
       overrides: {
         identity: {
+          // Accepts every bot-check token except 'bad-captcha', so a failed check can be tested.
+          captcha: { verify: async (/** @type {string} */ token) => token !== 'bad-captcha' },
           email: {
             sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
             sendNotice: async (/** @type {any} */ m) => void notices.push(m),

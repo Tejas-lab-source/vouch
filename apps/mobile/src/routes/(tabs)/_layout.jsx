@@ -1,10 +1,20 @@
 // @ts-check
 import { useOnboarding, useSession, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { font, Heart, MessageCircle, Skeleton, UserRound, Users, useTheme } from '@vouch/ui-native';
+import {
+  font,
+  Heart,
+  MessageCircle,
+  Newspaper,
+  Skeleton,
+  UserRound,
+  Users,
+  useTheme,
+} from '@vouch/ui-native';
 import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
+import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 
 /**
  * The signed-in tab bar, from the `home.tabs` slot (flag-filtered), once onboarding is done.
@@ -16,9 +26,10 @@ export default function TabsLayout() {
   return <OnboardedTabs />;
 }
 
-/** Tab icons (Lucide, 1.8 stroke): Discover, Matches, Chats, Profile. */
+/** Tab icons (Lucide, 1.8 stroke): Discover, Feed (Phase 15B), Matches, Chats, Profile. */
 const TAB_ICONS = new Map([
   ['index', Heart],
+  ['feed', Newspaper],
   ['matches', Users],
   ['chats', MessageCircle],
   ['profile', UserRound],
@@ -41,6 +52,7 @@ function OnboardedTabs() {
   return (
     <MatchMomentProvider>
       <NotificationTaps />
+      <NoticeConsentGate />
       <Tabs
         screenOptions={{
           tabBarActiveTintColor: colors.primaryText,
@@ -56,7 +68,7 @@ function OnboardedTabs() {
           headerShown: false,
         }}
       >
-        {['index', 'matches', 'chats', 'profile'].map((name) => {
+        {['index', 'feed', 'matches', 'chats', 'profile'].map((name) => {
           const tab = tabs.find((item) => item.id === name);
           const Glyph = TAB_ICONS.get(name) ?? Heart;
           return (

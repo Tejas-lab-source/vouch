@@ -80,6 +80,64 @@ export const safetyPanels = [
     ],
   },
   // Phase 15A (ADR 0034): messages matched by the versioned chat-scanning rules.
+  // Phase 15B (ADR 0041): reports on club posts and clubs. They name the post or club, never a
+  // person (posters are anonymous). NCII and impersonation are disabled at once, pending review.
+  {
+    id: 'safety.content-reports',
+    module: 'safety',
+    title: 'Reports on club posts and clubs',
+    roles: ['moderator', 'admin'],
+    list: {
+      endpoint: 'adminListContentReports',
+      columns: [
+        { field: 'createdAt', label: 'Reported', kind: 'timestamp' },
+        { field: 'targetType', label: 'What', kind: 'status' },
+        { field: 'category', label: 'Category', kind: 'status' },
+        { field: 'priority', label: 'Priority', kind: 'status' },
+        { field: 'slaDueAt', label: 'Due', kind: 'timestamp' },
+        { field: 'contentDisabledAt', label: 'Disabled', kind: 'timestamp' },
+        { field: 'note', label: 'Note' },
+        { field: 'snapshot', label: 'As reported', kind: 'json' },
+        { field: 'reporterId', label: 'Reporter', kind: 'user' },
+      ],
+    },
+    detail: null,
+    actions: [
+      {
+        id: 'restore',
+        label: 'Restore (no problem)',
+        endpoint: 'adminActOnContentReport',
+        body: { action: 'restore' },
+        needsNote: true,
+        confirm: true,
+      },
+      {
+        id: 'hide',
+        label: 'Keep disabled',
+        endpoint: 'adminActOnContentReport',
+        body: { action: 'hide' },
+        needsNote: true,
+        confirm: true,
+      },
+      {
+        id: 'remove',
+        label: 'Remove (admin)',
+        endpoint: 'adminActOnContentReport',
+        body: { action: 'remove' },
+        needsNote: true,
+        confirm: true,
+        danger: true,
+      },
+      {
+        id: 'dismiss',
+        label: 'Dismiss',
+        endpoint: 'adminActOnContentReport',
+        body: { action: 'dismiss' },
+        needsNote: true,
+        confirm: true,
+      },
+    ],
+  },
   {
     id: 'safety.chat-flags',
     module: 'safety',

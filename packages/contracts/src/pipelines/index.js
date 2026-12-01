@@ -94,6 +94,10 @@ export const PIPELINES = Object.freeze(
         input: z.strictObject({
           userId: Uuidv7,
           kind: z.enum(['photo']),
+          purpose: z
+            .enum(['profile_photo', 'post_image', 'club_logo'])
+            .optional()
+            .describe('Phase 15B (ADR 0040): the same rules for every purpose; absent = profile.'),
           objectKey: z.string().min(1).max(300),
           contentType: ImageContentType,
           image: z
@@ -129,6 +133,42 @@ export const PIPELINES = Object.freeze(
             'Phase 10: chat contributes the last 20 messages of a chat report, or refuses ' +
               'when the reporter and target are not that conversation’s members.',
           ),
+      },
+      {
+        // Phase 15B (ADR 0041): the module that owns a post or club gives the evidence of a
+        // content report. A sibling of safety.reportEvidence, so that one is unchanged.
+        name: 'safety.contentEvidence',
+        owner: 'safety',
+        failClosed: true,
+        stepTimeoutMs: 2000,
+        input: z.strictObject({
+          reporterId: Uuidv7,
+          targetType: z.enum(['post', 'club']),
+          targetRef: Uuidv7,
+          photoIndexes: z.array(z.int().min(0).max(5)).max(6),
+        }),
+        output: z.strictObject({
+          snapshot: z.record(z.string(), z.unknown()),
+          imageIds: z.array(Uuidv7).max(6),
+          refuse: z.enum(['NOT_FOUND']).nullable(),
+        }),
+      },
+      {
+        // Phase 15B (ADR 0041): "disable first", restore and remove for posts and clubs, applied
+        // by the owning module; safety never depends on it.
+        name: 'safety.contentAction',
+        owner: 'safety',
+        failClosed: true,
+        stepTimeoutMs: 5000,
+        input: z.strictObject({
+          action: z.enum(['disable', 'restore', 'remove']),
+          targetType: z.enum(['post', 'club']),
+          targetRef: Uuidv7,
+          imageIds: z.array(Uuidv7).max(6),
+          reportId: Uuidv7,
+          reason: z.string().max(500).nullable(),
+        }),
+        output: z.strictObject({ applied: z.boolean() }),
       },
       {
         name: 'profiles.cardFields',

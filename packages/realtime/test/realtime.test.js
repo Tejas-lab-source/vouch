@@ -3,7 +3,12 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { io as connect } from 'socket.io-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRealtime, memoryCursors, queryCacheAdapter } from '../src/index.js';
+import {
+  createLazyRealtime,
+  createRealtime,
+  memoryCursors,
+  queryCacheAdapter,
+} from '../src/index.js';
 
 /**
  * A small gateway like the real one: stores messages once per clientMsgId with a gapless seq,
@@ -383,5 +388,53 @@ describe('query cache adapter', () => {
     adapter.onEvent('match.new');
     adapter.onEvent('config.changed');
     expect(invalidated).toEqual(expect.arrayContaining(['["matches"]', '["convs"]', '["config"]']));
+  });
+});
+
+describe('lazy realtime (Phase 15B, owner decision D5)', () => {
+  it('loads the socket library only when idle, queues sends made before, and connects', async () => {
+    const gateway = await startGateway();
+    cleanups.push(gateway.close);
+    let loaded = 0;
+    /** @type {() => void} */
+    let goIdle = () => {};
+    const idleNow = new Promise((resolve) => {
+      goIdle = () => resolve(undefined);
+    });
+    const rt = createLazyRealtime({
+      url: gateway.url,
+      loadConnect: async () => {
+        loaded += 1;
+        return connect;
+      },
+      whenIdle: () => /** @type {Promise<void>} */ (idleNow),
+      session: { accessToken: () => 'tok', expiresAt: () => null, refresh: async () => 'tok' },
+    });
+    cleanups.push(async () => rt.stop());
+    rt.start();
+    const sent = rt.send({ conversationId: 'c9', body: 'before the socket loaded' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(loaded).toBe(0);
+    expect(rt.socket).toBeNull();
+    goIdle();
+    await expect(sent).resolves.toMatchObject({ ok: true, seq: 1 });
+    expect(loaded).toBe(1);
+    expect(gateway.stored.map((m) => m.body)).toEqual(['before the socket loaded']);
+  });
+
+  it('a stop before it is ready means it never connects', async () => {
+    const gateway = await startGateway();
+    cleanups.push(gateway.close);
+    const rt = createLazyRealtime({
+      url: gateway.url,
+      loadConnect: async () => connect,
+      session: { accessToken: () => 'tok', expiresAt: () => null, refresh: async () => 'tok' },
+    });
+    rt.start();
+    rt.stop();
+    rt.prefetch();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(rt.socket?.connected ?? false).toBe(false);
+    rt.stop();
   });
 });

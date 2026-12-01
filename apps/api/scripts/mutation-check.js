@@ -51,7 +51,7 @@ const MUTANTS = [
     why: 'the rate limit starts at the 3rd wrongful report',
   },
   {
-    file: 'src/modules/chat/domain/scan-rules.js',
+    file: '../../packages/domain/src/text-safety.js',
     from: '(?:kill|hurt|beat|find|ruin|destroy)',
     to: '(?:kill|hurt|beat|ruin|destroy)',
     tests: ['test/modules/phase15a/safety-rules.test.js'],
@@ -84,6 +84,42 @@ const MUTANTS = [
     to: "    case 'reuse_detected':\n      return 'signed_out';",
     tests: ['test/modules/identity/domain.test.js', 'test/platform/session-liveness.test.js'],
     why: 'a reused refresh token is shown as a security sign-out',
+  },
+  // Phase 15B, Stage 5: the club feed rules.
+  {
+    file: 'src/modules/clubs/domain/rules.js',
+    from: 'facts.priorPublished < rules.premodPosts',
+    to: 'facts.priorPublished < rules.premodPosts - 1',
+    tests: ['test/modules/phase15b/club-rules.test.js'],
+    why: "a poster's first 3 posts are reviewed",
+  },
+  {
+    file: 'src/modules/clubs/domain/rules.js',
+    from: "if (facts.textReview || facts.imagesInReview) return 'in_review';",
+    to: "if (facts.textReview) return 'in_review';",
+    tests: ['test/modules/phase15b/club-rules.test.js'],
+    why: 'an image held for review holds the post',
+  },
+  {
+    file: 'src/modules/clubs/domain/rules.js',
+    from: "if (graduation?.status === 'lapsed') return 'graduation_lapsed';",
+    to: '',
+    tests: ['test/modules/phase15b/club-rules.test.js'],
+    why: 'a lapsed graduation cannot ask for club access',
+  },
+  {
+    file: 'src/modules/clubs/domain/rules.js',
+    from: 'return (post.endsAt ?? post.startsAt).getTime() < now.getTime();',
+    to: 'return post.startsAt.getTime() < now.getTime();',
+    tests: ['test/modules/phase15b/club-rules.test.js'],
+    why: 'an event stays in the feed until it ends',
+  },
+  {
+    file: '../../packages/domain/src/text-safety.js',
+    from: 'if (hostIn(host, SHORTENER_HOSTS) || hostIn(host, shorteners)) {',
+    to: 'if (hostIn(host, shorteners)) {',
+    tests: ['test/modules/phase15b/club-rules.test.js'],
+    why: 'configured shorteners add to the built-in list',
   },
 ];
 

@@ -16,6 +16,13 @@ export const createUpload = defineEndpoint({
   body: z.strictObject({
     contentType: ImageContentType,
     sizeBytes: z.int().min(1).max(MAX_UPLOAD_BYTES),
+    purpose: z
+      .literal('profile_photo')
+      .optional()
+      .describe(
+        'Phase 15B (ADR 0040): this route uploads profile photos only (the default). Club images ' +
+          'are uploaded through the clubs routes, which check club access.',
+      ),
   }),
   response: {
     status: 201,

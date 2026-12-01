@@ -9,11 +9,25 @@ import {
   useServices,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { privacyNotice } from '@vouch/i18n/privacy-notice';
-import { Button, Icon, Input, Lock, Mail, Modal, OtpInput, ShieldCheck } from '@vouch/ui-web';
-import { useState } from 'react';
+import { isShippedNotice } from '@vouch/i18n/privacy-notice-versions';
+import {
+  Button,
+  Icon,
+  Input,
+  Lock,
+  Mail,
+  Modal,
+  OtpInput,
+  ShieldCheck,
+  Skeleton,
+} from '@vouch/ui-web';
+import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
+
+/** The notice text loads only when the student opens it (Phase 15B, ADR 0047). */
+const PrivacyNoticeText = lazy(async () => ({
+  default: (await import('../../entities/privacy-notice/PrivacyNoticeText.jsx')).PrivacyNoticeText,
+}));
 
 /**
  * Sign-in: college email → six-digit code → (first time) birth date and consent → signed in.
@@ -41,7 +55,7 @@ export function SignInForm() {
   const [busy, setBusy] = useState(false);
   const noticeVersion = config.data?.privacyNoticeVersion ?? null;
   // Consent is only asked for a notice this build can show (Phase 14).
-  const noticeShown = privacyNotice(noticeVersion) !== null;
+  const noticeShown = isShippedNotice(noticeVersion);
   const [readingNotice, setReadingNotice] = useState(false);
   const navigate = useNavigate();
 
@@ -269,7 +283,11 @@ export function SignInForm() {
           onClose={() => setReadingNotice(false)}
           title={t('settings.privacy.title')}
         >
-          <PrivacyNoticeText version={noticeVersion} headingLevel={3} />
+          {readingNotice ? (
+            <Suspense fallback={<Skeleton height={120} />}>
+              <PrivacyNoticeText version={noticeVersion} headingLevel={3} />
+            </Suspense>
+          ) : null}
         </Modal>
         {error ? (
           <p className="v-field__error" role="alert">
