@@ -24,7 +24,8 @@ jobs:
   verify:
     name: Lint, format, boundaries, tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # 15 min for headroom: the job took 8–9 min after Phase 15B (10 min was hit twice).
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -71,6 +72,25 @@ jobs:
 
       - name: Tests (includes Testcontainers smoke test)
         run: pnpm test
+
+  # The invariant tests run alone on their own runner (concurrency and timing targets), in
+  # parallel with the other jobs. They were the last step of `verify` until Phase 15B.
+  invariants:
+    name: Invariant tests (run alone; concurrency and timing targets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
 
       - name: Invariant tests (run alone; concurrency and timing targets)
         run: pnpm test:invariants
