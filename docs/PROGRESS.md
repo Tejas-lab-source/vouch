@@ -22,7 +22,13 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md         |
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
-| 15B | Club Feed (inserted before launch)                                      | In progress | 2026-11-30               | —                  | phases/PHASE-15B.md        |
+| 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
+
+## Phase 15B approved (owner, 2026-12-01)
+
+**Approval:** "Approved: Phase 15B complete." Decisions 1–11 of the report are accepted. PR #13
+(branch `claude/lucid-rubin-foq2uj`, last commit `3b64715`). The follow-ups are under "Notes
+for later phases". Phase 15 stays paused, waiting for the owner's account items.
 
 ## Phase 15B inserted: Club Feed (owner, 2026-11-30)
 
@@ -793,3 +799,14 @@ Owner instructions recorded here so the phase that owns them picks them up.
   After every (re)connect, a client must send `sync` with its last seq per conversation,
   merge messages by `(conversationId, seq)`, and send `auth.refresh` before the access token
   expires (the server disconnects 60 s after expiry with `auth.expired`).
+- **Phase 15B follow-ups (owner, 2026-12-01, from the Phase 15B report; not now):**
+  - Mobile post editing in the poster tools, on the same API as the web
+    (`PATCH /v1/clubs/{id}/posts/{postId}`).
+  - Post as Vouch with images: a staff upload path (media uploads belong to user accounts
+    today).
+  - Phase 15's load check on the beta plan: run the k6 feed script `load/k6/feed.js` and report
+    the feed p95.
+  - CI (found while confirming CI for the approval): the "Lint, format, boundaries, tests"
+    job now takes 8–9 minutes against `timeout-minutes: 10`. It timed out twice (`dc7aa35`,
+    and the pull-request run of `3b64715`) during the invariant tests. Raise the limit (for
+    example to 15 minutes) or split the invariant tests into their own job.
