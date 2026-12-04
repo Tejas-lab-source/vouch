@@ -38,6 +38,17 @@ export function migrationDirs() {
 }
 
 /**
+ * The glob pattern for one migration folder. Patterns take forward slashes only: on Windows a
+ * folder path has backslashes, which a glob reads as escapes, so it would match no file and the
+ * runner would say "No migrations to run" without an error.
+ * @param {string} dir  A folder path ending in a separator.
+ * @returns {string}
+ */
+export function migrationGlob(dir) {
+  return `${dir.replaceAll('\\', '/')}*.sql`;
+}
+
+/**
  * Names of every migration on disk (file name without `.sql`), sorted as the runner applies them.
  * @returns {string[]}
  */
@@ -67,7 +78,7 @@ export function listMigrationNames() {
 export async function migrate({ databaseUrl, direction, count, log = () => {} }) {
   const ran = await runner({
     databaseUrl: { connectionString: databaseUrl, connectionTimeoutMillis: CONNECT_TIMEOUT_MS },
-    dir: migrationDirs().map((dir) => `${dir}*.sql`),
+    dir: migrationDirs().map(migrationGlob),
     useGlob: true,
     direction,
     count: count ?? (direction === 'up' ? Infinity : 1),
