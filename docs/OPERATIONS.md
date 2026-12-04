@@ -229,6 +229,31 @@ Run these in the Render shell (`vouch-api` → Shell), or locally with the stagi
    rule (admin console → Flags, or SQL on `platform.feature_flags`). It takes effect within
    30 s.
 
+### Many colleges at once
+
+`apps/api/scripts/data/india-colleges.json` lists 222 colleges and their student email domains,
+taken from the owner's "Delhi NCR College Student Email Domains" document (28 Nov 2026).
+
+- **Imported:** the colleges whose domain the document confirms ("Official notice" or "Dell
+  whitelist").
+- **Held back,** each with its reason under `skipped`: domains only found as a staff or main
+  domain, domains with a placeholder (`<campus>.students.amrita.edu`), "also seen" alternative
+  domains, and a few that need a decision.
+- **Cities and clusters** were added from the college names (the document has them for a few
+  colleges only): Delhi, Noida, Greater Noida, Ghaziabad, Gurugram and Sonipat share the
+  cluster "Delhi NCR"; every other college's cluster is its city. Review them.
+- **Warnings** in the file mark a domain that staff also use, and colleges whose students may
+  use subdomains (those addresses are refused: domains match exactly).
+
+From `apps/api` (or `pnpm --filter @vouch/api …` from the root):
+
+    pnpm colleges:import --dry-run     # checks everything, changes nothing
+    pnpm colleges:import               # adds them (safe to run again: existing ones are skipped)
+    pnpm colleges:import --invite-only # the same, with sign-up behind invite codes
+
+Adding a college makes anyone with an address at that domain able to sign up, unless it is
+invite-only. For production, decide which colleges open at launch.
+
 ## Staff accounts
 
 In the Render shell:

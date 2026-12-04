@@ -1,0 +1,1615 @@
+{
+  "_about": "Student email domains of Indian colleges, from \"Delhi NCR College Student Email Domains\" (28 Nov 2026). Cities and clusters were added from the college names (the source has them only for Noida and Ghaziabad-area colleges): review them. Domains are matched exactly (no wildcards, subdomains are separate). `skipped` lists what was not imported, and why.",
+  "colleges": [
+    {
+      "name": "Campus Law Centre",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["clc.du.ac.in"]
+    },
+    {
+      "name": "Daulat Ram College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["dr.du.ac.in"]
+    },
+    {
+      "name": "Deen Dayal Upadhyaya College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["ddu.du.ac.in"]
+    },
+    {
+      "name": "Delhi College of Arts & Commerce",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["dcac.du.ac.in"]
+    },
+    {
+      "name": "Delhi Skill & Entrepreneurship University",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["dseu.ac.in"]
+    },
+    {
+      "name": "Delhi Technological University (DTU)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["dtu.ac.in"]
+    },
+    {
+      "name": "FORE School of Management",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["fsm.ac.in"]
+    },
+    {
+      "name": "Faculty of Management Studies (FMS), Delhi",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["fms.edu"]
+    },
+    {
+      "name": "GGSIPU (university schools)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["ipu.ac.in"]
+    },
+    {
+      "name": "Hansraj College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["hrc.edu.du.ac.in"]
+    },
+    {
+      "name": "Hindu College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["hinducollege.ac.in"]
+    },
+    {
+      "name": "IGDTUW",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["igdtuw.ac.in"]
+    },
+    {
+      "name": "IIIT Delhi",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["iiitd.ac.in"],
+      "warning": "The same domain is used by staff: staff could also sign up as students."
+    },
+    {
+      "name": "IIT Delhi",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["iitd.ac.in"],
+      "warning": "Department subdomains (e.g. maths.iitd.ac.in) are separate domains and are not accepted."
+    },
+    {
+      "name": "Indian Institute of Foreign Trade (IIFT)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["iift.edu"]
+    },
+    {
+      "name": "International Management Institute",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["imi.edu"]
+    },
+    {
+      "name": "Jamia Millia Islamia",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["st.jmi.ac.in"]
+    },
+    {
+      "name": "Jawaharlal Nehru University (JNU)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["jnu.ac.in"]
+    },
+    {
+      "name": "Kalindi College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["kalindi.du.ac.in"]
+    },
+    {
+      "name": "Kamala Nehru College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["knc.du.ac.in"]
+    },
+    {
+      "name": "Keshav Mahavidyalaya",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["keshav.du.ac.in"]
+    },
+    {
+      "name": "Kirori Mal College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["kmc.du.ac.in"]
+    },
+    {
+      "name": "Lal Bahadur Shastri Inst. of Management",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["lbsim.ac.in"]
+    },
+    {
+      "name": "Law Centre-I",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["lc1.du.ac.in"]
+    },
+    {
+      "name": "Law Centre-II",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["lc2.du.ac.in"]
+    },
+    {
+      "name": "Maharaja Agrasen Inst. of Management Studies",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["maims.ac.in"]
+    },
+    {
+      "name": "Maharaja Surajmal Inst. of Technology (MSIT)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["msitjanakpuri.com"]
+    },
+    {
+      "name": "Maharaja Surajmal Institute (MSI)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["msijanakpuri.com"]
+    },
+    {
+      "name": "Mata Sundri College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["ms.du.ac.in"]
+    },
+    {
+      "name": "Miranda House",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["mirandahouse.ac.in"]
+    },
+    {
+      "name": "NIFT",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["nift.ac.in"],
+      "warning": "Many campuses share one domain; assigned to Delhi (head office)."
+    },
+    {
+      "name": "NIT Delhi",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["nitdelhi.ac.in"]
+    },
+    {
+      "name": "National Law University Delhi",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["nludelhi.ac.in"]
+    },
+    {
+      "name": "Netaji Subhas University of Technology (NSUT)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["nsut.ac.in"],
+      "warning": "The same domain is used by staff: staff could also sign up as students."
+    },
+    {
+      "name": "Ram Lal Anand College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["rla.du.ac.in"]
+    },
+    {
+      "name": "Ramjas College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["ramjas.edu.du.ac.in"]
+    },
+    {
+      "name": "Rukmini Devi Inst. of Advanced Studies",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["rdias.ac.in"]
+    },
+    {
+      "name": "SPA Delhi",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["spa.ac.in"]
+    },
+    {
+      "name": "Satyawati College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["satyawati.du.ac.in"]
+    },
+    {
+      "name": "Shaheed Bhagat Singh Evening College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["sbse.du.ac.in"]
+    },
+    {
+      "name": "Shaheed Sukhdev College of Business Studies",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["sscbs.du.ac.in"]
+    },
+    {
+      "name": "Shri Ram College of Commerce (SRCC)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["srcc.du.ac.in"]
+    },
+    {
+      "name": "Sri Guru Gobind Singh College of Commerce",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["sggscc.ac.in"]
+    },
+    {
+      "name": "Sri Guru Nanak Dev Khalsa College",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["sgndkc.du.ac.in"]
+    },
+    {
+      "name": "University of Delhi (PG and departments)",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["pg.du.ac.in"]
+    },
+    {
+      "name": "Vivekananda Inst. of Professional Studies",
+      "city": "Delhi",
+      "cluster": "Delhi NCR",
+      "domains": ["vips.edu"]
+    },
+    {
+      "name": "ABES Engineering College",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["abes.ac.in"]
+    },
+    {
+      "name": "ABES Institute of Technology",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["abesit.edu.in"]
+    },
+    {
+      "name": "Ajay Kumar Garg Engineering College",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["akgec.ac.in"]
+    },
+    {
+      "name": "IMS Engineering College",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["student.imsec.ac.in"]
+    },
+    {
+      "name": "IMS Ghaziabad (University Courses)",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["imsuc.ac.in"]
+    },
+    {
+      "name": "IMT Centre for Distance Learning",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["imtcdl.ac.in"]
+    },
+    {
+      "name": "Institute of Management Technology (IMT)",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["imt.ac.in"]
+    },
+    {
+      "name": "KIET Group of Institutions",
+      "city": "Ghaziabad",
+      "cluster": "Delhi NCR",
+      "domains": ["kiet.edu"]
+    },
+    {
+      "name": "Bennett University",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["bennett.edu.in"]
+    },
+    {
+      "name": "GL Bajaj Inst. of Technology & Management",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["glbitm.ac.in"]
+    },
+    {
+      "name": "Galgotias College of Engg. & Tech.",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["galgotiacollege.edu"]
+    },
+    {
+      "name": "Galgotias University",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["galgotiasuniversity.edu.in"]
+    },
+    {
+      "name": "IILM Graduate School of Management",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["iilmgsm.ac.in"]
+    },
+    {
+      "name": "IIMT Group of Colleges",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["iimtindia.net"]
+    },
+    {
+      "name": "Noida Inst. of Engg. & Technology (NIET)",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["niet.co.in"]
+    },
+    {
+      "name": "Sharda University",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["ug.sharda.ac.in"],
+      "warning": "Undergraduates only (ug.sharda.ac.in)."
+    },
+    {
+      "name": "Shiv Nadar University (IoE)",
+      "city": "Greater Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["snu.edu.in"]
+    },
+    {
+      "name": "BML Munjal University",
+      "city": "Gurugram",
+      "cluster": "Delhi NCR",
+      "domains": ["bmu.edu.in"]
+    },
+    {
+      "name": "Management Development Institute (MDI)",
+      "city": "Gurugram",
+      "cluster": "Delhi NCR",
+      "domains": ["mdi.ac.in"]
+    },
+    {
+      "name": "The NorthCap University",
+      "city": "Gurugram",
+      "cluster": "Delhi NCR",
+      "domains": ["ncuindia.edu"]
+    },
+    {
+      "name": "Amity University",
+      "city": "Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["student.amity.edu"]
+    },
+    {
+      "name": "JSS Academy of Technical Education",
+      "city": "Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["jssaten.ac.in"]
+    },
+    {
+      "name": "Jaypee Institute of Information Technology (JIIT)",
+      "city": "Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["mail.jiit.ac.in"]
+    },
+    {
+      "name": "NTPC School of Business",
+      "city": "Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["nsb.ac.in"]
+    },
+    {
+      "name": "Symbiosis Centre for Management Studies",
+      "city": "Noida",
+      "cluster": "Delhi NCR",
+      "domains": ["scmsnoida.ac.in"]
+    },
+    {
+      "name": "Ashoka University",
+      "city": "Sonipat",
+      "cluster": "Delhi NCR",
+      "domains": ["ashoka.edu.in"]
+    },
+    {
+      "name": "DCRUST Murthal",
+      "city": "Sonipat",
+      "cluster": "Delhi NCR",
+      "domains": ["dcrustm.org"]
+    },
+    {
+      "name": "O.P. Jindal Global University",
+      "city": "Sonipat",
+      "cluster": "Delhi NCR",
+      "domains": ["jgu.edu.in"]
+    },
+    {
+      "name": "NIT Agartala",
+      "city": "Agartala",
+      "cluster": "Agartala",
+      "domains": ["nita.ac.in"]
+    },
+    {
+      "name": "IIM Ahmedabad",
+      "city": "Ahmedabad",
+      "cluster": "Ahmedabad",
+      "domains": ["iima.ac.in"]
+    },
+    {
+      "name": "NID Ahmedabad",
+      "city": "Ahmedabad",
+      "cluster": "Ahmedabad",
+      "domains": ["nid.edu"]
+    },
+    {
+      "name": "Nirma University (Institute of Management)",
+      "city": "Ahmedabad",
+      "cluster": "Ahmedabad",
+      "domains": ["nirmauni.ac.in"]
+    },
+    {
+      "name": "Aligarh Muslim University",
+      "city": "Aligarh",
+      "cluster": "Aligarh",
+      "domains": ["myamu.ac.in"]
+    },
+    {
+      "name": "SRM University-AP",
+      "city": "Amaravati",
+      "cluster": "Amaravati",
+      "domains": ["srmap.edu.in"]
+    },
+    {
+      "name": "VIT-AP Amaravati",
+      "city": "Amaravati",
+      "cluster": "Amaravati",
+      "domains": ["vitapstudent.ac.in"]
+    },
+    {
+      "name": "IIM Amritsar",
+      "city": "Amritsar",
+      "cluster": "Amritsar",
+      "domains": ["iimamritsar.ac.in"]
+    },
+    {
+      "name": "IIM Bangalore",
+      "city": "Bengaluru",
+      "cluster": "Bengaluru",
+      "domains": ["iimb.ac.in"]
+    },
+    {
+      "name": "IISc Bengaluru",
+      "city": "Bengaluru",
+      "cluster": "Bengaluru",
+      "domains": ["iisc.ac.in"]
+    },
+    {
+      "name": "Jagdish Sheth School of Management (JAGSoM)",
+      "city": "Bengaluru",
+      "cluster": "Bengaluru",
+      "domains": ["jagsom.edu.in"]
+    },
+    {
+      "name": "NLSIU Bengaluru",
+      "city": "Bengaluru",
+      "cluster": "Bengaluru",
+      "domains": ["nls.ac.in"]
+    },
+    {
+      "name": "Xavier Institute of Management & Entrepreneurship (XIME)",
+      "city": "Bengaluru",
+      "cluster": "Bengaluru",
+      "domains": ["xime.org"]
+    },
+    {
+      "name": "IISER Berhampur",
+      "city": "Berhampur",
+      "cluster": "Berhampur",
+      "domains": ["iiserbpr.ac.in"]
+    },
+    {
+      "name": "IIIT Bhagalpur",
+      "city": "Bhagalpur",
+      "cluster": "Bhagalpur",
+      "domains": ["iiitbh.ac.in"]
+    },
+    {
+      "name": "IISER Bhopal",
+      "city": "Bhopal",
+      "cluster": "Bhopal",
+      "domains": ["iiserb.ac.in"]
+    },
+    {
+      "name": "MANIT Bhopal",
+      "city": "Bhopal",
+      "cluster": "Bhopal",
+      "domains": ["stu.manit.ac.in"]
+    },
+    {
+      "name": "VIT Bhopal",
+      "city": "Bhopal",
+      "cluster": "Bhopal",
+      "domains": ["vitbhopal.ac.in"]
+    },
+    {
+      "name": "IIIT Bhubaneswar",
+      "city": "Bhubaneswar",
+      "cluster": "Bhubaneswar",
+      "domains": ["iiit-bh.ac.in"]
+    },
+    {
+      "name": "IIT Bhubaneswar",
+      "city": "Bhubaneswar",
+      "cluster": "Bhubaneswar",
+      "domains": ["iitbbs.ac.in"]
+    },
+    {
+      "name": "KIIT Bhubaneswar",
+      "city": "Bhubaneswar",
+      "cluster": "Bhubaneswar",
+      "domains": ["kiit.ac.in"]
+    },
+    {
+      "name": "XIM University, Bhubaneswar (XIMB)",
+      "city": "Bhubaneswar",
+      "cluster": "Bhubaneswar",
+      "domains": ["stu.xim.edu.in"]
+    },
+    {
+      "name": "IIM Bodh Gaya",
+      "city": "Bodh Gaya",
+      "cluster": "Bodh Gaya",
+      "domains": ["iimbg.ac.in"]
+    },
+    {
+      "name": "Punjab Engineering College",
+      "city": "Chandigarh",
+      "cluster": "Chandigarh",
+      "domains": ["pec.edu.in"]
+    },
+    {
+      "name": "Anna University",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["student.annauniv.edu"]
+    },
+    {
+      "name": "Chennai Mathematical Institute",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["cmi.ac.in"]
+    },
+    {
+      "name": "Great Lakes Institute of Management",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["greatlakes.edu.in"],
+      "warning": "Two campuses (Chennai, Gurugram) share one domain; assigned to Chennai."
+    },
+    {
+      "name": "IIITDM Kancheepuram",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["iiitdm.ac.in"]
+    },
+    {
+      "name": "IIT Madras",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["smail.iitm.ac.in"]
+    },
+    {
+      "name": "Rajalakshmi School of Business",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["rsb.edu.in"]
+    },
+    {
+      "name": "SRM IST, Kattankulathur",
+      "city": "Chennai",
+      "cluster": "Chennai",
+      "domains": ["srmist.edu.in"]
+    },
+    {
+      "name": "PSG College of Technology",
+      "city": "Coimbatore",
+      "cluster": "Coimbatore",
+      "domains": ["psgtech.ac.in"]
+    },
+    {
+      "name": "IIT (ISM) Dhanbad",
+      "city": "Dhanbad",
+      "cluster": "Dhanbad",
+      "domains": ["iitism.ac.in"],
+      "warning": "Department subdomains (e.g. cse.iitism.ac.in) are separate domains and are not accepted."
+    },
+    {
+      "name": "IIIT Dharwad",
+      "city": "Dharwad",
+      "cluster": "Dharwad",
+      "domains": ["iiitdwd.ac.in"]
+    },
+    {
+      "name": "IIT Dharwad",
+      "city": "Dharwad",
+      "cluster": "Dharwad",
+      "domains": ["iitdh.ac.in"]
+    },
+    {
+      "name": "NIT Nagaland",
+      "city": "Dimapur",
+      "cluster": "Dimapur",
+      "domains": ["nitnagaland.ac.in"]
+    },
+    {
+      "name": "NIT Durgapur",
+      "city": "Durgapur",
+      "cluster": "Durgapur",
+      "domains": ["nitdgp.ac.in"],
+      "warning": "Students may use programme subdomains (e.g. btech.nitdgp.ac.in), which are separate domains and are not accepted."
+    },
+    {
+      "name": "IIT Gandhinagar",
+      "city": "Gandhinagar",
+      "cluster": "Gandhinagar",
+      "domains": ["iitgn.ac.in"]
+    },
+    {
+      "name": "BITS Pilani, Goa",
+      "city": "Goa",
+      "cluster": "Goa",
+      "domains": ["goa.bits-pilani.ac.in"]
+    },
+    {
+      "name": "Goa Institute of Management",
+      "city": "Goa",
+      "cluster": "Goa",
+      "domains": ["gim.ac.in"]
+    },
+    {
+      "name": "IIT Goa",
+      "city": "Goa",
+      "cluster": "Goa",
+      "domains": ["iitgoa.ac.in"]
+    },
+    {
+      "name": "IIIT Guwahati",
+      "city": "Guwahati",
+      "cluster": "Guwahati",
+      "domains": ["iiitg.ac.in"]
+    },
+    {
+      "name": "IIT Guwahati",
+      "city": "Guwahati",
+      "cluster": "Guwahati",
+      "domains": ["iitg.ac.in"]
+    },
+    {
+      "name": "ABV-IIITM Gwalior",
+      "city": "Gwalior",
+      "cluster": "Gwalior",
+      "domains": ["iiitm.ac.in"]
+    },
+    {
+      "name": "NIT Hamirpur",
+      "city": "Hamirpur",
+      "cluster": "Hamirpur",
+      "domains": ["nith.ac.in"]
+    },
+    {
+      "name": "IIEST Shibpur",
+      "city": "Howrah",
+      "cluster": "Howrah",
+      "domains": ["students.iiests.ac.in"]
+    },
+    {
+      "name": "BITS Pilani, Hyderabad",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["hyderabad.bits-pilani.ac.in"]
+    },
+    {
+      "name": "ICFAI Business School (IBS)",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["ibsindia.org"],
+      "warning": "Several campuses share one domain; assigned to Hyderabad (head office)."
+    },
+    {
+      "name": "IIT Hyderabad",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["iith.ac.in"]
+    },
+    {
+      "name": "Indian School of Business (ISB)",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["pgp.isb.edu"]
+    },
+    {
+      "name": "Institute of Management Technology, Hyderabad",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["imthyderabad.edu.in"]
+    },
+    {
+      "name": "NALSAR Hyderabad",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["nalsar.ac.in"]
+    },
+    {
+      "name": "University of Hyderabad",
+      "city": "Hyderabad",
+      "cluster": "Hyderabad",
+      "domains": ["uohyd.ac.in"]
+    },
+    {
+      "name": "IIIT Manipur",
+      "city": "Imphal",
+      "cluster": "Imphal",
+      "domains": ["iiitmanipur.ac.in"]
+    },
+    {
+      "name": "IIM Indore",
+      "city": "Indore",
+      "cluster": "Indore",
+      "domains": ["iimidr.ac.in"]
+    },
+    {
+      "name": "IIT Indore",
+      "city": "Indore",
+      "cluster": "Indore",
+      "domains": ["iiti.ac.in"]
+    },
+    {
+      "name": "Prestige Inst. of Management & Research, Indore",
+      "city": "Indore",
+      "cluster": "Indore",
+      "domains": ["pimrindore.ac.in"]
+    },
+    {
+      "name": "IIITDM Jabalpur",
+      "city": "Jabalpur",
+      "cluster": "Jabalpur",
+      "domains": ["iiitdmj.ac.in"]
+    },
+    {
+      "name": "IIHMR",
+      "city": "Jaipur",
+      "cluster": "Jaipur",
+      "domains": ["iihmr.in"],
+      "warning": "Several campuses share one domain; assigned to Jaipur."
+    },
+    {
+      "name": "Manipal University Jaipur",
+      "city": "Jaipur",
+      "cluster": "Jaipur",
+      "domains": ["muj.manipal.edu"]
+    },
+    {
+      "name": "Dr B R Ambedkar NIT Jalandhar",
+      "city": "Jalandhar",
+      "cluster": "Jalandhar",
+      "domains": ["nitj.ac.in"]
+    },
+    {
+      "name": "IIT Jammu",
+      "city": "Jammu",
+      "cluster": "Jammu",
+      "domains": ["iitjammu.ac.in"]
+    },
+    {
+      "name": "NIT Jamshedpur",
+      "city": "Jamshedpur",
+      "cluster": "Jamshedpur",
+      "domains": ["nitjsr.ac.in"]
+    },
+    {
+      "name": "XLRI Jamshedpur",
+      "city": "Jamshedpur",
+      "cluster": "Jamshedpur",
+      "domains": ["astra.xlri.ac.in"]
+    },
+    {
+      "name": "IIT Jodhpur",
+      "city": "Jodhpur",
+      "cluster": "Jodhpur",
+      "domains": ["iitj.ac.in"]
+    },
+    {
+      "name": "IIIT Kalyani",
+      "city": "Kalyani",
+      "cluster": "Kalyani",
+      "domains": ["iiitkalyani.ac.in"]
+    },
+    {
+      "name": "IIT Kanpur",
+      "city": "Kanpur",
+      "cluster": "Kanpur",
+      "domains": ["iitk.ac.in"]
+    },
+    {
+      "name": "NIT Puducherry",
+      "city": "Karaikal",
+      "cluster": "Karaikal",
+      "domains": ["nitpy.ac.in"]
+    },
+    {
+      "name": "IIM Kashipur",
+      "city": "Kashipur",
+      "cluster": "Kashipur",
+      "domains": ["iimkashipur.ac.in"]
+    },
+    {
+      "name": "IIT Kharagpur",
+      "city": "Kharagpur",
+      "cluster": "Kharagpur",
+      "domains": ["kgpian.iitkgp.ac.in"]
+    },
+    {
+      "name": "Globsyn Business School",
+      "city": "Kolkata",
+      "cluster": "Kolkata",
+      "domains": ["globsyn.edu.in"]
+    },
+    {
+      "name": "IIM Calcutta",
+      "city": "Kolkata",
+      "cluster": "Kolkata",
+      "domains": ["email.iimcal.ac.in"]
+    },
+    {
+      "name": "IISER Kolkata",
+      "city": "Kolkata",
+      "cluster": "Kolkata",
+      "domains": ["iiserkol.ac.in"]
+    },
+    {
+      "name": "IMI Kolkata",
+      "city": "Kolkata",
+      "cluster": "Kolkata",
+      "domains": ["imi-k.edu.in"]
+    },
+    {
+      "name": "ISI Kolkata",
+      "city": "Kolkata",
+      "cluster": "Kolkata",
+      "domains": ["isical.ac.in"]
+    },
+    {
+      "name": "IIIT Kota",
+      "city": "Kota",
+      "cluster": "Kota",
+      "domains": ["iiitkota.ac.in"]
+    },
+    {
+      "name": "IIIT Kottayam",
+      "city": "Kottayam",
+      "cluster": "Kottayam",
+      "domains": ["iiitkottayam.ac.in"]
+    },
+    {
+      "name": "IIM Kozhikode",
+      "city": "Kozhikode",
+      "cluster": "Kozhikode",
+      "domains": ["iimk.ac.in"]
+    },
+    {
+      "name": "NIT Calicut",
+      "city": "Kozhikode",
+      "cluster": "Kozhikode",
+      "domains": ["nitc.ac.in"]
+    },
+    {
+      "name": "IIITDM Kurnool",
+      "city": "Kurnool",
+      "cluster": "Kurnool",
+      "domains": ["iiitk.ac.in"]
+    },
+    {
+      "name": "NIT Kurukshetra",
+      "city": "Kurukshetra",
+      "cluster": "Kurukshetra",
+      "domains": ["nitkkr.ac.in"]
+    },
+    {
+      "name": "IIIT Lucknow",
+      "city": "Lucknow",
+      "cluster": "Lucknow",
+      "domains": ["iiitl.ac.in"]
+    },
+    {
+      "name": "IIM Lucknow",
+      "city": "Lucknow",
+      "cluster": "Lucknow",
+      "domains": ["iiml.ac.in"]
+    },
+    {
+      "name": "IIT Mandi",
+      "city": "Mandi",
+      "cluster": "Mandi",
+      "domains": ["students.iitmandi.ac.in"]
+    },
+    {
+      "name": "Manipal (MAHE)",
+      "city": "Manipal",
+      "cluster": "Manipal",
+      "domains": ["learner.manipal.edu"]
+    },
+    {
+      "name": "T.A. Pai Management Institute (TAPMI)",
+      "city": "Manipal",
+      "cluster": "Manipal",
+      "domains": ["tapmi.edu.in"]
+    },
+    {
+      "name": "Chandigarh University",
+      "city": "Mohali",
+      "cluster": "Mohali",
+      "domains": ["cuchd.in"]
+    },
+    {
+      "name": "IISER Mohali",
+      "city": "Mohali",
+      "cluster": "Mohali",
+      "domains": ["iisermohali.ac.in"]
+    },
+    {
+      "name": "IIM Mumbai (formerly NITIE)",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["nitie.ac.in"]
+    },
+    {
+      "name": "IIT Bombay",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["iitb.ac.in"]
+    },
+    {
+      "name": "Jamnalal Bajaj Inst. of Management Studies (JBIMS)",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["jbims.edu"]
+    },
+    {
+      "name": "K J Somaiya Inst. of Management (SIMSR)",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["somaiya.edu"]
+    },
+    {
+      "name": "NMIMS",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["nmims.edu.in"]
+    },
+    {
+      "name": "SP Jain Inst. of Management & Research (SPJIMR)",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["spjimr.org"]
+    },
+    {
+      "name": "SP Jain School of Global Management",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["spjain.org"],
+      "warning": "Several campuses share one domain; assigned to Mumbai."
+    },
+    {
+      "name": "Shailesh J. Mehta School of Management, IIT Bombay",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["sjmsom.in"]
+    },
+    {
+      "name": "Tata Institute of Social Sciences (TISS)",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["stud.tiss.edu"]
+    },
+    {
+      "name": "VJTI Mumbai",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["vjti.ac.in"],
+      "warning": "Department subdomains (e.g. it.vjti.ac.in) are separate domains and are not accepted."
+    },
+    {
+      "name": "Welingkar (WeSchool)",
+      "city": "Mumbai",
+      "cluster": "Mumbai",
+      "domains": ["welingkar.org"],
+      "warning": "Several campuses share one domain; assigned to Mumbai."
+    },
+    {
+      "name": "MDI Murshidabad",
+      "city": "Murshidabad",
+      "cluster": "Murshidabad",
+      "domains": ["mdim.ac.in"]
+    },
+    {
+      "name": "IIIT Nagpur",
+      "city": "Nagpur",
+      "cluster": "Nagpur",
+      "domains": ["iiitn.ac.in"]
+    },
+    {
+      "name": "IIM Nagpur",
+      "city": "Nagpur",
+      "cluster": "Nagpur",
+      "domains": ["iimnagpur.ac.in"]
+    },
+    {
+      "name": "SIBM Nagpur",
+      "city": "Nagpur",
+      "cluster": "Nagpur",
+      "domains": ["sibmnagpur.edu.in"]
+    },
+    {
+      "name": "VNIT Nagpur",
+      "city": "Nagpur",
+      "cluster": "Nagpur",
+      "domains": ["students.vnit.ac.in"]
+    },
+    {
+      "name": "IIM Sirmaur",
+      "city": "Paonta Sahib",
+      "cluster": "Paonta Sahib",
+      "domains": ["iimsirmaur.ac.in"]
+    },
+    {
+      "name": "Thapar Institute",
+      "city": "Patiala",
+      "cluster": "Patiala",
+      "domains": ["thapar.edu"]
+    },
+    {
+      "name": "IIT Patna",
+      "city": "Patna",
+      "cluster": "Patna",
+      "domains": ["iitp.ac.in"]
+    },
+    {
+      "name": "NIT Patna",
+      "city": "Patna",
+      "cluster": "Patna",
+      "domains": ["nitp.ac.in"]
+    },
+    {
+      "name": "Lovely Professional University",
+      "city": "Phagwara",
+      "cluster": "Phagwara",
+      "domains": ["lpu.in"]
+    },
+    {
+      "name": "BITS Pilani",
+      "city": "Pilani",
+      "cluster": "Pilani",
+      "domains": ["pilani.bits-pilani.ac.in"]
+    },
+    {
+      "name": "IIIT Allahabad",
+      "city": "Prayagraj",
+      "cluster": "Prayagraj",
+      "domains": ["iiita.ac.in"]
+    },
+    {
+      "name": "MNNIT Allahabad",
+      "city": "Prayagraj",
+      "cluster": "Prayagraj",
+      "domains": ["mnnit.ac.in"]
+    },
+    {
+      "name": "COEP Technological University",
+      "city": "Pune",
+      "cluster": "Pune",
+      "domains": ["coep.ac.in"]
+    },
+    {
+      "name": "IIIT Pune",
+      "city": "Pune",
+      "cluster": "Pune",
+      "domains": ["iiitp.ac.in"]
+    },
+    {
+      "name": "IISER Pune",
+      "city": "Pune",
+      "cluster": "Pune",
+      "domains": ["students.iiserpune.ac.in"]
+    },
+    {
+      "name": "Symbiosis Inst. of Business Management (SIBM) Pune",
+      "city": "Pune",
+      "cluster": "Pune",
+      "domains": ["sibm.edu.in"]
+    },
+    {
+      "name": "Symbiosis Inst. of Digital & Telecom Management",
+      "city": "Pune",
+      "cluster": "Pune",
+      "domains": ["sidtm.edu.in"]
+    },
+    {
+      "name": "IIM Raipur",
+      "city": "Raipur",
+      "cluster": "Raipur",
+      "domains": ["iimraipur.ac.in"]
+    },
+    {
+      "name": "NIT Raipur",
+      "city": "Raipur",
+      "cluster": "Raipur",
+      "domains": ["nitrr.ac.in"]
+    },
+    {
+      "name": "IIIT Ranchi",
+      "city": "Ranchi",
+      "cluster": "Ranchi",
+      "domains": ["iiitranchi.ac.in"]
+    },
+    {
+      "name": "IIM Ranchi",
+      "city": "Ranchi",
+      "cluster": "Ranchi",
+      "domains": ["iimranchi.ac.in"]
+    },
+    {
+      "name": "NIT Sikkim",
+      "city": "Ravangla",
+      "cluster": "Ravangla",
+      "domains": ["nitsikkim.ac.in"]
+    },
+    {
+      "name": "IIT Roorkee",
+      "city": "Roorkee",
+      "cluster": "Roorkee",
+      "domains": ["iitr.ac.in"],
+      "warning": "Department subdomains (e.g. cs.iitr.ac.in) are separate domains and are not accepted."
+    },
+    {
+      "name": "NIT Rourkela",
+      "city": "Rourkela",
+      "cluster": "Rourkela",
+      "domains": ["nitrkl.ac.in"]
+    },
+    {
+      "name": "IIT Ropar",
+      "city": "Rupnagar",
+      "cluster": "Rupnagar",
+      "domains": ["iitrpr.ac.in"]
+    },
+    {
+      "name": "IIM Shillong",
+      "city": "Shillong",
+      "cluster": "Shillong",
+      "domains": ["iimshillong.ac.in"]
+    },
+    {
+      "name": "NIT Meghalaya",
+      "city": "Shillong",
+      "cluster": "Shillong",
+      "domains": ["nitm.ac.in"]
+    },
+    {
+      "name": "NIT Silchar",
+      "city": "Silchar",
+      "cluster": "Silchar",
+      "domains": ["nits.ac.in"],
+      "warning": "Department subdomains (e.g. cse.nits.ac.in) are separate domains and are not accepted."
+    },
+    {
+      "name": "IIIT Sri City",
+      "city": "Sri City",
+      "cluster": "Sri City",
+      "domains": ["iiits.in"]
+    },
+    {
+      "name": "NIT Srinagar",
+      "city": "Srinagar",
+      "cluster": "Srinagar",
+      "domains": ["nitsri.net"]
+    },
+    {
+      "name": "NIT Uttarakhand",
+      "city": "Srinagar (Garhwal)",
+      "cluster": "Srinagar (Garhwal)",
+      "domains": ["nituk.ac.in"]
+    },
+    {
+      "name": "IIIT Surat",
+      "city": "Surat",
+      "cluster": "Surat",
+      "domains": ["iiitsurat.ac.in"]
+    },
+    {
+      "name": "SVNIT Surat",
+      "city": "Surat",
+      "cluster": "Surat",
+      "domains": ["svnit.ac.in"],
+      "warning": "Department subdomains (e.g. coed.svnit.ac.in) are separate domains and are not accepted."
+    },
+    {
+      "name": "NIT Karnataka, Surathkal",
+      "city": "Surathkal",
+      "cluster": "Surathkal",
+      "domains": ["nitk.edu.in"]
+    },
+    {
+      "name": "NIT Andhra Pradesh",
+      "city": "Tadepalligudem",
+      "cluster": "Tadepalligudem",
+      "domains": ["student.nitandhra.ac.in"]
+    },
+    {
+      "name": "IIITM Kerala (Digital University)",
+      "city": "Thiruvananthapuram",
+      "cluster": "Thiruvananthapuram",
+      "domains": ["iiitmk.ac.in"]
+    },
+    {
+      "name": "IISER Thiruvananthapuram",
+      "city": "Thiruvananthapuram",
+      "cluster": "Thiruvananthapuram",
+      "domains": ["iisertvm.ac.in"]
+    },
+    {
+      "name": "IIIT Tiruchirappalli",
+      "city": "Tiruchirappalli",
+      "cluster": "Tiruchirappalli",
+      "domains": ["iiitt.ac.in"]
+    },
+    {
+      "name": "IIM Tiruchirappalli",
+      "city": "Tiruchirappalli",
+      "cluster": "Tiruchirappalli",
+      "domains": ["iimtrichy.ac.in"]
+    },
+    {
+      "name": "NIT Tiruchirappalli",
+      "city": "Tiruchirappalli",
+      "cluster": "Tiruchirappalli",
+      "domains": ["nitt.edu"]
+    },
+    {
+      "name": "IISER Tirupati",
+      "city": "Tirupati",
+      "cluster": "Tirupati",
+      "domains": ["iisertirupati.ac.in"]
+    },
+    {
+      "name": "IIT Tirupati",
+      "city": "Tirupati",
+      "cluster": "Tirupati",
+      "domains": ["iittp.ac.in"]
+    },
+    {
+      "name": "IIM Udaipur",
+      "city": "Udaipur",
+      "cluster": "Udaipur",
+      "domains": ["iimu.ac.in"]
+    },
+    {
+      "name": "IIIT Vadodara",
+      "city": "Vadodara",
+      "cluster": "Vadodara",
+      "domains": ["iiitvadodara.ac.in"]
+    },
+    {
+      "name": "IIT (BHU) Varanasi",
+      "city": "Varanasi",
+      "cluster": "Varanasi",
+      "domains": ["itbhu.ac.in"]
+    },
+    {
+      "name": "VIT Vellore",
+      "city": "Vellore",
+      "cluster": "Vellore",
+      "domains": ["vitstudent.ac.in"]
+    },
+    {
+      "name": "NIT Warangal",
+      "city": "Warangal",
+      "cluster": "Warangal",
+      "domains": ["student.nitw.ac.in"]
+    },
+    {
+      "name": "NIT Arunachal Pradesh",
+      "city": "Yupia",
+      "cluster": "Yupia",
+      "domains": ["nitap.ac.in"]
+    }
+  ],
+  "skipped": [
+    {
+      "name": "Maharaja Agrasen Inst. of Technology (MAIT)",
+      "domain": "mait.ac.in",
+      "reason": "The source lists the student domain as ece.mait.ac.in; mait.ac.in may not match students. Confirm before adding."
+    },
+    {
+      "name": "Maitreyi College",
+      "domain": "maitreyi.du.ac.in",
+      "reason": "Only a staff domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Acharya Narendra Dev College",
+      "domain": "andc.du.ac.in",
+      "reason": "Only a staff domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Lady Shri Ram College (LSR)",
+      "domain": "lsr.edu.in",
+      "reason": "Only a staff domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Manav Rachna (MRIIRS)",
+      "domain": "mriu.edu.in",
+      "reason": "Only a staff domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIT Palakkad",
+      "domain": "iitpkd.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIT Bhilai",
+      "domain": "iitbhilai.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "MNIT Jaipur",
+      "domain": "mnit.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "NIT Goa",
+      "domain": "nitgoa.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "NIT Manipur",
+      "domain": "nitmanipur.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "NIT Mizoram",
+      "domain": "nitmz.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIIT Hyderabad",
+      "domain": "students.iiit.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIIT Bangalore",
+      "domain": "iiitb.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIIT Una",
+      "domain": "iiitu.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIIT Sonepat",
+      "domain": "iiitsonepat.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIIT Agartala",
+      "domain": "iiitagartala.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIIT Raichur",
+      "domain": "iiitr.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Amrita Vishwa Vidyapeetham",
+      "domain": "<campus>.students.amrita.edu",
+      "reason": "Placeholder in the domain: the project matches the exact domain, so each real subdomain would need to be listed."
+    },
+    {
+      "name": "Christ University",
+      "domain": "<programme>.christuniversity.in",
+      "reason": "Placeholder in the domain: the project matches the exact domain, so each real subdomain would need to be listed."
+    },
+    {
+      "name": "IIM Rohtak",
+      "domain": "iimrohtak.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIM Visakhapatnam",
+      "domain": "iimv.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIM Sambalpur",
+      "domain": "iimsambalpur.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IIM Jammu",
+      "domain": "iimj.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Dept of Management Studies, IIT Delhi",
+      "domain": "iitd.ac.in",
+      "reason": "Uses the domain of IIT Delhi, which is already imported. A domain can belong to one college only."
+    },
+    {
+      "name": "Vinod Gupta School of Management, IIT Kharagpur",
+      "domain": "kgpian.iitkgp.ac.in",
+      "reason": "Uses the domain of IIT Kharagpur, which is already imported. A domain can belong to one college only."
+    },
+    {
+      "name": "IRMA Anand",
+      "domain": "irma.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Jaipuria Institute of Management",
+      "domain": "jaipuria.ac.in",
+      "reason": "Several campuses share this domain; a city must be chosen first."
+    },
+    {
+      "name": "MICA Ahmedabad",
+      "domain": "mica.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "BIMTECH Greater Noida",
+      "domain": "bimtech.ac.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "LIBA Chennai",
+      "domain": "liba.edu",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Bharathidasan Inst. of Management (BIM) Trichy",
+      "domain": "bim.edu",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "IFMR GSB (Krea University)",
+      "domain": "krea.edu.in",
+      "reason": "Only the institute's main domain was found; not verified as a student domain."
+    },
+    {
+      "name": "Hansraj College",
+      "domain": "hrc.du.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "Satyawati College (Evening)",
+      "domain": "satyawatie.du.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "Vivekananda Inst. of Professional Studies",
+      "domain": "vipsedu.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "Amity University",
+      "domain": "s.amity.edu",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "O.P. Jindal Global University",
+      "domain": "jgu.edu",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "NIT Karnataka, Surathkal",
+      "domain": "nitk.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIT (BHU) Varanasi",
+      "domain": "iitbhu.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "Punjab Engineering College",
+      "domain": "pec.edu",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "Lovely Professional University",
+      "domain": "lpu.co.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "XIM University, Bhubaneswar (XIMB)",
+      "domain": "stu.ximb.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "XIM University, Bhubaneswar (XIMB)",
+      "domain": "xustudent.edu.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIM Ahmedabad",
+      "domain": "iim.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIM Calcutta",
+      "domain": "iimcal.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIM Lucknow",
+      "domain": "iiml.org",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIM Kozhikode",
+      "domain": "iimk.edu.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "Shri Ram College of Commerce (SRCC)",
+      "domain": "srcc.edu",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "ISI Kolkata (Delhi centre)",
+      "domain": "isid.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "University of Delhi (commerce)",
+      "domain": "commerce.du.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIM Mumbai",
+      "domain": "iimmumbai.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    },
+    {
+      "name": "IIT Madras (BS online degree)",
+      "domain": "student.onlinedegree.iitm.ac.in",
+      "reason": "Alternative domain mentioned in the notes; not confirmed as a student domain. Add by hand if needed."
+    }
+  ]
+}
