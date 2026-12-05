@@ -40,6 +40,8 @@ for (const round of ['first call', 'second call']) {
   await settle();
   // The two `count` reads are two transactions of this script.
   const per = ((await count()) - before - 1) / n;
-  process.stdout.write(`${round}: ${ok} of ${n} deck calls; Postgres transactions per call: ${per.toFixed(2)}\n`);
+  process.stdout.write(
+    `${round}: ${ok} of ${n} deck calls; Postgres transactions per call: ${per.toFixed(2)}\n`,
+  );
 }
 await sql.end();
