@@ -254,6 +254,29 @@ export const EnvSchema = z
     DISCOVERY_WEIGHT_RECENCY: z.coerce.number().min(0).max(10).default(0.35),
     DISCOVERY_WEIGHT_COMPLETENESS: z.coerce.number().min(0).max(10).default(0.15),
     DISCOVERY_WEIGHT_NEW_USER: z.coerce.number().min(0).max(10).default(0.25),
+    // Phase 17 (ADR 0059): the profile scorers' weights, next to the Phase 7 ones.
+    DISCOVERY_WEIGHT_INTENT: z.coerce.number().min(0).max(10).default(0.2),
+    DISCOVERY_WEIGHT_INTERESTS: z.coerce.number().min(0).max(10).default(0.2),
+    DISCOVERY_WEIGHT_LIFESTYLE: z.coerce.number().min(0).max(10).default(0.1),
+    DISCOVERY_WEIGHT_LANGUAGE: z.coerce.number().min(0).max(10).default(0.05),
+    DISCOVERY_WEIGHT_STYLE: z.coerce.number().min(0).max(10).default(0.1),
+    RECS_CONGESTION_PENDING: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000)
+      .default(30)
+      .describe(
+        'A person with more unanswered incoming likes than this is shown less (counts only).',
+      ),
+    RECS_EXPLORATION_RATE: z.coerce
+      .number()
+      .min(0)
+      .max(0.5)
+      .default(0.2)
+      .describe(
+        'Share of deck slots (every 1/rate-th) given to a good-enough candidate from outside the top ranks.',
+      ),
     DISCOVERY_RECENCY_HALF_LIFE_HOURS: z.coerce.number().min(1).max(720).default(72),
     DISCOVERY_NEW_USER_DAYS: z.coerce.number().int().min(1).max(60).default(7),
     DISCOVERY_EXPOSURE_CAP: z.coerce.number().int().min(1).max(100_000).default(300),

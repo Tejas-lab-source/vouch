@@ -20,6 +20,14 @@ export const deckServed = defineEvent({
       .max(10)
       .optional()
       .describe('Phase 16: deck position of each card, in the order of `targetIds`.'),
+    slots: z
+      .array(z.int().min(0).max(1))
+      .max(10)
+      .optional()
+      .describe(
+        'Phase 17 (ADR 0059): how each card was placed, in the order of `targetIds`: 0 ranked, ' +
+          '1 exploration slot. Never sent to clients.',
+      ),
   }),
 });
 

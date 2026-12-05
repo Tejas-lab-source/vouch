@@ -100,6 +100,7 @@ describe('interaction tracking (Phase 16, Stage 3)', () => {
       'dwell',
       'kind',
       'position',
+      'slot',
       'target_id',
       'user_id',
     ]);

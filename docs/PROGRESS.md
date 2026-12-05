@@ -847,3 +847,4 @@ Owner instructions recorded here so the phase that owns them picks them up.
     job now takes 8–9 minutes against `timeout-minutes: 10`. It timed out twice (`dc7aa35`,
     and the pull-request run of `3b64715`) during the invariant tests. Raise the limit (for
     example to 15 minutes) or split the invariant tests into their own job.
+- Stage 1 (R3 ranking, reasons, fairness): built, discovery/phase16/db tests green; ADR 0059.

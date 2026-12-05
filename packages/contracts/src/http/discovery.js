@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'zod';
-import { ProfileCard } from '../common/entities.js';
+import { DeckCard } from '../common/entities.js';
 import { PublicUserId } from '../common/ids.js';
 import { DWELL_BUCKETS, SIGNAL_KINDS } from '../events/discovery.js';
 import { defineEndpoint } from './endpoint.js';
@@ -14,8 +14,10 @@ export const getDeck = defineEndpoint({
   summary: 'Next cards from the user’s campus cluster (up to 10).',
   description:
     'Cards come from a precomputed deck. Blocked, matched and deleted users are dropped at ' +
-    'read time. An empty list means no eligible candidates right now.',
-  response: { status: 200, schema: z.strictObject({ cards: z.array(ProfileCard).max(10) }) },
+    'read time. An empty list means no eligible candidates right now. Phase 17 (ADR 0059): ' +
+    'each card may carry `why`, one or two reasons built only from what is on both cards; ' +
+    'a student with no deck yet, or while Redis is down, gets a short list from the cold deck.',
+  response: { status: 200, schema: z.strictObject({ cards: z.array(DeckCard).max(10) }) },
   errors: ['PROFILE_INCOMPLETE'],
 });
 

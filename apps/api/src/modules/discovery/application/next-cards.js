@@ -111,6 +111,8 @@ export function makeNextCards(deps) {
       }
     }
 
+    /** @type {Awaited<ReturnType<typeof decks.positions>>} */
+    let where = null;
     if (shown.length > 0) {
       // Served marks and exposure counts are Redis: best effort on the cold path.
       if (cold) {
@@ -124,20 +126,28 @@ export function makeNextCards(deps) {
       }
       // Phase 16 (ADR 0054): where each card was in its deck, for learning later. Left out
       // when the deck has expired in the meantime: the impression is still recorded.
-      const where = cold ? null : await decks.positions(viewerId, shown).catch(() => null);
+      where = cold ? null : await decks.positions(viewerId, shown).catch(() => null);
       await uow.run(({ emit }) =>
         emit(deckServed, {
           viewerId,
           targetIds: shown,
           servedAt: now.toISOString(),
-          ...(where ? { deckBuildId: where.buildId, positions: where.positions } : {}),
+          ...(where
+            ? { deckBuildId: where.buildId, positions: where.positions, slots: where.slots }
+            : {}),
         }),
       );
     }
     if (!cold && (await decks.remaining(viewerId)) < DECK.refillBelow) {
       await builds.enqueueBuild(viewerId, 'refill');
     }
-    return { cards };
+    // Phase 17 (ADR 0059): why each card is here, from the build. A cold deck has none.
+    return {
+      cards: cards.map((card, i) => {
+        const why = where?.why.at(i) ?? [];
+        return why.length > 0 ? { ...card, why } : card;
+      }),
+    };
   }
 
   const getDeck = useCase('discovery.getDeck', async (_input, ctx) =>

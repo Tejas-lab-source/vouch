@@ -1,6 +1,7 @@
 // @ts-check
 import { DECK } from '../domain/deck.js';
 import { dayKey } from '../domain/scores.js';
+import { encodeReasons, reasonsFor } from '../domain/reasons.js';
 
 export const CANDIDATE_FILTERS = 'discovery.candidateFilters';
 export const SCORERS = 'discovery.scorers';
@@ -8,9 +9,20 @@ export const SCORERS = 'discovery.scorers';
 /**
  * The deck worker (job `discovery.buildDeck`): candidates → filters → scorers → ranker → the
  * top 50 ids in Redis. Never runs on the request path.
- * @param {import('../ports.js').DiscoveryDeps & { exposure: { prefetch: (ids: readonly string[], day: string) => Promise<void> } }} deps
+ * @param {import('../ports.js').DiscoveryDeps & Partial<import('../ports.js').TrackingDeps> & { exposure: { prefetch: (ids: readonly string[], day: string) => Promise<void> }, backlog?: { prefetch: (ids: readonly string[]) => Promise<void> } }} deps
  */
-export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, clock, logger }) {
+export function makeBuildDeck({
+  source,
+  decks,
+  ranker,
+  pipelines,
+  exposure,
+  clock,
+  logger,
+  flags,
+  settings,
+  backlog,
+}) {
   /**
    * Runs every filter on the same input and keeps candidates that all of them kept. A filter
    * that fails or times out is skipped (the chain fails open); the candidate source already
@@ -46,6 +58,12 @@ export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, cloc
       kept.map((c) => c.userId),
       dayKey(now),
     );
+    // Congestion counts (Phase 17): a failure only means no one is down-weighted.
+    await backlog?.prefetch(kept.map((c) => c.userId)).catch(() => {});
+    // The `recs.ranking.v1` kill switch: off ranks as before Phase 17 (dealbreakers stay).
+    const v1 =
+      (await flags?.isEnabledOr('recs.ranking.v1', { userId }, true).catch(() => true)) ?? true;
+    const seed = Math.floor(Math.random() * 2 ** 31) + 1;
     const scored = await Promise.all(
       kept.map(async (candidate) => ({
         candidate,
@@ -57,15 +75,27 @@ export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, cloc
         ),
       })),
     );
-    const deck = ranker.rank(scored);
+    const deck = ranker.rank(scored, { v1, seed });
+    const byId = new Map(kept.map((c) => [c.userId, c]));
+    /** @type {string[]} */
+    const why = deck.map((r) => {
+      const candidate = byId.get(r.userId);
+      return v1 && candidate
+        ? encodeReasons(reasonsFor(viewer, candidate, { now, newUserDays: settings.newUserDays }))
+        : '';
+    });
     await decks.write(
       userId,
       deck.map((r) => r.userId),
+      { slots: deck.map((r) => r.slot ?? 0), why },
     );
     logger.debug(
       {
         viewerId: userId,
         reason,
+        v1,
+        seed,
+        exploration: deck.filter((r) => r.slot === 1).length,
         candidates: candidates.length,
         removed: Object.fromEntries(
           [...removed.values()].reduce(

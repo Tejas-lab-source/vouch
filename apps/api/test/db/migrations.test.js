@@ -62,6 +62,8 @@ const EXPECTED_MIGRATIONS = [
   '20261207100000_discovery_interactions',
   '20261207100100_identity_held_users_view',
   '20261207100200_chat_milestones',
+  '20261208100000_matching_like_backlog',
+  '20261208100100_discovery_interactions_slot',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

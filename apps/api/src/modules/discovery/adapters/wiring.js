@@ -8,7 +8,16 @@ import { excludeInactive } from '../application/filters/exclude-inactive.js';
 import { excludeSelf } from '../application/filters/exclude-self.js';
 import { excludeSwiped } from '../application/filters/exclude-swiped.js';
 import { mutualPreferences } from '../application/filters/mutual-preferences.js';
+import { dealbreakers } from '../application/filters/dealbreakers.js';
 import { sameCollege } from '../application/filters/same-college.js';
+import {
+  congestion,
+  interests,
+  intent,
+  language,
+  lifestyle,
+  relationshipStyle,
+} from '../application/scorers/profile.js';
 import { makeNextCards } from '../application/next-cards.js';
 import { completeness } from '../application/scorers/completeness.js';
 import { exposureCap } from '../application/scorers/exposure-cap.js';
@@ -45,6 +54,26 @@ function createExposureCounts(decks) {
 }
 
 /**
+ * Unanswered-like counts for the candidates of one build (congestion control). One query serves
+ * every concurrent build; entries are replaced per build, never kept.
+ * @param {import('../ports.js').CandidateSource} source
+ */
+function createBacklogCounts(source) {
+  /** @type {Map<string, number>} */
+  let counts = new Map();
+  return {
+    counts: () => counts,
+    /** @param {readonly string[]} ids */
+    prefetch: async (ids) => {
+      const found = await source.pendingLikes(ids);
+      counts = new Map([...counts, ...found]);
+      // A long-running worker must not grow this without bound.
+      if (counts.size > 20_000) counts = new Map(found);
+    },
+  };
+}
+
+/**
  * Builds discovery's dependencies, defines the chains it owns and adds its v1 steps.
  * @param {any} ctx  Registry context; `ctx.deps` holds identity, profiles and safety.
  */
@@ -63,7 +92,15 @@ export function buildDiscoveryDeps(ctx) {
     exposureCap: config.DISCOVERY_EXPOSURE_CAP,
     maxNewUsersTop10: config.DISCOVERY_MAX_NEW_USERS_TOP10,
     maxPhotos: config.PHOTOS_MAX,
+    weightIntent: config.DISCOVERY_WEIGHT_INTENT,
+    weightInterests: config.DISCOVERY_WEIGHT_INTERESTS,
+    weightLifestyle: config.DISCOVERY_WEIGHT_LIFESTYLE,
+    weightLanguage: config.DISCOVERY_WEIGHT_LANGUAGE,
+    weightStyle: config.DISCOVERY_WEIGHT_STYLE,
+    explorationRate: config.RECS_EXPLORATION_RATE,
+    congestionPending: config.RECS_CONGESTION_PENDING,
   };
+  const backlog = createBacklogCounts(source);
   const safety = ctx.deps.safety;
   // The profile scorers that need no viewer: also what the cold deck ranks by (Phase 17).
   const coldScorers = [
@@ -89,19 +126,27 @@ export function buildDiscoveryDeps(ctx) {
       excludeInactive({ bannedAmong: safety.bannedAmong }),
       mutualPreferences(),
       sameCollege(),
+      dealbreakers(),
     ]) {
       pipelines.contribute(CANDIDATE_FILTERS, step);
     }
     for (const step of [
       ...coldScorers,
       exposureCap({ cap: settings.exposureCap, counts: exposure.counts }),
+      // Phase 17 (ADR 0059): profile scorers and congestion control.
+      intent(),
+      interests(),
+      lifestyle(),
+      language(),
+      relationshipStyle(),
+      congestion({ threshold: settings.congestionPending, counts: backlog.counts }),
     ]) {
       pipelines.contribute(SCORERS, step);
     }
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, coldScorers: import('../../../platform/pipelines.js').PipelineStep[] }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[] }} */
   const deps = {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('discovery', createDiscoveryStores),
@@ -117,6 +162,7 @@ export function buildDiscoveryDeps(ctx) {
     clock,
     logger: logger.child({ module: 'discovery' }),
     exposure,
+    backlog,
     coldScorers,
     // Phase 16 (ADRs 0054–0056): interaction tracking.
     flags: ctx.flags,

@@ -2,6 +2,15 @@
 import { z } from 'zod';
 import { AGE, Gender, ImageContentType, InterestedIn, MessageKind } from '../common/codes.js';
 import { Message, ProfileCard } from '../common/entities.js';
+import {
+  Dealbreaker,
+  Diet,
+  Drinking,
+  LookingFor,
+  RelationshipStyle,
+  Smoking,
+  Workout,
+} from '../catalogs/profile.js';
 import { AppErrorCode } from '../common/errors.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 
@@ -31,6 +40,18 @@ export const Candidate = z.strictObject({
     .boolean()
     .optional()
     .describe('Phase 15A: this person only sees, and is only seen by, their own college.'),
+  // Phase 17 (ADR 0059): the Profile v2 features, from `profiles.candidates_v`. All optional,
+  // so older sources and tests that build a Candidate by hand stay valid.
+  lookingFor: LookingFor.nullable().optional(),
+  interests: z.array(z.int()).max(12).optional(),
+  drinking: Drinking.nullable().optional(),
+  smoking: Smoking.nullable().optional(),
+  workout: Workout.nullable().optional(),
+  diet: Diet.nullable().optional(),
+  languages: z.array(z.int()).max(5).optional(),
+  course: z.int().nullable().optional(),
+  dealbreakers: z.array(Dealbreaker).max(3).optional(),
+  relationshipStyle: RelationshipStyle.nullable().optional(),
 });
 
 /** Every v1 pipeline (extension point: other modules add steps without editing the owner). */

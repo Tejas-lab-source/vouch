@@ -16,6 +16,17 @@ const toCandidate = (row) => ({
   createdAt: row.createdAt.toISOString(),
   approvedPhotos: row.approvedPhotos,
   onlyMyCollege: row.onlyMyCollege ?? false,
+  // Phase 17 (ADR 0059): Profile v2 features. Absent on a row from an older view.
+  lookingFor: row.lookingFor ?? null,
+  interests: row.interests ?? [],
+  drinking: row.drinking ?? null,
+  smoking: row.smoking ?? null,
+  workout: row.workout ?? null,
+  diet: row.diet ?? null,
+  languages: row.languages ?? [],
+  course: row.course ?? null,
+  dealbreakers: row.dealbreakers ?? [],
+  relationshipStyle: row.relationshipStyle ?? null,
 });
 
 /**
@@ -36,7 +47,10 @@ export function createCandidateSource({ db }) {
           SELECT c.user_id, c.college_id, c.cluster_id, c.gender, c.interested_in,
             date_part('year', age(${day(today)}::date, c.birth_date))::int AS age,
             c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-            c.only_my_college
+            c.only_my_college,
+            c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
+            c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
+            c.dealbreakers, c.relationship_style
           FROM profiles.candidates_v c
           JOIN identity.active_users_v u ON u.id = c.user_id
           WHERE c.user_id = ${userId}`,
@@ -52,7 +66,10 @@ export function createCandidateSource({ db }) {
             await tx`
               SELECT c.user_id, c.college_id, c.gender, c.interested_in, a.age,
                 c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-                c.only_my_college
+                c.only_my_college,
+                c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
+                c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
+                c.dealbreakers, c.relationship_style
               FROM profiles.candidates_v c
               JOIN identity.active_users_v u ON u.id = c.user_id
               CROSS JOIN LATERAL (
@@ -76,6 +93,22 @@ export function createCandidateSource({ db }) {
         { replica: true },
       ),
 
+    // Phase 17 (ADR 0059): unanswered incoming likes per person, counts only, from matching's
+    // published view. People with none are absent.
+    pendingLikes: async (ids) =>
+      ids.length === 0
+        ? new Map()
+        : new Map(
+            (
+              await db.read(
+                'discovery',
+                (tx) => tx`SELECT user_id, pending FROM matching.like_backlog_v
+                  WHERE user_id = ANY(${ids})`,
+                { replica: true },
+              )
+            ).map((row) => [/** @type {string} */ (row.userId), Number(row.pending)]),
+          ),
+
     // Phase 17 (cold deck): the cluster's most recently active people, not tied to a viewer.
     clusterPool: (clusterId, today, limit) =>
       db.read(
@@ -85,7 +118,10 @@ export function createCandidateSource({ db }) {
             await tx`
               SELECT c.user_id, c.college_id, c.gender, c.interested_in, a.age,
                 c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-                c.only_my_college
+                c.only_my_college,
+                c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
+                c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
+                c.dealbreakers, c.relationship_style
               FROM profiles.candidates_v c
               JOIN identity.active_users_v u ON u.id = c.user_id
               CROSS JOIN LATERAL (

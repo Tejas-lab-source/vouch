@@ -71,6 +71,7 @@ export function makeInteractions(deps) {
           kind: KIND.impression,
           position: p.positions?.at(i) ?? null,
           deckBuildId: p.deckBuildId ?? null,
+          slot: p.slots?.at(i) ?? null,
           at: time,
         })),
         scope,

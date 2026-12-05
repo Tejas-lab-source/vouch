@@ -8155,7 +8155,7 @@
       "get": {
         "operationId": "getDeck",
         "summary": "Next cards from the user’s campus cluster (up to 10).",
-        "description": "Cards come from a precomputed deck. Blocked, matched and deleted users are dropped at read time. An empty list means no eligible candidates right now.",
+        "description": "Cards come from a precomputed deck. Blocked, matched and deleted users are dropped at read time. An empty list means no eligible candidates right now. Phase 17 (ADR 0059): each card may carry `why`, one or two reasons built only from what is on both cards; a student with no deck yet, or while Redis is down, gets a short list from the cold deck.",
         "tags": [
           "discovery"
         ],
@@ -8472,6 +8472,171 @@
                               "not_sure",
                               "prefer_not_to_say"
                             ]
+                          },
+                          "why": {
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                              "oneOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "shared_interests"
+                                    },
+                                    "interests": {
+                                      "minItems": 1,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "interests"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "same_looking_for"
+                                    },
+                                    "value": {
+                                      "type": "string",
+                                      "enum": [
+                                        "long_term",
+                                        "short_term",
+                                        "figuring_out",
+                                        "new_friends"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "value"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "shared_language"
+                                    },
+                                    "languages": {
+                                      "minItems": 1,
+                                      "maxItems": 2,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "languages"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "same_course"
+                                    },
+                                    "course": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "course"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "shared_lifestyle"
+                                    },
+                                    "fields": {
+                                      "minItems": 1,
+                                      "maxItems": 4,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "drinking",
+                                          "smoking",
+                                          "workout",
+                                          "diet"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "fields"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "same_college"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "new_here"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "same_campus"
+                                    }
+                                  },
+                                  "required": [
+                                    "kind"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              ]
+                            }
                           }
                         },
                         "required": [

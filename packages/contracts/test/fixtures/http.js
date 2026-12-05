@@ -451,9 +451,34 @@ export const httpFixtures = {
 
   // discovery
   'getDeck.response': {
-    valid: [{ cards: [s.card] }, { cards: [] }],
+    valid: [
+      { cards: [s.card] },
+      { cards: [] },
+      {
+        cards: [
+          {
+            ...s.card,
+            why: [
+              { kind: 'shared_interests', interests: [101, 201] },
+              { kind: 'same_looking_for', value: 'long_term' },
+            ],
+          },
+        ],
+      },
+    ],
     invalid: [
       { cards: Array.from({ length: 11 }, () => s.card) },
+      // Three reasons, a reason that is not on both cards, and a reason with extra detail.
+      {
+        cards: [
+          {
+            ...s.card,
+            why: [{ kind: 'same_campus' }, { kind: 'new_here' }, { kind: 'same_college' }],
+          },
+        ],
+      },
+      { cards: [{ ...s.card, why: [{ kind: 'liked_you' }] }] },
+      { cards: [{ ...s.card, why: [{ kind: 'same_college', score: 0.9 }] }] },
       { cards: [{ ...s.card, birthDate: '2005-01-01' }] },
     ],
   },

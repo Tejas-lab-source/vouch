@@ -1,7 +1,7 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
 import { Writable } from 'node:stream';
-import { getDeck, ProfileCard } from '@vouch/contracts';
+import { DeckCard, getDeck } from '@vouch/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seed } from '../../../scripts/seed.js';
 import modules from '../../../src/modules/index.js';
@@ -110,7 +110,7 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
     const { cards } = getDeck.response.schema.parse(page.body);
     expect(cards).toHaveLength(10);
     for (const card of cards) {
-      ProfileCard.parse(card);
+      DeckCard.parse(card);
       const [c] =
         await infra.admin`SELECT p.gender, p.interested_in, p.min_age, p.max_age, p.cluster_id,
           date_part('year', age(current_date, p.birth_date))::int AS age
@@ -305,7 +305,7 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
       expect(cold.status).toBe(200);
       expect(cold.body.cards.length).toBeGreaterThan(0);
       for (const card of cold.body.cards) {
-        ProfileCard.parse(card);
+        DeckCard.parse(card);
         expect(card.userId).not.toBe(blockedPublic);
         expect(card.userId).not.toBe(v.public_id);
       }

@@ -8,6 +8,7 @@
  * @property {number | null} [dwell]
  * @property {number | null} [position]
  * @property {string | null} [deckBuildId]
+ * @property {number | null} [slot]  Phase 17: 0 ranked, 1 exploration (impressions only).
  * @property {Date} at
  */
 
@@ -24,7 +25,7 @@ export function createDiscoveryStores(tx) {
         if (usable.length === 0) return 0;
         return (
           await tx`INSERT INTO discovery.interactions
-              (user_id, target_id, kind, dwell, position, deck_build_id, created_at)
+              (user_id, target_id, kind, dwell, position, deck_build_id, slot, created_at)
             SELECT * FROM unnest(
               ${usable.map((r) => r.userId)}::uuid[],
               ${usable.map((r) => r.targetId)}::uuid[],
@@ -32,6 +33,7 @@ export function createDiscoveryStores(tx) {
               ${usable.map((r) => r.dwell ?? null)}::smallint[],
               ${usable.map((r) => r.position ?? null)}::smallint[],
               ${usable.map((r) => r.deckBuildId ?? null)}::uuid[],
+              ${usable.map((r) => r.slot ?? null)}::smallint[],
               ${usable.map((r) => r.at.toISOString())}::timestamptz[])`
         ).count;
       },
@@ -106,8 +108,8 @@ export function createDiscoveryStores(tx) {
         if (heldIds.length === 0) return 0;
         return (
           await tx`INSERT INTO discovery.interactions_held
-              (user_id, target_id, kind, dwell, position, deck_build_id, created_at)
-            SELECT user_id, target_id, kind, dwell, position, deck_build_id, created_at
+              (user_id, target_id, kind, dwell, position, deck_build_id, slot, created_at)
+            SELECT user_id, target_id, kind, dwell, position, deck_build_id, slot, created_at
             FROM discovery.${tx(partition)}
             WHERE user_id = ANY(${[...heldIds]}::uuid[]) OR target_id = ANY(${[...heldIds]}::uuid[])`
         ).count;

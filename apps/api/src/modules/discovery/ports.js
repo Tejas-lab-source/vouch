@@ -15,6 +15,8 @@
  *   Eligible people in the viewer's cluster only, most recently active first.
  * @property {(clusterId: string, today: Date, limit: number) => Promise<Candidate[]>} clusterPool
  *   Phase 17: the cluster's most recently active eligible people, for the cold deck.
+ * @property {(ids: readonly string[]) => Promise<Map<string, number>>} pendingLikes
+ *   Phase 17: unanswered incoming likes per person (counts only; people with none are absent).
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
  * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
  *   Phase 15A: ids hidden from the viewer by "only my college".
@@ -23,8 +25,8 @@
 /**
  * Decks, served sets and exposure counters in Redis.
  * @typedef {object} DeckStore
- * @property {(userId: string, ids: readonly string[]) => Promise<void>} write  Replaces the deck, resets served.
- * @property {(userId: string, ids: readonly string[]) => Promise<{ buildId: string, positions: number[] } | null>} positions
+ * @property {(userId: string, ids: readonly string[], extras?: { slots?: number[], why?: string[] }) => Promise<void>} write  Replaces the deck, resets served. `extras` (Phase 17) are parallel to `ids`: the slot kind (0 ranked, 1 exploration) and the compact reasons.
+ * @property {(userId: string, ids: readonly string[]) => Promise<{ buildId: string, positions: number[], slots: number[], why: Array<Array<Record<string, any>>> } | null>} positions
  *   The build the deck came from and each card's position in it; null when unknown (expired).
  * @property {(userId: string, count: number) => Promise<string[] | null>} pop  Null when no deck exists.
  * @property {(userId: string) => Promise<number>} remaining
@@ -38,7 +40,9 @@
 
 /**
  * @typedef {object} Ranker
- * @property {(scored: readonly import('./domain/ranking.js').Scored[]) => import('./domain/ranking.js').Ranked[]} rank
+ * @property {(scored: readonly import('./domain/ranking.js').Scored[], options?: { v1?: boolean, seed?: number }) => import('./domain/ranking.js').Ranked[]} rank
+ *   `v1: false` is the `recs.ranking.v1` kill switch (the pre-Phase-17 ranking); `seed` fixes the
+ *   exploration slots of one build.
  */
 
 /**
@@ -52,6 +56,13 @@
  * @property {number} exposureCap
  * @property {number} maxNewUsersTop10
  * @property {number} maxPhotos
+ * @property {number} [weightIntent]
+ * @property {number} [weightInterests]
+ * @property {number} [weightLifestyle]
+ * @property {number} [weightLanguage]
+ * @property {number} [weightStyle]
+ * @property {number} [explorationRate]
+ * @property {number} [congestionPending]
  */
 
 /**

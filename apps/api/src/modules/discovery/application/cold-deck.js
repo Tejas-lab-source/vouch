@@ -44,7 +44,7 @@ export function makeColdDeck({ source, ranker, clock, logger, coldScorers = [] }
         return { candidate, scores };
       }),
     );
-    const order = new Map(ranker.rank(scored).map((r, i) => [r.userId, i]));
+    const order = new Map(ranker.rank(scored, { v1: false }).map((r, i) => [r.userId, i]));
     return pool
       .filter((c) => order.has(c.userId))
       .sort(

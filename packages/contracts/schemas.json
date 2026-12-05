@@ -5800,6 +5800,171 @@
                     "not_sure",
                     "prefer_not_to_say"
                   ]
+                },
+                "why": {
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "shared_interests"
+                          },
+                          "interests": {
+                            "minItems": 1,
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "interests"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_looking_for"
+                          },
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "long_term",
+                              "short_term",
+                              "figuring_out",
+                              "new_friends"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "shared_language"
+                          },
+                          "languages": {
+                            "minItems": 1,
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "languages"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_course"
+                          },
+                          "course": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "course"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "shared_lifestyle"
+                          },
+                          "fields": {
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "drinking",
+                                "smoking",
+                                "workout",
+                                "diet"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "fields"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_college"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "new_here"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_campus"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
               "required": [
@@ -29363,6 +29528,16 @@
               "minimum": 0,
               "maximum": 9999
             }
+          },
+          "slots": {
+            "description": "Phase 17 (ADR 0059): how each card was placed, in the order of `targetIds`: 0 ranked, 1 exploration slot. Never sent to clients.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         },
         "required": [
@@ -30896,6 +31071,149 @@
               "onlyMyCollege": {
                 "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                 "type": "boolean"
+              },
+              "lookingFor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "long_term",
+                      "short_term",
+                      "figuring_out",
+                      "new_friends"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interests": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "drinking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "smoking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workout": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "diet": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "vegetarian",
+                      "eggetarian",
+                      "non_vegetarian",
+                      "vegan",
+                      "jain",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "course": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dealbreakers": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "looking_for",
+                    "relationship_style",
+                    "smoking",
+                    "diet"
+                  ]
+                }
+              },
+              "relationshipStyle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "monogamy",
+                      "ethical_non_monogamy",
+                      "polyamory",
+                      "relationship_anarchy",
+                      "something_casual",
+                      "not_sure",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -30985,6 +31303,149 @@
                 "onlyMyCollege": {
                   "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                   "type": "boolean"
+                },
+                "lookingFor": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "interests": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "drinking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "smoking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "workout": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "diet": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "vegetarian",
+                        "eggetarian",
+                        "non_vegetarian",
+                        "vegan",
+                        "jain",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "languages": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "course": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dealbreakers": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "looking_for",
+                      "relationship_style",
+                      "smoking",
+                      "diet"
+                    ]
+                  }
+                },
+                "relationshipStyle": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -31085,6 +31546,149 @@
                 "onlyMyCollege": {
                   "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                   "type": "boolean"
+                },
+                "lookingFor": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "interests": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "drinking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "smoking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "workout": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "diet": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "vegetarian",
+                        "eggetarian",
+                        "non_vegetarian",
+                        "vegan",
+                        "jain",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "languages": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "course": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dealbreakers": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "looking_for",
+                      "relationship_style",
+                      "smoking",
+                      "diet"
+                    ]
+                  }
+                },
+                "relationshipStyle": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -31208,6 +31812,149 @@
               "onlyMyCollege": {
                 "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                 "type": "boolean"
+              },
+              "lookingFor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "long_term",
+                      "short_term",
+                      "figuring_out",
+                      "new_friends"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interests": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "drinking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "smoking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workout": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "diet": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "vegetarian",
+                      "eggetarian",
+                      "non_vegetarian",
+                      "vegan",
+                      "jain",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "course": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dealbreakers": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "looking_for",
+                    "relationship_style",
+                    "smoking",
+                    "diet"
+                  ]
+                }
+              },
+              "relationshipStyle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "monogamy",
+                      "ethical_non_monogamy",
+                      "polyamory",
+                      "relationship_anarchy",
+                      "something_casual",
+                      "not_sure",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -31294,6 +32041,149 @@
               "onlyMyCollege": {
                 "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                 "type": "boolean"
+              },
+              "lookingFor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "long_term",
+                      "short_term",
+                      "figuring_out",
+                      "new_friends"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interests": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "drinking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "smoking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workout": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "diet": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "vegetarian",
+                      "eggetarian",
+                      "non_vegetarian",
+                      "vegan",
+                      "jain",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "course": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dealbreakers": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "looking_for",
+                    "relationship_style",
+                    "smoking",
+                    "diet"
+                  ]
+                }
+              },
+              "relationshipStyle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "monogamy",
+                      "ethical_non_monogamy",
+                      "polyamory",
+                      "relationship_anarchy",
+                      "something_casual",
+                      "not_sure",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
