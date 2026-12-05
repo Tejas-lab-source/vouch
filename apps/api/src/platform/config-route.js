@@ -39,14 +39,19 @@ export function configRoute({ config, db, flags, apis, sections }) {
     ).map((row) => ({ id: row.id, name: row.name, shortName: row.shortName ?? null }));
 
   /**
-   * Stored flags, plus `club.feed` (Phase 15B, owner decision D1), which is always present: its
-   * stored flag decides, or `FEED_ENABLED` when none is stored.
+   * Stored flags, plus `club.feed` (Phase 15B, owner decision D1) and `recs.tracking` (Phase 16,
+   * owner decision D5), which are always present: the stored flag decides, or the env default
+   * (`FEED_ENABLED`, `RECS_TRACKING_ENABLED`) when none is stored.
    * @param {import('./flags.js').FlagSubject} subject
    */
   const evaluated = async (subject) => ({
     ...(await flags.evaluateAll(subject)),
     'club.feed': flags.isEnabledOr
       ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? true)
+      : false,
+    // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
+    'recs.tracking': flags.isEnabledOr
+      ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)
       : false,
   });
 

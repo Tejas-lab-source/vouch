@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot, useDeck, useSwipe } from '@vouch/features-core';
+import { Slot, useDeck, useDiscoverySignals, useSwipe } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Heart, IconButton, Illustration, Skeleton, X } from '@vouch/ui-web';
 import { useEffect } from 'react';
@@ -13,11 +13,25 @@ import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
  */
 export function DeckWidget() {
   const deck = useDeck();
+  const { flush } = useDiscoverySignals();
   const showMatch = useShowMatch();
   const swipe = useSwipe({
     onMatch: ({ matchId, card }) => showMatch({ matchId, conversationId: matchId, user: card }),
   });
   const current = deck.current;
+
+  // Signals go out every few seconds and when the page is hidden or closed (ADR 0055).
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flush();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    globalThis.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      globalThis.removeEventListener('pagehide', flush);
+    };
+  }, [flush]);
 
   useEffect(() => {
     if (!current) return undefined;
@@ -67,6 +81,7 @@ export function DeckWidget() {
       <ProfileCard
         key={current.userId}
         card={current}
+        track
         badges={
           <Slot name="deck.cardBadges" render={(item) => <item.component card={current} />} />
         }

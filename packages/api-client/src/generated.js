@@ -951,6 +951,15 @@ export const muteClub = (client, input) =>
   client.call(ENDPOINTS.muteClub, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/discovery/signals — Report what the viewer did with cards they were served (Phase 16, ADR 0055).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').postDiscoverySignals.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').postDiscoverySignals.response.schema>>}
+ */
+export const postDiscoverySignals = (client, input) =>
+  client.call(ENDPOINTS.postDiscoverySignals, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/chat-settings — Replace your chat privacy settings.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putChatSettings.body>, signal?: AbortSignal }} input
@@ -1978,6 +1987,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'muteClub',
     method: 'POST',
     path: '/v1/clubs/{id}/mute',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  postDiscoverySignals: {
+    id: 'postDiscoverySignals',
+    method: 'POST',
+    path: '/v1/discovery/signals',
     auth: 'user',
     idempotency: 'header',
   },

@@ -24,7 +24,7 @@ const H = { 'x-app-version': '1.0.0' };
 export const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
-  consent: { noticeVersion: '2026-12-draft-2', purposes: ['matching'] },
+  consent: { noticeVersion: '2026-12-draft-3', purposes: ['matching'] },
 };
 
 /**

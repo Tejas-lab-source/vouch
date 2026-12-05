@@ -22,6 +22,8 @@
  * Decks, served sets and exposure counters in Redis.
  * @typedef {object} DeckStore
  * @property {(userId: string, ids: readonly string[]) => Promise<void>} write  Replaces the deck, resets served.
+ * @property {(userId: string, ids: readonly string[]) => Promise<{ buildId: string, positions: number[] } | null>} positions
+ *   The build the deck came from and each card's position in it; null when unknown (expired).
  * @property {(userId: string, count: number) => Promise<string[] | null>} pop  Null when no deck exists.
  * @property {(userId: string) => Promise<number>} remaining
  * @property {(userId: string, ids: readonly string[]) => Promise<void>} markServed
@@ -53,7 +55,7 @@
 /**
  * @typedef {object} DiscoveryDeps
  * @property {import('../../platform/use-case.js').UseCaseFactory} useCase
- * @property {import('../../platform/uow.js').UnitOfWork<{}>} uow  For the deck.served.v1 outbox write.
+ * @property {import('../../platform/uow.js').UnitOfWork<ReturnType<typeof import('./adapters/pg/stores.js').createDiscoveryStores>>} uow  Outbox writes and the interaction log.
  * @property {CandidateSource} source
  * @property {DeckStore} decks
  * @property {Ranker} ranker
@@ -61,10 +63,21 @@
  * @property {import('../../platform/pipelines.js').Pipelines} pipelines
  * @property {{ blockPolicy: { blockedAmong: (viewerId: string, ids: readonly string[]) => Promise<Set<string>> }, bannedAmong: (ids: readonly string[]) => Promise<Set<string>> }} safety
  * @property {{ getCards: (ids: readonly string[]) => Promise<any[]> }} profiles
- * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]> }} identity
+ * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]> }} identity
  * @property {{ enqueueBuild: (userId: string, reason: 'initial' | 'refill' | 'eligibility_changed') => Promise<void> }} builds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger
+ */
+
+/**
+ * What interaction tracking adds (Phase 16, ADRs 0054–0056).
+ * @typedef {object} TrackingDeps
+ * @property {{ isEnabledOr: (key: string, subject: object, fallback: boolean) => Promise<boolean> }} flags
+ * @property {{ hit: (limits: { key: string, max: number, windowMs: number }[], options?: { failClosed?: boolean }) => Promise<void> }} rateLimiter
+ * @property {{ count: (name: string, help: string, labels: Record<string, string>, amount?: number) => void, setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void }} metrics
+ * @property {{ enabledByDefault: boolean, retentionDays: number, impressionRetentionDays: number, partitionsAhead: number, batchMax: number, perMinute: number }} tracking
+ * @property {<T>(fn: (stores: ReturnType<typeof import('./adapters/pg/stores.js').createDiscoveryStores>) => Promise<T>) => Promise<T>} read
+ * @property {{ firstTime: (key: string, ttlSeconds: number) => Promise<boolean> }} marks
  */
 
 export {};

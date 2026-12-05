@@ -1,6 +1,8 @@
 // @ts-check
 import { z } from 'zod';
 import { ProfileCard } from '../common/entities.js';
+import { PublicUserId } from '../common/ids.js';
+import { DWELL_BUCKETS, SIGNAL_KINDS } from '../events/discovery.js';
 import { defineEndpoint } from './endpoint.js';
 
 export const getDeck = defineEndpoint({
@@ -17,4 +19,37 @@ export const getDeck = defineEndpoint({
   errors: ['PROFILE_INCOMPLETE'],
 });
 
-export const discoveryEndpoints = [getDeck];
+export const postDiscoverySignals = defineEndpoint({
+  id: 'postDiscoverySignals',
+  module: 'discovery',
+  method: 'POST',
+  path: '/v1/discovery/signals',
+  auth: 'user',
+  summary: 'Report what the viewer did with cards they were served (Phase 16, ADR 0055).',
+  description:
+    'A batch of up to 20 signals, sent every few seconds and when the app goes to the ' +
+    'background. Only cards this viewer was served can be reported: anything else is dropped ' +
+    'and counted, never stored. A signal is sent once; a repeat within 24 hours is ignored. ' +
+    'Buckets only: `dwell` is 1 (under 2 s), 2 (2 to 10 s) or 3 (over 10 s). Impressions, ' +
+    'likes and passes are recorded by the server and are not sent here. When the ' +
+    '`recs.tracking` flag is off nothing is written and `accepted` is 0 (the clients also ' +
+    'stop sending, reading the flag from `GET /v1/config`).',
+  body: z.strictObject({
+    signals: z
+      .array(
+        z.strictObject({
+          targetId: PublicUserId,
+          kind: z.enum(SIGNAL_KINDS),
+          dwell: z
+            .int()
+            .refine((n) => DWELL_BUCKETS.includes(n), 'dwell is 1, 2 or 3')
+            .optional(),
+        }),
+      )
+      .min(1)
+      .max(20),
+  }),
+  response: { status: 200, schema: z.strictObject({ accepted: z.int().min(0).max(20) }) },
+});
+
+export const discoveryEndpoints = [getDeck, postDiscoverySignals];

@@ -29,4 +29,19 @@ export const matchUnmatched = defineEvent({
   }),
 });
 
-export const matchingEvents = [matchCreated, matchUnmatched];
+export const swipeRecorded = defineEvent({
+  name: 'swipe.recorded.v1',
+  producer: 'matching',
+  description:
+    'Phase 16 (ADR 0054): a like or a pass was recorded, written in the swipe transaction. ' +
+    'Passes sit in a buffer and may be written later, so a pass is only announced once it is ' +
+    'recorded. Never carries anything but who, whom and which way.',
+  payload: z.strictObject({
+    swiperId: Uuidv7,
+    targetId: Uuidv7,
+    direction: z.enum(['like', 'pass']),
+    swipedAt: Timestamp,
+  }),
+});
+
+export const matchingEvents = [matchCreated, matchUnmatched, swipeRecorded];

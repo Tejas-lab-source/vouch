@@ -1,5 +1,5 @@
 // @ts-check
-import { matchCreated, ServiceError } from '@vouch/contracts';
+import { matchCreated, ServiceError, swipeRecorded } from '@vouch/contracts';
 import { canonicalPair, decideMatch } from '../domain/pair.js';
 
 /** What every swipe that does not create or find a match returns, including blocked pairs. */
@@ -31,7 +31,16 @@ export function makeSwipe(deps) {
     let lockedAt = null;
     try {
       const result = await uow.run(async ({ tx, stores, emit }) => {
-        await stores.swipes.insertLike(me, targetId, at);
+        const fresh = await stores.swipes.insertLike(me, targetId, at);
+        // Phase 16 (ADR 0054): the like is an interaction, once (a repeat finds the row).
+        if (fresh) {
+          await emit(swipeRecorded, {
+            swiperId: me,
+            targetId,
+            direction: 'like',
+            swipedAt: at.toISOString(),
+          });
+        }
         await lockPair(tx, me, targetId);
         lockedAt = performance.now();
         const [low, high] = canonicalPair(me, targetId);

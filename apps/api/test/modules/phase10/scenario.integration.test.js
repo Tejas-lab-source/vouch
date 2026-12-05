@@ -207,6 +207,7 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
     expect(consumers).toEqual([
       'chat',
       'clubs',
+      'discovery',
       'matching',
       'media',
       'notifications',

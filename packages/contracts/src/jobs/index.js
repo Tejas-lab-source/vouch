@@ -171,6 +171,18 @@ export const JOBS = Object.freeze(
           ticketIds: z.array(z.string().min(1).max(100)).min(1).max(1000),
         }),
       }),
+      // Phase 16 (ADRs 0054, 0056)
+      defineJob({
+        name: 'discovery.interactionsMaintenance',
+        queue: 'bulk',
+        description:
+          'Daily: create the monthly interaction partitions ahead, copy rows of users under a ' +
+          'legal hold out of partitions about to be dropped, drop partitions older than ' +
+          'INTERACTIONS_RETENTION_DAYS, delete impressions older than ' +
+          'INTERACTIONS_IMPRESSION_RETENTION_DAYS in batches, and release held rows once the ' +
+          'hold has ended.',
+        payload: z.strictObject({}),
+      }),
       // Phase 15B (ADRs 0043–0045)
       defineJob({
         name: 'clubs.tick',

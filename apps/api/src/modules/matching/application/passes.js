@@ -1,4 +1,5 @@
 // @ts-check
+import { swipeRecorded } from '@vouch/contracts';
 
 /** Passes per insert statement (roadmap Phase 8). */
 export const PASS_BATCH = 500;
@@ -31,7 +32,20 @@ export function makePassBatching({ uow, passes, queue }) {
    * @param {{ passes: { swiperId: string, targetId: string, swipedAt: string }[] }} input
    */
   async function writePassesBatch({ passes: batch }) {
-    const written = await uow.run(({ stores }) => stores.swipes.insertPasses(batch));
+    const written = await uow.run(async ({ stores, emitMany }) => {
+      const rows = await stores.swipes.insertPasses(batch);
+      // Phase 16 (ADR 0054): one event per pass actually stored, in the same transaction.
+      await emitMany(
+        swipeRecorded,
+        rows.map((row) => ({
+          swiperId: row.swiperId,
+          targetId: row.targetId,
+          direction: 'pass',
+          swipedAt: row.createdAt.toISOString(),
+        })),
+      );
+      return rows.length;
+    });
     await passes.settle(batch);
     return { written };
   }

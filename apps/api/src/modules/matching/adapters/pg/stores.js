@@ -34,7 +34,7 @@ export function createMatchingStores(tx) {
       // One statement per batch. Passes by or for accounts that are no longer active are
       // dropped (a deleted user's buffered passes must not come back).
       insertPasses: async (passes) =>
-        (
+        /** @type {any} */ (
           await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at)
             SELECT p.swiper, p.target, 0, p.at
             FROM unnest(${passes.map((p) => p.swiperId)}::uuid[],
@@ -43,8 +43,9 @@ export function createMatchingStores(tx) {
             JOIN identity.active_users_v a ON a.id = p.swiper
             JOIN identity.active_users_v b ON b.id = p.target
             WHERE p.swiper <> p.target
-            ON CONFLICT DO NOTHING`
-        ).count,
+            ON CONFLICT DO NOTHING
+            RETURNING swiper_id, target_id, created_at`
+        ),
       likesInCount: async (userId) =>
         Number(
           (

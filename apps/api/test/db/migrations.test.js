@@ -59,6 +59,9 @@ const EXPECTED_MIGRATIONS = [
   '20261206100200_profiles_candidates_v2',
   '20261206100300_profiles_upgrade_requirements',
   '20261206100400_safety_profile_scan',
+  '20261207100000_discovery_interactions',
+  '20261207100100_identity_held_users_view',
+  '20261207100200_chat_milestones',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -85,6 +88,8 @@ const EXPECTED_TABLES = [
   'clubs.post_edits',
   'clubs.post_images',
   'clubs.posts',
+  'discovery.interactions',
+  'discovery.interactions_held',
   'identity.appeal_tokens',
   'identity.auth_sessions',
   'identity.banned_emails',
@@ -133,6 +138,7 @@ const SCHEMAS = [
   'admin',
   'chat',
   'clubs',
+  'discovery',
   'identity',
   'matching',
   'media',
@@ -201,7 +207,7 @@ describe('migrations', () => {
       expect(ran).toEqual(EXPECTED_MIGRATIONS);
       expect(await listTables(db.sql)).toEqual(EXPECTED_TABLES);
       expect(await listViews(db.sql)).toEqual(PUBLISHED_VIEWS);
-      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 10, roles: 12 });
+      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 11, roles: 12 });
     },
     DB_HOOK_TIMEOUT_MS,
   );

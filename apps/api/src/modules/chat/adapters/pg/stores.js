@@ -29,6 +29,32 @@ export function createChatStores(tx) {
               WHERE id = ${id} RETURNING last_seq::int AS last_seq`
           )[0]?.lastSeq,
         ),
+      // Phase 16 (ADR 0054): the next seq and the counts that decide the milestones, in one
+      // statement on the row the caller already holds locked. Counts only, never text.
+      recordSend: async (id, senderIsLow) => {
+        const low = senderIsLow ? 1 : 0;
+        const high = senderIsLow ? 0 : 1;
+        const [row] = await tx`UPDATE chat.conversations c SET
+            last_seq = c.last_seq + 1,
+            low_sent = c.low_sent + ${low},
+            high_sent = c.high_sent + ${high},
+            milestones = (c.milestones
+              | CASE WHEN c.low_sent + ${low} > 0 AND c.high_sent + ${high} > 0 THEN 1 ELSE 0 END
+              | CASE WHEN c.last_seq + 1 >= 10 THEN 2 ELSE 0 END)::smallint
+          FROM (SELECT milestones FROM chat.conversations WHERE id = ${id}) o
+          WHERE c.id = ${id}
+          RETURNING c.last_seq::int AS last_seq, o.milestones AS before, c.milestones AS after`;
+        const before = Number(row?.before ?? 0);
+        const after = Number(row?.after ?? 0);
+        const gained = after & ~before;
+        return {
+          seq: Number(row?.lastSeq),
+          milestones: /** @type {('both_replied' | 'ten_messages')[]} */ ([
+            ...(gained & 1 ? ['both_replied'] : []),
+            ...(gained & 2 ? ['ten_messages'] : []),
+          ]),
+        };
+      },
       close: async (id, at) =>
         (
           await tx`UPDATE chat.conversations SET closed_at = ${at}

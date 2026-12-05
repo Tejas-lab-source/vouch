@@ -350,3 +350,39 @@ Retention for Stage 2:
   its versions and image files, unless the author is under a legal hold.
 - On account deletion, posts stay as the club's posts and the author and editor ids become
   `00000000-0000-0000-0000-000000000000`; interests are deleted.
+
+## Phase 16: profile v2 and the interaction log
+
+### Stage 3: `discovery` (ADRs 0054 to 0056)
+
+`discovery` is the module's first schema. Role `vouch_discovery` reads and writes it; it is
+the only role that can; `vouch_platform` reads the two user-id columns for the consistency check.
+
+| Table                         | Rows                                                                                                    | Notes                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `discovery.interactions`      | one per interaction: `user_id`, `target_id`, `kind`, `dwell`, `position`, `deck_build_id`, `created_at` | partitioned by month (range on `created_at`); indexes on `(user_id, created_at)` and `(target_id)`; no primary key |
+| `discovery.interactions_held` | the same columns                                                                                        | rows of people under a legal hold, copied out before their month is dropped                                        |
+
+Kinds (stable codes): 1 impression, 2 profile_open, 3 photos_viewed_3plus, 4 like, 5 pass,
+6 match, 7 unmatch (by a person), 8 block, 9 both_replied, 10 ten_messages. No report kind.
+
+Other Stage 3 columns and views:
+
+- `chat.conversations.low_sent`, `high_sent`, `milestones` (counts and a bit set, no text).
+- `identity.held_users_v` (published view: people with an active legal hold, ids only).
+- Functions `discovery.ensure_partitions(months_ahead)` and `discovery.drop_partition(name,
+not_after)`, `SECURITY DEFINER`, executable by `vouch_discovery` only.
+
+### Retention (Phase 16)
+
+| Data                                   | Kept                                               | How it goes                                               |
+| -------------------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| Impressions (`kind = 1`)               | 60 days (`INTERACTIONS_IMPRESSION_RETENTION_DAYS`) | batched delete per partition, daily job                   |
+| Every other interaction                | 180 days (`INTERACTIONS_RETENTION_DAYS`)           | the month's partition is dropped after it ends + 180 days |
+| Held rows (legal hold)                 | until the hold ends, then as above                 | copied out before a drop; deleted by the job              |
+| Inbox rows of the `discovery` consumer | 7 days (others 30)                                 | `platform.retention` inbox task                           |
+
+### Storage (to be measured in Stage 4)
+
+Planning figures: about 90 bytes a row with its two indexes at about 150. Stage 4 measures
+the real row size and the daily growth from the load run and replaces these.

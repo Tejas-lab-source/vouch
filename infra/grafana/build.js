@@ -274,6 +274,60 @@ export function moduleDashboard(module) {
 }
 
 /**
+ * Phase 16 (ADRs 0054, 0055): "Recommendations — ingestion". How many interaction rows are
+ * written, how many client signals are refused and why, how far behind the consumer is, and how
+ * big each monthly partition has grown.
+ */
+export function recommendationsIngestionDashboard() {
+  return dashboard('vouch-recs-ingestion', 'Vouch — recommendations ingestion', [
+    {
+      title: 'Interaction rows written per second, by kind',
+      exprs: [[`sum by (kind) (rate(vouch_interactions_written_total{${J}}[5m]))`, '{{kind}}']],
+      unit: 'ops',
+    },
+    {
+      title: 'Client signals dropped per second, by reason',
+      exprs: [[`sum by (reason) (rate(vouch_signals_dropped_total{${J}}[5m]))`, '{{reason}}']],
+      unit: 'ops',
+    },
+    {
+      title: 'Signals route per second and p95 latency',
+      exprs: [
+        [
+          `sum(rate(usecase_duration_seconds_count{${J},usecase="discovery.postSignals"}[5m]))`,
+          'requests per second',
+        ],
+        [
+          `histogram_quantile(0.95, sum by (le) (rate(usecase_duration_seconds_bucket{${J},usecase="discovery.postSignals"}[5m])))`,
+          'p95 seconds',
+        ],
+      ],
+    },
+    {
+      title: 'Consumer lag (newest handled event)',
+      exprs: [[`max(vouch_interactions_lag_seconds{${J}})`, 'seconds behind']],
+      unit: 's',
+    },
+    {
+      title: 'Events waiting for discovery (evt.discovery queue)',
+      exprs: [
+        [`max(vouch_queue_oldest_waiting_seconds{${J},queue="evt.discovery"})`, 'oldest waiting'],
+        [`max(vouch_dead_letter_jobs{${J},queue="evt.discovery"})`, 'dead letters'],
+      ],
+    },
+    {
+      title: 'Partition size (bytes)',
+      exprs: [[`max by (partition) (vouch_interactions_partition_bytes{${J}})`, '{{partition}}']],
+      unit: 'bytes',
+    },
+    {
+      title: 'Partition rows (estimate)',
+      exprs: [[`max by (partition) (vouch_interactions_partition_rows{${J}})`, '{{partition}}']],
+    },
+  ]);
+}
+
+/**
  * @typedef {{ uid: string, title: string, expr: string, op: 'gt' | 'lt', threshold: number, for: string, severity: 'critical' | 'warning', summary: string, noData?: 'OK' | 'Alerting' | 'NoData' }} AlertSpec
  */
 
@@ -474,6 +528,7 @@ export function alertRuleGroup({
 export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
+    ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
     ...MODULES.map(
       (m) =>
         /** @type {[string, ReturnType<typeof dashboard>]} */ ([`${m}.json`, moduleDashboard(m)]),
