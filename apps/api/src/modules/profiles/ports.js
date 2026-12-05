@@ -87,7 +87,7 @@
  */
 
 /**
- * Redis cache of profile cards, `profiles:card:{userId}`, 10 minutes.
+ * Redis cache of profile cards, `profiles:card:{userId}`, an hour.
  * @typedef {object} CardCache
  * @property {(userIds: readonly string[]) => Promise<Map<string, unknown>>} getMany
  * @property {(cards: readonly { userId: string, card: unknown }[]) => Promise<void>} setMany

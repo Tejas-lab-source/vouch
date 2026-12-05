@@ -168,6 +168,15 @@ export const adminGetClubRequestEvidence = (client, input) =>
   client.call(ENDPOINTS.adminGetClubRequestEvidence, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/recommendations/fairness — Phase 17: monthly fairness reports (exposure and like distribution, new profiles, gender in aggregate). Never religion, caste, language, home state or diet.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFairnessReports.response.schema>>}
+ */
+export const adminGetFairnessReports = (client, input = {}) =>
+  client.call(ENDPOINTS.adminGetFairnessReports, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/lawful-requests/{id}/package — Phase 15A: the approved, watermarked package (until it expires). Audited.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getLawfulPackage.params>, signal?: AbortSignal }} input
@@ -184,6 +193,15 @@ export const adminGetLawfulPackage = (client, input) =>
  */
 export const adminGetPostHistory = (client, input) =>
   client.call(ENDPOINTS.adminGetPostHistory, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/recommendations/metrics — Phase 17: the daily recommendation metrics per variant (aggregates only).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').getRecsMetrics.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRecsMetrics.response.schema>>}
+ */
+export const adminGetRecsMetrics = (client, input = {}) =>
+  client.call(ENDPOINTS.adminGetRecsMetrics, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/reports/{id} — One report with its evidence snapshot (the only way staff can read chat).
@@ -319,6 +337,15 @@ export const adminListClubs = (client, input = {}) =>
  */
 export const adminListContentReports = (client, input = {}) =>
   client.call(ENDPOINTS.adminListContentReports, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/experiments — Phase 17: the 20 most recent ranking experiments.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listExperiments.response.schema>>}
+ */
+export const adminListExperiments = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListExperiments, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/flags — List every feature flag with its rules.
@@ -481,6 +508,24 @@ export const adminResolveGrievance = (client, input) =>
  */
 export const adminRevokeClubGrant = (client, input) =>
   client.call(ENDPOINTS.adminRevokeClubGrant, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/experiments — Phase 17: start a ranking experiment (admin). Only one runs at a time; the first variant is `control` with no changes; weights add up to 100. Audited.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').startExperiment.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').startExperiment.response.schema>>}
+ */
+export const adminStartExperiment = (client, input) =>
+  client.call(ENDPOINTS.adminStartExperiment, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/experiments/{id}/stop — Phase 17: stop the running experiment; everyone returns to the current settings. Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').stopExperiment.params>, body: import('zod').input<typeof import('@vouch/contracts').stopExperiment.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').stopExperiment.response.schema>>}
+ */
+export const adminStopExperiment = (client, input) =>
+  client.call(ENDPOINTS.adminStopExperiment, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/users/{userId}/unblock — Remove the block userId placed on otherUserId (for example one made in error).
@@ -798,6 +843,15 @@ export const getNotificationPrefs = (client, input = {}) =>
   client.call(ENDPOINTS.getNotificationPrefs, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/personalisation — Whether the deck is personalised from the student’s own swipes (Phase 17, ADR 0060).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getPersonalisation.response.schema>>}
+ */
+export const getPersonalisation = (client, input = {}) =>
+  client.call(ENDPOINTS.getPersonalisation, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/catalogs/profile — The Profile v2 catalogs: interests, prompts, courses, languages, states and enums.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -978,6 +1032,15 @@ export const putNotificationPrefs = (client, input) =>
   client.call(ENDPOINTS.putNotificationPrefs, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/me/personalisation — Turn "Personalise my deck" on or off (Phase 17, ADR 0060).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putPersonalisation.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putPersonalisation.response.schema>>}
+ */
+export const putPersonalisation = (client, input) =>
+  client.call(ENDPOINTS.putPersonalisation, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/profile/sections/{type} — Create or replace one profile section (extension point 9).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putProfileSection.params>, body: import('zod').input<typeof import('@vouch/contracts').putProfileSection.body>, signal?: AbortSignal }} input
@@ -1075,6 +1138,15 @@ export const requestPhoneOtp = (client, input) =>
  */
 export const requestReverifyOtp = (client, input) =>
   client.call(ENDPOINTS.requestReverifyOtp, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/recommendations/reset — Forget everything learned from the student’s swipes (Phase 17, ADR 0060).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').resetRecommendations.response.schema>>}
+ */
+export const resetRecommendations = (client, input = {}) =>
+  client.call(ENDPOINTS.resetRecommendations, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/me/reverify — Phase 15A: confirm the college-email code and the new graduation year.
@@ -1393,6 +1465,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminGetFairnessReports: {
+    id: 'adminGetFairnessReports',
+    method: 'GET',
+    path: '/v1/admin/recommendations/fairness',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminGetLawfulPackage: {
     id: 'adminGetLawfulPackage',
     method: 'GET',
@@ -1404,6 +1483,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminGetPostHistory',
     method: 'GET',
     path: '/v1/admin/posts/{id}/history',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminGetRecsMetrics: {
+    id: 'adminGetRecsMetrics',
+    method: 'GET',
+    path: '/v1/admin/recommendations/metrics',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -1509,6 +1595,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListContentReports',
     method: 'GET',
     path: '/v1/admin/content-reports',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListExperiments: {
+    id: 'adminListExperiments',
+    method: 'GET',
+    path: '/v1/admin/experiments',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -1637,6 +1730,20 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/club-posters/{id}/revoke',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminStartExperiment: {
+    id: 'adminStartExperiment',
+    method: 'POST',
+    path: '/v1/admin/experiments',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminStopExperiment: {
+    id: 'adminStopExperiment',
+    method: 'POST',
+    path: '/v1/admin/experiments/{id}/stop',
+    auth: 'admin',
+    idempotency: 'path',
   },
   adminUnblock: {
     id: 'adminUnblock',
@@ -1871,6 +1978,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getPersonalisation: {
+    id: 'getPersonalisation',
+    method: 'GET',
+    path: '/v1/me/personalisation',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getProfileCatalogs: {
     id: 'getProfileCatalogs',
     method: 'GET',
@@ -2011,6 +2125,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  putPersonalisation: {
+    id: 'putPersonalisation',
+    method: 'PUT',
+    path: '/v1/me/personalisation',
+    auth: 'user',
+    idempotency: 'none',
+  },
   putProfileSection: {
     id: 'putProfileSection',
     method: 'PUT',
@@ -2085,6 +2206,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'requestReverifyOtp',
     method: 'POST',
     path: '/v1/me/reverify/otp',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  resetRecommendations: {
+    id: 'resetRecommendations',
+    method: 'POST',
+    path: '/v1/me/recommendations/reset',
     auth: 'user',
     idempotency: 'header',
   },

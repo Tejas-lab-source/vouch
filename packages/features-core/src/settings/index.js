@@ -6,11 +6,14 @@ import {
   getChatSettings,
   getNoticeConsent,
   getNotificationPrefs,
+  getPersonalisation,
   listDevices,
   listMyBlocks,
   logout,
   putChatSettings,
   putNotificationPrefs,
+  putPersonalisation,
+  resetRecommendations,
   revokeDevice,
   unblockUser,
 } from '@vouch/api-client';
@@ -174,4 +177,35 @@ export function useNoticeConsent() {
     onSuccess: (data) => queryClient.setQueryData(['vouch', 'notice-consent'], data),
   });
   return { state, accept };
+}
+
+const PERSONALISATION = /** @type {const} */ (['vouch', 'personalisation']);
+
+/**
+ * "Personalise my deck" (Phase 17, ADR 0060): on by default. Off ranks the deck from profiles
+ * only and stops learning from the student's swipes.
+ */
+export function usePersonalisation() {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: PERSONALISATION,
+    queryFn: async () => /** @type {{ personalise: boolean }} */ (await getPersonalisation(client)),
+  });
+}
+
+/** Saves "Personalise my deck"; the deck is rebuilt on the server, so the cached one is dropped. */
+export function useUpdatePersonalisation() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    /** @param {{ personalise: boolean }} body */
+    mutationFn: (body) => putPersonalisation(client, { body }),
+    onSuccess: (settings) => queryClient.setQueryData(PERSONALISATION, settings),
+  });
+}
+
+/** "Reset my recommendations": the server forgets what it learned from swipes. */
+export function useResetRecommendations() {
+  const { client } = useServices();
+  return useMutation({ mutationFn: () => resetRecommendations(client) });
 }

@@ -153,6 +153,13 @@ jobs:
       - name: Deploy the backup job
         run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_BACKUP_SERVICE_ID }}' --commit "$RELEASE"
 
+      # Phase 17: deck builds, consumers and jobs run in their own service. Skipped until the
+      # owner creates it and sets the RENDER_WORKER_SERVICE_ID variable. The API service runs
+      # `ROLE=serve` only once the worker exists (docs/runbooks/recommendations.md).
+      - name: Deploy the worker
+        if: ${{ vars.RENDER_WORKER_SERVICE_ID != '' }}
+        run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_WORKER_SERVICE_ID }}' --commit "$RELEASE"
+
       - name: Build and deploy web and admin to Cloudflare Pages
         env:
           DEPLOY_ENV: production

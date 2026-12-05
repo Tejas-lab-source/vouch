@@ -7,6 +7,7 @@ import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
+import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
 
 /** Settings: notifications, blocked people, safety and privacy, account and data. */
@@ -28,6 +29,7 @@ export function SettingsPage() {
         </h2>
         <ReadReceiptsSetting />
         <OnlyMyCollegeSetting />
+        <PersonalisationSettings />
       </Card>
       <Card as="section" aria-labelledby="s-blocked">
         <h2 id="s-blocked" className="w-subtitle w-subtitle--icon">

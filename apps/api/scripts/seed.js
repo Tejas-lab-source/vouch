@@ -9,7 +9,9 @@ import { uuidv7From } from '../src/platform/ids.js';
 
 /** Fixed inputs: the same seed always produces byte-identical rows. */
 const SEED = 20261121;
-const USER_COUNT = 2000;
+/** Load tests only (Phase 17): `SEED_USERS` and `SEED_CLUSTERS` scale the seed; the defaults are the fixed 2,000 in one cluster. */
+const USER_COUNT = Number(process.env.SEED_USERS ?? 2000);
+const CLUSTER_COUNT = Number(process.env.SEED_CLUSTERS ?? 1);
 const BATCH_SIZE = 500;
 const BASE_TIME_MS = Date.UTC(2026, 8, 1); // 2026-09-01, synthetic sign-up start
 const SIGNUP_SPACING_MS = 60_000;
@@ -68,7 +70,7 @@ function nextId(prng, timestampMs) {
 
 /**
  * Builds every row in memory from the fixed seed.
- * @returns {{ cluster: object, colleges: object[], users: object[], profiles: object[], photos: object[], sections: object[] }}
+ * @returns {{ cluster: object, clusters: object[], colleges: object[], users: object[], profiles: object[], photos: object[], sections: object[] }}
  */
 export function buildSeedData() {
   const prng = createPrng(SEED);
@@ -80,6 +82,27 @@ export function buildSeedData() {
     cluster_id: cluster.id,
     city: CLUSTER.city,
   }));
+  // More clusters (load tests): their own random stream, so the first cluster never moves.
+  const extra = createPrng(SEED + 7_000_000);
+  const clusters = [cluster];
+  const collegesOf = [colleges];
+  for (let c = 1; c < CLUSTER_COUNT; c += 1) {
+    const extraCluster = {
+      id: nextId(extra, BASE_TIME_MS),
+      name: `Load Cluster ${c}`,
+      city: CLUSTER.city,
+    };
+    clusters.push(extraCluster);
+    const own = COLLEGES.map((college) => ({
+      id: nextId(extra, BASE_TIME_MS),
+      name: `${college.name} ${c}`,
+      email_domains: [`c${c}.${college.domain}`],
+      cluster_id: extraCluster.id,
+      city: CLUSTER.city,
+    }));
+    collegesOf.push(own);
+    colleges.push(...own);
+  }
 
   /** @type {object[]} */
   const users = [];
@@ -92,7 +115,12 @@ export function buildSeedData() {
 
   for (let i = 0; i < USER_COUNT; i += 1) {
     const createdMs = BASE_TIME_MS + i * SIGNUP_SPACING_MS;
-    const college = prng.pick(colleges);
+    const picked = prng.pick(colleges.slice(0, COLLEGES.length));
+    const home = clusters[i % clusters.length];
+    const college =
+      CLUSTER_COUNT === 1
+        ? picked
+        : (collegesOf[i % clusters.length] ?? colleges)[i % COLLEGES.length];
     const domain = college.email_domains[0];
     const id = nextId(prng, createdMs);
     const ageDays = prng.int(18 * 366, 25 * 365);
@@ -126,7 +154,7 @@ export function buildSeedData() {
       onboarding_completed_at: new Date(createdMs),
       user_id: id,
       college_id: college.id,
-      cluster_id: cluster.id,
+      cluster_id: home.id,
       name: prng.pick(FIRST_NAMES),
       gender,
       interested_in: gender === 2 ? [0, 1, 2] : [prng.pick([0, 1])],
@@ -158,7 +186,7 @@ export function buildSeedData() {
     }
   }
 
-  return { cluster, colleges, users, profiles, photos, sections };
+  return { cluster, clusters, colleges, users, profiles, photos, sections };
 }
 
 /**
@@ -184,7 +212,7 @@ async function insertAll(tx, table, rows, conflictTarget) {
 export async function seed(sql) {
   const data = buildSeedData();
   await sql.begin(async (tx) => {
-    await insertAll(tx, 'platform.campus_clusters', [data.cluster], 'id');
+    await insertAll(tx, 'platform.campus_clusters', data.clusters, 'id');
     await insertAll(tx, 'platform.colleges', data.colleges, 'id');
     await insertAll(tx, 'identity.users', data.users, 'id');
     await insertAll(tx, 'profiles.profiles', data.profiles, 'user_id');

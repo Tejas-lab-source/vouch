@@ -22,7 +22,7 @@ export const EnvSchema = z
     // Process
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     DEPLOY_ENV: z.enum(['local', 'staging', 'production']).default('local'),
-    ROLE: z.enum(['api', 'ws', 'worker', 'all']).default('all'),
+    ROLE: z.enum(['api', 'ws', 'serve', 'worker', 'all']).default('all'),
     HOST: z.string().default('0.0.0.0'),
     PORT: z.coerce.number().int().min(0).max(65535).default(3000),
     LOG_LEVEL: z
@@ -36,7 +36,7 @@ export const EnvSchema = z
       .string()
       .regex(/^\d+\.\d+\.\d+$/)
       .default('0.0.0'),
-    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-3'),
+    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-4'),
     METRICS_PORT: z.coerce
       .number()
       .int()
@@ -254,6 +254,109 @@ export const EnvSchema = z
     DISCOVERY_WEIGHT_RECENCY: z.coerce.number().min(0).max(10).default(0.35),
     DISCOVERY_WEIGHT_COMPLETENESS: z.coerce.number().min(0).max(10).default(0.15),
     DISCOVERY_WEIGHT_NEW_USER: z.coerce.number().min(0).max(10).default(0.25),
+    // Phase 17 (ADR 0059): the profile scorers' weights, next to the Phase 7 ones.
+    DISCOVERY_WEIGHT_INTENT: z.coerce.number().min(0).max(10).default(0.2),
+    DISCOVERY_WEIGHT_INTERESTS: z.coerce.number().min(0).max(10).default(0.2),
+    DISCOVERY_WEIGHT_LIFESTYLE: z.coerce.number().min(0).max(10).default(0.1),
+    DISCOVERY_WEIGHT_LANGUAGE: z.coerce.number().min(0).max(10).default(0.05),
+    DISCOVERY_WEIGHT_STYLE: z.coerce.number().min(0).max(10).default(0.1),
+    RECS_CONGESTION_PENDING: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000)
+      .default(30)
+      .describe(
+        'A person with more unanswered incoming likes than this is shown less (counts only).',
+      ),
+    RECS_EXPLORATION_RATE: z.coerce
+      .number()
+      .min(0)
+      .max(0.5)
+      .default(0.2)
+      .describe(
+        'Share of deck slots (every 1/rate-th) given to a good-enough candidate from outside the top ranks.',
+      ),
+    // Phase 17, Stage 2 (ADR 0060): learning from swipes.
+    RECS_SELECTIVITY_THRESHOLD: z.coerce
+      .number()
+      .min(0.5)
+      .max(0.99)
+      .default(0.8)
+      .describe(
+        'A student whose like rate over their last 100 swipes is above this has their likes counted proportionally less.',
+      ),
+    RECS_MIN_SWIPES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000)
+      .default(30)
+      .describe(
+        'Both people need this many swipes before learned relevance replaces profile scores.',
+      ),
+    RECS_TASTE_SNAPSHOT_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(5)
+      .describe('How often changed taste counters are copied from Redis to Postgres.'),
+    RECS_TASTE_TTL_DAYS: z.coerce
+      .number()
+      .int()
+      .min(7)
+      .max(365)
+      .default(60)
+      .describe('Inactive taste counters leave Redis after this long and reload on demand.'),
+    DISCOVERY_WEIGHT_RELEVANCE: z.coerce
+      .number()
+      .min(0)
+      .max(10)
+      .default(0.65)
+      .describe('Weight of learned relevance, which replaces the profile scorers when it applies.'),
+    // Phase 17, Stage 3 (ADR 0061): "people like you also liked". The trainer reads the same
+    // names, so the two never disagree about what makes a model usable.
+    RECS_R5_WINDOW_DAYS: z.coerce
+      .number()
+      .int()
+      .min(7)
+      .max(365)
+      .default(90)
+      .describe('Days of likes, matches and conversations the nightly trainer learns from.'),
+    RECS_R5_MIN_USERS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(3000)
+      .describe('Active students a model needs behind it before it can be used.'),
+    RECS_R5_MIN_SWIPES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(200_000)
+      .describe('Swipes a model needs behind it before it can be used.'),
+    RECS_R5_MIN_LIFT: z.coerce
+      .number()
+      .min(0)
+      .max(10)
+      .default(0.05)
+      .describe('How much better than R4 (NDCG@10, offline) a model must be to be used.'),
+    RECS_R5_MAX_MODEL_AGE_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(8)
+      .describe(
+        'A model older than this is not used (the trainer failed): collaborative filtering switches itself off.',
+      ),
+    DISCOVERY_WEIGHT_CF: z.coerce
+      .number()
+      .min(0)
+      .max(10)
+      .default(0.3)
+      .describe('Weight of the collaborative-filtering score, added to the others.'),
     DISCOVERY_RECENCY_HALF_LIFE_HOURS: z.coerce.number().min(1).max(720).default(72),
     DISCOVERY_NEW_USER_DAYS: z.coerce.number().int().min(1).max(60).default(7),
     DISCOVERY_EXPOSURE_CAP: z.coerce.number().int().min(1).max(100_000).default(300),

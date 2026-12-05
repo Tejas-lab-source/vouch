@@ -20,6 +20,36 @@ const MODULE_GAUGES = new Map([
   ['vouch_interactions_lag_seconds', '../../src/modules/discovery/application/interactions.js'],
   ['vouch_interactions_partition_bytes', '../../src/modules/discovery/application/interactions.js'],
   ['vouch_interactions_partition_rows', '../../src/modules/discovery/application/interactions.js'],
+  // Phase 17 (ADRs 0060–0062)
+  ['vouch_taste_lag_seconds', '../../src/modules/discovery/application/taste.js'],
+  ['vouch_taste_errors_total', '../../src/modules/discovery/application/taste.js'],
+  ['vouch_taste_reloads_total', '../../src/modules/discovery/application/taste.js'],
+  ['vouch_taste_redis_used_bytes', '../../src/modules/discovery/application/taste.js'],
+  ['vouch_taste_snapshot_students', '../../src/modules/discovery/application/taste.js'],
+  ['vouch_cf_model_usable', '../../src/modules/discovery/application/cf.js'],
+  ['vouch_cf_model_age_seconds', '../../src/modules/discovery/application/cf.js'],
+  ['vouch_cf_model_lift', '../../src/modules/discovery/application/cf.js'],
+  ['vouch_cf_model_students', '../../src/modules/discovery/application/cf.js'],
+  ['vouch_deck_cold_total', '../../src/modules/discovery/application/next-cards.js'],
+  ['vouch_deck_build_seconds', '../../src/modules/discovery/application/build-deck.js'],
+  [
+    'vouch_recs_metrics_computed_timestamp_seconds',
+    '../../src/modules/discovery/application/experiments.js',
+  ],
+  ['vouch_recs_active_students', '../../src/modules/discovery/application/experiments.js'],
+  [
+    'vouch_recs_good_conversations_per_student',
+    '../../src/modules/discovery/application/experiments.js',
+  ],
+  ['vouch_recs_matches_per_100_likes', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_recs_share_with_match', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_recs_top_decile_like_share', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_recs_return_d7', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_recs_return_d30', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_recs_reports_blocks_per_1000', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_fairness_exposure_gini', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_fairness_top10_like_share', '../../src/modules/discovery/application/experiments.js'],
+  ['vouch_fairness_new_profile_ratio', '../../src/modules/discovery/application/experiments.js'],
 ]);
 
 /** Every metric name the API exports, with histogram and counter series expanded. */
@@ -50,6 +80,9 @@ async function exportedMetrics() {
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed source files
     expect(await readFile(new URL(file, import.meta.url), 'utf8')).toContain(`'${name}'`);
     names.add(name);
+    // A histogram exports three series.
+    if (name === 'vouch_deck_build_seconds')
+      for (const suffix of ['_bucket', '_count', '_sum']) names.add(`${name}${suffix}`);
   }
   return names;
 }
@@ -126,7 +159,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(11);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(12);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

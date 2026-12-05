@@ -1,6 +1,6 @@
 // @ts-check
 import { collegeChip, useCardSignals, verificationKey } from '@vouch/features-core';
-import { enumLabel, t } from '@vouch/i18n';
+import { enumLabel, t, whyTexts } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, StatusBadge, Text, useTheme } from '@vouch/ui-native';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
@@ -109,6 +109,7 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
             onPress={toggle}
           />
         </View>
+        <WhyThisPerson why={card.why} />
         {open ? (
           <ScrollView
             style={{ maxHeight: 480 }}
@@ -145,6 +146,39 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
         ) : null}
         {actions}
       </View>
+    </View>
+  );
+}
+
+/**
+ * "Why this person?" (Phase 17, ADR 0059): one or two plain reasons the server chose, each from
+ * what is on both cards. Nothing here is a score, and nothing says anyone liked you.
+ * @param {{ why?: ReadonlyArray<{ kind: string, [key: string]: any }> }} props
+ */
+function WhyThisPerson({ why }) {
+  const { space } = useTheme();
+  const [shown, setShown] = useState(false);
+  const texts = whyTexts(why);
+  if (texts.length === 0) return null;
+  return (
+    <View>
+      <View style={{ alignSelf: 'flex-start', marginLeft: -space[3] }}>
+        <Button
+          variant="ghost"
+          compact
+          title={t('deck.why.button')}
+          onPress={() => setShown(!shown)}
+        />
+      </View>
+      {shown ? (
+        <View accessibilityLabel={t('deck.why.title')}>
+          {texts.map((text) => (
+            <Text key={text} variant="caption" muted>
+              {`• ${text}`}
+            </Text>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -23,12 +23,17 @@ export const MODULE_ROLES = /** @type {const} */ ({
 export const PUBLISHED_VIEWS = [
   'identity.active_users_v',
   'identity.held_users_v',
+  'matching.like_backlog_v',
   'matching.likes_in_v',
   'matching.seen_v',
   'platform.colleges_v',
   'profiles.candidates_v',
+  'safety.active_bans_v',
   'safety.block_pairs_v',
 ];
+
+/** Views only the nightly trainer role reads (Phase 17, Stage 3, ADR 0061): not published to the module roles. */
+export const TRAINER_VIEWS = ['discovery.training_events_v', 'discovery.training_profiles_v'];
 
 /**
  * @typedef {object} TestDatabase

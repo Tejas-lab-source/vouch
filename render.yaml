@@ -30,7 +30,7 @@ services:
     envVars:
       - { key: NODE_ENV, value: production }
       - { key: DEPLOY_ENV, value: production }
-      - { key: ROLE, value: all }
+      - { key: ROLE, value: serve } # HTTP and sockets only; vouch-worker runs the rest
       - { key: LOG_LEVEL, value: info }
       - key: DATABASE_URL
         fromDatabase: { name: vouch-db, property: connectionString }
@@ -48,7 +48,76 @@ services:
       - { key: CDN_BASE_URL, sync: false }
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
-      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-3 }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
+      # Phase 15B, owner decision D1: the club feed is off in production by default; test
+      # accounts are allowlisted with the runtime "club.feed" flag (docs/runbooks/club-feed.md).
+      - { key: FEED_ENABLED, value: 'false' }
+      # Phase 16, owner decision D5: interaction tracking is off in production at launch, until
+      # the privacy notice is reviewed; then the runtime "recs.tracking" flag turns it on.
+      - { key: RECS_TRACKING_ENABLED, value: 'false' }
+      # Storage: Cloudflare R2 (checklist B4).
+      - { key: R2_ACCOUNT_ID, sync: false }
+      - { key: R2_BUCKET, sync: false }
+      - { key: R2_ACCESS_KEY_ID, sync: false }
+      - { key: R2_SECRET_ACCESS_KEY, sync: false }
+      # Email: Resend (B7).
+      - { key: EMAIL_PROVIDER, value: resend }
+      - { key: EMAIL_FROM, sync: false }
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: ADMIN_ALERT_EMAIL, sync: false }
+      # Captcha: Turnstile (B6).
+      - { key: CAPTCHA_PROVIDER, value: turnstile }
+      - { key: TURNSTILE_SECRET_KEY, sync: false }
+      # Push: Expo (B11).
+      - { key: PUSH_PROVIDER, value: expo }
+      - { key: EXPO_ACCESS_TOKEN, sync: false }
+      # Photo moderation: AWS Rekognition in Mumbai (B8).
+      - { key: MODERATION_PROVIDER, value: rekognition }
+      - { key: MODERATION_AWS_REGION, value: ap-south-1 }
+      - { key: MODERATION_AWS_ACCESS_KEY_ID, sync: false }
+      - { key: MODERATION_API_KEY, sync: false } # the AWS secret access key
+      # Observability: Sentry (B9), Grafana Cloud OTLP (B10).
+      - { key: SENTRY_DSN, sync: false }
+      - { key: OTEL_EXPORTER_OTLP_ENDPOINT, sync: false }
+      - { key: OTEL_EXPORTER_OTLP_HEADERS, sync: false }
+      - { key: OTEL_RESOURCE_ATTRIBUTES, value: deployment.environment=production }
+
+  # Deck builds, event consumers, jobs and the outbox relay run here, so they never compete with
+  # requests for the API's one core (Phase 17, ADR 0058). Standard is 1 CPU / 2 GB, about $25 a
+  # month; Starter (0.5 CPU / 512 MB, about $7 a month) is enough until about 1,000 active
+  # students. Same image, same secrets, `ROLE=worker`; no public port.
+  - type: worker
+    name: vouch-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: standard
+    numInstances: 1
+    autoDeploy: false
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: DEPLOY_ENV, value: production }
+      - { key: ROLE, value: worker }
+      - { key: LOG_LEVEL, value: info }
+      - key: DATABASE_URL
+        fromDatabase: { name: vouch-db, property: connectionString }
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: vouch-kv, property: connectionString }
+      # Generated with `node scripts/gen-secrets.js production` (secrets).
+      - { key: JWT_SIGNING_KEYS, sync: false }
+      - { key: JWT_ACTIVE_KID, sync: false }
+      - { key: EMAIL_HMAC_SECRET, sync: false }
+      - { key: COOKIE_SECRET, sync: false }
+      - { key: ADMIN_TOTP_KEY, sync: false }
+      - { key: METRICS_SCRAPE_TOKEN, sync: false }
+      # Domains and origins (not secret; set after checklist A1).
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: CDN_BASE_URL, sync: false }
+      - { key: TRUSTED_PROXIES, sync: false }
+      - { key: ADMIN_IP_ALLOWLIST, sync: false }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
       # Phase 15B, owner decision D1: the club feed is off in production by default; test
       # accounts are allowlisted with the runtime "club.feed" flag (docs/runbooks/club-feed.md).
       - { key: FEED_ENABLED, value: 'false' }
@@ -103,6 +172,27 @@ services:
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       - { key: BACKUP_RETENTION_DAYS, value: '14' }
 
+  # Phase 17, Stage 3 (ADR 0061): the nightly "people like you also liked" trainer. It logs in as
+  # a member of vouch_recs_trainer (reads two views, writes two tables; docs/runbooks/
+  # recommendations.md says how the owner creates that login). Starter plan, billed for the
+  # minutes it runs (about 7 USD a month at most, usually under 2). Without the secret below
+  # it fails at once and nothing changes: collaborative filtering stays off.
+  - type: cron
+    name: vouch-recs-trainer
+    runtime: docker
+    dockerfilePath: ./apps/recs-trainer/Dockerfile
+    dockerContext: ./apps/recs-trainer
+    region: singapore
+    plan: starter
+    schedule: '30 22 * * *' # 04:00 IST, the quietest hour
+    autoDeploy: false
+    envVars:
+      - { key: RECS_TRAINER_DATABASE_URL, sync: false }
+      - { key: RECS_R5_WINDOW_DAYS, value: '90' }
+      - { key: RECS_R5_MIN_USERS, value: '3000' }
+      - { key: RECS_R5_MIN_SWIPES, value: '200000' }
+      - { key: RECS_R5_MIN_LIFT, value: '0.05' }
+
   - type: keyvalue
     name: vouch-kv
     region: singapore
@@ -144,7 +234,7 @@ services:
       - { key: CDN_BASE_URL, sync: false }
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
-      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-3 }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
       - { key: FEED_ENABLED, value: 'true' }
       - { key: RECS_TRACKING_ENABLED, value: 'true' }
       - { key: R2_ACCOUNT_ID, sync: false }

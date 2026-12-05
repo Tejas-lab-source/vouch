@@ -1,6 +1,7 @@
 // @ts-check
 import { DECK } from '../domain/deck.js';
 import { dayKey } from '../domain/scores.js';
+import { encodeReasons, reasonsFor } from '../domain/reasons.js';
 
 export const CANDIDATE_FILTERS = 'discovery.candidateFilters';
 export const SCORERS = 'discovery.scorers';
@@ -8,9 +9,25 @@ export const SCORERS = 'discovery.scorers';
 /**
  * The deck worker (job `discovery.buildDeck`): candidates → filters → scorers → ranker → the
  * top 50 ids in Redis. Never runs on the request path.
- * @param {import('../ports.js').DiscoveryDeps & { exposure: { prefetch: (ids: readonly string[], day: string) => Promise<void> } }} deps
+ * @param {import('../ports.js').DiscoveryDeps & Partial<import('../ports.js').TrackingDeps> & { exposure: { prefetch: (ids: readonly string[], day: string) => Promise<void> }, backlog?: { prefetch: (ids: readonly string[]) => Promise<void> }, tasteApi?: { forBuild: (viewer: any, candidates: any[]) => Promise<boolean>, release: (viewerId: string) => void }, cfApi?: { forBuild: (viewer: any, candidates: any[]) => Promise<boolean>, release: (viewerId: string) => void }, experimentsApi?: { variantFor: (userId: string) => Promise<{ variant: string, config: { learning?: boolean, cf?: boolean }, overrides: Record<string, number> } | null> }, metrics?: any }} deps
  */
-export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, clock, logger }) {
+export function makeBuildDeck({
+  source,
+  decks,
+  profiles,
+  ranker,
+  pipelines,
+  exposure,
+  clock,
+  logger,
+  flags,
+  settings,
+  backlog,
+  tasteApi,
+  cfApi,
+  experimentsApi,
+  metrics,
+}) {
   /**
    * Runs every filter on the same input and keeps candidates that all of them kept. A filter
    * that fails or times out is skipped (the chain fails open); the candidate source already
@@ -35,6 +52,7 @@ export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, cloc
    */
   return async function buildDeck({ userId, reason }) {
     const now = clock.now();
+    const started = performance.now();
     const viewer = await source.viewer(userId, now);
     if (!viewer) {
       await decks.drop(userId);
@@ -46,6 +64,23 @@ export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, cloc
       kept.map((c) => c.userId),
       dayKey(now),
     );
+    // Congestion counts (Phase 17): a failure only means no one is down-weighted.
+    await backlog?.prefetch(kept.map((c) => c.userId)).catch(() => {});
+    // The `recs.ranking.v1` kill switch: off ranks as before Phase 17 (dealbreakers stay).
+    const v1 =
+      (await flags?.isEnabledOr('recs.ranking.v1', { userId }, true).catch(() => true)) ?? true;
+    // Learning (Phase 17, Stage 2): loaded only when the flag, the student's setting and Redis allow.
+    // Phase 17, Stage 4 (ADR 0062): the student's experiment variant (null = the current settings).
+    const experiment = v1 ? await experimentsApi?.variantFor(userId).catch(() => null) : null;
+    const learned =
+      v1 && tasteApi && experiment?.config.learning !== false
+        ? await tasteApi.forBuild(viewer, kept).catch(() => false)
+        : false;
+    const clustered =
+      v1 && cfApi && experiment?.config.cf !== false
+        ? await cfApi.forBuild(viewer, kept).catch(() => false)
+        : false;
+    const seed = Math.floor(Math.random() * 2 ** 31) + 1;
     const scored = await Promise.all(
       kept.map(async (candidate) => ({
         candidate,
@@ -57,15 +92,40 @@ export function makeBuildDeck({ source, decks, ranker, pipelines, exposure, cloc
         ),
       })),
     );
-    const deck = ranker.rank(scored);
+    if (learned) tasteApi?.release(userId);
+    if (clustered) cfApi?.release(userId);
+    const deck = ranker.rank(scored, { v1, seed, overrides: experiment?.overrides });
+    const byId = new Map(kept.map((c) => [c.userId, c]));
+    /** @type {string[]} */
+    const why = deck.map((r) => {
+      const candidate = byId.get(r.userId);
+      return v1 && candidate
+        ? encodeReasons(reasonsFor(viewer, candidate, { now, newUserDays: settings.newUserDays }))
+        : '';
+    });
     await decks.write(
       userId,
       deck.map((r) => r.userId),
+      { slots: deck.map((r) => r.slot ?? 0), why },
+    );
+    // The read path never builds cards: warm the card cache for the first two pages now, off the
+    // request path, so opening the deck is one safety statement and a cache read (ADR 0063).
+    // Best effort: a failure here only means the first open builds the cards itself.
+    await (async () =>
+      profiles?.getCards(deck.slice(0, DECK.page * 2).map((r) => r.userId)))().catch(() => {});
+    metrics?.observe(
+      'vouch_deck_build_seconds',
+      'Time to build one deck (candidates to Redis), by experiment variant.',
+      { variant: experiment?.variant ?? 'none' },
+      (performance.now() - started) / 1000,
     );
     logger.debug(
       {
         viewerId: userId,
         reason,
+        v1,
+        seed,
+        exploration: deck.filter((r) => r.slot === 1).length,
         candidates: candidates.length,
         removed: Object.fromEntries(
           [...removed.values()].reduce(

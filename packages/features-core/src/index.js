@@ -133,9 +133,12 @@ export {
   useExportData,
   useNoticeConsent,
   useNotificationPrefs,
+  usePersonalisation,
+  useResetRecommendations,
   useUnblock,
   useUpdateChatSettings,
   useUpdateNotificationPrefs,
+  useUpdatePersonalisation,
 } from './settings/index.js';
 export { notificationTarget, usePushRegistration } from './push/index.js';
 export { createMessagePersistence, KEEP_PER_CONVERSATION } from './chat/persist.js';

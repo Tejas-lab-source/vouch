@@ -3,6 +3,8 @@
 # the API image). Postgres and Redis run as in load/compose.yml; the API gets no CPU limit unless
 # you pin it (`taskset`). Compare tracking on and off:
 #   load/run-host.sh <duration_s> <scale> <on|off>
+#   SPLIT=1 (default) runs a ROLE=serve API and a ROLE=worker process (Phase 17); SPLIT=0 runs one
+#   ROLE=all process. API_PIN and WORKER_PIN pin each to CPUs (taskset).
 # Results: load/out/host-<on|off>.json (k6 summary) and the outbox, dead-letter and row counts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -18,15 +20,21 @@ compose down -v --remove-orphans >/dev/null 2>&1 || true
 compose up -d --wait postgres redis
 set -a; . <(grep -vE '^(JWT_SIGNING_KEYS|NODE_OPTIONS)=' load/load.env); set +a
 export JWT_SIGNING_KEYS="$(envval JWT_SIGNING_KEYS)" JWT_ACTIVE_KID="$(envval JWT_ACTIVE_KID)"
-export DATABASE_URL="$DB" REDIS_URL=redis://127.0.0.1:56379 ROLE=all PORT=53000 METRICS_PORT=59464 HOST=127.0.0.1
+export DATABASE_URL="$DB" REDIS_URL=redis://127.0.0.1:56379 ROLE="$([ "${SPLIT:-1}" = 1 ] && echo serve || echo all)" PORT=53000 METRICS_PORT=59464 HOST=127.0.0.1
 # The first start of a tmpfs Postgres restarts once after it reports healthy: retry.
 for try in 1 2 3 4 5; do (cd apps/api && node migrations/run.js up) && break; sleep 3; done
 node apps/api/scripts/load-prepare.js --pairs 500 --hours 3
 RECS_TRACKING_ENABLED=$([ "$MODE" = on ] && echo true || echo false)
 export RECS_TRACKING_ENABLED
-(cd apps/api && exec ${API_PIN:+taskset -c $API_PIN} node src/main.js > "../../$OUT/host-api-$MODE.log" 2>&1) & API=$!
-trap 'kill $API 2>/dev/null || true; compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+(cd apps/api && exec ${API_PIN:+taskset -c $API_PIN} node ${API_NODE_ARGS:-} src/main.js > "../../$OUT/host-api-$MODE.log" 2>&1) & API=$!
+trap 'kill $API ${WORKER:-} 2>/dev/null || true; compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
+if [ "${SPLIT:-1}" = 1 ]; then
+  (cd apps/api && ROLE=worker PORT=53001 METRICS_PORT=59465 exec ${WORKER_PIN:+taskset -c $WORKER_PIN} node src/main.js > "../../$OUT/host-worker-$MODE.log" 2>&1) & WORKER=$!
+fi
 until curl -fsS http://127.0.0.1:53000/ready >/dev/null 2>&1; do sleep 0.5; done
+# Real students get a first deck when they onboard; the synthetic ones get it here (Phase 17).
+(cd apps/api && node scripts/load-warm.js)
+sleep 5
 lag() { # sampled every 5 s: unpublished outbox and the age of the oldest (dead letters: see the end)
   while true; do
     compose exec -T postgres psql -U vouch -d vouch -At -F, -c \

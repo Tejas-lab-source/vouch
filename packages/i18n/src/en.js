@@ -212,6 +212,20 @@ export const en = Object.freeze({
   'deck.card.photo': 'Photo {n} of {name}',
   'deck.card.more': 'View profile',
   'deck.card.less': 'Hide profile',
+  'deck.why.button': 'Why this person?',
+  'deck.why.title': 'Why you are seeing this profile',
+  'deck.why.sharedInterests': 'You both like {list}',
+  'deck.why.sameLookingFor': 'You are both looking for: {value}',
+  'deck.why.sharedLanguage': 'You both speak {list}',
+  'deck.why.sameCourse': 'You study the same course: {course}',
+  'deck.why.sharedLifestyle': 'You gave the same answer for {list}',
+  'deck.why.sameCollege': 'You are at the same college',
+  'deck.why.newHere': 'New on Vouch',
+  'deck.why.sameCampus': 'On your campus',
+  'deck.why.field.drinking': 'drinking',
+  'deck.why.field.smoking': 'smoking',
+  'deck.why.field.workout': 'working out',
+  'deck.why.field.diet': 'diet',
   'deck.incomplete': 'Finish your profile to start discovering.',
 
   // Safety (card actions)
@@ -391,6 +405,15 @@ export const en = Object.freeze({
   'settings.pushDenied':
     'Notifications are off for Vouch in your device settings. Turn them on there to get pushes.',
   'settings.privacy.chat.title': 'Chat privacy',
+  'settings.personalise': 'Personalise my deck',
+  'settings.personalise.hint':
+    'Learn from the cards you like and pass, to order your deck. Off: your deck is ordered from profiles only, and nothing new is learned from you.',
+  'settings.personalise.reset': 'Reset my recommendations',
+  'settings.personalise.resetHint':
+    'Forget everything learned from your swipes. Your swipes and matches are not changed.',
+  'settings.personalise.resetConfirm': 'Yes, forget it',
+  'settings.personalise.resetCancel': 'Keep it',
+  'settings.personalise.resetDone': 'Done. Your deck will start fresh.',
   'settings.readReceipts': 'Share read receipts',
   'settings.readReceipts.hint':
     'Off by default. When on, people who also share theirs can see when you have read their messages, and you can see when they have read yours.',
@@ -480,6 +503,18 @@ export const en = Object.freeze({
   'admin.action.done': 'Done. Audit entry recorded:',
   'admin.action.failed': 'The action failed: {code}.',
   'admin.audit.entry': '{action} on {targetType} {targetId} by {actor} at {when}',
+  'admin.experiment.title': 'Start a ranking test',
+  'admin.experiment.body':
+    'Splits students into the current settings (control) and one changed variant. Only one test runs at a time. Run it for two weeks, then read the metrics.',
+  'admin.experiment.name': 'Name',
+  'admin.experiment.hypothesis': 'What do you expect to improve?',
+  'admin.experiment.key': 'Variant name (letters, digits, underscore)',
+  'admin.experiment.share': 'Percent of students in the variant (1 to 99)',
+  'admin.experiment.config':
+    'What changes, as JSON (for example {"weightInterests": 0.6}). Weights 0 to 2, explorationRate 0 to 0.3, learning or cf set to false.',
+  'admin.experiment.start': 'Start the test',
+  'admin.experiment.started': 'The test is running. Students join as they open their deck.',
+  'admin.experiment.badConfig': 'The changes are not valid JSON.',
   'admin.lawful.title': 'Record a lawful request',
   'admin.lawful.body':
     'Only for a written order or notice from an authority. Recording places a legal hold at once. A different admin must approve it before anything is disclosed; follow docs/runbooks/lawful-requests.md.',

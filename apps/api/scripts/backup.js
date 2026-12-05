@@ -160,11 +160,22 @@ export async function prepareRestore(targetUrl) {
       // A later migration creates its role first, then changes tables: only the role part runs.
       await sql.unsafe(up.split('-- (end of roles')[0] ?? up);
     }
+    // Roles that a module's own migration creates (the dump's GRANTs need them first).
+    for (const role of MODULE_MIGRATION_ROLES) {
+      await sql.unsafe(`DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+          CREATE ROLE ${role} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT;
+        END IF;
+      END $$`);
+    }
   } finally {
     await sql.end({ timeout: 5 });
   }
   await grantModuleRoles(targetUrl);
 }
+
+/** NOLOGIN roles created inside a module migration: the Phase 17 trainer role (ADR 0061). */
+const MODULE_MIGRATION_ROLES = Object.freeze(['vouch_recs_trainer']);
 
 /** Migrations that create module roles (idempotent), in order. Phase 15B adds `vouch_clubs`. */
 const ROLE_MIGRATIONS = Object.freeze([

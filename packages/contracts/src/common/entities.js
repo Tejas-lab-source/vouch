@@ -8,6 +8,8 @@ import {
   Drinking,
   HeightCm,
   HomeState,
+  InterestId,
+  LanguageId,
   StoredInterests,
   Languages,
   LookingFor,
@@ -87,6 +89,40 @@ export const ProfileCard = z.strictObject({
   relationshipStyle: RelationshipStyle.optional().describe(
     'Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.',
   ),
+});
+
+/**
+ * Why a card is in the deck (Phase 17, ADR 0059). One or two reasons, each built only from
+ * things that are on BOTH people's cards. A reason never says that someone liked you, how likely
+ * a like back is, anything learned from swipes, anything hidden or matching-only, a dealbreaker,
+ * or that the card is an exploration slot. Clients turn a reason into a sentence.
+ */
+export const DeckReason = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('shared_interests'),
+    interests: z.array(InterestId).min(1).max(2),
+  }),
+  z.strictObject({ kind: z.literal('same_looking_for'), value: LookingFor }),
+  z.strictObject({
+    kind: z.literal('shared_language'),
+    languages: z.array(LanguageId).min(1).max(2),
+  }),
+  z.strictObject({ kind: z.literal('same_course'), course: CourseId }),
+  z.strictObject({
+    kind: z.literal('shared_lifestyle'),
+    fields: z
+      .array(z.enum(['drinking', 'smoking', 'workout', 'diet']))
+      .min(1)
+      .max(4),
+  }),
+  z.strictObject({ kind: z.literal('same_college') }),
+  z.strictObject({ kind: z.literal('new_here') }),
+  z.strictObject({ kind: z.literal('same_campus') }),
+]);
+
+/** A card in the deck: the profile card plus, additively, why it is there (Phase 17). */
+export const DeckCard = ProfileCard.extend({
+  why: z.array(DeckReason).max(2).optional(),
 });
 
 /** Graduation re-verification state of the signed-in user (Phase 15A, ADR 0038). */

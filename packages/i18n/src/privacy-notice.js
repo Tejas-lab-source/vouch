@@ -304,6 +304,56 @@ const V2026_12_DRAFT_3 = {
   }),
 };
 
+/**
+ * Phase 17 (personalised ranking, learning from swipes, the nightly model and ranking tests; the
+ * default version, existing consents are asked again at the next sign-in). Replaces draft-3's
+ * "today it does not change your deck" with what personalisation does, the controls, the
+ * nightly model, the tests and the retention. LEGAL REVIEW REQUIRED.
+ * @type {PrivacyNotice}
+ */
+const V2026_12_DRAFT_4 = {
+  version: '2026-12-draft-4',
+  effectiveDate: '2027-01-12',
+  status: 'draft',
+  sections: V2026_12_DRAFT_3.sections.flatMap((section) => {
+    if (section.heading === 'Why we use it') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs.filter((p) => !p.includes('Today it does not change your deck')),
+            'We use your profile and your deck activity to choose and order the cards you see. Other students never see your activity, your scores or why someone was shown to you.',
+          ],
+        },
+        {
+          heading: 'Personalising your deck',
+          paragraphs: [
+            'Your deck is ordered by what you and each person have in common (interests, what you are looking for, lifestyle, languages, relationship style), by what you like and pass, and by whether they are likely to like you back. It is not based on photos or faces, and never on religion, caste or skin tone.',
+            'From your likes and passes we keep a small summary of which kinds of profiles you like more or less than usual. If you like almost everyone, each like counts for less. We use it only to order your deck. You can see it, in words, in Download my data.',
+            'Every night a program trained on the likes, passes, matches and chats of many students can suggest people liked by students with similar taste ("people like you also liked"). It keeps a short list of numbers for each student that means nothing to a person, and is only used if it tests better than the simpler method.',
+            'We test changes to the ranking by giving different groups of students slightly different settings for a few weeks, and comparing how many good conversations result. Which group you are in is in Download my data. A test never changes who can see you or what is blocked.',
+            'Some cards are included because they are good matches outside your usual taste, so the deck does not become narrower over time. Reports, blocks, bans and hidden profiles always come first: safety always wins over ranking.',
+            'You decide. In Settings → Privacy, "Personalise my deck" switches this off (your deck then uses only the filters and what you have in common, and we stop learning from you and leave you out of the nightly model), and "Reset my recommendations" erases what we have learned about you. Any card can show a short "Why this person?".',
+            'To see how well Vouch works we keep daily totals and a monthly fairness report, in groups, never about one person. We check that new members and all genders are shown fairly; we never split by religion, caste, language, home state or diet.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'How long we keep it') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'What we learned about your taste is kept while your account is active (and reset when you ask, or after 180 days without activity) and erased when you delete your account, with your nightly-model numbers and your test group. A report you file is kept only as a count that you made a report, never about whom.',
+          ],
+        },
+      ];
+    }
+    return [section];
+  }),
+};
+
 /** Every published version, by version id. */
 export const PRIVACY_NOTICES = Object.freeze(
   new Map([
@@ -311,11 +361,12 @@ export const PRIVACY_NOTICES = Object.freeze(
     [V2026_12_DRAFT.version, V2026_12_DRAFT],
     [V2026_12_DRAFT_2.version, V2026_12_DRAFT_2],
     [V2026_12_DRAFT_3.version, V2026_12_DRAFT_3],
+    [V2026_12_DRAFT_4.version, V2026_12_DRAFT_4],
   ]),
 );
 
 /** The version the clients ship with (the server's PRIVACY_NOTICE_VERSION must name one). */
-export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT_3.version;
+export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT_4.version;
 
 /**
  * The notice for a version, or null when this build does not ship it (the app must be

@@ -328,6 +328,125 @@ export function recommendationsIngestionDashboard() {
 }
 
 /**
+ * The Recommendations dashboard (Phase 17, Stage 4, ADR 0062): the quality metrics per variant,
+ * the fairness numbers, deck build time and fallbacks, the learning and model gauges, and
+ * ingestion. The per-variant metrics are gauges the daily job sets from `recs_metrics_daily`.
+ */
+export function recommendationsDashboard() {
+  return dashboard('vouch-recommendations', 'Vouch — recommendations', [
+    {
+      title: 'Good conversations per active student, 7 days (main metric)',
+      exprs: [
+        [`max by (variant) (vouch_recs_good_conversations_per_student{${J}})`, '{{variant}}'],
+      ],
+    },
+    {
+      title: 'Matches per 100 likes, 7 days',
+      exprs: [[`max by (variant) (vouch_recs_matches_per_100_likes{${J}})`, '{{variant}}']],
+    },
+    {
+      title: 'Share of active students with a match, 7 days',
+      exprs: [[`max by (variant) (vouch_recs_share_with_match{${J}})`, '{{variant}}']],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Share of likes to the top 10% of profiles (guardrail)',
+      exprs: [[`max by (variant) (vouch_recs_top_decile_like_share{${J}})`, '{{variant}}']],
+      unit: 'percentunit',
+    },
+    {
+      title: 'New students back within 7 and 30 days',
+      exprs: [
+        [`max by (variant) (vouch_recs_return_d7{${J}})`, '7 days {{variant}}'],
+        [`max by (variant) (vouch_recs_return_d30{${J}})`, '30 days {{variant}}'],
+      ],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Reports and blocks per 1,000 cards shown (guardrail)',
+      exprs: [[`max by (variant) (vouch_recs_reports_blocks_per_1000{${J}})`, '{{variant}}']],
+    },
+    {
+      title: 'Active students, 7 days',
+      exprs: [[`max by (variant) (vouch_recs_active_students{${J}})`, '{{variant}}']],
+    },
+    {
+      title: 'Deck build p95 by variant (target 300 ms)',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le, variant) (rate(vouch_deck_build_seconds_bucket{${J}}[10m])))`,
+          '{{variant}}',
+        ],
+      ],
+      unit: 's',
+      thresholds: [0.3, 0.6],
+    },
+    {
+      title: 'Decks served from the cold path per second (fallback)',
+      exprs: [[`sum(rate(vouch_deck_cold_total{${J}}[5m]))`, 'cold decks']],
+      unit: 'ops',
+    },
+    {
+      title: 'Taste update lag (target under 5 s) and Redis memory in use',
+      exprs: [
+        [`max(vouch_taste_lag_seconds{${J}})`, 'lag (s)'],
+        [`max(vouch_taste_redis_used_bytes{${J}})`, 'Redis bytes'],
+      ],
+    },
+    {
+      title: 'Taste counter errors and reloads per minute',
+      exprs: [
+        [`sum(rate(vouch_taste_errors_total{${J}}[5m])) * 60`, 'errors'],
+        [`sum(rate(vouch_taste_reloads_total{${J}}[5m])) * 60`, 'reloads from Postgres'],
+      ],
+    },
+    {
+      title: 'Collaborative filtering: model in use (1 = yes) and age',
+      exprs: [
+        [`max(vouch_cf_model_usable{${J}})`, 'usable'],
+        [`max(vouch_cf_model_age_seconds{${J}}) / 86400`, 'age (days)'],
+      ],
+    },
+    {
+      title: 'Newest model: offline NDCG lift over R4, and students',
+      exprs: [
+        [`max(vouch_cf_model_lift{${J}})`, 'lift'],
+        [`max(vouch_cf_model_students{${J}})`, 'students'],
+      ],
+    },
+    {
+      title: 'Daily metrics job: hours since it last ran (alert above 30)',
+      exprs: [
+        [`(time() - max(vouch_recs_metrics_computed_timestamp_seconds{${J}})) / 3600`, 'hours'],
+      ],
+      thresholds: [26, 30],
+    },
+    {
+      title: 'Fairness (last monthly report): exposure Gini, top-10% like share, new-profile ratio',
+      exprs: [
+        [`max(vouch_fairness_exposure_gini{${J}})`, 'exposure Gini'],
+        [`max(vouch_fairness_top10_like_share{${J}})`, 'top 10% like share'],
+        [`max(vouch_fairness_new_profile_ratio{${J}})`, 'new / others exposure'],
+      ],
+    },
+    {
+      title: 'Ingestion: interaction rows per second and consumer lag',
+      exprs: [
+        [`sum(rate(vouch_interactions_written_total{${J}}[5m]))`, 'rows per second'],
+        [`max(vouch_interactions_lag_seconds{${J}})`, 'lag (s)'],
+      ],
+    },
+    {
+      title: 'Outbox lag and dead letters (targets under 5 s and 0)',
+      exprs: [
+        [`max(vouch_outbox_lag_seconds{${J}})`, 'outbox lag (s)'],
+        [`max by (queue) (vouch_dead_letter_jobs{${J}})`, 'dead letters {{queue}}'],
+      ],
+    },
+  ]);
+}
+
+/**
  * @typedef {{ uid: string, title: string, expr: string, op: 'gt' | 'lt', threshold: number, for: string, severity: 'critical' | 'warning', summary: string, noData?: 'OK' | 'Alerting' | 'NoData' }} AlertSpec
  */
 
@@ -529,6 +648,7 @@ export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
+    ['recommendations.json', recommendationsDashboard()],
     ...MODULES.map(
       (m) =>
         /** @type {[string, ReturnType<typeof dashboard>]} */ ([`${m}.json`, moduleDashboard(m)]),

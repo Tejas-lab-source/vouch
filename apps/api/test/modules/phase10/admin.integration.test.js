@@ -124,6 +124,9 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...CLUBS,
         'clubs.clubs',
         'clubs.club-posters',
+        'discovery.experiments',
+        'discovery.fairness',
+        'discovery.metrics',
       ].sort(),
     );
     expect(ids(forModerator)).toEqual(

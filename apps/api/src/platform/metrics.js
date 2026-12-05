@@ -42,6 +42,8 @@ export function createMetrics() {
   const gauges = new Map();
   /** @type {Map<string, Counter>} */
   const counters = new Map();
+  /** @type {Map<string, Histogram>} */
+  const histograms = new Map();
 
   return {
     registry,
@@ -83,6 +85,29 @@ export function createMetrics() {
         counters.set(name, counter);
       }
       counter.inc(labels, amount);
+    },
+    /**
+     * Records one value in a histogram, creating it on first use (Phase 17). Names start with
+     * `vouch_` and end with `_seconds`; one name always has the same label names.
+     * @param {string} name
+     * @param {string} help
+     * @param {Record<string, string>} labels
+     * @param {number} seconds
+     */
+    observe(name, help, labels, seconds) {
+      if (!/^vouch_[a-z_]+_seconds$/.test(name)) throw new Error(`bad histogram name ${name}`);
+      let histogram = histograms.get(name);
+      if (!histogram) {
+        histogram = new Histogram({
+          name,
+          help,
+          labelNames: Object.keys(labels),
+          buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2.5, 5],
+          registers: [registry],
+        });
+        histograms.set(name, histogram);
+      }
+      histogram.observe(labels, seconds);
     },
     /** @param {'http' | 'socket'} kind @param {string} reason */
     countShed(kind, reason) {

@@ -6,7 +6,7 @@ export const CARD_FIELDS_PIPELINE = 'profiles.cardFields';
 
 /**
  * `api.getCards(ids)`: profile cards for active profiles, in the order asked, skipping any that
- * cannot be shown. Cards are cached in Redis for 10 minutes (`profiles:card:{userId}`) and
+ * cannot be shown. Cards are cached in Redis for an hour (`profiles:card:{userId}`) and
  * invalidated on every change; the `profiles.cardFields` chain runs on every read, after the
  * cache, so contributed fields are never stale.
  * @param {import('../ports.js').ProfilesDeps} deps

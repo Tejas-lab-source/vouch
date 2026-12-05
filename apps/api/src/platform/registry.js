@@ -101,6 +101,9 @@ export function sortModules(modules) {
 export const ROLE_CAPABILITIES = Object.freeze({
   api: { http: true, socket: false, workers: false },
   ws: { http: false, socket: true, workers: false },
+  // HTTP and sockets without workers: the public API when a separate `worker` process runs the
+  // consumers, jobs and relay (Phase 17, ADR 0058).
+  serve: { http: true, socket: true, workers: false },
   worker: { http: false, socket: false, workers: true },
   all: { http: true, socket: true, workers: true },
 });
