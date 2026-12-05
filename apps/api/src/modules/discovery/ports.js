@@ -13,6 +13,8 @@
  * @property {(userId: string, today: Date) => Promise<Viewer | null>} viewer  Null unless active.
  * @property {(viewer: Viewer, today: Date, limit: number) => Promise<Candidate[]>} candidates
  *   Eligible people in the viewer's cluster only, most recently active first.
+ * @property {(clusterId: string, today: Date, limit: number) => Promise<Candidate[]>} clusterPool
+ *   Phase 17: the cluster's most recently active eligible people, for the cold deck.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
  * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
  *   Phase 15A: ids hidden from the viewer by "only my college".
@@ -67,6 +69,7 @@
  * @property {{ enqueueBuild: (userId: string, reason: 'initial' | 'refill' | 'eligibility_changed') => Promise<void> }} builds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger
+ * @property {{ count: (name: string, help: string, labels: Record<string, string>, amount?: number) => void }} [metrics]
  */
 
 /**

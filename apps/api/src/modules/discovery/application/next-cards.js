@@ -2,6 +2,7 @@
 import { deckServed, ServiceError } from '@vouch/contracts';
 import { DECK } from '../domain/deck.js';
 import { dayKey } from '../domain/scores.js';
+import { makeColdDeck } from './cold-deck.js';
 
 /**
  * The read path (`GET /v1/deck`, `api.nextCards`). Never builds a deck: it pops precomputed ids,
@@ -10,15 +11,33 @@ import { dayKey } from '../domain/scores.js';
  */
 export function makeNextCards(deps) {
   const { useCase, uow, source, decks, safety, profiles, identity, builds, clock } = deps;
+  const coldDeck = makeColdDeck(deps);
+  /** Best effort: the cold path must work while Redis is down. @param {() => Promise<unknown>} fn */
+  const quietly = (fn) =>
+    Promise.resolve()
+      .then(fn)
+      .catch(() => undefined);
+  /** Queueing a build waits forever on a dead Redis (BullMQ retries): never wait for it long. */
+  const ENQUEUE_WAIT_MS = 300;
+  /** @param {() => Promise<unknown>} fn */
+  const bounded = (fn) =>
+    Promise.race([
+      quietly(fn),
+      new Promise((resolve) => setTimeout(resolve, ENQUEUE_WAIT_MS).unref()),
+    ]);
+  /** After a Redis failure the next requests skip Redis for a few seconds (cold deck at once). */
+  const REDIS_RETRY_MS = 5_000;
+  let redisDownUntil = 0;
 
   /**
    * Pops up to `count` ids and keeps those that can be shown, as cards.
    * @param {import('../ports.js').Viewer} viewer
    * @param {number} count
+   * @param {string[] | null} [from]  Ids to use instead of popping the deck (cold deck).
    */
-  async function take(viewer, count) {
+  async function take(viewer, count, from = null) {
     const viewerId = viewer.userId;
-    const ids = await decks.pop(viewerId, count);
+    const ids = from ?? (await decks.pop(viewerId, count));
     if (ids === null) return null;
     if (ids.length === 0) return { cards: [], shown: [] };
     const [blocked, banned, otherCollege] = await Promise.all([
@@ -47,14 +66,43 @@ export function makeNextCards(deps) {
     const viewer = await source.viewer(viewerId, now);
     if (!viewer) throw new ServiceError('PROFILE_INCOMPLETE');
 
-    const first = await take(viewer, DECK.page);
-    if (first === null) {
-      // No deck yet (or it expired): build one in the background, never on this request.
-      await builds.enqueueBuild(viewerId, 'initial');
-      return { cards: [] };
+    /** @type {Awaited<ReturnType<typeof take>>} */
+    let first = null;
+    let cold = false;
+    let redisDown = now.getTime() < redisDownUntil;
+    if (!redisDown) {
+      try {
+        first = await take(viewer, DECK.page);
+      } catch (error) {
+        // Redis is unavailable (or the pop failed): serve the cold deck below.
+        deps.logger.warn({ err: error, viewerId }, 'deck read failed; using the cold deck');
+        redisDownUntil = now.getTime() + REDIS_RETRY_MS;
+        redisDown = true;
+      }
     }
+    if (redisDown) cold = true;
+    if (first === null) {
+      // No deck yet (or it expired): build one in the background, never on this request, and
+      // answer from the cold deck meanwhile (Phase 17, ADR 0058).
+      if (!redisDown) await bounded(() => builds.enqueueBuild(viewerId, 'initial'));
+      cold = true;
+      try {
+        const ids = await coldDeck(viewer, DECK.page * 2);
+        first = await take(viewer, DECK.page, ids.slice(0, DECK.page * 2));
+        if (first)
+          first = {
+            cards: first.cards.slice(0, DECK.page),
+            shown: first.shown.slice(0, DECK.page),
+          };
+      } catch (error) {
+        deps.logger.error({ err: error, viewerId }, 'cold deck failed');
+        return { cards: [] };
+      }
+      deps.metrics?.count('vouch_deck_cold_total', 'Decks served from the cold path.', {}, 1);
+    }
+    if (!first) return { cards: [] };
     let { cards, shown } = first;
-    if (cards.length < DECK.page) {
+    if (!cold && cards.length < DECK.page) {
       // Some ids were dropped at read time: one more pop to fill the page.
       const more = await take(viewer, DECK.page - cards.length);
       if (more) {
@@ -64,11 +112,19 @@ export function makeNextCards(deps) {
     }
 
     if (shown.length > 0) {
-      await decks.markServed(viewerId, shown);
-      await decks.countExposure(shown, dayKey(now));
+      // Served marks and exposure counts are Redis: best effort on the cold path.
+      if (cold) {
+        if (!redisDown) {
+          await quietly(() => decks.markServed(viewerId, shown));
+          await quietly(() => decks.countExposure(shown, dayKey(now)));
+        }
+      } else {
+        await decks.markServed(viewerId, shown);
+        await decks.countExposure(shown, dayKey(now));
+      }
       // Phase 16 (ADR 0054): where each card was in its deck, for learning later. Left out
       // when the deck has expired in the meantime: the impression is still recorded.
-      const where = await decks.positions(viewerId, shown).catch(() => null);
+      const where = cold ? null : await decks.positions(viewerId, shown).catch(() => null);
       await uow.run(({ emit }) =>
         emit(deckServed, {
           viewerId,
@@ -78,7 +134,7 @@ export function makeNextCards(deps) {
         }),
       );
     }
-    if ((await decks.remaining(viewerId)) < DECK.refillBelow) {
+    if (!cold && (await decks.remaining(viewerId)) < DECK.refillBelow) {
       await builds.enqueueBuild(viewerId, 'refill');
     }
     return { cards };

@@ -1,6 +1,6 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
-import { DECK } from '../../domain/deck.js';
+import { DECK, deckTtlSeconds } from '../../domain/deck.js';
 
 /** @param {string} uid */
 export const deckKey = (uid) => `discovery:deck:${uid}`;
@@ -27,16 +27,17 @@ export function createDeckStore({ redis }) {
     write: async (uid, ids) => {
       // The served set is kept: it has its own 24-hour TTL, and a rebuild queued right after a
       // page was served (a refill) must not make those cards unswipeable (NOT_SERVED).
+      const ttl = deckTtlSeconds();
       const batch = redis.multi().del(deckKey(uid), buildKey(uid), positionsKey(uid));
       if (ids.length > 0) {
-        batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), DECK.ttlSeconds);
-        batch.set(buildKey(uid), randomUUID(), 'EX', DECK.ttlSeconds);
+        batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), ttl);
+        batch.set(buildKey(uid), randomUUID(), 'EX', ttl);
         batch
           .hset(
             positionsKey(uid),
             ids.flatMap((id, i) => [id, String(i)]),
           )
-          .expire(positionsKey(uid), DECK.ttlSeconds);
+          .expire(positionsKey(uid), ttl);
       }
       await batch.exec();
     },

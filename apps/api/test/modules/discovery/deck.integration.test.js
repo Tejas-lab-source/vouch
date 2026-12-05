@@ -99,10 +99,12 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
     await infra?.stop();
   }, HOOK_TIMEOUT_MS);
 
-  it('the first request returns cards: [] and queues a build; then 10 eligible, valid cards', async () => {
+  it('the first request serves the cold deck and queues a build; then 10 eligible, valid cards', async () => {
     const v = viewer();
     const first = await deckReady(v.id);
-    expect(first.body).toEqual({ cards: [] });
+    // Phase 17: no empty first page. The cold deck answers while the build runs.
+    expect(first.body.cards.length).toBeGreaterThan(0);
+    expect(first.body.cards.length).toBeLessThanOrEqual(10);
     const page = await deck(v.id);
     expect(page.status).toBe(200);
     const { cards } = getDeck.response.schema.parse(page.body);
@@ -132,8 +134,12 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
     expect(await app.boot.apis.get('discovery').wasServed(v.id, shown[0])).toBe(true);
     const events = await infra.admin`SELECT payload FROM platform.outbox
       WHERE name = 'deck.served.v1' AND payload->>'viewerId' = ${v.id}`;
-    expect(events).toHaveLength(1);
-    expect(events[0]?.payload.targetIds).toEqual(shown);
+    // One for the cold first page, one for this page.
+    expect(events).toHaveLength(2);
+    expect(events.at(-1)?.payload.targetIds ?? events[1]?.payload.targetIds).toBeDefined();
+    expect(events.some((e) => JSON.stringify(e.payload.targetIds) === JSON.stringify(shown))).toBe(
+      true,
+    );
   });
 
   it('block invariant: a blocked user never appears, even straight after the block with a stale deck', async () => {
@@ -238,8 +244,11 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
       const builds = createBuildQueue({ jobs });
       const userId = uuidv7();
       await Promise.all(Array.from({ length: 25 }, () => builds.enqueueBuild(userId, 'refill')));
-      const counts = await jobs.queue('fast').getJobCounts('waiting', 'active', 'delayed');
-      expect(counts.waiting + counts.active + counts.delayed).toBe(1);
+      const counts = await jobs
+        .queue('fast')
+        .getJobCounts('waiting', 'active', 'delayed', 'prioritized');
+      // Prioritised jobs (Phase 17) wait in their own state.
+      expect(counts.waiting + counts.active + counts.delayed + counts.prioritized).toBe(1);
       expect((await jobs.queue('fast').getJob(`deck-${userId}`))?.data).toEqual({
         userId,
         reason: 'refill',
@@ -278,4 +287,30 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
     );
     expect(primary.name).toBe('vouch-api');
   });
+
+  it('cold deck: with Redis paused the deck still comes from Postgres, with every safety filter', async () => {
+    const v = viewer();
+    const other = await deck(v.id); // queues the build; cold page
+    expect(other.status).toBe(200);
+    // Block someone in this viewer's cold list, then pause Redis.
+    const blockedPublic = other.body.cards[0]?.userId;
+    expect(blockedPublic).toBeDefined();
+    const blockedId = await internalId(blockedPublic);
+    await infra.admin`INSERT INTO safety.blocks (blocker_id, blocked_id)
+      VALUES (${v.id}, ${blockedId}) ON CONFLICT DO NOTHING`;
+    await redis.del(`discovery:deck:${v.id}`);
+    infra.redisControl('pause');
+    try {
+      const cold = await deck(v.id);
+      expect(cold.status).toBe(200);
+      expect(cold.body.cards.length).toBeGreaterThan(0);
+      for (const card of cold.body.cards) {
+        ProfileCard.parse(card);
+        expect(card.userId).not.toBe(blockedPublic);
+        expect(card.userId).not.toBe(v.public_id);
+      }
+    } finally {
+      infra.redisControl('unpause');
+    }
+  }, 60_000);
 });

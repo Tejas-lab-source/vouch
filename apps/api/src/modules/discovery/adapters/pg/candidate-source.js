@@ -76,6 +76,28 @@ export function createCandidateSource({ db }) {
         { replica: true },
       ),
 
+    // Phase 17 (cold deck): the cluster's most recently active people, not tied to a viewer.
+    clusterPool: (clusterId, today, limit) =>
+      db.read(
+        'discovery',
+        async (tx) =>
+          (
+            await tx`
+              SELECT c.user_id, c.college_id, c.gender, c.interested_in, a.age,
+                c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
+                c.only_my_college
+              FROM profiles.candidates_v c
+              JOIN identity.active_users_v u ON u.id = c.user_id
+              CROSS JOIN LATERAL (
+                SELECT date_part('year', age(${day(today)}::date, c.birth_date))::int AS age
+              ) a
+              WHERE c.cluster_id = ${clusterId}
+              ORDER BY c.last_active_at DESC
+              LIMIT ${limit}`
+          ).map(toCandidate),
+        { replica: true },
+      ),
+
     // Read time (Phase 15A): people in `ids` the viewer may no longer see because of
     // "only my college" (either side), even from a deck built before the setting changed.
     otherCollegeOnlyAmong: async (viewer, ids) =>

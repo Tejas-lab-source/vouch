@@ -65,6 +65,12 @@ export function buildDiscoveryDeps(ctx) {
     maxPhotos: config.PHOTOS_MAX,
   };
   const safety = ctx.deps.safety;
+  // The profile scorers that need no viewer: also what the cold deck ranks by (Phase 17).
+  const coldScorers = [
+    recency({ clock, halfLifeHours: settings.recencyHalfLifeHours }),
+    completeness({ maxPhotos: settings.maxPhotos }),
+    newUser({ clock, days: settings.newUserDays }),
+  ];
 
   if (!definedOn.has(pipelines)) {
     const definitions = new Map(Object.entries(PIPELINES));
@@ -87,9 +93,7 @@ export function buildDiscoveryDeps(ctx) {
       pipelines.contribute(CANDIDATE_FILTERS, step);
     }
     for (const step of [
-      recency({ clock, halfLifeHours: settings.recencyHalfLifeHours }),
-      completeness({ maxPhotos: settings.maxPhotos }),
-      newUser({ clock, days: settings.newUserDays }),
+      ...coldScorers,
       exposureCap({ cap: settings.exposureCap, counts: exposure.counts }),
     ]) {
       pipelines.contribute(SCORERS, step);
@@ -97,7 +101,7 @@ export function buildDiscoveryDeps(ctx) {
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, coldScorers: import('../../../platform/pipelines.js').PipelineStep[] }} */
   const deps = {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('discovery', createDiscoveryStores),
@@ -113,6 +117,7 @@ export function buildDiscoveryDeps(ctx) {
     clock,
     logger: logger.child({ module: 'discovery' }),
     exposure,
+    coldScorers,
     // Phase 16 (ADRs 0054–0056): interaction tracking.
     flags: ctx.flags,
     rateLimiter: ctx.rateLimiter,
