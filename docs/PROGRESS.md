@@ -23,7 +23,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
-| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Report sent | 2026-12-05               | —                  | phases/PHASE-16-REPORT.md  |
+| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md  |
 
 ## Phase 16 run (owner, 2026-12-05)
 
@@ -41,7 +41,13 @@ one run under the 15A rules. Phase 17 (ranking, taste learning, A/B) is not part
 - **Stage 4** (`3e23a5d` and later): that fix with a unit test; abuse tests; mutation check 20/20;
   measured row size (182 B) and growth; tracking on/off load comparison; e2e interaction check;
   load-prepare fixed for session rows; report and checklist. CI green at `3e23a5d`.
-- **Report:** `phases/PHASE-16-REPORT.md`. Waiting for "Approved: Phase 16 complete".
+- **Beta-plan load re-run** (owner request; Postgres 0.5 CPU / 1 GB, API 1 CPU): tracking on vs
+  off, swipe p95 21.5 vs 40.8 ms, deck p95 344 vs 345 ms, 0 errors, 0 dead letters, outbox lag
+  0 s, Postgres 17% of a core on average. Deck p95 is above the 300 ms SLO in both runs
+  (burst of 100); to look at before launch.
+- **Approval:** "Approved: Phase 16 complete." Decisions 1–6 of the report accepted (owner,
+  2026-12-05). PR #15 (branch `claude/lucid-rubin-foq2uj`). Report: `phases/PHASE-16-REPORT.md`.
+  Phase 15 stays paused.
 
 ## Phase 15B approved (owner, 2026-12-01)
 

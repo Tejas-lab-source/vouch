@@ -24,7 +24,7 @@ for try in 1 2 3 4 5; do (cd apps/api && node migrations/run.js up) && break; sl
 node apps/api/scripts/load-prepare.js --pairs 500 --hours 3
 RECS_TRACKING_ENABLED=$([ "$MODE" = on ] && echo true || echo false)
 export RECS_TRACKING_ENABLED
-(cd apps/api && exec node src/main.js > "../../$OUT/host-api-$MODE.log" 2>&1) & API=$!
+(cd apps/api && exec ${API_PIN:+taskset -c $API_PIN} node src/main.js > "../../$OUT/host-api-$MODE.log" 2>&1) & API=$!
 trap 'kill $API 2>/dev/null || true; compose down -v --remove-orphans >/dev/null 2>&1 || true' EXIT
 until curl -fsS http://127.0.0.1:53000/ready >/dev/null 2>&1; do sleep 0.5; done
 lag() { # sampled every 5 s: unpublished outbox and the age of the oldest (dead letters: see the end)
@@ -35,12 +35,17 @@ lag() { # sampled every 5 s: unpublished outbox and the age of the oldest (dead 
     sleep 5
   done
 }
-rm -f "$OUT/host-$MODE-lag.csv"; lag & LAG=$!
-docker run --rm --network host -v "$PWD/load:/load:ro" -v "$PWD/$OUT:/out" -w /load/k6 \
+rm -f "$OUT/host-$MODE-lag.csv" "$OUT/host-$MODE-pgcpu.csv"
+pgcpu() { # Postgres container CPU, percent of one core, every 3 s
+  while true; do docker stats --no-stream --format '{{.CPUPerc}}' vouch-load-postgres-1 | tr -d '%' >> "$OUT/host-$MODE-pgcpu.csv" 2>/dev/null || true; sleep 1; done
+}
+pgcpu & PGCPU=$!
+lag & LAG=$!
+docker run --rm --network host ${K6_CPUSET:+--cpuset-cpus $K6_CPUSET} -v "$PWD/load:/load:ro" -v "$PWD/$OUT:/out" -w /load/k6 \
   -u "$(id -u):$(id -g)" -e BASE_URL=http://127.0.0.1:53000 -e DURATION_S="$DURATION_S" \
   -e RAMP_S=10 -e SCALE="$SCALE" -e SIGNALS=$([ "$MODE" = on ] && echo 1 || echo 0) \
   grafana/k6:1.3.0 run --quiet --summary-export "/out/host-$MODE.json" beta-10x.js | tail -40 || true
-sleep 15; kill $LAG 2>/dev/null || true
+sleep 15; kill $LAG $PGCPU 2>/dev/null || true
 compose exec -T postgres psql -U vouch -d vouch -At -c \
   "SELECT 'interactions', count(*) FROM discovery.interactions UNION ALL
    SELECT 'unpublished outbox', count(*) FROM platform.outbox WHERE published_at IS NULL"

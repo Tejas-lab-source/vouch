@@ -5,7 +5,7 @@
 - **ADRs:** 0048 (dependency overrides), 0049 (columns and catalogs), 0050 (prompts and text rules), 0051 (requirements and upgrade migration), 0052 (relationship style, visibility, dealbreakers), 0053 (server-side onboarding), 0054 (interaction log), 0055 (signals route), 0056 (erasure, export, lawful), 0057 (notice draft 3 and profiling).
 - **Runbook:** `docs/runbooks/recommendations-ingestion.md`. **Data model:** `docs/data-model.md` (Phase 16 section, measured storage).
 
-STOP: waiting for "Approved: Phase 16 complete". Phase 15 stays paused. **Nothing in this phase changes deck ranking** (that is Phase 17).
+**Approved: Phase 16 complete** (owner, 2026-12-05), decisions 1–6 accepted, after the beta-plan load re-run in section 3. Phase 15 stays paused. **Nothing in this phase changes deck ranking** (that is Phase 17).
 
 ## 1. What was built
 
@@ -73,7 +73,22 @@ STOP: waiting for "Approved: Phase 16 complete". Phase 15 stays paused. **Nothin
 
 **Row size** (`MEASURE_INTERACTIONS=1`, 400,000 rows, realistic kind mix, worst-case index order): heap 86 B + indexes 96 B = **182 B a row**. One student's day is about 90 rows (16 KB): 1,000 daily active students grow **16 MB a day** and settle near **2.0 GB**; 5,000 students about 82 MB a day and 10 GB. Impressions are 44% of rows but a fifth of the steady state. Table in `docs/data-model.md`.
 
-**Load** (`load/run-host.sh`, k6 `load/k6/beta-10x.js`, 100 s, scale 0.16 = 20 swipes a second plus a one-off burst of 100 swipes, with a signal for 80% of swipes, Postgres at 1 CPU, API as a host process on a 4-core machine shared with k6):
+**Load on the real beta plan** (ADR 0028: Postgres 0.5 CPU, 1 GB, `shared_buffers` 256 MB; API pinned to 1 CPU with `taskset`; k6 on other cores; `load/run-host.sh` with `LOAD_PG_CPUS=0.5 LOAD_PG_MEM=1G LOAD_PG_SHARED_BUFFERS=256MB LOAD_PG_CACHE=640MB API_PIN=0 K6_CPUSET=2,3`; 120 s, 20 swipes a second, one burst of 100, a signal with 80% of swipes):
+
+|                                                  | Tracking on   | Tracking off  |
+| ------------------------------------------------ | ------------- | ------------- |
+| Requests, errors                                 | 10,709, 0     | 9,138, 0      |
+| `POST /v1/swipes` p50 / p95                      | 6.3 / 21.5 ms | 6.3 / 40.8 ms |
+| `GET /v1/deck` p50 / p95                         | 6.1 / 344 ms  | 6.5 / 345 ms  |
+| `POST /v1/discovery/signals` p50 / p95           | 4.7 / 20.3 ms | —             |
+| Outbox: most unpublished, oldest age             | 0 rows, 0 s   | 0 rows, 0 s   |
+| Postgres CPU (share of one core), average / peak | 16.9% / 53%   | 15.9% / 52%   |
+| Dead-letter jobs, failed jobs                    | 0, 0          | 0, 0          |
+| Interaction rows written                         | 6,295         | 0             |
+
+Swipe p95 with tracking on is lower than off (21.5 vs 40.8 ms, noise in the burst), and deck p95 is the same (344 vs 345 ms): tracking on is within 10% of off, with no errors, no dead letters and outbox lag 0 s (limit 5 s). Postgres averages 17% of its 0.5 CPU. **Observation:** deck p95 (about 345 ms) is above the 300 ms SLO in both runs; it is the deck read during the burst of 100 and the deck worker sharing the API's one core, not tracking. Worth a look before launch. The API was a host process, not the container image (the image could not be built here).
+
+**Earlier run** (Postgres at 1 CPU, no API limit; superseded by the table above) (`load/run-host.sh`, k6 `load/k6/beta-10x.js`, 100 s, scale 0.16 = 20 swipes a second plus a one-off burst of 100 swipes, with a signal for 80% of swipes, Postgres at 1 CPU, API as a host process on a 4-core machine shared with k6):
 
 |                                        | Tracking on         | Tracking off        |
 | -------------------------------------- | ------------------- | ------------------- |
@@ -87,7 +102,7 @@ STOP: waiting for "Approved: Phase 16 complete". Phase 15 stays paused. **Nothin
 
 Tracking on is within 10% of off at p50 (+9%) and p95 (+1%); the target (outbox lag under 5 s, no dead-letter growth) is met. A second check in-process (three runs of 27 swipes each, `MEASURE_TRACKING=1`): on 6.4 / 6.9 / 5.9 ms, off 5.9 / 8.0 / 7.0 ms: indistinguishable from noise.
 
-**Limits of this run, stated plainly:** the API image could not be built here (the container build has no npm access), so the API ran as a host process without the 1 CPU limit and shared cores with k6 and Postgres. With Postgres at the beta plan's 0.1 CPU the same load saturates it (swipe p50 about 4 s) with tracking on **and** off, so the beta plan's Postgres CPU is the limit, not tracking. Re-run `load/run.sh` on the real plan before launch. `load/load-prepare` was also fixed: it created tokens without session rows, which every route rejects since single login (Phase 15A).
+**Limits of this run, stated plainly:** the API image could not be built here (the container build has no npm access), so the API ran as a host process without the 1 CPU limit and shared cores with k6 and Postgres. With Postgres at the beta plan's 0.1 CPU the same load saturates it (swipe p50 about 4 s) with tracking on **and** off, so the beta plan's Postgres CPU is the limit, not tracking. The beta-plan run above replaces this caveat for Postgres; the API image run (`load/run.sh`) is still to do before launch. `load/load-prepare` was also fixed: it created tokens without session rows, which every route rejects since single login (Phase 15A).
 
 ## 4. Decisions taken without the owner (most secure, private and simple)
 
@@ -113,4 +128,4 @@ Tracking on is within 10% of off at p50 (+9%) and p95 (+1%); the target (outbox 
 1. **Staging:** sign up, go through the 12 onboarding steps, see v2 cards in the deck, like and pass; the Recommendations ingestion dashboard shows rows arriving.
 2. **Production:** `recs.tracking` stays off until you and your lawyer review notice `2026-12-draft-3` (`render.yaml`); turn it on with the flag (`docs/runbooks/recommendations-ingestion.md`).
 3. **Lawyer:** notice draft 3 (profiling wording) and the 180-day and 60-day retention.
-4. **Before launch:** re-run `load/run.sh` on the beta plan (Postgres CPU).
+4. **Before launch:** run `load/run.sh` with the API image; look at deck p95 (about 345 ms, SLO 300 ms) under a burst.
