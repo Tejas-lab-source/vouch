@@ -133,11 +133,13 @@ export async function onboard(
   for (const interest of ['Cricket', 'Coffee', 'Movies']) {
     await page.getByRole('button', { name: interest, exact: true }).click();
   }
+  if (shots) await page.screenshot({ path: new URL('phase16-web-interests.png', SHOTS).pathname });
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Show your personality' })).toBeVisible();
   await page.getByRole('button', { name: 'Add a prompt' }).click();
   await page.getByRole('textbox', { name: 'Your answer' }).fill('A long walk and a strong chai.');
   await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  if (shots) await page.screenshot({ path: new URL('phase16-web-prompt.png', SHOTS).pathname });
   // The button's colour fades when it becomes enabled; check once it has settled.
   await settledAxe(page);
   await page.getByRole('button', { name: 'Continue' }).click();

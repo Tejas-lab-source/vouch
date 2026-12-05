@@ -23,7 +23,25 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
-| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | In progress | 2026-12-05               | —                  | phases/PHASE-16.md         |
+| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Report sent | 2026-12-05               | —                  | phases/PHASE-16-REPORT.md  |
+
+## Phase 16 run (owner, 2026-12-05)
+
+**Approval:** "Approved: start Phase 16", decisions D1–D7 (in `phases/PHASE-16.md`), all stages in
+one run under the 15A rules. Phase 17 (ranking, taste learning, A/B) is not part of it.
+
+### Phase 16 stage log
+
+- **Stage 0** (`bcf96d8`): dependency overrides (ADR 0048), Windows fixes, only-my-college check.
+- **Stage 1** (`d12db0a`): Profile v2 data, prompts, text rules, requirements, upgrade migration.
+- **Stage 2** (`05afab1`): server-side onboarding and Profile v2 editing, web and mobile. CI green.
+- **Stage 3** (`95f9a07`): interaction log, signals route, erasure/export/lawful, notice draft 3. CI
+  failed on the web e2e: the signal buffer called `setInterval` as a method, which a browser
+  rejects ("Illegal invocation") and broke every screen with a card.
+- **Stage 4** (`3e23a5d` and later): that fix with a unit test; abuse tests; mutation check 20/20;
+  measured row size (182 B) and growth; tracking on/off load comparison; e2e interaction check;
+  load-prepare fixed for session rows; report and checklist. CI green at `3e23a5d`.
+- **Report:** `phases/PHASE-16-REPORT.md`. Waiting for "Approved: Phase 16 complete".
 
 ## Phase 15B approved (owner, 2026-12-01)
 

@@ -47,6 +47,7 @@ test('two new students onboard with photos, see each other, like each other, and
     'src',
     /_1080\.webp$/,
   );
+  await asha.page.screenshot({ path: new URL('phase16-web-card-v2.png', SHOTS).pathname });
   await asha.page.keyboard.press('ArrowRight');
   await expect(kabirCard).toBeHidden();
 
