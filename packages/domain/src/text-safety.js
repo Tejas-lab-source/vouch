@@ -302,3 +302,54 @@ function hasWord(text, term) {
   }
   return false;
 }
+
+// --- Phase 16: the profile profile (bio and prompt answers, ADR 0050) --------------------
+
+/** Characters that may sit between the digits of a written phone number. */
+const PHONE_SEPARATORS = new Set([' ', '.', '-', '(', ')', '\t']);
+
+/**
+ * Whether the text contains a phone number: a run of 8 or more digits, with up to 3 spaces,
+ * dots, dashes or brackets between them ("+91 98765 43210", "98-765.43.210"). A single linear
+ * scan, so there is no backtracking to attack.
+ * @param {string} text
+ */
+export function hasPhoneNumber(text) {
+  let digits = 0;
+  let gap = 0;
+  for (const ch of text) {
+    if (ch >= '0' && ch <= '9') {
+      digits += 1;
+      gap = 0;
+      if (digits >= 8) return true;
+    } else if (PHONE_SEPARATORS.has(ch) && digits > 0 && gap < 3) {
+      gap += 1;
+    } else {
+      digits = 0;
+      gap = 0;
+    }
+  }
+  return false;
+}
+
+/**
+ * The rules for the free text of a profile (bio, prompt answers).
+ * - `errors`: `link` (any link, bare domain or e-mail address) or `phone`. The save is refused
+ *   with a readable error: people share contact details in chat after matching.
+ * - `review`: scan rules (threat, sextortion, minor age, money request) that matched. The text is
+ *   STILL SAVED; the caller opens a safety review flag. Nothing is ever blocked silently.
+ * @param {string} text
+ * @returns {{ errors: ('link' | 'phone')[], review: { id: string, version: number, severity: 'review' | 'priority' }[] }}
+ */
+export function checkProfileText(text) {
+  /** @type {('link' | 'phone')[]} */
+  const errors = [];
+  if (countLinks(text) > 0 || /\S@\S+\.\S/.test(text)) errors.push('link');
+  if (hasPhoneNumber(text)) errors.push('phone');
+  const review = scanMessage(text).map((r) => ({
+    id: r.id,
+    version: r.version,
+    severity: r.severity,
+  }));
+  return { errors, review };
+}

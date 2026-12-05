@@ -90,6 +90,16 @@ export function createSafetyStores(tx) {
             ${r.slaDueAt ?? null}, ${r.photoIds ?? []}, ${r.messageSeqs ?? []}, ${r.conversationId ?? null},
             ${r.targetType ?? 'user'}, ${r.targetRef ?? null})`;
       },
+      // Phase 16: a profile-scan report; false when an open one for the same person and
+      // category already exists (the partial unique index), so repeat edits add nothing.
+      insertScan: async (r) =>
+        (
+          await tx`INSERT INTO safety.reports (id, reporter_id, target_id, context, reason, evidence,
+              created_at, category, priority, via, sla_due_at, target_type)
+            VALUES (${r.id}, ${r.reporterId}, ${r.targetId}, 'profile', ${r.reason}, ${tx.json(r.evidence)},
+              ${r.createdAt}, ${r.category}, ${r.priority}, 'profile_scan', ${r.slaDueAt}, 'user')
+            ON CONFLICT (target_id, category) WHERE via = 'profile_scan' AND status = 'open' DO NOTHING`
+        ).count === 1,
       find: async (id) =>
         /** @type {any} */ ((await tx`SELECT * FROM safety.reports WHERE id = ${id}`)[0]) ?? null,
       filedBy: async (reporterId) =>

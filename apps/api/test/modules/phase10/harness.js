@@ -255,10 +255,24 @@ export async function startBackend(env = {}) {
         name: details.name ?? 'Asha',
         gender: details.gender ?? 0,
         interestedIn: details.interestedIn ?? [0, 1, 2],
+        // Phase 16: the active-profile requirements (ADR 0051).
+        bio: 'A complete bio that is comfortably longer than thirty characters.',
+        lookingFor: 'long_term',
+        interests: [101, 201, 301],
       },
     });
     if (patched.status !== 200)
       throw new Error(`profile ${patched.status} ${JSON.stringify(patched.body)}`);
+    const prompts = await call('PUT', '/v1/me/profile/sections/prompts', {
+      token: user.token,
+      body: {
+        schemaVersion: 1,
+        position: 0,
+        data: { items: [{ promptId: 1, answer: 'Chai, a long walk and no plans.' }] },
+      },
+    });
+    if (prompts.status !== 200)
+      throw new Error(`prompts ${prompts.status} ${JSON.stringify(prompts.body)}`);
     moderation.verdict = 'approve';
     for (const id of [await uploadPhoto(user.token), await uploadPhoto(user.token)]) {
       await uploadReaches(id, 'approved');

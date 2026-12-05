@@ -1,4 +1,5 @@
 // @ts-check
+import { profileCatalogDocument } from '../../src/catalogs/profile.js';
 import * as s from './samples.js';
 
 const CLUB = {
@@ -331,9 +332,36 @@ export const httpFixtures = {
     invalid: [{ ...s.ownProfile, birthDate: '2005-01-01' }],
   },
   'updateMyProfile.body': {
-    valid: [{ name: 'Aditi' }, { gender: 2, interestedIn: [0, 1, 2], minAge: 20, maxAge: 25 }],
+    valid: [
+      { name: 'Aditi' },
+      { gender: 2, interestedIn: [0, 1, 2], minAge: 20, maxAge: 25 },
+      {
+        lookingFor: 'long_term',
+        interests: [101, 202, 303],
+        relationshipStyle: 'monogamy',
+        relationshipStyleVisibility: 'matching_only',
+        drinking: 'never',
+        smoking: null,
+        languages: [1, 2],
+        homeState: 'IN-DL',
+        heightCm: 170,
+        course: 1,
+        dealbreakers: ['smoking', 'diet'],
+        bio: 'I like long walks, strong chai and arguing about cricket with strangers.',
+      },
+    ],
     invalid: [
       {},
+      { bio: 'too short' },
+      { interests: [101, 202] },
+      { interests: [101, 101, 202] },
+      { interests: [101, 202, 99999] },
+      { lookingFor: 'marriage' },
+      { homeState: 'IN-XX' },
+      { heightCm: 100 },
+      { dealbreakers: ['languages'] },
+      { dealbreakers: ['smoking', 'diet', 'looking_for', 'relationship_style'] },
+      { languages: [1, 2, 3, 4, 5, 6] },
       { minAge: 26, maxAge: 20 },
       { interestedIn: [] },
       { interestedIn: [0, 0] },
@@ -356,6 +384,34 @@ export const httpFixtures = {
   'putProfileSection.response': {
     valid: [{ type: 'prompts', schemaVersion: 1, position: 0, data: {} }],
     invalid: [{ type: 'prompts', schemaVersion: 1, position: -1, data: {} }],
+  },
+
+  'deleteProfileSection.params': { valid: [{ type: 'prompts' }], invalid: [{ type: 'Prompts!' }] },
+  'deleteProfileSection.response': {
+    valid: [s.ownProfile],
+    invalid: [{ ...s.ownProfile, age: 17 }],
+  },
+  'getProfileCatalogs.response': {
+    valid: [profileCatalogDocument()],
+    invalid: [{ ...profileCatalogDocument(), version: 0 }, { version: 1 }],
+  },
+  'saveOnboardingStep.body': {
+    valid: [{ step: 0 }, { step: 12 }],
+    invalid: [{ step: 13 }, { step: -1 }, {}],
+  },
+  'saveOnboardingStep.response': {
+    valid: [
+      { step: 3, completedAt: null },
+      { step: 12, completedAt: s.TS },
+    ],
+    invalid: [{ step: 13, completedAt: null }, { step: 3 }],
+  },
+  'completeOnboarding.response': {
+    valid: [{ completedAt: s.TS, status: 'active' }],
+    invalid: [
+      { completedAt: 'yesterday', status: 'active' },
+      { completedAt: s.TS, status: 'done' },
+    ],
   },
 
   // media

@@ -15,9 +15,24 @@
  * @property {import('./domain/profile.js').ProfileStatus} status
  * @property {boolean} [onlyMyCollege]  Phase 15A (ADR 0029).
  * @property {HiddenReason[]} [hiddenReasons]  Why a hidden profile is hidden (Phase 15A).
+ * @property {string | null} [lookingFor]  Phase 16 (ADR 0049): Profile v2 fields.
+ * @property {string | null} [relationshipStyle]
+ * @property {string | null} [relationshipStyleVisibility]
+ * @property {number[]} [interests]
+ * @property {string | null} [drinking]
+ * @property {string | null} [smoking]
+ * @property {string | null} [workout]
+ * @property {string | null} [diet]
+ * @property {number[]} [languages]
+ * @property {string | null} [homeState]
+ * @property {number | null} [heightCm]
+ * @property {number | null} [course]
+ * @property {string[]} [dealbreakers]
+ * @property {number} [onboardingStep]  Phase 16 (ADR 0053).
+ * @property {Date | null} [onboardingCompletedAt]
  */
 
-/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted'} HiddenReason */
+/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade'} HiddenReason */
 
 /**
  * @typedef {object} PhotoRecord
@@ -46,8 +61,9 @@
  *   insertIfMissing(p: { userId: string, collegeId: string, clusterId: string, birthDate: string, at: Date }): Promise<boolean>,
  *   find(userId: string): Promise<ProfileRecord | null>,
  *   findForUpdate(userId: string): Promise<ProfileRecord | null>,
- *   update(userId: string, fields: Pick<ProfileRecord, 'name' | 'gender' | 'interestedIn' | 'bio' | 'minAge' | 'maxAge' | 'status' | 'onlyMyCollege' | 'hiddenReasons'>, at: Date): Promise<void>,
+ *   update(userId: string, fields: Omit<ProfileRecord, 'userId' | 'collegeId' | 'clusterId' | 'birthDate'>, at: Date): Promise<void>,
  *   setHiddenReasons(userId: string, reasons: HiddenReason[]): Promise<void>,
+ *   setOnboarding(userId: string, step: number, completedAt: Date | null, at: Date): Promise<void>,
  *   findActiveMany(ids: readonly string[]): Promise<ProfileRecord[]>,
  *   remove(userId: string): Promise<number>,
  * }} profiles
@@ -65,6 +81,7 @@
  *   listForUser(userId: string): Promise<SectionRecord[]>,
  *   listForUsers(ids: readonly string[]): Promise<SectionRecord[]>,
  *   upsert(s: SectionRecord & { at: Date }): Promise<void>,
+ *   remove(userId: string, type: string): Promise<number>,
  * }} sections
  * @property {{ byIds(ids: readonly string[]): Promise<{ id: string, name: string, clusterId: string, shortName?: string | null }[]> }} colleges
  */

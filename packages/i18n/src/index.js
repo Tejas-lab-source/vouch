@@ -37,4 +37,5 @@ export function createTranslator(locale = 'en') {
 /** The default (English) translator. */
 export const t = createTranslator('en');
 
+export { catalogLabel, enumLabel, ENUM_LABELS } from './catalog-labels.js';
 export { en, hi };

@@ -26,17 +26,17 @@ Reference design: `docs/ARCHITECTURE.md` section 7.
 
 ## Global invariants
 
-| Invariant                                 | Enforced by                                                                                                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Users are 18+ at sign-up                  | `identity.users_adult_at_signup` CHECK (birth date at least 18 years before the UTC sign-up date), plus the domain rule in Phase 5. Under-18 sign-ups are refused and never stored. |
-| A pair can match only once                | `matching.matches_pair_unique` on `(user_low, user_high)` with `matches_canonical_order` (`user_low < user_high`)                                                                   |
-| Unmatch is permanent                      | `matching.matches.unmatched_at` is set and the row is never reused; like rows stay, so the pair never reappears                                                                     |
-| A message is stored once per client retry | `chat.messages_client_msg_unique` on `(conversation_id, client_msg_id)`                                                                                                             |
-| Message sequence is per conversation      | Primary key `(conversation_id, seq)`; `chat.conversations.last_seq` is incremented with `RETURNING` (Phase 9)                                                                       |
-| One swipe per (swiper, target)            | Primary key `(swiper_id, target_id)` on `matching.swipes`                                                                                                                           |
-| Passes are deleted after 30 days          | Nightly batched delete per partition (Phase 8), using `swipes_passes_created`                                                                                                       |
-| At most one active ban per user           | `safety.bans_active_user` partial unique index                                                                                                                                      |
-| An active profile is complete             | `profiles.profiles_active_complete` CHECK (name, gender and preferences set)                                                                                                        |
+| Invariant                                 | Enforced by                                                                                                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Users are 18+ at sign-up                  | `identity.users_adult_at_signup` CHECK (birth date at least 18 years before the UTC sign-up date), plus the domain rule in Phase 5. Under-18 sign-ups are refused and never stored.                |
+| A pair can match only once                | `matching.matches_pair_unique` on `(user_low, user_high)` with `matches_canonical_order` (`user_low < user_high`)                                                                                  |
+| Unmatch is permanent                      | `matching.matches.unmatched_at` is set and the row is never reused; like rows stay, so the pair never reappears                                                                                    |
+| A message is stored once per client retry | `chat.messages_client_msg_unique` on `(conversation_id, client_msg_id)`                                                                                                                            |
+| Message sequence is per conversation      | Primary key `(conversation_id, seq)`; `chat.conversations.last_seq` is incremented with `RETURNING` (Phase 9)                                                                                      |
+| One swipe per (swiper, target)            | Primary key `(swiper_id, target_id)` on `matching.swipes`                                                                                                                                          |
+| Passes are deleted after 30 days          | Nightly batched delete per partition (Phase 8), using `swipes_passes_created`                                                                                                                      |
+| At most one active ban per user           | `safety.bans_active_user` partial unique index                                                                                                                                                     |
+| An active profile is complete             | `profiles.profiles_active_complete` CHECK (name, gender, preferences, `looking_for`, bio of 30+ characters and 3+ interests set; the prompt answer is checked by the use case; Phase 16, ADR 0051) |
 
 ## Roles and privileges
 
@@ -88,6 +88,8 @@ View `identity.active_users_v`: users who may appear to others (`id, public_id, 
 | `profiles`         | Dating profile and preferences                                                   | `user_id`         | `status` in `pending, active, hidden`; age range 18–99 with `min_age <= max_age`; `name`/`gender` nullable until the profile is active; `birth_date` copied from identity; partial index `(cluster_id, gender, last_active_at DESC) WHERE status = 'active'` |
 | `photos`           | Photo metadata; bytes live in R2                                                 | `id`              | FK `user_id` → `profiles`; `position` 0–5; approved photos must have both variant keys; `id` = the upload id; status `pending, approved, rejected, deleted` (`deleted` is a tombstone without keys, Phase 6)                                                 |
 | `profile_sections` | Extension point 9: typed sections (`jsonb`), validated by registered zod schemas | `(user_id, type)` | FK `user_id` → `profiles`                                                                                                                                                                                                                                    |
+
+Phase 16 (ADRs 0049–0052) adds typed columns `looking_for`, `relationship_style`(`_visibility`), `interests`, `drinking`, `smoking`, `workout`, `diet`, `languages`, `home_state`, `height_cm`, `course`, `dealbreakers`, `onboarding_step` and `onboarding_completed_at`, and the `prompts` section type. `candidates_v` publishes the matching columns; a relationship style whose owner chose `hidden` is published as NULL.
 
 View `profiles.candidates_v`: active profiles with the fields discovery filters and scores on,
 plus `approved_photos`. No names, bios or photo keys.

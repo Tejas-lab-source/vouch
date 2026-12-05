@@ -3,6 +3,7 @@
  * @vouch/contracts: every v1 boundary as zod schemas. Pure: imports nothing but zod.
  * Versioning rules: see README.md and docs/adr/0007-contract-versioning.md.
  */
+export * from './catalogs/profile.js';
 export * from './common/codes.js';
 export * from './common/entities.js';
 export * from './common/errors.js';

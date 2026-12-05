@@ -1,7 +1,7 @@
 // @ts-check
 import { recordAudit } from '../../../platform/uow.js';
-import { MIN_APPROVED_PHOTOS, missingRequirements } from '../domain/profile.js';
-import { applyChange } from './changes.js';
+import { MIN_APPROVED_PHOTOS } from '../domain/profile.js';
+import { applyChange, requirementsOf } from './changes.js';
 
 /**
  * Moderation of profiles (Phase 10): safety hides a reported profile and staff unhide it.
@@ -59,9 +59,7 @@ export function makeProfileModeration({ uow, read, cards, clock, media }) {
         await recordAudit(emit, trail, { action: 'profile.hide', targetType: 'user', targetId });
         return { status: next.status };
       }
-      const photos = await stores.photos.listForUser(userId);
-      const approved = photos.filter((p) => p.status === 'approved').length;
-      const status = missingRequirements(profile, approved).length === 0 ? 'active' : 'pending';
+      const status = (await requirementsOf(stores, profile)).length === 0 ? 'active' : 'pending';
       const next = await applyChange(
         { stores, emit },
         { ...profile, status, hiddenReasons: [] },

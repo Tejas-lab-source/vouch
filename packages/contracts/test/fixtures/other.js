@@ -166,6 +166,34 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.profile.onboarded.v1': {
+    valid: [envelope('profile.onboarded.v1', 1, { userId: s.ID, completedAt: s.TS })],
+    invalid: [envelope('profile.onboarded.v1', 1, { userId: s.ID })],
+  },
+  'event.profile.text_flagged.v1': {
+    valid: [
+      envelope('profile.text_flagged.v1', 1, {
+        userId: s.ID,
+        field: 'bio',
+        ruleId: 'threat',
+        ruleVersion: 1,
+        severity: 'priority',
+        text: 'some text',
+        flaggedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('profile.text_flagged.v1', 1, {
+        userId: s.ID,
+        field: 'name',
+        ruleId: 'threat',
+        ruleVersion: 1,
+        severity: 'priority',
+        text: 'x',
+        flaggedAt: s.TS,
+      }),
+    ],
+  },
   'event.photo.uploaded.v1': {
     valid: [
       envelope('photo.uploaded.v1', 1, {

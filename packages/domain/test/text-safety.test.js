@@ -81,3 +81,44 @@ describe('the feed profile', () => {
     expect(performance.now() - started).toBeLessThan(200);
   });
 });
+
+describe('profile text rules (Phase 16, ADR 0050)', () => {
+  it('refuses links, bare domains and e-mail addresses', async () => {
+    const { checkProfileText } = await import('../src/text-safety.js');
+    for (const text of [
+      'find me at https://instagram.com/aditi',
+      'my site is aditi.dev.in',
+      'mail me aditi@example.com please',
+      'www.example.org is mine',
+    ]) {
+      expect(checkProfileText(text).errors, text).toContain('link');
+    }
+  });
+
+  it('refuses phone numbers however they are written', async () => {
+    const { checkProfileText, hasPhoneNumber } = await import('../src/text-safety.js');
+    for (const text of [
+      'call 9876543210 anytime',
+      'whatsapp +91 98765 43210',
+      'my number: 98-765.43.210',
+      '(98765) 43210 is me',
+    ]) {
+      expect(hasPhoneNumber(text), text).toBe(true);
+      expect(checkProfileText(text).errors, text).toContain('phone');
+    }
+  });
+
+  it('accepts ordinary text with short numbers', async () => {
+    const { checkProfileText } = await import('../src/text-safety.js');
+    const clean = 'I am 21, in my 3rd year, and I have 2 dogs and 40 plants. Chai at 5 pm?';
+    expect(checkProfileText(clean)).toEqual({ errors: [], review: [] });
+  });
+
+  it('reports scan rules without refusing: the text is saved and reviewed', async () => {
+    const { checkProfileText } = await import('../src/text-safety.js');
+    const result = checkProfileText("I will kill you if you swipe left, I'm 15");
+    expect(result.errors).toEqual([]);
+    expect(result.review.map((r) => r.id).sort()).toEqual(['minor_age', 'threat']);
+    expect(result.review.every((r) => r.severity === 'priority')).toBe(true);
+  });
+});

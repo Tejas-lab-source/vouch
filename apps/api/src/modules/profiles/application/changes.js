@@ -3,8 +3,35 @@ import { profileUpdated } from '@vouch/contracts';
 import { missingRequirements, nextStatus } from '../domain/profile.js';
 
 /**
- * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege'} ChangedField
+ * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege' | 'lookingFor' | 'relationshipStyle' | 'interests' | 'lifestyle' | 'languages' | 'homeState' | 'heightCm' | 'course' | 'dealbreakers' | 'onboarding'} ChangedField
  */
+
+/** The type of the prompts section (ADR 0050). */
+const PROMPTS = 'prompts';
+
+/**
+ * How many prompts a person answered, from their `prompts` section.
+ * @param {readonly import('../ports.js').SectionRecord[]} sections
+ */
+export function promptCountOf(sections) {
+  const entry = sections.find((s) => s.type === PROMPTS);
+  const items = /** @type {{ items?: unknown[] } | null} */ (entry?.data)?.items;
+  return Array.isArray(items) ? items.length : 0;
+}
+
+/**
+ * What a profile still needs, read inside the caller's transaction.
+ * @param {import('../ports.js').ProfilesStores} stores
+ * @param {import('../ports.js').ProfileRecord} profile
+ */
+export async function requirementsOf(stores, profile) {
+  const [photos, sections] = await Promise.all([
+    stores.photos.listForUser(profile.userId),
+    stores.sections.listForUser(profile.userId),
+  ]);
+  const approved = photos.filter((p) => p.status === 'approved').length;
+  return missingRequirements(profile, approved, promptCountOf(sections));
+}
 
 /**
  * A transaction that can save profile changes and emit events: a unit of work in use cases, or
@@ -24,9 +51,7 @@ import { missingRequirements, nextStatus } from '../domain/profile.js';
  * @returns {Promise<import('../ports.js').ProfileRecord>}
  */
 export async function applyChange({ stores, emit }, profile, changed, at) {
-  const photos = await stores.photos.listForUser(profile.userId);
-  const approved = photos.filter((p) => p.status === 'approved').length;
-  const status = nextStatus(profile.status, missingRequirements(profile, approved));
+  const status = nextStatus(profile.status, await requirementsOf(stores, profile));
   const next = { ...profile, status };
   await stores.profiles.update(profile.userId, next, at);
   const fields = status === profile.status ? changed : [...new Set([...changed, 'status'])];

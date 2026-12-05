@@ -588,6 +588,64 @@ export function makeCases(deps) {
     }
   }
 
+  /**
+   * `profile.text_flagged.v1` (Phase 16, ADR 0050): a scan rule matched a bio or prompt answer.
+   * The text was saved; a system report puts it in front of a moderator under the rule's
+   * category and priority. An open report for the same person and category is not repeated.
+   * @param {any} payload @param {{ tx: any, emit: (e: any, p: any) => Promise<unknown> }} context
+   */
+  async function onProfileTextFlagged(payload, { tx, emit }) {
+    const stores = deps.storesFor(tx);
+    const category =
+      RULE_CATEGORY.get(payload.ruleId) ??
+      (payload.ruleId === 'money_request' ? 'spam' : 'harassment');
+    const priority =
+      category === 'suspected_minor'
+        ? 'urgent'
+        : payload.severity === 'priority'
+          ? 'priority'
+          : 'standard';
+    const id = nextId();
+    const now = clock.now();
+    const inserted = await stores.reports.insertScan({
+      id,
+      reporterId: SYSTEM_ACTOR_ID,
+      targetId: payload.userId,
+      reason: legacyReason(category),
+      category,
+      priority,
+      slaDueAt: slaDueAt(priority, now, settings.sla),
+      createdAt: now,
+      evidence: {
+        card: null,
+        messages: [],
+        note: `Profile scan: ${payload.ruleId} v${payload.ruleVersion} in the ${payload.field}. Text: "${payload.text.slice(0, 300)}"`,
+      },
+    });
+    if (!inserted) return;
+    await emit(reportCreated, {
+      reportId: id,
+      reporterId: SYSTEM_ACTOR_ID,
+      targetId: payload.userId,
+      context: 'profile',
+      reason: legacyReason(category),
+      category,
+      priority,
+      createdAt: now.toISOString(),
+    });
+    if (priority === 'urgent') {
+      setImmediate(() => {
+        void disableNow({
+          id,
+          targetId: payload.userId,
+          priority,
+          photoIds: [],
+          messageSeqs: [],
+        });
+      });
+    }
+  }
+
   /** @param {any} f @param {(id: string) => string} pub */
   const flagView = (f, pub) => ({
     flagId: f.id,
@@ -857,6 +915,7 @@ export function makeCases(deps) {
     listMyWarnings,
     acknowledgeWarning,
     onMessageFlagged,
+    onProfileTextFlagged,
     listChatFlags,
     decideChatFlag,
     chatRulePrecision,

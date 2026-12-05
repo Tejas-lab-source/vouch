@@ -28,6 +28,13 @@ export default defineModule({
   dependsOn: ['identity', 'media'],
   api: async (/** @type {any} */ ctx) => createProfilesApi((await handlersOf(ctx)).queries),
   exports: async (/** @type {any} */ ctx) => (await handlersOf(ctx)).queries.exportFor,
+  // Phase 16 (ADR 0050): the first real section type, and its card step.
+  sections: {
+    prompts: async () => (await import('./application/prompts.js')).promptsSection(),
+  },
+  contribute: {
+    'profiles.cardFields': async () => (await import('./application/prompts.js')).promptsCardStep(),
+  },
   http: {
     routes: async (/** @type {any} */ ctx) => {
       const { profilesRoutes } = await import('./adapters/http/routes.js');

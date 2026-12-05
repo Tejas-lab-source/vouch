@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 import { z } from 'zod';
 import { createPrng } from './lib/prng.js';
+import { profileV2 } from './lib/profile-v2-seed.js';
 import { uuidv7From } from '../src/platform/ids.js';
 
 /** Fixed inputs: the same seed always produces byte-identical rows. */
@@ -67,7 +68,7 @@ function nextId(prng, timestampMs) {
 
 /**
  * Builds every row in memory from the fixed seed.
- * @returns {{ cluster: object, colleges: object[], users: object[], profiles: object[], photos: object[] }}
+ * @returns {{ cluster: object, colleges: object[], users: object[], profiles: object[], photos: object[], sections: object[] }}
  */
 export function buildSeedData() {
   const prng = createPrng(SEED);
@@ -86,6 +87,8 @@ export function buildSeedData() {
   const profiles = [];
   /** @type {object[]} */
   const photos = [];
+  /** @type {object[]} */
+  const sections = [];
 
   for (let i = 0; i < USER_COUNT; i += 1) {
     const createdMs = BASE_TIME_MS + i * SIGNUP_SPACING_MS;
@@ -108,7 +111,19 @@ export function buildSeedData() {
       updated_at: new Date(createdMs),
     });
 
+    // Phase 16 (ADR 0049): Profile v2 data from its own random stream, so nothing above moves.
+    const v2 = profileV2(createPrng(SEED + 1 + i), { gender });
+    sections.push({
+      user_id: id,
+      type: 'prompts',
+      schema_version: 1,
+      data: v2.prompts,
+      position: 0,
+      updated_at: new Date(createdMs),
+    });
     profiles.push({
+      ...v2.columns,
+      onboarding_completed_at: new Date(createdMs),
       user_id: id,
       college_id: college.id,
       cluster_id: cluster.id,
@@ -143,7 +158,7 @@ export function buildSeedData() {
     }
   }
 
-  return { cluster, colleges, users, profiles, photos };
+  return { cluster, colleges, users, profiles, photos, sections };
 }
 
 /**
@@ -174,6 +189,13 @@ export async function seed(sql) {
     await insertAll(tx, 'identity.users', data.users, 'id');
     await insertAll(tx, 'profiles.profiles', data.profiles, 'user_id');
     await insertAll(tx, 'profiles.photos', data.photos, 'id');
+    for (let start = 0; start < data.sections.length; start += BATCH_SIZE) {
+      const batch = data.sections.slice(start, start + BATCH_SIZE).map((row) => ({
+        ...row,
+        data: tx.json(/** @type {any} */ (/** @type {any} */ (row).data)),
+      }));
+      await tx`INSERT INTO profiles.profile_sections ${tx(/** @type {any} */ (batch))} ON CONFLICT (user_id, type) DO NOTHING`;
+    }
   });
 
   const [counts] = await sql`

@@ -5,6 +5,7 @@ import {
   deleteMyPhoto as deleteMyPhotoEndpoint,
   EVENTS,
   getMyProfile as getMyProfileEndpoint,
+  getProfileCatalogs as getProfileCatalogsEndpoint,
   ProfileCard,
   reorderMyPhotos as reorderMyPhotosEndpoint,
   updateMyProfile as updateMyProfileEndpoint,
@@ -249,9 +250,28 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
       method: 'PATCH',
       url: '/v1/me/profile',
       headers: auth(user.token),
-      payload: { name: 'Aditi', gender: 0, interestedIn: [1], bio: 'Hello', maxAge: 26 },
+      payload: {
+        name: 'Aditi',
+        gender: 0,
+        interestedIn: [1],
+        bio: 'Hello there, this bio is long enough to pass the new rules.',
+        lookingFor: 'long_term',
+        interests: [101, 201, 301],
+        maxAge: 26,
+      },
     });
     expect(patched.statusCode).toBe(200);
+    const promptsPut = await app.http.inject({
+      method: 'PUT',
+      url: '/v1/me/profile/sections/prompts',
+      headers: { ...auth(user.token), 'content-type': 'application/json' },
+      payload: {
+        schemaVersion: 1,
+        position: 0,
+        data: { items: [{ promptId: 1, answer: 'A long walk and some chai.' }] },
+      },
+    });
+    expect(promptsPut.statusCode).toBe(200);
     expect(updateMyProfileEndpoint.response.schema.parse(patched.json())).toMatchObject({
       status: 'pending',
       missing: ['photos'],
@@ -307,7 +327,24 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
       method: 'PATCH',
       url: '/v1/me/profile',
       headers: auth(user.token),
-      payload: { name: 'Kabir', gender: 1, interestedIn: [0] },
+      payload: {
+        name: 'Kabir',
+        gender: 1,
+        interestedIn: [0],
+        bio: 'Hello there, this bio is long enough to pass the new rules.',
+        lookingFor: 'long_term',
+        interests: [101, 201, 301],
+      },
+    });
+    await app.http.inject({
+      method: 'PUT',
+      url: '/v1/me/profile/sections/prompts',
+      headers: { ...auth(user.token), 'content-type': 'application/json' },
+      payload: {
+        schemaVersion: 1,
+        position: 0,
+        data: { items: [{ promptId: 1, answer: 'A long walk and some chai.' }] },
+      },
     });
     for (const size of [800, 700]) {
       const { uploadId } = await uploadPhoto(
@@ -327,10 +364,12 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
       method: 'PATCH',
       url: '/v1/me/profile',
       headers: auth(user.token),
-      payload: { bio: 'Updated bio' },
+      payload: { bio: 'Updated bio that is long enough to pass the rules.' },
     });
     expect(await redis.exists(key)).toBe(0);
-    expect((await profilesApi.getCard(user.userId))?.bio).toBe('Updated bio');
+    expect((await profilesApi.getCard(user.userId))?.bio).toBe(
+      'Updated bio that is long enough to pass the rules.',
+    );
     // Pending profiles have no card.
     const other = await signUp();
     expect(await profilesApi.getCards([other.userId, user.userId])).toHaveLength(1);
@@ -591,11 +630,24 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
     expect(rows.map((r) => r.id)).toEqual([kept.uploadId]);
   });
 
-  it('putSection: no section types exist in v1', async () => {
+  it('GET /v1/catalogs/profile serves the versioned catalog, with a cache header', async () => {
+    const user = await signUp();
+    const response = await app.http.inject({
+      url: '/v1/catalogs/profile',
+      headers: auth(user.token),
+    });
+    expect(response.statusCode).toBe(200);
+    const catalog = getProfileCatalogsEndpoint.response.schema.parse(response.json());
+    expect(catalog.version).toBeGreaterThanOrEqual(1);
+    expect(catalog.interestGroups).toHaveLength(11);
+    expect(catalog.dealbreakerFields).not.toContain('languages');
+  });
+
+  it('putSection: only registered section types exist', async () => {
     const user = await signUp();
     const response = await app.http.inject({
       method: 'PUT',
-      url: '/v1/me/profile/sections/prompts',
+      url: '/v1/me/profile/sections/nope',
       headers: { ...auth(user.token), 'content-type': 'application/json' },
       payload: { schemaVersion: 1, position: 0, data: { answer: 'x' } },
     });
