@@ -38,7 +38,8 @@ Branch `claude/lucid-rubin-foq2uj` restarted from `main` (`23f9ecc`). ADRs from 
 - **Start Plan** written (this commit).
 - Stages 0–4 built and pushed, one commit each (`20bf016`, `87b0e22`, `fbe9f98`, `c34e5c2`, `3eb3222`); ADRs 0058–0062.
 - Stage 5: notice draft-4, restore drill and consistency grants, lawful export scope (`6150407`, CI green, all seven jobs); failure tests and 17 new mutants, 37 of 37 killed (`4a695d6`, CI green); 20,000-student load test, the `discovery.tasteSnapshot` contract-job fix and the web e2e (`903eb3f`); clean clone of `903eb3f`: install with the frozen lockfile, lint, typecheck, `contracts:check` and the discovery and Phase 17 tests all pass.
-- **Report** `phases/PHASE-17-REPORT.md` written; DESIGN.md updated. Waiting for "Approved: Phase 17 complete".
+- **Report** `phases/PHASE-17-REPORT.md` written; DESIGN.md updated.
+- **Owner: "Not approved yet. One fix first".** Read path built (about 2–3 transactions per deck call, was 4.4), launch load test added, Postgres sizing documented (ADR 0063). Steady deck p95 16 ms (met); **launch-burst deck p95 532 ms against 300 ms (not met on Postgres 0.5 CPU; 31.5 ms with 2 CPU)**. Approval **not** recorded. Waiting for the owner.
 
 ## Phase 16 run (owner, 2026-12-05)
 

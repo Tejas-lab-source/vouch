@@ -125,6 +125,18 @@ Decks already built keep serving until they expire (24 hours) or the student ref
 | Fairness report missing                                                                              | It runs on the 2nd; enqueue `discovery.fairnessMonthly` by hand.                                                                                                                         |
 | Fairness numbers moved (top-10% share or exposure Gini rising, new profiles under 0.5 of the others) | Raise `RECS_EXPLORATION_RATE` or the new-user weight through a test; do not edit decks by hand.                                                                                          |
 
+## Postgres size as Vouch grows
+
+The beta database (0.5 CPU / 1 GB) is enough for steady use (deck p95 about 16 ms, swipes about 17 ms) but **not for a launch evening**: when 100 students open their decks within 2 seconds, deck p95 is 400–770 ms because Postgres is held to its CPU share. Measured (`load/run-launch.sh`):
+
+| Students     | Postgres CPU / memory | What was measured                                                       |
+| ------------ | --------------------- | ----------------------------------------------------------------------- |
+| up to ~2,000 | 0.5 CPU / 1 GB        | steady fine; launch burst deck p95 about 530 ms (target 300 ms not met) |
+| ~2,000       | 2 CPU / 1 GB          | launch burst deck p95 31.5 ms                                           |
+| 20,000       | 1 CPU / 2 GB at least | the Phase 17 load run (0.5 CPU / 1 GB could not hold it)                |
+
+Move up one plan **before** a campus launch or when the deck p95 alert fires, and when the database CPU stays above 60%. Plans are changed in the Render dashboard (a short restart).
+
 ## Monthly fairness report
 
 The admin panel "Fairness report" and the Grafana panel show, for the last month: how evenly

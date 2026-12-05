@@ -130,6 +130,25 @@ Every target is met, and **on is not slower than off** (the differences are with
 4. Only 3,000 of the 20,000 students swipe (their first decks were warmed); the other 17,000 are candidates and have summaries and vectors.
 5. The first run of this load found the Stage 0 blocker (deck p95 692 ms) was **an artefact of the test**: the burst made 100 students fetch a fresh deck at the same moment, which is not what 100 swipes in one second look like (those students already hold cards). The script now fetches the burst students' cards first. Steady deck p95 was already about 27 ms; the plan to cut Postgres round trips per deck call (about nine today) was therefore not needed and **was not built**.
 
+### 3a. Follow-up after "Not approved yet" (read path and launch evening)
+
+Beta plan: API 1 CPU (`ROLE=serve`), worker on another CPU, Postgres 0.5 CPU / 1 GB, 2,000 students with pre-built decks, 20 swipes a second for 120 s, then 100 students opening their decks within 2 seconds (and swiping the first card after looking at it for 2–5 s), `load/run-launch.sh`. Section 3's earlier note 5 (read path "not needed") was wrong for this scenario and is withdrawn.
+
+| Measure                                   | Target    | Before | After                          | With Postgres 2 CPU |
+| ----------------------------------------- | --------- | ------ | ------------------------------ | ------------------- |
+| Postgres transactions per deck call (1st) | about 2   | 4.38   | 3.07                           | 3.07                |
+| Postgres transactions per deck call (2nd) | about 2   | n/m    | 2.07                           |                     |
+| `GET /v1/deck` p95, steady                | < 100 ms  | 35 ms  | 16 ms                          | 14 ms               |
+| `GET /v1/deck` p95, launch burst          | < 300 ms  | 421 ms | **532 ms** (390–770 over runs) | 31.5 ms             |
+| `POST /v1/swipes` p95, steady             | unchanged | 15 ms  | 17 ms                          | 11 ms               |
+| HTTP errors                               |           | 0      | 0                              | 0                   |
+
+(The "before" scenario had no think time before the first swipe, so the burst figures are not exactly like for like. The earlier estimate of about nine transactions was a count including per-card work; the measured figure before the change was 4.38.)
+
+**Built:** one combined safety statement per page (`readCheck`) plus the Redis block set; card data from the card cache only (1-hour life, warmed by the deck build); new view `safety.active_bans_v`; a 5-minute in-process memo of taste features; a test that blocked, banned, expired-ban, hidden and unmatched people are never served and that a failing check serves nothing (ADR 0063).
+
+**Targets not met: launch burst p95 532 ms against 300 ms. Approval is not recorded.** What is slow and why: during the 2 seconds Postgres at 0.5 CPU is held to its quota (the container's CPU throttle counters rise while the API uses only about 30% of its CPU). The deck call itself is now 2–3 transactions, but each served page also makes the worker insert into the inbox and the interaction log, and 100 students swipe at once; all of that shares the 0.5 CPU. The same run with Postgres at 2 CPUs: 31.5 ms. So the fix is the database size, not more code on the read path. The runbook and `infrastructure.md` now state the Postgres sizes (0.5 CPU / 1 GB is not enough for a launch burst; the 20,000-student run needed 1 CPU / 2 GB). Re-consent: no change, as instructed.
+
 ## 4. Decisions taken without the owner (most secure, private and simple)
 
 Stage 0–4 decisions are in ADRs 0058–0062. Added in Stage 5:
