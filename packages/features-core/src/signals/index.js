@@ -28,13 +28,17 @@ export function dwellBucket(ms) {
  * A small buffer for signals (ADR 0055): each (card, kind) is queued once, a batch goes out
  * every few seconds and when the app goes to the background, and a failed send is dropped (a
  * lost signal costs nothing; a retry loop would). Nothing is kept on the device.
- * @param {{ send: (signals: Signal[]) => Promise<unknown>, enabled: () => boolean, intervalMs?: number, timers?: { set: typeof setInterval, clear: typeof clearInterval } }} options
+ * @param {{ send: (signals: Signal[]) => Promise<unknown>, enabled: () => boolean, intervalMs?: number, timers?: { set: (fn: () => void, ms: number) => any, clear: (id: any) => void } }} options
  */
 export function createSignalBuffer({
   send,
   enabled,
   intervalMs = FLUSH_MS,
-  timers = { set: setInterval, clear: clearInterval },
+  timers = {
+    // Wrapped: a browser's `setInterval` throws "Illegal invocation" when called as a method.
+    set: (/** @type {() => void} */ fn, /** @type {number} */ ms) => setInterval(fn, ms),
+    clear: (/** @type {any} */ id) => clearInterval(id),
+  },
 }) {
   /** @type {Signal[]} */
   let queue = [];

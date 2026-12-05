@@ -67,6 +67,33 @@ const SESSION = /** @type {any} */ ({
   session: { subscribe: () => () => {}, accessToken: () => 'token', end: async () => {} },
 });
 
+describe('signal buffer timers in a browser', () => {
+  it('the default timers are not called as methods (a browser throws "Illegal invocation")', () => {
+    const real = { set: globalThis.setInterval, clear: globalThis.clearInterval };
+    // Like a browser: these only work when `this` is the window (here: globalThis).
+    /** @type {any} */ (globalThis).setInterval = function strictSet(/** @type {any[]} */ ...args) {
+      if (this !== globalThis && this !== undefined) throw new TypeError('Illegal invocation');
+      return /** @type {any} */ (real.set)(...args);
+    };
+    /** @type {any} */ (globalThis).clearInterval = function strictClear(
+      /** @type {any[]} */ ...args
+    ) {
+      if (this !== globalThis && this !== undefined) throw new TypeError('Illegal invocation');
+      return /** @type {any} */ (real.clear)(...args);
+    };
+    try {
+      const buffer = createSignalBuffer({ send: async () => {}, enabled: () => true });
+      expect(() => {
+        buffer.start();
+        buffer.stop();
+      }).not.toThrow();
+    } finally {
+      globalThis.setInterval = real.set;
+      globalThis.clearInterval = real.clear;
+    }
+  });
+});
+
 describe('card signals hook', () => {
   /** @param {boolean} on */
   const config = (on) => ({

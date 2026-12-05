@@ -12,6 +12,7 @@ export default async function globalSetup() {
   process.env.E2E_ADMIN_URL = stack.adminURL;
   process.env.E2E_MOBILE_URL = stack.mobileURL ?? '';
   process.env.E2E_API_URL = stack.apiURL;
+  process.env.E2E_DATABASE_URL = stack.databaseURL;
   process.env.E2E_ADMIN = JSON.stringify(stack.admin);
   return stack.stop;
 }

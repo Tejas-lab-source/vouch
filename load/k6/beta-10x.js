@@ -12,6 +12,7 @@ const WS = BASE.replace(/^http/, 'ws') + '/socket.io/?EIO=4&transport=websocket'
 const DURATION_S = Number(__ENV.DURATION_S || 300);
 const RAMP_S = Number(__ENV.RAMP_S || 60);
 const SCALE = Number(__ENV.SCALE || 1); // 1 = 10x the beta peak
+const SIGNALS = __ENV.SIGNALS !== '0'; // Phase 16: send discovery signals with swipes
 const SOCKETS = Math.round(6000 * SCALE);
 const SOCKETS_PER_VU = 100;
 const MESSAGES_PER_S = 31 * SCALE;
@@ -34,6 +35,7 @@ const ROUTES = [
   'getNotificationPrefs',
   'getDeck',
   'swipe',
+  'postDiscoverySignals',
 ];
 const routeTrend = Object.fromEntries(ROUTES.map((r) => [r, new Trend(`route_${r}`, true)]));
 const httpErrors = new Counter('http_errors');
@@ -65,6 +67,15 @@ export const options = {
       startTime: `${RAMP_S}s`,
       preAllocatedVUs: 200,
       maxVUs: 1500,
+    },
+    // Phase 16: a burst of 100 swipes in one second, once, in the middle of the run.
+    swipeBurst: {
+      executor: 'per-vu-iterations',
+      exec: 'swipe',
+      vus: 100,
+      iterations: 1,
+      startTime: `${RAMP_S + Math.round(DURATION_S / 2)}s`,
+      maxDuration: '30s',
     },
     swipe: {
       executor: 'constant-arrival-rate',
@@ -128,6 +139,21 @@ export function swipe() {
     if (cards.length === 0) return;
   }
   const targetId = cards.shift();
+  // Phase 16: the signals a client sends with a swipe (a profile opened, with its dwell bucket).
+  // `SIGNALS=0` leaves them out, to compare tracking on and off (the server flag is
+  // RECS_TRACKING_ENABLED).
+  if (SIGNALS && Math.random() < 0.8) {
+    record(
+      'postDiscoverySignals',
+      http.post(
+        `${BASE}/v1/discovery/signals`,
+        JSON.stringify({
+          signals: [{ targetId, kind: 'profile_open', dwell: 1 + Math.floor(Math.random() * 3) }],
+        }),
+        { headers: { ...auth(me).headers, 'idempotency-key': uuid() } },
+      ),
+    );
+  }
   const res = http.post(
     `${BASE}/v1/swipes`,
     JSON.stringify({ swipeId: uuid(), targetId, direction: Math.random() < 0.5 ? 'like' : 'pass' }),

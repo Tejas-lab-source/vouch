@@ -382,7 +382,29 @@ not_after)`, `SECURITY DEFINER`, executable by `vouch_discovery` only.
 | Held rows (legal hold)                 | until the hold ends, then as above                 | copied out before a drop; deleted by the job              |
 | Inbox rows of the `discovery` consumer | 7 days (others 30)                                 | `platform.retention` inbox task                           |
 
-### Storage (to be measured in Stage 4)
+### Storage (measured in Stage 4)
 
-Planning figures: about 90 bytes a row with its two indexes at about 150. Stage 4 measures
-the real row size and the daily growth from the load run and replaces these.
+Measured with `MEASURE_INTERACTIONS=1 pnpm --filter @vouch/api exec vitest run test/db/measure-interactions.test.js`:
+400,000 rows in one partition, a realistic mix (60% impressions, 15% opens, 5% photos, 10%
+likes, 8% passes, 2% matches), `VACUUM`ed, indexes built by bulk insert in random order
+(worst case).
+
+| Part                           | Bytes per row |
+| ------------------------------ | ------------- |
+| Heap                           | 86            |
+| Two indexes (`user`, `target`) | 96            |
+| **Total**                      | **182**       |
+
+The planning figures (90 + 150 = 240) were high. Growth per day, for a day of one student:
+about 40 impressions, 40 swipes, 8 profile opens and 2 photo signals = **90 rows, 16 KB**.
+
+| Daily active students | Rows a day | Growth a day | Steady state (60-day impressions, 180-day rest) |
+| --------------------- | ---------- | ------------ | ----------------------------------------------- |
+| 1,000                 | 90,000     | 16 MB        | about 2.0 GB                                    |
+| 5,000                 | 450,000    | 82 MB        | about 10 GB                                     |
+
+Impressions are 44% of the rows but live for a third of the time, so they are about a fifth of
+the steady state. If storage ever matters, the cheapest levers are the impression window
+(`INTERACTIONS_IMPRESSION_RETENTION_DAYS`) and dropping the `target` index after Phase 17 shows
+whether it is used. The `vouch_interactions_partition_bytes` gauge on the Recommendations ingestion
+dashboard shows the real figure.

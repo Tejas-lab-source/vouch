@@ -141,7 +141,9 @@ describe('interaction log maintenance (Phase 16)', () => {
       const thisMonth = monthOf(now);
       const old = addMonths(thisMonth, -8);
       const mid = addMonths(thisMonth, -3);
-      for (const start of [old, mid]) {
+      // The month that holds the 180-day cutoff: part of it is inside retention, so it stays.
+      const straddle = monthOf(new Date(now.getTime() - 180 * DAY));
+      for (const start of [old, mid, straddle]) {
         await db.sql.unsafe(
           `CREATE TABLE discovery.${nameOf(start)} PARTITION OF discovery.interactions
          FOR VALUES FROM ('${start.toISOString()}') TO ('${addMonths(start, 1).toISOString()}')`,
@@ -160,6 +162,7 @@ describe('interaction log maintenance (Phase 16)', () => {
       await put(held, other, 1, at(mid));
       await put(other, third, 1, at(mid));
       await put(other, third, 4, at(mid));
+      await put(other, third, 4, new Date(straddle.getTime() + DAY));
       // Recent: an impression inside 60 days stays.
       await put(other, third, 1, new Date(now.getTime() - 10 * DAY));
       await db.sql`INSERT INTO identity.legal_holds (id, user_id, reason, placed_by)
@@ -175,6 +178,7 @@ describe('interaction log maintenance (Phase 16)', () => {
       ).map((r) => r.relname);
       expect(names).not.toContain(nameOf(old));
       expect(names).toContain(nameOf(mid));
+      expect(names).toContain(nameOf(straddle));
       // Held person's rows (as actor and as target) survived the drop; the stranger's did not.
       const heldRows = await db.sql`SELECT user_id, target_id FROM discovery.interactions_held`;
       expect(heldRows).toHaveLength(2);
@@ -182,7 +186,7 @@ describe('interaction log maintenance (Phase 16)', () => {
       // Impressions: the held person's kept, the other's old one deleted, the like kept, recent kept.
       const rest =
         await db.sql`SELECT user_id, kind FROM discovery.interactions ORDER BY kind, user_id`;
-      expect(rest.map((r) => r.kind).sort()).toEqual([1, 1, 4]);
+      expect(rest.map((r) => r.kind).sort()).toEqual([1, 1, 4, 4]);
       expect(rest.filter((r) => r.kind === 1).some((r) => r.user_id === held.id)).toBe(true);
       // Gauges for the dashboard.
       expect(gauges.some((g) => g.name === 'vouch_interactions_partition_bytes')).toBe(true);
