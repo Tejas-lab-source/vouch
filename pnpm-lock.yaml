@@ -166,6 +166,9 @@ importers:
       '@vouch/domain':
         specifier: workspace:*
         version: link:../../packages/domain
+      '@vouch/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       bullmq:
         specifier: 6.7.8
         version: 6.7.8(ioredis@6.0.0)(pg@8.23.1)

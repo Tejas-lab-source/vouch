@@ -405,6 +405,15 @@ export const en = Object.freeze({
   'settings.pushDenied':
     'Notifications are off for Vouch in your device settings. Turn them on there to get pushes.',
   'settings.privacy.chat.title': 'Chat privacy',
+  'settings.personalise': 'Personalise my deck',
+  'settings.personalise.hint':
+    'Learn from the cards you like and pass, to order your deck. Off: your deck is ordered from profiles only, and nothing new is learned from you.',
+  'settings.personalise.reset': 'Reset my recommendations',
+  'settings.personalise.resetHint':
+    'Forget everything learned from your swipes. Your swipes and matches are not changed.',
+  'settings.personalise.resetConfirm': 'Yes, forget it',
+  'settings.personalise.resetCancel': 'Keep it',
+  'settings.personalise.resetDone': 'Done. Your deck will start fresh.',
   'settings.readReceipts': 'Share read receipts',
   'settings.readReceipts.hint':
     'Off by default. When on, people who also share theirs can see when you have read their messages, and you can see when they have read yours.',

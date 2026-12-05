@@ -18,6 +18,8 @@ import {
   lifestyle,
   relationshipStyle,
 } from '../application/scorers/profile.js';
+import { relevance as relevanceScorer } from '../application/scorers/learning.js';
+import { makeTaste } from '../application/taste.js';
 import { makeNextCards } from '../application/next-cards.js';
 import { completeness } from '../application/scorers/completeness.js';
 import { exposureCap } from '../application/scorers/exposure-cap.js';
@@ -28,6 +30,8 @@ import { createCandidateSource } from './pg/candidate-source.js';
 import { createHandTunedRanker } from './ranker/hand-tuned.js';
 import { createDiscoveryStores } from './pg/stores.js';
 import { createDeckStore, createMarks } from './redis/deck-store.js';
+import { featureLabel } from './labels.js';
+import { createTasteStore } from './redis/taste-store.js';
 
 const definedOn = new WeakSet();
 
@@ -99,8 +103,12 @@ export function buildDiscoveryDeps(ctx) {
     weightStyle: config.DISCOVERY_WEIGHT_STYLE,
     explorationRate: config.RECS_EXPLORATION_RATE,
     congestionPending: config.RECS_CONGESTION_PENDING,
+    weightRelevance: config.DISCOVERY_WEIGHT_RELEVANCE,
+    minSwipes: config.RECS_MIN_SWIPES,
   };
   const backlog = createBacklogCounts(source);
+  /** Set below, once the dependencies exist: the learning scorer reads through it. @type {ReturnType<typeof makeTaste> | null} */
+  let tasteApi = null;
   const safety = ctx.deps.safety;
   // The profile scorers that need no viewer: also what the cold deck ranks by (Phase 17).
   const coldScorers = [
@@ -140,13 +148,17 @@ export function buildDiscoveryDeps(ctx) {
       language(),
       relationshipStyle(),
       congestion({ threshold: settings.congestionPending, counts: backlog.counts }),
+      // Phase 17, Stage 2 (ADR 0060): learned relevance; says "does not apply" unless learning is on.
+      relevanceScorer({
+        relevance: (viewer, candidate) => tasteApi?.relevance(viewer, candidate) ?? null,
+      }),
     ]) {
       pipelines.contribute(SCORERS, step);
     }
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[] }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste> }} */
   const deps = {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('discovery', createDiscoveryStores),
@@ -180,6 +192,19 @@ export function buildDiscoveryDeps(ctx) {
       perMinute: config.SIGNALS_PER_MINUTE,
     },
   };
+  // Phase 17, Stage 2 (ADR 0060): learning from swipes.
+  deps.taste = createTasteStore({
+    redis: redis.command,
+    ttlSeconds: config.RECS_TASTE_TTL_DAYS * 24 * 3600,
+    threshold: config.RECS_SELECTIVITY_THRESHOLD,
+  });
+  deps.label = featureLabel;
+  deps.learning = {
+    minSwipes: config.RECS_MIN_SWIPES,
+    snapshotMinutes: config.RECS_TASTE_SNAPSHOT_MINUTES,
+  };
+  deps.tasteApi = makeTaste(/** @type {any} */ (deps));
+  tasteApi = deps.tasteApi;
   return deps;
 }
 
@@ -192,5 +217,6 @@ export function buildDiscoveryHandlers(deps) {
     consumers: makeDiscoveryConsumers(deps),
     interactions,
     postSignals: interactions.postSignals,
+    taste: deps.tasteApi,
   };
 }

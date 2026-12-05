@@ -499,6 +499,23 @@ export const httpFixtures = {
     invalid: [{ accepted: -1 }, {}],
   },
 
+  'putPersonalisation.body': {
+    valid: [{ personalise: true }, { personalise: false }],
+    invalid: [{}, { personalise: 'yes' }, { personalise: true, extra: 1 }],
+  },
+  'putPersonalisation.response': {
+    valid: [{ personalise: true }],
+    invalid: [{ personalise: null }],
+  },
+  'getPersonalisation.response': {
+    valid: [{ personalise: false }],
+    invalid: [{}, { personalise: 1 }],
+  },
+  'resetRecommendations.response': {
+    valid: [{ reset: true }],
+    invalid: [{ reset: false }, {}],
+  },
+
   // matching
   'swipe.body': {
     valid: [{ swipeId: s.UUID4, targetId: s.PUBLIC_ID, direction: 'like' }],

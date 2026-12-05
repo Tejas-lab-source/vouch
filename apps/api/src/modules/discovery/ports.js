@@ -17,6 +17,8 @@
  *   Phase 17: the cluster's most recently active eligible people, for the cold deck.
  * @property {(ids: readonly string[]) => Promise<Map<string, number>>} pendingLikes
  *   Phase 17: unanswered incoming likes per person (counts only; people with none are absent).
+ * @property {(ids: readonly string[]) => Promise<Map<string, import('./domain/taste.js').Featured>>} featuresOf
+ *   Phase 17, Stage 2: the learning features of each active person in `ids`.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
  * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
  *   Phase 15A: ids hidden from the viewer by "only my college".
@@ -36,6 +38,25 @@
  * @property {(userId: string) => Promise<void>} drop
  * @property {(ids: readonly string[], day: string) => Promise<Map<string, number>>} exposure
  * @property {(ids: readonly string[], day: string) => Promise<void>} countExposure
+ */
+
+/**
+ * Taste counters and summaries in Redis (Phase 17, Stage 2, ADR 0060).
+ * @typedef {object} TasteStore
+ * @property {(uid: string, kind: 's' | 'l' | 'p', pairs: ReadonlyArray<readonly [string, number]>) => Promise<'ok' | 'off' | 'missing'>} update
+ *   One command: shown (`s`), like (`l`) or pass (`p`). `off` when the student turned learning
+ *   off; `missing` when Redis has no counters (restore them from Postgres, then retry).
+ * @property {(uid: string, rows: ReadonlyArray<{ feature: string, shown: number, liked: number }>) => Promise<void>} restore
+ * @property {(count: number) => Promise<string[]>} takeDirty  Students changed since the last snapshot.
+ * @property {(uids: readonly string[]) => Promise<void>} markDirty
+ * @property {(uid: string) => Promise<Map<string, { shown: number, liked: number }> | null>} counters
+ * @property {(uid: string, summary: import('./domain/taste.js').Summary) => Promise<void>} putSummary
+ * @property {(uids: readonly string[]) => Promise<Map<string, import('./domain/taste.js').Summary | null>>} summaries
+ * @property {(uids: readonly string[]) => Promise<Set<string>>} offAmong
+ * @property {(uid: string, off: boolean) => Promise<void>} setOff
+ * @property {(uids: readonly string[]) => Promise<void>} replaceOff
+ * @property {(uid: string) => Promise<void>} clear
+ * @property {() => Promise<{ used: number, max: number, ratio: number | null }>} memory
  */
 
 /**
@@ -63,6 +84,8 @@
  * @property {number} [weightStyle]
  * @property {number} [explorationRate]
  * @property {number} [congestionPending]
+ * @property {number} [weightRelevance]
+ * @property {number} [minSwipes]
  */
 
 /**

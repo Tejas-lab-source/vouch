@@ -798,6 +798,15 @@ export const getNotificationPrefs = (client, input = {}) =>
   client.call(ENDPOINTS.getNotificationPrefs, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/personalisation — Whether the deck is personalised from the student’s own swipes (Phase 17, ADR 0060).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getPersonalisation.response.schema>>}
+ */
+export const getPersonalisation = (client, input = {}) =>
+  client.call(ENDPOINTS.getPersonalisation, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/catalogs/profile — The Profile v2 catalogs: interests, prompts, courses, languages, states and enums.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -978,6 +987,15 @@ export const putNotificationPrefs = (client, input) =>
   client.call(ENDPOINTS.putNotificationPrefs, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/me/personalisation — Turn "Personalise my deck" on or off (Phase 17, ADR 0060).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putPersonalisation.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putPersonalisation.response.schema>>}
+ */
+export const putPersonalisation = (client, input) =>
+  client.call(ENDPOINTS.putPersonalisation, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/profile/sections/{type} — Create or replace one profile section (extension point 9).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putProfileSection.params>, body: import('zod').input<typeof import('@vouch/contracts').putProfileSection.body>, signal?: AbortSignal }} input
@@ -1075,6 +1093,15 @@ export const requestPhoneOtp = (client, input) =>
  */
 export const requestReverifyOtp = (client, input) =>
   client.call(ENDPOINTS.requestReverifyOtp, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/recommendations/reset — Forget everything learned from the student’s swipes (Phase 17, ADR 0060).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').resetRecommendations.response.schema>>}
+ */
+export const resetRecommendations = (client, input = {}) =>
+  client.call(ENDPOINTS.resetRecommendations, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/me/reverify — Phase 15A: confirm the college-email code and the new graduation year.
@@ -1871,6 +1898,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getPersonalisation: {
+    id: 'getPersonalisation',
+    method: 'GET',
+    path: '/v1/me/personalisation',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getProfileCatalogs: {
     id: 'getProfileCatalogs',
     method: 'GET',
@@ -2011,6 +2045,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  putPersonalisation: {
+    id: 'putPersonalisation',
+    method: 'PUT',
+    path: '/v1/me/personalisation',
+    auth: 'user',
+    idempotency: 'none',
+  },
   putProfileSection: {
     id: 'putProfileSection',
     method: 'PUT',
@@ -2085,6 +2126,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'requestReverifyOtp',
     method: 'POST',
     path: '/v1/me/reverify/otp',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  resetRecommendations: {
+    id: 'resetRecommendations',
+    method: 'POST',
+    path: '/v1/me/recommendations/reset',
     auth: 'user',
     idempotency: 'header',
   },

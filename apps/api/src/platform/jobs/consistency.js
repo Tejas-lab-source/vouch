@@ -45,6 +45,10 @@ export const USER_DATA = Object.freeze([
   ['discovery.interactions', 'target_id'],
   ['discovery.interactions_held', 'user_id'],
   ['discovery.interactions_held', 'target_id'],
+  // Phase 17, Stage 2 (ADR 0060): what was learned from a student's swipes goes with the account.
+  ['discovery.taste_counts', 'user_id'],
+  ['discovery.taste_summary', 'user_id'],
+  ['discovery.taste_settings', 'user_id'],
 ]);
 
 /**

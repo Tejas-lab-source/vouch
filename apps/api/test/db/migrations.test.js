@@ -64,6 +64,7 @@ const EXPECTED_MIGRATIONS = [
   '20261207100200_chat_milestones',
   '20261208100000_matching_like_backlog',
   '20261208100100_discovery_interactions_slot',
+  '20261209100000_discovery_taste',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -92,6 +93,9 @@ const EXPECTED_TABLES = [
   'clubs.posts',
   'discovery.interactions',
   'discovery.interactions_held',
+  'discovery.taste_counts',
+  'discovery.taste_settings',
+  'discovery.taste_summary',
   'identity.appeal_tokens',
   'identity.auth_sessions',
   'identity.banned_emails',

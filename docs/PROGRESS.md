@@ -848,3 +848,4 @@ Owner instructions recorded here so the phase that owns them picks them up.
     and the pull-request run of `3b64715`) during the invariant tests. Raise the limit (for
     example to 15 minutes) or split the invariant tests into their own job.
 - Stage 1 (R3 ranking, reasons, fairness): built, discovery/phase16/db tests green; ADR 0059.
+- Stage 2 (R4 learning from swipes, off until the gate): built; 20 counter/snapshot/control tests + 5 end-to-end tests; ADR 0060.

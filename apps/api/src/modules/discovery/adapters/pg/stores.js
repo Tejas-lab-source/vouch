@@ -66,6 +66,72 @@ export function createDiscoveryStores(tx) {
             ) x GROUP BY kind ORDER BY kind`
         ),
     },
+    // Phase 17, Stage 2 (ADR 0060): durable taste counters, summaries and the student's setting.
+    taste: {
+      /** @param {string} userId */
+      counts: async (userId) =>
+        /** @type {{ feature: string, shown: number, liked: number }[]} */ (
+          await tx`SELECT feature, shown, liked FROM discovery.taste_counts WHERE user_id = ${userId}`
+        ),
+      /**
+       * Copies counters from Redis; only rows that changed are written (a primary-key-only table,
+       * so an update is a HOT update).
+       * @param {string} userId @param {{ feature: string, shown: number, liked: number }[]} rows
+       */
+      upsertCounts: async (userId, rows) => {
+        if (rows.length === 0) return 0;
+        return (
+          await tx`INSERT INTO discovery.taste_counts (user_id, feature, shown, liked)
+            SELECT ${userId}::uuid, * FROM unnest(
+              ${rows.map((r) => r.feature)}::text[],
+              ${rows.map((r) => r.shown)}::int[],
+              ${rows.map((r) => r.liked)}::int[])
+            ON CONFLICT (user_id, feature) DO UPDATE
+              SET shown = EXCLUDED.shown, liked = EXCLUDED.liked
+              WHERE (discovery.taste_counts.shown, discovery.taste_counts.liked)
+                IS DISTINCT FROM (EXCLUDED.shown, EXCLUDED.liked)`
+        ).count;
+      },
+      /** @param {string} userId @param {{ n: number, o: number, w: Record<string, number> }} summary */
+      putSummary: async (userId, summary) =>
+        tx`INSERT INTO discovery.taste_summary (user_id, swipes, overall, weights, updated_at)
+          VALUES (${userId}, ${summary.n}, ${summary.o}, ${tx.json(summary.w)}, now())
+          ON CONFLICT (user_id) DO UPDATE SET swipes = EXCLUDED.swipes,
+            overall = EXCLUDED.overall, weights = EXCLUDED.weights, updated_at = now()`,
+      /** @param {readonly string[]} userIds */
+      summaries: async (userIds) =>
+        /** @type {{ userId: string, swipes: number, overall: number, weights: Record<string, number>, updatedAt: Date }[]} */ (
+          userIds.length === 0
+            ? []
+            : await tx`SELECT user_id, swipes, overall, weights, updated_at
+                FROM discovery.taste_summary WHERE user_id = ANY(${[...userIds]}::uuid[])`
+        ),
+      /** Everything about one student's taste: counters and summary (reset, deletion). @param {string} userId */
+      remove: async (userId) => {
+        const a = await tx`DELETE FROM discovery.taste_counts WHERE user_id = ${userId}`;
+        const b = await tx`DELETE FROM discovery.taste_summary WHERE user_id = ${userId}`;
+        return a.count + b.count;
+      },
+      /** @param {string} userId */
+      personalised: async (userId) =>
+        (await tx`SELECT personalise FROM discovery.taste_settings WHERE user_id = ${userId}`)[0]
+          ?.personalise ?? true,
+      /** @param {string} userId @param {boolean} personalise */
+      setPersonalised: async (userId, personalise) =>
+        tx`INSERT INTO discovery.taste_settings (user_id, personalise, updated_at)
+          VALUES (${userId}, ${personalise}, now())
+          ON CONFLICT (user_id) DO UPDATE SET personalise = EXCLUDED.personalise, updated_at = now()`,
+      /** Students who turned learning off, to rebuild the Redis set after a loss. */
+      offUsers: async () =>
+        /** @type {string[]} */ (
+          (await tx`SELECT user_id FROM discovery.taste_settings WHERE NOT personalise`).map(
+            (r) => r.userId,
+          )
+        ),
+      /** Erasure. @param {string} userId */
+      removeSettings: async (userId) =>
+        tx`DELETE FROM discovery.taste_settings WHERE user_id = ${userId}`,
+    },
     maintenance: {
       /** @param {number} monthsAhead */
       ensurePartitions: async (monthsAhead) =>

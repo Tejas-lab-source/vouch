@@ -50,7 +50,19 @@ export function createHandTunedRanker(settings) {
       ['discovery.lifestyle', settings.weightLifestyle ?? 0],
       ['discovery.language', settings.weightLanguage ?? 0],
       ['discovery.style', settings.weightStyle ?? 0],
+      ['discovery.relevance', settings.weightRelevance ?? 0],
     ]),
+    // Learned relevance takes the place of the profile scorers when it applies (ADR 0060).
+    replaces: {
+      id: 'discovery.relevance',
+      ids: [
+        'discovery.intent',
+        'discovery.interests',
+        'discovery.lifestyle',
+        'discovery.language',
+        'discovery.style',
+      ],
+    },
     gates: ['discovery.exposureCap', 'discovery.congestion'],
     maxRun: MAX_RUN,
   };

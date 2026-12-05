@@ -3,7 +3,7 @@
 /**
  * @typedef {object} Scored
  * @property {{ userId: string, collegeId?: string, interests?: readonly number[] }} candidate
- * @property {Map<string, { score: number, reason: string }>} scores  Scorer id → output.
+ * @property {Map<string, { score: number, reason: string, applies?: boolean }>} scores  Scorer id → output.
  */
 
 /**
@@ -29,6 +29,8 @@
  * @property {{ every: number, seed: number, goodEnough: number } | null} [exploration]
  *   Phase 17: every `every`-th slot is a good-enough candidate from outside the top ranks, drawn
  *   with a PRNG seeded per build; `goodEnough` is the share of the deck's median total it needs.
+ * @property {{ id: string, ids: readonly string[] } | null} [replaces]  Phase 17, Stage 2: when the
+ *   scorer `id` reports `applies: true`, it takes the place of the scorers in `ids` for that candidate.
  * @property {number} [maxRun]  Phase 17: no more than this many in a row with the same top interest.
  */
 
@@ -45,7 +47,10 @@ export function rank(scored, config) {
     let gate = 1;
     /** @type {string[]} */
     const reasons = [];
-    for (const [id, { score, reason }] of entry.scores) {
+    const learned = config.replaces ? entry.scores.get(config.replaces.id) : undefined;
+    const replaced = learned?.applies === true ? config.replaces?.ids : undefined;
+    for (const [id, { score, reason, applies }] of entry.scores) {
+      if (applies === false || replaced?.includes(id)) continue;
       reasons.push(`${id}=${score.toFixed(2)} (${reason})`);
       if (config.gates.includes(id)) gate *= score;
       else sum += (config.weights.get(id) ?? 0) * score;

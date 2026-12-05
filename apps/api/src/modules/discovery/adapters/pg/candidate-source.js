@@ -109,6 +109,34 @@ export function createCandidateSource({ db }) {
             ).map((row) => [/** @type {string} */ (row.userId), Number(row.pending)]),
           ),
 
+    // Phase 17, Stage 2 (ADR 0060): the features of the cards a student was shown or swiped on.
+    // People who are no longer active are absent (nothing is learned from them).
+    featuresOf: async (ids) =>
+      ids.length === 0
+        ? new Map()
+        : new Map(
+            (
+              await db.read(
+                'discovery',
+                (tx) => tx`SELECT c.user_id, c.looking_for, c.interests::int[] AS interests,
+                    c.drinking, c.smoking, c.workout, c.diet, c.course::int AS course
+                  FROM profiles.candidates_v c WHERE c.user_id = ANY(${[...ids]}::uuid[])`,
+                { replica: true },
+              )
+            ).map((row) => [
+              /** @type {string} */ (row.userId),
+              {
+                lookingFor: row.lookingFor ?? null,
+                interests: row.interests ?? [],
+                drinking: row.drinking ?? null,
+                smoking: row.smoking ?? null,
+                workout: row.workout ?? null,
+                diet: row.diet ?? null,
+                course: row.course ?? null,
+              },
+            ]),
+          ),
+
     // Phase 17 (cold deck): the cluster's most recently active people, not tied to a viewer.
     clusterPool: (clusterId, today, limit) =>
       db.read(

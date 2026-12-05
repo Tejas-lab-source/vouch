@@ -6079,6 +6079,157 @@
         "additionalProperties": false
       }
     },
+    "getPersonalisation": {
+      "module": "discovery",
+      "method": "GET",
+      "path": "/v1/me/personalisation",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "personalise": {
+            "type": "boolean",
+            "description": "Whether the deck is personalised from the student’s swipes."
+          }
+        },
+        "required": [
+          "personalise"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "putPersonalisation": {
+      "module": "discovery",
+      "method": "PUT",
+      "path": "/v1/me/personalisation",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "personalise": {
+              "type": "boolean",
+              "description": "Whether the deck is personalised from the student’s swipes."
+            }
+          },
+          "required": [
+            "personalise"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "personalise": {
+            "type": "boolean",
+            "description": "Whether the deck is personalised from the student’s swipes."
+          }
+        },
+        "required": [
+          "personalise"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "resetRecommendations": {
+      "module": "discovery",
+      "method": "POST",
+      "path": "/v1/me/recommendations/reset",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "reset"
+        ],
+        "additionalProperties": false
+      }
+    },
     "swipe": {
       "module": "matching",
       "method": "POST",

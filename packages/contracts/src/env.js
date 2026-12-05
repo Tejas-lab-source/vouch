@@ -277,6 +277,44 @@ export const EnvSchema = z
       .describe(
         'Share of deck slots (every 1/rate-th) given to a good-enough candidate from outside the top ranks.',
       ),
+    // Phase 17, Stage 2 (ADR 0060): learning from swipes.
+    RECS_SELECTIVITY_THRESHOLD: z.coerce
+      .number()
+      .min(0.5)
+      .max(0.99)
+      .default(0.8)
+      .describe(
+        'A student whose like rate over their last 100 swipes is above this has their likes counted proportionally less.',
+      ),
+    RECS_MIN_SWIPES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000)
+      .default(30)
+      .describe(
+        'Both people need this many swipes before learned relevance replaces profile scores.',
+      ),
+    RECS_TASTE_SNAPSHOT_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(5)
+      .describe('How often changed taste counters are copied from Redis to Postgres.'),
+    RECS_TASTE_TTL_DAYS: z.coerce
+      .number()
+      .int()
+      .min(7)
+      .max(365)
+      .default(60)
+      .describe('Inactive taste counters leave Redis after this long and reload on demand.'),
+    DISCOVERY_WEIGHT_RELEVANCE: z.coerce
+      .number()
+      .min(0)
+      .max(10)
+      .default(0.65)
+      .describe('Weight of learned relevance, which replaces the profile scorers when it applies.'),
     DISCOVERY_RECENCY_HALF_LIFE_HOURS: z.coerce.number().min(1).max(720).default(72),
     DISCOVERY_NEW_USER_DAYS: z.coerce.number().int().min(1).max(60).default(7),
     DISCOVERY_EXPOSURE_CAP: z.coerce.number().int().min(1).max(100_000).default(300),
