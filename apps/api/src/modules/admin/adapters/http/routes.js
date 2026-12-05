@@ -46,6 +46,11 @@ import {
   listReports,
   listVerificationReviews,
   putFlag,
+  listExperiments,
+  startExperiment,
+  stopExperiment,
+  getRecsMetrics,
+  getFairnessReports,
   unblockUsers,
   listGrievances,
   resolveGrievance,
@@ -135,6 +140,11 @@ export function adminRoutes(h) {
     [listAuditLog, (r) => r.query, h.listAuditLog],
     [listFlags, () => ({}), h.listFlags],
     [putFlag, (r) => ({ ...r.params, ...r.body }), h.putFlag],
+    [listExperiments, () => ({}), h.listExperiments],
+    [startExperiment, (r) => r.body, h.startExperiment],
+    [stopExperiment, (r) => ({ ...r.params, ...r.body }), h.stopExperiment],
+    [getRecsMetrics, (r) => r.query, h.getRecsMetrics],
+    [getFairnessReports, () => ({}), h.getFairnessReports],
   ];
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {

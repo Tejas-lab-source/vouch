@@ -21,6 +21,7 @@ async function handlerFor(ctx, event) {
     handlers.consumers,
     handlers.interactions.consumers,
     handlers.taste.consumers,
+    handlers.experiments.consumers,
   ).get(event);
 }
 
@@ -48,6 +49,7 @@ export default defineModule({
     'match.unmatched.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.unmatched.v1'),
     'conversation.milestone.v1': (/** @type {any} */ ctx) =>
       handlerFor(ctx, 'conversation.milestone.v1'),
+    'report.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'report.created.v1'),
     'user.deleted.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.deleted.v1'),
   },
   exports: async (/** @type {any} */ ctx) => {
@@ -58,8 +60,12 @@ export default defineModule({
       recommendations: {
         ...(await handlers.taste.exportFor(userId)),
         ...(await handlers.cf.exportFor(userId)),
+        ...(await handlers.experiments.exportFor(userId)),
       },
     });
+  },
+  admin: {
+    panels: async () => (await import('./adapters/admin-panels.js')).discoveryPanels,
   },
   jobs: {
     queue: 'fast',
@@ -73,6 +79,14 @@ export default defineModule({
         const { taste } = await handlersOf(ctx);
         return () => taste.snapshot();
       },
+      'discovery.metricsDaily': async (/** @type {any} */ ctx) => {
+        const { experiments } = await handlersOf(ctx);
+        return () => experiments.metricsDaily();
+      },
+      'discovery.fairnessMonthly': async (/** @type {any} */ ctx) => {
+        const { experiments } = await handlersOf(ctx);
+        return () => experiments.fairnessMonthly();
+      },
       'discovery.interactionsMaintenance': async (/** @type {any} */ ctx) => {
         const { interactions } = await handlersOf(ctx);
         return () => interactions.maintenance();
@@ -82,6 +96,9 @@ export default defineModule({
   schedules: [
     // Phase 17, Stage 2 (ADR 0060): taste counters from Redis to Postgres.
     { id: 'discovery.taste-snapshot', cron: '*/5 * * * *', job: 'discovery.tasteSnapshot' },
+    // Phase 17, Stage 4 (ADR 0062): daily metrics per variant; the fairness report on the 2nd.
+    { id: 'discovery.metrics-daily', cron: '17 0 * * *', job: 'discovery.metricsDaily' },
+    { id: 'discovery.fairness-monthly', cron: '47 1 2 * *', job: 'discovery.fairnessMonthly' },
     {
       id: 'discovery.interactions-maintenance',
       cron: '41 3 * * *',

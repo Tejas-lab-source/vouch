@@ -61,7 +61,7 @@
 
 /**
  * @typedef {object} Ranker
- * @property {(scored: readonly import('./domain/ranking.js').Scored[], options?: { v1?: boolean, seed?: number }) => import('./domain/ranking.js').Ranked[]} rank
+ * @property {(scored: readonly import('./domain/ranking.js').Scored[], options?: { v1?: boolean, seed?: number, overrides?: Record<string, number> }) => import('./domain/ranking.js').Ranked[]} rank
  *   `v1: false` is the `recs.ranking.v1` kill switch (the pre-Phase-17 ranking); `seed` fixes the
  *   exploration slots of one build.
  */

@@ -850,3 +850,4 @@ Owner instructions recorded here so the phase that owns them picks them up.
 - Stage 1 (R3 ranking, reasons, fairness): built, discovery/phase16/db tests green; ADR 0059.
 - Stage 2 (R4 learning from swipes, off until the gate): built; 20 counter/snapshot/control tests + 5 end-to-end tests; ADR 0060.
 - Stage 3 (R5 collaborative filtering, off until the data gate): Python trainer `apps/recs-trainer` (12 tests), views + role + tables, cf scorer, Render cron, CI job; 19 integration tests run the real trainer against Postgres; ADR 0061.
+- Stage 4 (R6 experiments, metrics, fairness): experiments with one-at-a-time index, stable assignment, admin panel and audit, daily metrics job and gauges, Recommendations dashboard, monthly fairness report; ADR 0062.

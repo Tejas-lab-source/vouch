@@ -158,6 +158,233 @@ export function createDiscoveryStores(tx) {
         (await tx`SELECT 1 FROM discovery.user_vectors WHERE user_id = ${userId} LIMIT 1`).length >
         0,
     },
+    experiments: {
+      /** The running experiment, or null. */
+      running: async () => {
+        const [row] =
+          await tx`SELECT id, name, salt, variants, started_at FROM discovery.experiments
+          WHERE status = 'running'`;
+        return row ?? null;
+      },
+      /** @param {number} limit */
+      list: async (limit) =>
+        /** @type {any[]} */ (
+          await tx`SELECT e.id, e.name, e.variants, e.status, e.hypothesis, e.started_at, e.stopped_at,
+              e.stop_note,
+              (SELECT count(*) FROM discovery.experiment_assignments a WHERE a.experiment_id = e.id)::int AS assigned
+            FROM discovery.experiments e ORDER BY e.started_at DESC LIMIT ${limit}`
+        ),
+      /** @param {string} id */
+      find: async (id) => {
+        const [row] =
+          await tx`SELECT id, name, status FROM discovery.experiments WHERE id = ${id} FOR UPDATE`;
+        return row ?? null;
+      },
+      /** @param {{ name: string, hypothesis: string, variants: unknown, by: string, at: Date }} input */
+      start: async ({ name, hypothesis, variants, by, at }) => {
+        const [row] = await tx`INSERT INTO discovery.experiments
+            (name, hypothesis, variants, status, started_at, started_by)
+          VALUES (${name}, ${hypothesis}, ${tx.json(/** @type {any} */ (variants))}, 'running',
+            ${at.toISOString()}::timestamptz, ${by})
+          RETURNING id`;
+        return /** @type {{ id: string }} */ (row).id;
+      },
+      /** @param {string} id @param {{ note: string, by: string, at: Date }} input */
+      stop: async (id, { note, by, at }) => {
+        await tx`UPDATE discovery.experiments SET status = 'stopped', stopped_at = ${at.toISOString()}::timestamptz,
+            stopped_by = ${by}, stop_note = ${note} WHERE id = ${id}`;
+      },
+      /**
+       * The student's recorded variant, or records `variant` (the first writer wins).
+       * @param {string} experimentId @param {string} userId @param {string} variant
+       */
+      assign: async (experimentId, userId, variant) => {
+        const [row] =
+          await tx`INSERT INTO discovery.experiment_assignments (experiment_id, user_id, variant)
+          VALUES (${experimentId}, ${userId}, ${variant})
+          ON CONFLICT (experiment_id, user_id) DO UPDATE SET variant = discovery.experiment_assignments.variant
+          RETURNING variant`;
+        return /** @type {{ variant: string }} */ (row).variant;
+      },
+      /** @param {string} userId */
+      forUser: async (userId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT e.name, a.variant, a.assigned_at FROM discovery.experiment_assignments a
+            JOIN discovery.experiments e ON e.id = a.experiment_id
+            WHERE a.user_id = ${userId} ORDER BY a.assigned_at DESC`
+        ),
+      /** Erasure. @param {string} userId */
+      removeForUser: async (userId) => {
+        await tx`DELETE FROM discovery.experiment_assignments WHERE user_id = ${userId}`;
+        await tx`DELETE FROM discovery.report_marks WHERE reporter_id = ${userId}`;
+      },
+    },
+
+    metrics: {
+      /** @param {string} reporterId @param {string} day  YYYY-MM-DD */
+      markReport: async (reporterId, day) => {
+        await tx`INSERT INTO discovery.report_marks (day, reporter_id) VALUES (${day}::date, ${reporterId})
+          ON CONFLICT (day, reporter_id) DO UPDATE SET n = discovery.report_marks.n + 1`;
+      },
+      /** @param {string} day @param {number} keepDays */
+      pruneReportMarks: async (day, keepDays) =>
+        (await tx`DELETE FROM discovery.report_marks WHERE day < ${day}::date - ${keepDays}::int`)
+          .count,
+      /** Profiles in the pool. */
+      profiles: async () =>
+        Number((await tx`SELECT count(*) AS n FROM profiles.candidates_v`)[0]?.n ?? 0),
+      /**
+       * One row per student active, a new-student cohort member or a reporter in the 7 days
+       * ending on `day` (inclusive), with the variant of the experiment running then.
+       * @param {string} day  YYYY-MM-DD
+       */
+      studentFacts: async (day) =>
+        /** @type {any[]} */ (
+          await tx`
+          WITH bounds AS (
+            SELECT (${day}::date - 6)::timestamptz AS a, (${day}::date + 1)::timestamptz AS b,
+              ${day}::date AS day
+          ),
+          exp AS (
+            SELECT e.id FROM discovery.experiments e, bounds
+            WHERE e.started_at < bounds.b AND (e.stopped_at IS NULL OR e.stopped_at >= bounds.a)
+            ORDER BY e.started_at DESC LIMIT 1
+          ),
+          v AS (
+            SELECT a.user_id, a.variant FROM discovery.experiment_assignments a JOIN exp ON exp.id = a.experiment_id
+          ),
+          w AS (
+            SELECT i.user_id,
+              count(*) FILTER (WHERE i.kind = 1)::int AS impressions,
+              count(*) FILTER (WHERE i.kind = 4)::int AS likes,
+              count(*) FILTER (WHERE i.kind IN (4, 5))::int AS swipes,
+              count(*) FILTER (WHERE i.kind = 6)::int AS matches,
+              count(*) FILTER (WHERE i.kind = 8)::int AS blocks
+            FROM discovery.interactions i, bounds
+            WHERE i.created_at >= bounds.a AND i.created_at < bounds.b
+            GROUP BY i.user_id
+          ),
+          good AS (
+            SELECT t.user_id, count(*)::int AS n
+            FROM discovery.interactions t, bounds
+            WHERE t.kind = 10 AND t.created_at >= bounds.a AND t.created_at < bounds.b
+              AND EXISTS (SELECT 1 FROM discovery.interactions r
+                WHERE r.user_id = t.user_id AND r.target_id = t.target_id AND r.kind = 9)
+            GROUP BY t.user_id
+          ),
+          act AS (
+            SELECT DISTINCT i.user_id, (i.created_at AT TIME ZONE 'UTC')::date AS d
+            FROM discovery.interactions i, bounds
+            WHERE i.kind IN (4, 5) AND i.created_at >= (bounds.day - 120)::timestamptz AND i.created_at < bounds.b
+          ),
+          first AS (SELECT user_id, min(d) AS d0 FROM act GROUP BY user_id),
+          cohort AS (
+            SELECT f.user_id, f.d0 = bounds.day - 7 AS in7, f.d0 = bounds.day - 30 AS in30,
+              EXISTS (SELECT 1 FROM act a WHERE a.user_id = f.user_id AND a.d > f.d0 AND a.d <= f.d0 + 7) AS r7,
+              EXISTS (SELECT 1 FROM act a WHERE a.user_id = f.user_id AND a.d > f.d0 AND a.d <= f.d0 + 30) AS r30
+            FROM first f, bounds WHERE f.d0 IN (bounds.day - 7, bounds.day - 30)
+          ),
+          rep AS (
+            SELECT m.reporter_id AS user_id, sum(m.n)::int AS n FROM discovery.report_marks m, bounds
+            WHERE m.day > bounds.day - 7 AND m.day <= bounds.day GROUP BY m.reporter_id
+          ),
+          ids AS (
+            SELECT user_id FROM w UNION SELECT user_id FROM cohort UNION SELECT user_id FROM rep
+          )
+          SELECT coalesce(v.variant, 'unassigned') AS variant,
+            coalesce(w.impressions, 0) AS impressions, coalesce(w.likes, 0) AS likes,
+            coalesce(w.swipes, 0) AS swipes, coalesce(w.matches, 0) AS matches,
+            coalesce(w.blocks, 0) AS blocks, coalesce(good.n, 0) AS good, coalesce(rep.n, 0) AS reports,
+            coalesce(cohort.in7, false) AS in_d7, coalesce(cohort.in7 AND cohort.r7, false) AS returned_d7,
+            coalesce(cohort.in30, false) AS in_d30, coalesce(cohort.in30 AND cohort.r30, false) AS returned_d30,
+            (SELECT id FROM exp) AS experiment_id
+          FROM ids
+            LEFT JOIN v ON v.user_id = ids.user_id LEFT JOIN w ON w.user_id = ids.user_id
+            LEFT JOIN good ON good.user_id = ids.user_id LEFT JOIN rep ON rep.user_id = ids.user_id
+            LEFT JOIN cohort ON cohort.user_id = ids.user_id`
+        ),
+      /**
+       * Likes received per (variant of the liker, target) in the 7 days ending on `day`.
+       * @param {string} day
+       */
+      targetLikes: async (day) =>
+        /** @type {any[]} */ (
+          await tx`
+          WITH exp AS (
+            SELECT e.id FROM discovery.experiments e
+            WHERE e.started_at < (${day}::date + 1)::timestamptz
+              AND (e.stopped_at IS NULL OR e.stopped_at >= (${day}::date - 6)::timestamptz)
+            ORDER BY e.started_at DESC LIMIT 1
+          )
+          SELECT coalesce(a.variant, 'unassigned') AS variant, i.target_id::text AS target, count(*)::int AS likes
+          FROM discovery.interactions i
+            LEFT JOIN discovery.experiment_assignments a
+              ON a.user_id = i.user_id AND a.experiment_id = (SELECT id FROM exp)
+          WHERE i.kind = 4 AND i.created_at >= (${day}::date - 6)::timestamptz
+            AND i.created_at < (${day}::date + 1)::timestamptz
+          GROUP BY 1, 2`
+        ),
+      /** @param {string} day @param {string | null} experimentId @param {any[]} rows */
+      putDaily: async (day, experimentId, rows) => {
+        for (const r of rows) {
+          await tx`INSERT INTO discovery.recs_metrics_daily
+              (day, variant, experiment_id, active_students, impressions, likes, matches, good_conversations,
+               students_with_match_7d, top_decile_like_share, return_d7_cohort, return_d7,
+               return_d30_cohort, return_d30, reports, blocks, computed_at)
+            VALUES (${day}::date, ${r.variant}, ${r.variant === 'all' ? null : experimentId}, ${r.activeStudents},
+              ${r.impressions}, ${r.likes}, ${r.matches}, ${r.goodConversations}, ${r.studentsWithMatch7d},
+              ${r.topDecileLikeShare}, ${r.returnD7Cohort}, ${r.returnD7}, ${r.returnD30Cohort},
+              ${r.returnD30}, ${r.reports}, ${r.blocks}, now())
+            ON CONFLICT (day, variant) DO UPDATE SET experiment_id = EXCLUDED.experiment_id,
+              active_students = EXCLUDED.active_students, impressions = EXCLUDED.impressions,
+              likes = EXCLUDED.likes, matches = EXCLUDED.matches, good_conversations = EXCLUDED.good_conversations,
+              students_with_match_7d = EXCLUDED.students_with_match_7d,
+              top_decile_like_share = EXCLUDED.top_decile_like_share, return_d7_cohort = EXCLUDED.return_d7_cohort,
+              return_d7 = EXCLUDED.return_d7, return_d30_cohort = EXCLUDED.return_d30_cohort,
+              return_d30 = EXCLUDED.return_d30, reports = EXCLUDED.reports, blocks = EXCLUDED.blocks,
+              computed_at = now()`;
+        }
+      },
+      /** @param {number} days */
+      listDaily: async (days) =>
+        /** @type {any[]} */ (
+          await tx`SELECT day::text AS day, variant, experiment_id, active_students, impressions, likes, matches,
+              good_conversations, students_with_match_7d, top_decile_like_share, return_d7_cohort, return_d7,
+              return_d30_cohort, return_d30, reports, blocks
+            FROM discovery.recs_metrics_daily WHERE day > current_date - ${days}::int
+            ORDER BY day DESC, variant`
+        ),
+      /**
+       * Per-profile impressions and likes received in [from, to), for the fairness report. No
+       * profile id leaves the query: only gender, newness and the two counts.
+       * @param {string} from @param {string} to
+       */
+      profileFacts: async (from, to) =>
+        /** @type {any[]} */ (
+          await tx`
+          SELECT p.gender::int AS gender, (p.created_at >= ${to}::date - 14) AS is_new,
+            coalesce(i.impressions, 0)::int AS impressions, coalesce(i.likes, 0)::int AS likes
+          FROM profiles.candidates_v p
+            LEFT JOIN (
+              SELECT target_id, count(*) FILTER (WHERE kind = 1) AS impressions,
+                count(*) FILTER (WHERE kind = 4) AS likes
+              FROM discovery.interactions
+              WHERE kind IN (1, 4) AND created_at >= ${from}::date AND created_at < ${to}::date
+              GROUP BY target_id) i ON i.target_id = p.user_id`
+        ),
+      /** @param {string} month  First day of the month. @param {unknown} data */
+      putFairness: async (month, data) => {
+        await tx`INSERT INTO discovery.fairness_reports (month, data) VALUES (${month}::date, ${tx.json(/** @type {any} */ (data))})
+          ON CONFLICT (month) DO UPDATE SET data = EXCLUDED.data, computed_at = now()`;
+      },
+      /** @param {number} limit */
+      listFairness: async (limit) =>
+        /** @type {any[]} */ (
+          await tx`SELECT month::text AS month, data, computed_at FROM discovery.fairness_reports
+            ORDER BY month DESC LIMIT ${limit}`
+        ),
+    },
+
     maintenance: {
       /** @param {number} monthsAhead */
       ensurePartitions: async (monthsAhead) =>

@@ -2,6 +2,36 @@
 import { profileCatalogDocument } from '../../src/catalogs/profile.js';
 import * as s from './samples.js';
 
+const experiment = {
+  id: s.ID,
+  name: 'More interests',
+  hypothesis: '',
+  status: 'running',
+  variants: [
+    { key: 'control', weight: 50, config: {} },
+    { key: 'more', weight: 50, config: { weightInterests: 0.6 } },
+  ],
+  assigned: 10,
+  startedAt: s.TS,
+  stoppedAt: null,
+  stopNote: null,
+};
+const metricsRow = {
+  day: '2026-12-09',
+  variant: 'all',
+  activeStudents: 10,
+  impressions: 100,
+  likes: 20,
+  matches: 4,
+  goodConversations: 2,
+  topDecileLikeShare: 0.4,
+  returnD7: null,
+  returnD30: null,
+  goodConversationsPerActiveStudent: 0.2,
+  matchesPer100Likes: 20,
+  shareWithMatch: 0.3,
+  reportsAndBlocksPer1000Impressions: 1,
+};
 const CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
@@ -1135,6 +1165,79 @@ export const httpFixtures = {
     ],
   },
   'adminPutFlag.response': { valid: [s.flag], invalid: [{ ...s.flag, updatedAt: 'now' }] },
+
+  // Phase 17, Stage 4 (ADR 0062)
+  'adminListExperiments.response': {
+    valid: [{ items: [] }, { items: [experiment] }],
+    invalid: [
+      { items: [{ ...experiment, status: 'paused' }] },
+      { items: [{ ...experiment, extra: 1 }] },
+    ],
+  },
+  'adminStartExperiment.body': {
+    valid: [
+      {
+        name: 'More interests',
+        variants: [
+          { key: 'control', weight: 50, config: {} },
+          { key: 'more', weight: 50, config: { weightInterests: 0.6, learning: false } },
+        ],
+      },
+    ],
+    invalid: [
+      {
+        name: 'x',
+        variants: [
+          { key: 'control', weight: 50, config: {} },
+          { key: 'more', weight: 50, config: {} },
+        ],
+      },
+      {
+        name: 'No filters',
+        variants: [
+          { key: 'control', weight: 50, config: {} },
+          { key: 'more', weight: 50, config: { sameCollege: false } },
+        ],
+      },
+      {
+        name: 'Too heavy',
+        variants: [
+          { key: 'control', weight: 50, config: {} },
+          { key: 'more', weight: 50, config: { weightCf: 9 } },
+        ],
+      },
+      { name: 'One variant', variants: [{ key: 'control', weight: 99, config: {} }] },
+      {
+        name: 'Learning on',
+        variants: [
+          { key: 'control', weight: 50, config: {} },
+          { key: 'more', weight: 50, config: { learning: true } },
+        ],
+      },
+    ],
+  },
+  'adminStartExperiment.response': {
+    valid: [experiment],
+    invalid: [{ ...experiment, assigned: 'many' }],
+  },
+  'adminStopExperiment.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminStopExperiment.body': { valid: [{ note: 'done' }], invalid: [{ note: '' }, {}] },
+  'adminStopExperiment.response': {
+    valid: [experiment],
+    invalid: [{ ...experiment, status: 'x' }],
+  },
+  'adminGetRecsMetrics.query': {
+    valid: [{}, { days: '30' }],
+    invalid: [{ days: '0' }, { days: '400' }],
+  },
+  'adminGetRecsMetrics.response': {
+    valid: [{ items: [] }, { items: [metricsRow] }],
+    invalid: [{ items: [{ ...metricsRow, activeStudents: 'many' }] }],
+  },
+  'adminGetFairnessReports.response': {
+    valid: [{ items: [{ month: '2026-11-01', report: { profiles: 90 } }] }],
+    invalid: [{ items: [{ month: '2026-11-01' }] }],
+  },
 
   // Phase 15A, Stage 4
   'giveBiometricConsent.body': {

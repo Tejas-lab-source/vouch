@@ -503,6 +503,18 @@ export const en = Object.freeze({
   'admin.action.done': 'Done. Audit entry recorded:',
   'admin.action.failed': 'The action failed: {code}.',
   'admin.audit.entry': '{action} on {targetType} {targetId} by {actor} at {when}',
+  'admin.experiment.title': 'Start a ranking test',
+  'admin.experiment.body':
+    'Splits students into the current settings (control) and one changed variant. Only one test runs at a time. Run it for two weeks, then read the metrics.',
+  'admin.experiment.name': 'Name',
+  'admin.experiment.hypothesis': 'What do you expect to improve?',
+  'admin.experiment.key': 'Variant name (letters, digits, underscore)',
+  'admin.experiment.share': 'Percent of students in the variant (1 to 99)',
+  'admin.experiment.config':
+    'What changes, as JSON (for example {"weightInterests": 0.6}). Weights 0 to 2, explorationRate 0 to 0.3, learning or cf set to false.',
+  'admin.experiment.start': 'Start the test',
+  'admin.experiment.started': 'The test is running. Students join as they open their deck.',
+  'admin.experiment.badConfig': 'The changes are not valid JSON.',
   'admin.lawful.title': 'Record a lawful request',
   'admin.lawful.body':
     'Only for a written order or notice from an authority. Recording places a legal hold at once. A different admin must approve it before anything is disclosed; follow docs/runbooks/lawful-requests.md.',

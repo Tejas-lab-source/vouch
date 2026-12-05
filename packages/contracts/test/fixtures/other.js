@@ -709,6 +709,8 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.discovery.metricsDaily': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.discovery.fairnessMonthly': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.interactionsMaintenance': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],

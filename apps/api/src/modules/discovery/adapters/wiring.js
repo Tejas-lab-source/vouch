@@ -19,6 +19,7 @@ import {
   relationshipStyle,
 } from '../application/scorers/profile.js';
 import { makeCf } from '../application/cf.js';
+import { makeExperiments } from '../application/experiments.js';
 import { cf as cfScorer } from '../application/scorers/cf.js';
 import { relevance as relevanceScorer } from '../application/scorers/learning.js';
 import { makeTaste } from '../application/taste.js';
@@ -165,7 +166,7 @@ export function buildDiscoveryDeps(ctx) {
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste>, cfApi?: ReturnType<typeof makeCf> }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste>, cfApi?: ReturnType<typeof makeCf>, experimentsApi?: ReturnType<typeof makeExperiments> }} */
   const deps = {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('discovery', createDiscoveryStores),
@@ -224,6 +225,8 @@ export function buildDiscoveryDeps(ctx) {
     }),
   );
   cfApi = deps.cfApi;
+  // Phase 17, Stage 4 (ADR 0062): experiments, daily metrics, fairness report.
+  deps.experimentsApi = makeExperiments(/** @type {any} */ (deps));
   return deps;
 }
 
@@ -238,5 +241,6 @@ export function buildDiscoveryHandlers(deps) {
     postSignals: interactions.postSignals,
     taste: deps.tasteApi,
     cf: deps.cfApi,
+    experiments: deps.experimentsApi,
   };
 }

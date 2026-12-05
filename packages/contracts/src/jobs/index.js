@@ -183,6 +183,24 @@ export const JOBS = Object.freeze(
           'hold has ended.',
         payload: z.strictObject({}),
       }),
+      // Phase 17, Stage 4 (ADR 0062)
+      defineJob({
+        name: 'discovery.metricsDaily',
+        queue: 'bulk',
+        description:
+          'Daily: recompute the trailing-week recommendation metrics per variant for yesterday ' +
+          'and the day before, and delete reporter marks older than 90 days.',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'discovery.fairnessMonthly',
+        queue: 'bulk',
+        description:
+          'Monthly (the 2nd): the fairness report for the month before: exposure and like ' +
+          'distribution, new-profile exposure and gender in aggregate. Never religion, caste, ' +
+          'language, home state or diet.',
+        payload: z.strictObject({}),
+      }),
       // Phase 15B (ADRs 0043–0045)
       defineJob({
         name: 'clubs.tick',

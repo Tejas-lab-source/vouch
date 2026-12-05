@@ -25,6 +25,30 @@ const GOOD_ENOUGH = 0.5;
  * @returns {import('../../ports.js').Ranker}
  */
 export function createHandTunedRanker(settings) {
+  const base = configsOf(settings);
+  return {
+    rank: (scored, options = {}) => {
+      // Phase 17, Stage 4 (ADR 0062): an experiment variant overrides weights and exploration only.
+      const { legacy, v1, every } = options.overrides
+        ? configsOf({ ...settings, ...options.overrides })
+        : base;
+      if (options.v1 === false) {
+        const only = scored.map((s) => ({
+          ...s,
+          scores: new Map([...s.scores].filter(([id]) => LEGACY_SCORERS.includes(id))),
+        }));
+        return rank(only, legacy);
+      }
+      return rank(scored, {
+        ...v1,
+        exploration: every > 0 ? { every, seed: options.seed ?? 1, goodEnough: GOOD_ENOUGH } : null,
+      });
+    },
+  };
+}
+
+/** @param {import('../../ports.js').RankingSettings} settings */
+function configsOf(settings) {
   const common = {
     base: settings.weightBase,
     newUserScorer: 'discovery.newUser',
@@ -71,19 +95,5 @@ export function createHandTunedRanker(settings) {
     settings.explorationRate && settings.explorationRate > 0
       ? Math.max(2, Math.round(1 / settings.explorationRate))
       : 0;
-  return {
-    rank: (scored, options = {}) => {
-      if (options.v1 === false) {
-        const only = scored.map((s) => ({
-          ...s,
-          scores: new Map([...s.scores].filter(([id]) => LEGACY_SCORERS.includes(id))),
-        }));
-        return rank(only, legacy);
-      }
-      return rank(scored, {
-        ...v1,
-        exploration: every > 0 ? { every, seed: options.seed ?? 1, goodEnough: GOOD_ENOUGH } : null,
-      });
-    },
-  };
+  return { legacy, v1, every };
 }

@@ -109,6 +109,8 @@ export function makeTaste(deps) {
       await stores.taste.removeSettings(p.userId);
       // Phase 17, Stage 3 (ADR 0061): the student's collaborative-filtering vectors go too.
       await stores.cf.removeVectors(p.userId);
+      // Phase 17, Stage 4 (ADR 0062): experiment assignments and reporter marks.
+      await stores.experiments.removeForUser(p.userId);
       await taste.clear(p.userId);
       await taste.setOff(p.userId, false);
     },
@@ -148,7 +150,23 @@ export function makeTaste(deps) {
       }
       if (batch.length < SNAPSHOT_BATCH) break;
     }
-    // Redis memory (`vouch_redis_memory_ratio`, alert at 70%) is reported by the platform metrics.
+    // Redis memory (`vouch_redis_memory_ratio`, alert at 70%) is also reported by the platform
+    // metrics; this one is the whole instance's use, with the taste share estimated by the load test.
+    const memory = await taste.memory().catch(() => null);
+    if (memory) {
+      metrics.setGauge(
+        'vouch_taste_redis_used_bytes',
+        'Redis memory in use (taste counters live here).',
+        {},
+        memory.used,
+      );
+    }
+    metrics.setGauge(
+      'vouch_taste_snapshot_students',
+      'Students copied to Postgres by the last snapshot.',
+      {},
+      students,
+    );
     logger.info({ students, rows }, 'taste snapshot');
     return { students, rows };
   }

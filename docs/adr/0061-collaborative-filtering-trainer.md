@@ -21,4 +21,4 @@ Create the login with `CREATE ROLE vouch_recs_trainer_login LOGIN PASSWORD '…'
 ## Known limits
 
 - ALS here is exact per row (a dense solve of 32×32 per student per side per iteration): fine for tens of thousands of students; beyond that the trainer would move to conjugate-gradient ALS or a bigger plan.
-- The offline gate measures reciprocal ranking of held-out likes, a proxy for good conversations. The A/B test (ADR 0063) is what decides whether cf is turned on for everyone.
+- The offline gate measures reciprocal ranking of held-out likes, a proxy for good conversations. The A/B test (ADR 0062) is what decides whether cf is turned on for everyone.

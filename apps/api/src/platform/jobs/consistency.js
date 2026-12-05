@@ -50,6 +50,9 @@ export const USER_DATA = Object.freeze([
   ['discovery.taste_summary', 'user_id'],
   ['discovery.taste_settings', 'user_id'],
   ['discovery.user_vectors', 'user_id'],
+  // Phase 17, Stage 4 (ADR 0062): experiment assignments and reporter marks.
+  ['discovery.experiment_assignments', 'user_id'],
+  ['discovery.report_marks', 'reporter_id'],
 ]);
 
 /**

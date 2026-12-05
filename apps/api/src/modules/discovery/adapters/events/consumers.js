@@ -8,9 +8,10 @@ import { createDiscoveryStores } from '../pg/stores.js';
  * @param {ReturnType<typeof import('../../application/consumers.js').makeDiscoveryConsumers>} consumers
  * @param {ReturnType<typeof import('../../application/interactions.js').makeInteractions>['consumers']} interactions
  * @param {ReturnType<typeof import('../../application/taste.js').makeTaste>['consumers']} taste  Phase 17, Stage 2: taste counters (Redis; a failure is logged, never thrown).
+ * @param {ReturnType<typeof import('../../application/experiments.js').makeExperiments>['consumers']} [experiments]  Phase 17, Stage 4: report marks.
  * @returns {Map<string, import('../../../../platform/events/consume.js').EventHandler>}
  */
-export function discoveryEventHandlers(consumers, interactions, taste) {
+export function discoveryEventHandlers(consumers, interactions, taste, experiments) {
   /** @param {import('../../../../platform/events/consume.js').EventContext} context */
   const scopeOf = ({ tx }) => ({ stores: createDiscoveryStores(tx) });
   return new Map([
@@ -56,6 +57,12 @@ export function discoveryEventHandlers(consumers, interactions, taste) {
     [
       'conversation.milestone.v1',
       (payload, context) => interactions.onMilestone(payload, scopeOf(context)),
+    ],
+    [
+      'report.created.v1',
+      async (payload, context) => {
+        await experiments?.onReportCreated(payload, scopeOf(context));
+      },
     ],
     [
       'user.deleted.v1',

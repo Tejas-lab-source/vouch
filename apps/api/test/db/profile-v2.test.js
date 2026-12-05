@@ -78,7 +78,7 @@ describe('profile v2 migrations (Phase 16)', () => {
   });
 
   it('down then up again works; the new columns are gone, so the upgrade demotes everyone again', async () => {
-    await migrate({ databaseUrl: db.url, direction: 'down', count: 9 });
+    await migrate({ databaseUrl: db.url, direction: 'down', count: 10 });
     await migrate({ databaseUrl: db.url, direction: 'up' });
     const rows = await asRole(
       db.sql,

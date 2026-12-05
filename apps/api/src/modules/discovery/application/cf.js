@@ -31,6 +31,20 @@ export function makeCf(deps) {
       model ? 1 : 0,
     );
     if (record) {
+      const lift = Number(record.metrics?.lift);
+      if (Number.isFinite(lift))
+        metrics.setGauge(
+          'vouch_cf_model_lift',
+          'NDCG@10 lift of the newest model over R4 (offline).',
+          {},
+          lift,
+        );
+      metrics.setGauge(
+        'vouch_cf_model_students',
+        'Students in the newest model.',
+        {},
+        record.users,
+      );
       metrics.setGauge(
         'vouch_cf_model_age_seconds',
         'Age of the newest approved collaborative-filtering model.',

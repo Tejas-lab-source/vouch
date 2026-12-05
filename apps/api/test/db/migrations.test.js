@@ -66,6 +66,7 @@ const EXPECTED_MIGRATIONS = [
   '20261208100100_discovery_interactions_slot',
   '20261209100000_discovery_taste',
   '20261209100100_discovery_cf',
+  '20261210100000_discovery_experiments',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -93,8 +94,13 @@ const EXPECTED_TABLES = [
   'clubs.post_images',
   'clubs.posts',
   'discovery.cf_models',
+  'discovery.experiment_assignments',
+  'discovery.experiments',
+  'discovery.fairness_reports',
   'discovery.interactions',
   'discovery.interactions_held',
+  'discovery.recs_metrics_daily',
+  'discovery.report_marks',
   'discovery.taste_counts',
   'discovery.taste_settings',
   'discovery.taste_summary',
