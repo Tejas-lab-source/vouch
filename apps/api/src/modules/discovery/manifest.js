@@ -55,7 +55,10 @@ export default defineModule({
     // Phase 17 (ADR 0060): the student's taste summary in plain words, beside their activity.
     return async (/** @type {string} */ userId) => ({
       ...(await handlers.interactions.exportFor(userId)),
-      recommendations: await handlers.taste.exportFor(userId),
+      recommendations: {
+        ...(await handlers.taste.exportFor(userId)),
+        ...(await handlers.cf.exportFor(userId)),
+      },
     });
   },
   jobs: {

@@ -2,7 +2,7 @@
 import { glob, readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { migrate, migrationDirs } from '../../migrations/run.js';
-import { DB_HOOK_TIMEOUT_MS, PUBLISHED_VIEWS, startDatabase } from './helpers.js';
+import { DB_HOOK_TIMEOUT_MS, PUBLISHED_VIEWS, startDatabase, TRAINER_VIEWS } from './helpers.js';
 
 const EXPECTED_MIGRATIONS = [
   '20261121000100_platform_roles',
@@ -65,6 +65,7 @@ const EXPECTED_MIGRATIONS = [
   '20261208100000_matching_like_backlog',
   '20261208100100_discovery_interactions_slot',
   '20261209100000_discovery_taste',
+  '20261209100100_discovery_cf',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -91,11 +92,13 @@ const EXPECTED_TABLES = [
   'clubs.post_edits',
   'clubs.post_images',
   'clubs.posts',
+  'discovery.cf_models',
   'discovery.interactions',
   'discovery.interactions_held',
   'discovery.taste_counts',
   'discovery.taste_settings',
   'discovery.taste_summary',
+  'discovery.user_vectors',
   'identity.appeal_tokens',
   'identity.auth_sessions',
   'identity.banned_emails',
@@ -212,8 +215,8 @@ describe('migrations', () => {
 
       expect(ran).toEqual(EXPECTED_MIGRATIONS);
       expect(await listTables(db.sql)).toEqual(EXPECTED_TABLES);
-      expect(await listViews(db.sql)).toEqual(PUBLISHED_VIEWS);
-      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 11, roles: 12 });
+      expect(await listViews(db.sql)).toEqual([...PUBLISHED_VIEWS, ...TRAINER_VIEWS].sort());
+      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 11, roles: 13 });
     },
     DB_HOOK_TIMEOUT_MS,
   );
@@ -236,7 +239,7 @@ describe('migrations', () => {
 
       expect(ran).toEqual(EXPECTED_MIGRATIONS);
       expect(await listTables(db.sql)).toEqual(EXPECTED_TABLES);
-      expect(await listViews(db.sql)).toEqual(PUBLISHED_VIEWS);
+      expect(await listViews(db.sql)).toEqual([...PUBLISHED_VIEWS, ...TRAINER_VIEWS].sort());
     },
     DB_HOOK_TIMEOUT_MS,
   );

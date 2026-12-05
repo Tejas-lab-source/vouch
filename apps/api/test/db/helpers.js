@@ -31,6 +31,9 @@ export const PUBLISHED_VIEWS = [
   'safety.block_pairs_v',
 ];
 
+/** Views only the nightly trainer role reads (Phase 17, Stage 3, ADR 0061): not published to the module roles. */
+export const TRAINER_VIEWS = ['discovery.training_events_v', 'discovery.training_profiles_v'];
+
 /**
  * @typedef {object} TestDatabase
  * @property {string} url  Superuser URL (the role that ran the migrations).

@@ -172,6 +172,27 @@ services:
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       - { key: BACKUP_RETENTION_DAYS, value: '14' }
 
+  # Phase 17, Stage 3 (ADR 0061): the nightly "people like you also liked" trainer. It logs in as
+  # a member of vouch_recs_trainer (reads two views, writes two tables; docs/runbooks/
+  # recommendations.md says how the owner creates that login). Starter plan, billed for the
+  # minutes it runs (about 7 USD a month at most, usually under 2). Without the secret below
+  # it fails at once and nothing changes: collaborative filtering stays off.
+  - type: cron
+    name: vouch-recs-trainer
+    runtime: docker
+    dockerfilePath: ./apps/recs-trainer/Dockerfile
+    dockerContext: ./apps/recs-trainer
+    region: singapore
+    plan: starter
+    schedule: '30 22 * * *' # 04:00 IST, the quietest hour
+    autoDeploy: false
+    envVars:
+      - { key: RECS_TRAINER_DATABASE_URL, sync: false }
+      - { key: RECS_R5_WINDOW_DAYS, value: '90' }
+      - { key: RECS_R5_MIN_USERS, value: '3000' }
+      - { key: RECS_R5_MIN_SWIPES, value: '200000' }
+      - { key: RECS_R5_MIN_LIFT, value: '0.05' }
+
   - type: keyvalue
     name: vouch-kv
     region: singapore

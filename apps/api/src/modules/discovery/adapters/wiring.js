@@ -18,6 +18,8 @@ import {
   lifestyle,
   relationshipStyle,
 } from '../application/scorers/profile.js';
+import { makeCf } from '../application/cf.js';
+import { cf as cfScorer } from '../application/scorers/cf.js';
 import { relevance as relevanceScorer } from '../application/scorers/learning.js';
 import { makeTaste } from '../application/taste.js';
 import { makeNextCards } from '../application/next-cards.js';
@@ -104,11 +106,14 @@ export function buildDiscoveryDeps(ctx) {
     explorationRate: config.RECS_EXPLORATION_RATE,
     congestionPending: config.RECS_CONGESTION_PENDING,
     weightRelevance: config.DISCOVERY_WEIGHT_RELEVANCE,
+    weightCf: config.DISCOVERY_WEIGHT_CF,
     minSwipes: config.RECS_MIN_SWIPES,
   };
   const backlog = createBacklogCounts(source);
   /** Set below, once the dependencies exist: the learning scorer reads through it. @type {ReturnType<typeof makeTaste> | null} */
   let tasteApi = null;
+  /** @type {ReturnType<typeof makeCf> | null} */
+  let cfApi = null;
   const safety = ctx.deps.safety;
   // The profile scorers that need no viewer: also what the cold deck ranks by (Phase 17).
   const coldScorers = [
@@ -149,6 +154,8 @@ export function buildDiscoveryDeps(ctx) {
       relationshipStyle(),
       congestion({ threshold: settings.congestionPending, counts: backlog.counts }),
       // Phase 17, Stage 2 (ADR 0060): learned relevance; says "does not apply" unless learning is on.
+      // Phase 17, Stage 3 (ADR 0061): collaborative filtering; "does not apply" without a usable model.
+      cfScorer({ score: (viewer, candidate) => cfApi?.score(viewer, candidate) ?? null }),
       relevanceScorer({
         relevance: (viewer, candidate) => tasteApi?.relevance(viewer, candidate) ?? null,
       }),
@@ -158,7 +165,7 @@ export function buildDiscoveryDeps(ctx) {
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste> }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste>, cfApi?: ReturnType<typeof makeCf> }} */
   const deps = {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('discovery', createDiscoveryStores),
@@ -205,6 +212,18 @@ export function buildDiscoveryDeps(ctx) {
   };
   deps.tasteApi = makeTaste(/** @type {any} */ (deps));
   tasteApi = deps.tasteApi;
+  deps.cfApi = makeCf(
+    /** @type {any} */ ({
+      ...deps,
+      cf: {
+        minUsers: config.RECS_R5_MIN_USERS,
+        minSwipes: config.RECS_R5_MIN_SWIPES,
+        minLift: config.RECS_R5_MIN_LIFT,
+        maxAgeDays: config.RECS_R5_MAX_MODEL_AGE_DAYS,
+      },
+    }),
+  );
+  cfApi = deps.cfApi;
   return deps;
 }
 
@@ -218,5 +237,6 @@ export function buildDiscoveryHandlers(deps) {
     interactions,
     postSignals: interactions.postSignals,
     taste: deps.tasteApi,
+    cf: deps.cfApi,
   };
 }

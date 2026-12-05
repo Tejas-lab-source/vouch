@@ -315,6 +315,48 @@ export const EnvSchema = z
       .max(10)
       .default(0.65)
       .describe('Weight of learned relevance, which replaces the profile scorers when it applies.'),
+    // Phase 17, Stage 3 (ADR 0061): "people like you also liked". The trainer reads the same
+    // names, so the two never disagree about what makes a model usable.
+    RECS_R5_WINDOW_DAYS: z.coerce
+      .number()
+      .int()
+      .min(7)
+      .max(365)
+      .default(90)
+      .describe('Days of likes, matches and conversations the nightly trainer learns from.'),
+    RECS_R5_MIN_USERS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(3000)
+      .describe('Active students a model needs behind it before it can be used.'),
+    RECS_R5_MIN_SWIPES: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(200_000)
+      .describe('Swipes a model needs behind it before it can be used.'),
+    RECS_R5_MIN_LIFT: z.coerce
+      .number()
+      .min(0)
+      .max(10)
+      .default(0.05)
+      .describe('How much better than R4 (NDCG@10, offline) a model must be to be used.'),
+    RECS_R5_MAX_MODEL_AGE_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(8)
+      .describe(
+        'A model older than this is not used (the trainer failed): collaborative filtering switches itself off.',
+      ),
+    DISCOVERY_WEIGHT_CF: z.coerce
+      .number()
+      .min(0)
+      .max(10)
+      .default(0.3)
+      .describe('Weight of the collaborative-filtering score, added to the others.'),
     DISCOVERY_RECENCY_HALF_LIFE_HOURS: z.coerce.number().min(1).max(720).default(72),
     DISCOVERY_NEW_USER_DAYS: z.coerce.number().int().min(1).max(60).default(7),
     DISCOVERY_EXPOSURE_CAP: z.coerce.number().int().min(1).max(100_000).default(300),

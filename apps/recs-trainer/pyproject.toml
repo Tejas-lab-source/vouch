@@ -1,0 +1,37 @@
+[project]
+name = "recs-trainer"
+version = "0.1.0"
+description = "Nightly trainer for Vouch's 'people like you also liked' model (Phase 17, R5)"
+requires-python = ">=3.12"
+dependencies = [
+  "numpy==2.2.2",
+  "scipy==1.15.1",
+  "psycopg[binary]==3.2.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4", "ruff==0.9.4"]
+
+[project.scripts]
+recs-trainer = "recs_trainer.__main__:main"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]

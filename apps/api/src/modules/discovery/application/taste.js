@@ -107,6 +107,8 @@ export function makeTaste(deps) {
     onUserDeleted: async (p, { stores }) => {
       await stores.taste.remove(p.userId);
       await stores.taste.removeSettings(p.userId);
+      // Phase 17, Stage 3 (ADR 0061): the student's collaborative-filtering vectors go too.
+      await stores.cf.removeVectors(p.userId);
       await taste.clear(p.userId);
       await taste.setOff(p.userId, false);
     },

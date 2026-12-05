@@ -85,6 +85,7 @@
  * @property {number} [explorationRate]
  * @property {number} [congestionPending]
  * @property {number} [weightRelevance]
+ * @property {number} [weightCf]
  * @property {number} [minSwipes]
  */
 

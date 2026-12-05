@@ -132,6 +132,32 @@ export function createDiscoveryStores(tx) {
       removeSettings: async (userId) =>
         tx`DELETE FROM discovery.taste_settings WHERE user_id = ${userId}`,
     },
+    // Phase 17, Stage 3 (ADR 0061): the nightly model and its vectors (written by the trainer).
+    cf: {
+      /** The newest model the trainer approved. */
+      latestUsable: async () =>
+        /** @type {{ version: number, trainedAt: Date, users: number, swipes: number, usable: boolean, metrics: Record<string, any> } | undefined} */ (
+          (
+            await tx`SELECT version, trained_at, users, swipes, usable, metrics
+              FROM discovery.cf_models WHERE usable ORDER BY version DESC LIMIT 1`
+          )[0]
+        ),
+      /** @param {number} version @param {readonly string[]} userIds */
+      vectors: async (version, userIds) =>
+        userIds.length === 0
+          ? /** @type {{ userId: string, vector: number[], appeal: number[] }[]} */ ([])
+          : /** @type {{ userId: string, vector: number[], appeal: number[] }[]} */ (
+              await tx`SELECT user_id, vector, appeal FROM discovery.user_vectors
+                WHERE model_version = ${version} AND user_id = ANY(${[...userIds]}::uuid[])`
+            ),
+      /** Erasure. @param {string} userId */
+      removeVectors: async (userId) =>
+        (await tx`DELETE FROM discovery.user_vectors WHERE user_id = ${userId}`).count,
+      /** Whether any current vectors are stored for the student (the export says so). @param {string} userId */
+      hasVectors: async (userId) =>
+        (await tx`SELECT 1 FROM discovery.user_vectors WHERE user_id = ${userId} LIMIT 1`).length >
+        0,
+    },
     maintenance: {
       /** @param {number} monthsAhead */
       ensurePartitions: async (monthsAhead) =>

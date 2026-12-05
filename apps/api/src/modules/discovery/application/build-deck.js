@@ -9,7 +9,7 @@ export const SCORERS = 'discovery.scorers';
 /**
  * The deck worker (job `discovery.buildDeck`): candidates → filters → scorers → ranker → the
  * top 50 ids in Redis. Never runs on the request path.
- * @param {import('../ports.js').DiscoveryDeps & Partial<import('../ports.js').TrackingDeps> & { exposure: { prefetch: (ids: readonly string[], day: string) => Promise<void> }, backlog?: { prefetch: (ids: readonly string[]) => Promise<void> }, tasteApi?: { forBuild: (viewer: any, candidates: any[]) => Promise<boolean>, release: (viewerId: string) => void } }} deps
+ * @param {import('../ports.js').DiscoveryDeps & Partial<import('../ports.js').TrackingDeps> & { exposure: { prefetch: (ids: readonly string[], day: string) => Promise<void> }, backlog?: { prefetch: (ids: readonly string[]) => Promise<void> }, tasteApi?: { forBuild: (viewer: any, candidates: any[]) => Promise<boolean>, release: (viewerId: string) => void }, cfApi?: { forBuild: (viewer: any, candidates: any[]) => Promise<boolean>, release: (viewerId: string) => void } }} deps
  */
 export function makeBuildDeck({
   source,
@@ -23,6 +23,7 @@ export function makeBuildDeck({
   settings,
   backlog,
   tasteApi,
+  cfApi,
 }) {
   /**
    * Runs every filter on the same input and keeps candidates that all of them kept. A filter
@@ -66,6 +67,7 @@ export function makeBuildDeck({
       (await flags?.isEnabledOr('recs.ranking.v1', { userId }, true).catch(() => true)) ?? true;
     // Learning (Phase 17, Stage 2): loaded only when the flag, the student's setting and Redis allow.
     const learned = v1 && tasteApi ? await tasteApi.forBuild(viewer, kept) : false;
+    const clustered = v1 && cfApi ? await cfApi.forBuild(viewer, kept) : false;
     const seed = Math.floor(Math.random() * 2 ** 31) + 1;
     const scored = await Promise.all(
       kept.map(async (candidate) => ({
@@ -79,6 +81,7 @@ export function makeBuildDeck({
       })),
     );
     if (learned) tasteApi?.release(userId);
+    if (clustered) cfApi?.release(userId);
     const deck = ranker.rank(scored, { v1, seed });
     const byId = new Map(kept.map((c) => [c.userId, c]));
     /** @type {string[]} */

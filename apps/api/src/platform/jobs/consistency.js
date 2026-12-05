@@ -49,6 +49,7 @@ export const USER_DATA = Object.freeze([
   ['discovery.taste_counts', 'user_id'],
   ['discovery.taste_summary', 'user_id'],
   ['discovery.taste_settings', 'user_id'],
+  ['discovery.user_vectors', 'user_id'],
 ]);
 
 /**

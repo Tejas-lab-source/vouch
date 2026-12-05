@@ -41,8 +41,16 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Phase 17 (ADR 0061): the API tests run the Python trainer against Postgres.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Trainer dependencies (pinned)
+        run: pip install -r apps/recs-trainer/requirements.txt
+
       - name: Tool versions
-        run: node --version && pnpm --version
+        run: node --version && pnpm --version && python --version
 
       - name: Lint
         run: pnpm lint
@@ -72,6 +80,31 @@ jobs:
 
       - name: Tests (includes Testcontainers smoke test)
         run: pnpm test
+
+  recs-trainer:
+    name: Recommendation trainer (Python lint and tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/recs-trainer/requirements-dev.txt
+
+      - name: Install (pinned)
+        working-directory: apps/recs-trainer
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint and format check
+        working-directory: apps/recs-trainer
+        run: ruff check . && ruff format --check .
+
+      - name: Tests on synthetic data (the trainer learns, evaluation is honest, gates hold)
+        working-directory: apps/recs-trainer
+        run: pytest -q
 
   # The invariant tests run alone on their own runner (concurrency and timing targets), in
   # parallel with the other jobs. They were the last step of `verify` until Phase 15B.
