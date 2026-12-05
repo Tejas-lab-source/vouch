@@ -23,7 +23,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md    |
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
-| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Plan sent   | —                        | —                  | phases/PHASE-16.md         |
+| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | In progress | 2026-12-05               | —                  | phases/PHASE-16.md         |
 
 ## Phase 15B approved (owner, 2026-12-01)
 

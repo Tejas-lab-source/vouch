@@ -1,6 +1,6 @@
 # Phase 16 — Profile v2 and interaction tracking: Start Plan
 
-Status: **plan sent, waiting for "Approved: start Phase 16".** Nothing is built before that.
+Status: **approved by the owner on 2026-12-05 ("Approved: start Phase 16"); building all stages in one run.**
 
 - Branch: `claude/lucid-rubin-foq2uj`. It is 2 commits ahead of `main` (`26f1171`): the two Windows fixes `5eaeb43` and `ef41016`. They ship with this phase's PR (Stage 0.2).
 - Baseline: the status check of 2026-12-05.
@@ -14,6 +14,28 @@ Status: **plan sent, waiting for "Approved: start Phase 16".** Nothing is built 
 - **`docs/recommendations/DESIGN.md` is not in the repository yet.** This plan is written from your prompt alone. I will read the design before Stage 1 and list every difference. Where the prompt and the design differ, the prompt wins.
 
 **No new dependencies and no new keys.** Everything reuses existing ports and packages.
+
+## 0. Owner decisions (2026-12-05) and the design document
+
+| #   | Decision                                                                                                                                                                                                                                                                                                                                                                              |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D1  | Impressions are kept 60 days; every other interaction kind 180 days. The setting is `INTERACTIONS_IMPRESSION_RETENTION_DAYS` (60). Inbox rows of the high-volume event consumers are kept 7 days. Stage 4 measures the real row size and daily growth and updates the storage table.                                                                                                  |
+| D2  | Hindi only for the short enums and the visibility explanations; interests, prompts and courses stay English.                                                                                                                                                                                                                                                                          |
+| D3  | Diet stays a possible dealbreaker, but is compared **by group only**: vegetarian group (`vegetarian`, `eggetarian`, `vegan`, `jain`) against `non_vegetarian`. `prefer_not` never matches or excludes. Exact diet values are never a filter. Languages and home state can never be dealbreakers. The reasoning (proxy risk for religion and community) goes in ADR 0052, with a test. |
+| D4  | Edits to the new fields do not rebuild decks in this phase.                                                                                                                                                                                                                                                                                                                           |
+| D5  | `recs.tracking` defaults to true in code; it is OFF in production at launch until the notice is reviewed, and on in staging.                                                                                                                                                                                                                                                          |
+| D6  | `docs/recommendations/DESIGN.md` is in the repository. Differences are below. The owner's prompt and this plan win over the document.                                                                                                                                                                                                                                                 |
+| D7  | Catalogs approved, plus a new interest group 11 "Pets and everyday": Dogs, Cats, Plants, Thrifting (ids 1101–1104). The interest table therefore has 104 entries in 11 groups.                                                                                                                                                                                                        |
+
+### Differences between `docs/recommendations/DESIGN.md` and this plan (none changes scope)
+
+1. **Section types.** The design lists three new section types (prompts, interests, lifestyle). This plan keeps interests and lifestyle as typed columns (cheap to read for 500 candidates) and uses the sections extension point for prompts only.
+2. **Deck rebuild on edit.** The design says an edit rebuilds the deck. Decision D4: not for the new fields in this phase (nothing in the deck reads them yet). Status, photos and the existing fields still rebuild.
+3. **Dealbreaker semantics.** The design makes relationship style a hard filter in R3. This phase only stores dealbreakers; the filter is Phase 17. D3 limits diet to group comparison.
+4. **Retention.** The design says all raw rows for 180 days and about 100 bytes a row. This plan keeps impressions 60 days (D1) and estimates about 190 bytes a row including indexes; Stage 4 measures it.
+5. **Controls and scoring.** "Why am I seeing this?", "Reset my recommendations", "Personalise my deck", taste counters, the cold deck, congestion and exploration are R3 and R4, which are Phase 17. The notice (`2026-12-draft-3`) says the controls come in Phase 17.
+6. **First deck.** `profile.onboarded.v1` queues the first deck build (the design's "ready before onboarding ends"). The ranking is unchanged.
+7. **Signals.** The design lists "opened the full profile" and "3 or more photos". Both are in the plan, sent by the clients in batches and validated against the served set.
 
 ---
 
@@ -119,6 +141,7 @@ Ids are `smallint`, **never reused**. A removed entry is marked `retired: true` 
 | Entertainment (8)        | Bollywood films · Hollywood films · Web series · Anime · K-dramas · Stand-up comedy · Documentaries · Concerts and gigs · Memes · True crime                                 |
 | Causes and community (9) | Volunteering · NGOs · Environment · Animal welfare · Mental health awareness · Gender equality · Debate and politics · Social enterprise · Education access · Blood donation |
 | Campus life (10)         | Hostel life · College fests · Model UN · Debating · Hackathons · Club activities · College sports teams · Late-night study · Canteen runs · Campus walks                     |
+| Pets and everyday (11)   | Dogs · Cats · Plants · Thrifting (ids 1101–1104; added by the owner, 2026-12-05)                                                                                             |
 
 I left out betting, fantasy-money games, alcohol and nightlife as interest tags on purpose (lifestyle fields cover drinking), and anything tied to religion, caste or politics parties. "Debate and politics" is topic-level only.
 

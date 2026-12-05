@@ -21,6 +21,11 @@ ignoredBuiltDependencies:
 overrides:
   # Phase 14 security review: pnpm audit --prod (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249).
   'glob@>=9.0.0 <14.0.2': ^14.0.2
-  'minimatch@>=7.0.0 <11.0.1': ^11.0.1
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
+  # Phase 16 (ADR 0048): pnpm audit --prod on main.
+  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
+  'node-forge@<1.4.4': ^1.4.4
+  'engine.io@<6.6.13': ^6.6.13
   '@expo/cli': 58.1.19
   '@expo/router-server': 58.0.21

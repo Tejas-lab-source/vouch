@@ -25,20 +25,20 @@ It is built to grow. All ranking happens in the background, so opening the deck 
 
 Sign-up onboarding grows from today's few fields to a short, friendly setup of about 8 screens, and every answer can be changed later in Profile → Edit. The rule for every question: **if we can't use it to recommend people or to help someone decide, we don't ask it.** Answers are picked from fixed lists wherever possible, because a computer can compare "Hiking" with "Hiking" but not "i like going on treks lol" with "trekking".
 
-| Field | Required? | Shown on the card? | Used for | Already exists? |
-| --- | --- | --- | --- | --- |
-| Photos: at least 2 (a main photo + 1 more), up to 6 | Yes, 2 minimum | Yes | Deciding; completeness score | Yes (2-photo minimum already enforced) |
-| Name, age (from date of birth) | Yes | Yes | Age filter | Yes |
-| Gender, who you want to see, age range | Yes | Gender only | Hard filter (both ways) | Yes |
-| **Looking for**: long-term relationship, short-term, still figuring it out, new friends | Yes | Yes | Scoring; optional dealbreaker | New |
-| **Relationship style**: monogamy, ethical non-monogamy / open, polyamory, relationship anarchy, something casual (FWB), not sure, prefer not to say | Optional | Only if you choose | Hard filter if you mark it a dealbreaker, else scoring | New |
-| Bio (30–500 characters) | Yes | Yes | Deciding; safety text checks | Yes (minimum is new) |
-| Prompts: answer 1–3 from about 30 ("My perfect Sunday…", "Green flag I look for…") | 1 required | Yes | Deciding; conversation starters | New (uses the empty "profile sections" slot built in Phase 6) |
-| **Interests**: pick 3–10 from about 100 tags in groups (music, sports, food, travel, gaming, arts, tech, causes) | 3 required | Yes, shared ones highlighted | Scoring; learning | New |
-| Course / branch, graduation year | Year required (exists), course optional | Yes | Light scoring | Year exists |
-| Lifestyle: drinking, smoking, workout, diet (veg, eggetarian, non-veg, vegan) | Optional | If answered | Scoring; optional dealbreaker | New |
-| Languages spoken, home state, height | Optional | If answered | Light scoring | New |
-| **Dealbreakers**: mark up to 3 of looking for / relationship style / smoking / diet as "must match" | Optional | No | Turns a field into a hard filter | New |
+| Field                                                                                                                                               | Required?                               | Shown on the card?           | Used for                                               | Already exists?                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------- | ------------------------------------------------------ | ------------------------------------------------------------- |
+| Photos: at least 2 (a main photo + 1 more), up to 6                                                                                                 | Yes, 2 minimum                          | Yes                          | Deciding; completeness score                           | Yes (2-photo minimum already enforced)                        |
+| Name, age (from date of birth)                                                                                                                      | Yes                                     | Yes                          | Age filter                                             | Yes                                                           |
+| Gender, who you want to see, age range                                                                                                              | Yes                                     | Gender only                  | Hard filter (both ways)                                | Yes                                                           |
+| **Looking for**: long-term relationship, short-term, still figuring it out, new friends                                                             | Yes                                     | Yes                          | Scoring; optional dealbreaker                          | New                                                           |
+| **Relationship style**: monogamy, ethical non-monogamy / open, polyamory, relationship anarchy, something casual (FWB), not sure, prefer not to say | Optional                                | Only if you choose           | Hard filter if you mark it a dealbreaker, else scoring | New                                                           |
+| Bio (30–500 characters)                                                                                                                             | Yes                                     | Yes                          | Deciding; safety text checks                           | Yes (minimum is new)                                          |
+| Prompts: answer 1–3 from about 30 ("My perfect Sunday…", "Green flag I look for…")                                                                  | 1 required                              | Yes                          | Deciding; conversation starters                        | New (uses the empty "profile sections" slot built in Phase 6) |
+| **Interests**: pick 3–10 from about 100 tags in groups (music, sports, food, travel, gaming, arts, tech, causes)                                    | 3 required                              | Yes, shared ones highlighted | Scoring; learning                                      | New                                                           |
+| Course / branch, graduation year                                                                                                                    | Year required (exists), course optional | Yes                          | Light scoring                                          | Year exists                                                   |
+| Lifestyle: drinking, smoking, workout, diet (veg, eggetarian, non-veg, vegan)                                                                       | Optional                                | If answered                  | Scoring; optional dealbreaker                          | New                                                           |
+| Languages spoken, home state, height                                                                                                                | Optional                                | If answered                  | Light scoring                                          | New                                                           |
+| **Dealbreakers**: mark up to 3 of looking for / relationship style / smoking / diet as "must match"                                                 | Optional                                | No                           | Turns a field into a hard filter                       | New                                                           |
 
 Things we deliberately **do not ask**: caste, religion, income, body type, or anything that ranks people by looks or background. Leaving them out keeps sensitive data low under the DPDP Act and stops the app from becoming a sorting machine. Religion can be reconsidered later as an optional, filter-only field if students ask for it.
 
@@ -52,16 +52,16 @@ Things we deliberately **do not ask**: caste, religion, income, body type, or an
 
 Every card a student sees and what they do with it becomes one small row in an interaction log; likes and passes are already stored by matching, and "which cards were shown" is already sent as `deck.served.v1`. What's new is recording the few extra signals below and giving each one a strength, because a right swipe and a two-week conversation are not the same thing.
 
-| Signal | What it tells us | Strength | Where it comes from |
-| --- | --- | --- | --- |
-| Card shown (impression) | You saw this person | Neutral (needed to count everything else) | Exists: `deck.served.v1` |
-| Opened the full profile / looked at 3+ photos | You were curious | Weak + | New, sent by the app |
-| Right swipe (like) | You're interested | + | Exists: matching likes |
-| Left swipe (pass) | Not now | Weak − (people pass for many reasons) | Exists: matching passes |
-| Match | Interest both ways | ++ | Exists: `match.created.v1` |
-| Conversation: both sent messages, 10+ messages | It actually worked | +++ (the real goal) | New counter in chat (counts only, never text) |
-| Unmatch within a day, block | It went badly | −− | Exists: unmatch and block events |
-| Report | Unsafe or fake | Removes them, never "learned" as taste | Exists: safety |
+| Signal                                         | What it tells us    | Strength                                  | Where it comes from                           |
+| ---------------------------------------------- | ------------------- | ----------------------------------------- | --------------------------------------------- |
+| Card shown (impression)                        | You saw this person | Neutral (needed to count everything else) | Exists: `deck.served.v1`                      |
+| Opened the full profile / looked at 3+ photos  | You were curious    | Weak +                                    | New, sent by the app                          |
+| Right swipe (like)                             | You're interested   | +                                         | Exists: matching likes                        |
+| Left swipe (pass)                              | Not now             | Weak − (people pass for many reasons)     | Exists: matching passes                       |
+| Match                                          | Interest both ways  | ++                                        | Exists: `match.created.v1`                    |
+| Conversation: both sent messages, 10+ messages | It actually worked  | +++ (the real goal)                       | New counter in chat (counts only, never text) |
+| Unmatch within a day, block                    | It went badly       | −−                                        | Exists: unmatch and block events              |
+| Report                                         | Unsafe or fake      | Removes them, never "learned" as taste    | Exists: safety                                |
 
 The app sends time on a card only as a rough bucket (under 2 s, 2–10 s, over 10 s), never exact timings.
 
@@ -81,7 +81,7 @@ One SQL query picks up to 500 active people in your campus cluster who match you
 
 Today's filters stay: not yourself, not swiped, not blocked, not banned, mutual preferences, "only my college". New:
 
-- **Dealbreakers, both ways.** If you marked "looking for" as a must-match, only people with the same answer stay. If *they* marked it, you must fit theirs too.
+- **Dealbreakers, both ways.** If you marked "looking for" as a must-match, only people with the same answer stay. If _they_ marked it, you must fit theirs too.
 - **Relationship-style compatibility.** If either person made relationship style a dealbreaker, monogamous and non-monogamous profiles never meet. If neither did, it only affects the score.
 
 ### Step 3 — Profile score (new scorers)
@@ -115,7 +115,7 @@ Example: you like 30% of everyone you're shown, but 60% of people tagged "music"
 
 ### Step 5 — Will they like you back? (new, phase R4)
 
-The same taste numbers work in the other direction: apply *their* taste to *your* features. The final relevance multiplies the two chances, so a person you'd love but who would almost surely pass on you ranks below a slightly lower pick who is likely to like you back:
+The same taste numbers work in the other direction: apply _their_ taste to _your_ features. The final relevance multiplies the two chances, so a person you'd love but who would almost surely pass on you ranks below a slightly lower pick who is likely to like you back:
 
 ```latex
 \text{relevance} = \sqrt{P(\text{you like them}) \times P(\text{they like you})}
@@ -133,7 +133,7 @@ The research backs this up: RECON, the first reciprocal recommender built for on
 - **New-user boost (exists):** at most 3 new people in your first 10 cards.
 - **Variety (exists, extended):** no two cards in a row from the same college when others fit; new: no more than 3 in a row with the same top interest.
 - **Exploration (new):** about 1 card in 5 is a good-enough person picked outside your learned taste, so the system keeps learning and you don't get stuck in a bubble. Each card's position is also logged, and the exploration cards give the learning step fair data that isn't skewed by what was shown first.
-- **No hidden desirability score.** Tinder publicly dropped its Elo-style "desirability" ranking in 2019; Vouch never builds one. Reciprocity uses *taste* (who likes whom), not a single popularity number per person.
+- **No hidden desirability score.** Tinder publicly dropped its Elo-style "desirability" ranking in 2019; Vouch never builds one. Reciprocity uses _taste_ (who likes whom), not a single popularity number per person.
 
 ### Step 7 — Final ranking (exists)
 
@@ -163,13 +163,13 @@ Swipes, message counts and profile edits flow in as events through the existing 
 
 ### Who owns what
 
-| Module | What changes | New data |
-| --- | --- | --- |
-| profiles | Profile v2 fields; 3 new section types (prompts, interests, lifestyle); 2-photo minimum; the published candidates view gains each person's features | Columns for looking for, relationship style + visibility, dealbreakers; section rows |
-| matching | Nothing new; its existing like, pass, match and unmatch events are consumed | None |
-| chat | Emits a small event when a conversation passes milestones (first reply, 10 messages); counts only | None |
-| discovery | Gets its own database schema for the first time; new consumers, filters and scorers; "why this person" reasons; reset and on/off controls | Interaction log; taste counters (Redis, snapshotted to Postgres every 5 minutes); later, R5's per-student numbers |
-| apps (web + mobile) | New onboarding and edit screens; "Complete your profile"; "Why am I seeing this?"; a "profile opened" event | None |
+| Module              | What changes                                                                                                                                        | New data                                                                                                          |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| profiles            | Profile v2 fields; 3 new section types (prompts, interests, lifestyle); 2-photo minimum; the published candidates view gains each person's features | Columns for looking for, relationship style + visibility, dealbreakers; section rows                              |
+| matching            | Nothing new; its existing like, pass, match and unmatch events are consumed                                                                         | None                                                                                                              |
+| chat                | Emits a small event when a conversation passes milestones (first reply, 10 messages); counts only                                                   | None                                                                                                              |
+| discovery           | Gets its own database schema for the first time; new consumers, filters and scorers; "why this person" reasons; reset and on/off controls           | Interaction log; taste counters (Redis, snapshotted to Postgres every 5 minutes); later, R5's per-student numbers |
+| apps (web + mobile) | New onboarding and edit screens; "Complete your profile"; "Why am I seeing this?"; a "profile opened" event                                         | None                                                                                                              |
 
 ### How the pieces work
 
@@ -187,24 +187,24 @@ The design handles 100,000 students on the current stack with a few planned upgr
 
 ### Load at each size
 
-|  | Beta (2,000 students) | Many campuses (20,000) | National (100,000) |
-| --- | --- | --- | --- |
-| Active students a day | 800 | 8,000 | 40,000 |
-| Swipes a day | 48,000 | 480,000 | 2.4 million |
-| Swipes per second, busiest hour (bursts) | 2 (10) | 20 (100) | 100 (500) |
-| Deck builds per second, busiest hour | 0.1 | 1 | 5 |
-| Taste counters in Redis (about 5 KB a student) | \~10 MB | \~100 MB | \~500 MB |
-| Interaction log kept 180 days (about 100 bytes a row) | \~1 GB | \~11 GB | \~55 GB |
+|                                                       | Beta (2,000 students) | Many campuses (20,000) | National (100,000) |
+| ----------------------------------------------------- | --------------------- | ---------------------- | ------------------ |
+| Active students a day                                 | 800                   | 8,000                  | 40,000             |
+| Swipes a day                                          | 48,000                | 480,000                | 2.4 million        |
+| Swipes per second, busiest hour (bursts)              | 2 (10)                | 20 (100)               | 100 (500)          |
+| Deck builds per second, busiest hour                  | 0.1                   | 1                      | 5                  |
+| Taste counters in Redis (about 5 KB a student)        | \~10 MB               | \~100 MB               | \~500 MB           |
+| Interaction log kept 180 days (about 100 bytes a row) | \~1 GB                | \~11 GB                | \~55 GB            |
 
 ### Latency targets
 
-| Step | Runs | Target (p95) | Why it's fast |
-| --- | --- | --- | --- |
-| Open the deck (`GET /v1/deck`) | While the student waits | Under 100 ms (45 ms measured in Phase 14) | Pops ready-made cards from Redis; no ranking happens here |
-| Swipe | While the student waits | No change from today | The taste update runs afterwards, from the event, so it adds 0 ms |
-| Taste update after a swipe | Background | Under 5 s | Outbox consumer → one Redis command |
-| Deck build | Background | Under 300 ms at 20,000; under 1 s at 100,000 | One candidate query, one batched Redis read, scoring in memory |
-| First deck for a new student | Background | Ready before onboarding ends | The build starts when onboarding completes, not at first open |
+| Step                           | Runs                    | Target (p95)                                 | Why it's fast                                                     |
+| ------------------------------ | ----------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
+| Open the deck (`GET /v1/deck`) | While the student waits | Under 100 ms (45 ms measured in Phase 14)    | Pops ready-made cards from Redis; no ranking happens here         |
+| Swipe                          | While the student waits | No change from today                         | The taste update runs afterwards, from the event, so it adds 0 ms |
+| Taste update after a swipe     | Background              | Under 5 s                                    | Outbox consumer → one Redis command                               |
+| Deck build                     | Background              | Under 300 ms at 20,000; under 1 s at 100,000 | One candidate query, one batched Redis read, scoring in memory    |
+| First deck for a new student   | Background              | Ready before onboarding ends                 | The build starts when onboarding completes, not at first open     |
 
 ### Design choices that keep it fast
 
@@ -227,14 +227,14 @@ The design handles 100,000 students on the current stack with a few planned upgr
 
 ### When something breaks
 
-| Failure | What students see | What the system does |
-| --- | --- | --- |
-| Redis unavailable | A deck that loads a moment later | Serves a "cold deck": a fair, profile-ranked list per cluster, cached in the API, with all safety filters applied |
-| Taste counters lost | Nothing | Reload from the 5-minute Postgres snapshot |
-| Deck worker slow or backed up | A slightly older deck | The existing deck (24-hour expiry) keeps serving; new students go first in the queue |
-| Event consumer behind | Nothing | Taste is a little stale and catches up from the outbox |
-| Bad weights or a scorer bug | Odd decks | A feature-flag kill switch returns to the last good weights, no deploy |
-| A scorer errors or times out | Nothing | The ranking skips that scorer (fails open); safety filters still fail closed, as today |
+| Failure                       | What students see                | What the system does                                                                                              |
+| ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Redis unavailable             | A deck that loads a moment later | Serves a "cold deck": a fair, profile-ranked list per cluster, cached in the API, with all safety filters applied |
+| Taste counters lost           | Nothing                          | Reload from the 5-minute Postgres snapshot                                                                        |
+| Deck worker slow or backed up | A slightly older deck            | The existing deck (24-hour expiry) keeps serving; new students go first in the queue                              |
+| Event consumer behind         | Nothing                          | Taste is a little stale and catches up from the outbox                                                            |
+| Bad weights or a scorer bug   | Odd decks                        | A feature-flag kill switch returns to the last good weights, no deploy                                            |
+| A scorer errors or times out  | Nothing                          | The ranking skips that scorer (fails open); safety filters still fail closed, as today                            |
 
 ## Privacy, safety and law
 
@@ -256,15 +256,15 @@ Personalising a deck from someone's swipes is "profiling" under India's DPDP Act
 
 The one number that matters is **good conversations per active student per week**: a match where both people sent messages and the chat reached 10+ messages. Likes alone can rise while students feel worse, so every change is judged on this number plus the guardrails below.
 
-| Metric | What it tells us | We want it to |
-| --- | --- | --- |
-| Good conversations per active student per week | The recommender creates real connections | Go up (main goal) |
-| Match rate: matches per 100 likes | Suggestions are two-way | Go up |
-| Share of active students with at least 1 match a week | Nobody is left out | Go up |
-| Share of all likes that go to the top 10% of profiles | Attention isn't hoarded by a few | Stay low |
-| Day-7 and day-30 return rate | Students come back | Go up |
-| Reports and blocks per 1,000 cards shown | Recommendations stay safe | Never rise |
-| Deck build time and errors | The system is healthy | Stay inside today's limits |
+| Metric                                                | What it tells us                         | We want it to              |
+| ----------------------------------------------------- | ---------------------------------------- | -------------------------- |
+| Good conversations per active student per week        | The recommender creates real connections | Go up (main goal)          |
+| Match rate: matches per 100 likes                     | Suggestions are two-way                  | Go up                      |
+| Share of active students with at least 1 match a week | Nobody is left out                       | Go up                      |
+| Share of all likes that go to the top 10% of profiles | Attention isn't hoarded by a few         | Stay low                   |
+| Day-7 and day-30 return rate                          | Students come back                       | Go up                      |
+| Reports and blocks per 1,000 cards shown              | Recommendations stay safe                | Never rise                 |
+| Deck build time and errors                            | The system is healthy                    | Stay inside today's limits |
 
 **Testing changes fairly (A/B tests).** The feature-flag system already in Vouch splits students into two groups by a stable hash of their id: group A keeps the current ranking, group B gets the change. After about two weeks, compare the main number and the guardrails. If B wins without hurting a guardrail, it becomes the default; if not, switch it off with a flag change, no deploy. With one campus, only big changes will show clear results, so test one thing at a time.
 
