@@ -183,6 +183,15 @@ export const JOBS = Object.freeze(
           'hold has ended.',
         payload: z.strictObject({}),
       }),
+      // Phase 17, Stage 2 (ADR 0060)
+      defineJob({
+        name: 'discovery.tasteSnapshot',
+        queue: 'bulk',
+        description:
+          'Every 5 minutes: copy changed taste counters from Redis to Postgres, write each ' +
+          "student's compact taste summary, and rebuild the 'personalising off' set.",
+        payload: z.strictObject({}),
+      }),
       // Phase 17, Stage 4 (ADR 0062)
       defineJob({
         name: 'discovery.metricsDaily',

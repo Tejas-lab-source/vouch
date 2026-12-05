@@ -22,7 +22,7 @@ const jobs = createJobs({ connection: redis.bullmq, logger: pino({ level: 'silen
 const check = new Redis(env.REDIS_URL);
 const ids = (
   await sql`SELECT u.id FROM identity.users u JOIN profiles.profiles p ON p.user_id = u.id
-    WHERE u.status = 'active'`
+    WHERE u.status = 'active' ORDER BY u.id LIMIT ${Number(env.WARM_LIMIT ?? 1_000_000)}`
 ).map((r) => r.id);
 for (const userId of ids) {
   await jobs.add(
@@ -31,7 +31,7 @@ for (const userId of ids) {
     { jobId: `deck-${userId}`, priority: 1, removeOnComplete: true, removeOnFail: true },
   );
 }
-const deadline = Date.now() + 300_000;
+const deadline = Date.now() + Number(env.WARM_TIMEOUT_S ?? 300) * 1000;
 let ready = 0;
 while (Date.now() < deadline) {
   ready = 0;

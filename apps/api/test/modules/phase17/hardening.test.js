@@ -1,5 +1,5 @@
 // @ts-check
-import { PIPELINES } from '@vouch/contracts';
+import { JOBS, PIPELINES } from '@vouch/contracts';
 import { describe, expect, it } from 'vitest';
 import { createHandTunedRanker } from '../../../src/modules/discovery/adapters/ranker/hand-tuned.js';
 import {
@@ -8,6 +8,7 @@ import {
   SCORERS,
 } from '../../../src/modules/discovery/application/build-deck.js';
 import { makeNextCards } from '../../../src/modules/discovery/application/next-cards.js';
+import modules from '../../../src/modules/index.js';
 import { createPipelines } from '../../../src/platform/pipelines.js';
 
 const logger = /** @type {any} */ ({
@@ -301,5 +302,23 @@ describe('the read path fails closed (Phase 17, Stage 5)', () => {
     });
     const out = await api.nextCards('viewer').catch(() => ({ cards: [] }));
     expect(out.cards).toEqual([]);
+  });
+});
+
+describe('jobs', () => {
+  it('every scheduled job runs where its handler is registered (the schedule and the handler agree on the queue)', () => {
+    const contract = new Map(Object.entries(JOBS));
+    /** @type {string[]} */
+    const wrong = [];
+    for (const module of modules) {
+      const handlers = new Map(Object.entries(module.jobs?.handlers ?? {}));
+      for (const { job } of module.schedules ?? []) {
+        // As the job runner schedules (unknown jobs go to bulk) and the registry registers.
+        const scheduled = contract.get(job)?.queue ?? 'bulk';
+        const handled = contract.get(job)?.queue ?? module.jobs?.queue;
+        if (!handlers.has(job) || scheduled !== handled) wrong.push(job);
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 });

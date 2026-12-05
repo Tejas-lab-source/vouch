@@ -32030,6 +32030,14 @@
         "additionalProperties": false
       }
     },
+    "discovery.tasteSnapshot": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
     "discovery.metricsDaily": {
       "queue": "bulk",
       "payload": {
