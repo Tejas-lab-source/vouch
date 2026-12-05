@@ -236,7 +236,7 @@ describe('failures never break a deck build or serve unchecked cards (Phase 17, 
 });
 
 describe('the read path fails closed (Phase 17, Stage 5)', () => {
-  /** @param {{ blocked?: () => Promise<Set<string>>, banned?: () => Promise<Set<string>> }} overrides */
+  /** @param {{ blocked?: () => Promise<Set<string>>, check?: () => Promise<any> }} overrides */
   function reader(overrides) {
     const ids = ['a', 'b', 'c'];
     let popped = 0;
@@ -247,7 +247,16 @@ describe('the read path fails closed (Phase 17, Stage 5)', () => {
         source: {
           viewer: async () => person('viewer'),
           clusterPool: async () => ids.map(person),
-          otherCollegeOnlyAmong: async () => new Set(),
+          // The one read-time safety statement: 'c' is banned, so it is not returned.
+          readCheck:
+            overrides.check ??
+            (async () => ({
+              viewerActive: true,
+              allowed: new Map([
+                ['a', 'a'],
+                ['b', 'b'],
+              ]),
+            })),
         },
         decks: {
           pop: async () => (popped++ === 0 ? ids : []),
@@ -259,15 +268,10 @@ describe('the read path fails closed (Phase 17, Stage 5)', () => {
         },
         safety: {
           blockPolicy: { blockedAmong: overrides.blocked ?? (async () => new Set(['b'])) },
-          bannedAmong: overrides.banned ?? (async () => new Set(['c'])),
         },
         profiles: {
           getCards: async (/** @type {string[]} */ allowed) =>
             allowed.map((userId) => ({ userId })),
-        },
-        identity: {
-          getUsersByPublicIds: async (/** @type {{ userId: string }[]} */ cards) =>
-            cards.map((/** @type {any} */ c) => ({ publicId: c, id: c })),
         },
         builds: { enqueueBuild: async () => {} },
         clock,
@@ -294,14 +298,28 @@ describe('the read path fails closed (Phase 17, Stage 5)', () => {
     expect(out.cards).toEqual([]);
   });
 
-  it('when the ban check fails, no unchecked card is served', async () => {
+  it('when the safety statement fails, no unchecked card is served', async () => {
     const api = reader({
-      banned: async () => {
+      check: async () => {
         throw new Error('safety down');
       },
     });
     const out = await api.nextCards('viewer').catch(() => ({ cards: [] }));
     expect(out.cards).toEqual([]);
+  });
+
+  it('a card the statement did not return is never shown, even if the card cache has it', async () => {
+    const api = reader({
+      check: async () => ({ viewerActive: true, allowed: new Map([['a', 'a']]) }),
+      blocked: async () => new Set(),
+    });
+    const out = await api.nextCards('viewer');
+    expect(out.cards.map((c) => c.userId)).toEqual(['a']);
+  });
+
+  it('an inactive viewer gets PROFILE_INCOMPLETE and no cards', async () => {
+    const api = reader({ check: async () => ({ viewerActive: false, allowed: new Map() }) });
+    await expect(api.nextCards('viewer')).rejects.toMatchObject({ code: 'PROFILE_INCOMPLETE' });
   });
 });
 

@@ -14,6 +14,7 @@ export const SCORERS = 'discovery.scorers';
 export function makeBuildDeck({
   source,
   decks,
+  profiles,
   ranker,
   pipelines,
   exposure,
@@ -107,6 +108,11 @@ export function makeBuildDeck({
       deck.map((r) => r.userId),
       { slots: deck.map((r) => r.slot ?? 0), why },
     );
+    // The read path never builds cards: warm the card cache for the first two pages now, off the
+    // request path, so opening the deck is one safety statement and a cache read (ADR 0063).
+    // Best effort: a failure here only means the first open builds the cards itself.
+    await (async () =>
+      profiles?.getCards(deck.slice(0, DECK.page * 2).map((r) => r.userId)))().catch(() => {});
     metrics?.observe(
       'vouch_deck_build_seconds',
       'Time to build one deck (candidates to Redis), by experiment variant.',

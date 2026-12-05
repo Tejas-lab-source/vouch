@@ -225,6 +225,37 @@ describe('safety and discovery (ROLE=all, the 2,000-user seed)', () => {
     expect(page.body.cards.map((/** @type {any} */ c) => c.userId)).not.toContain(t.public_id);
   });
 
+  it('read-time safety, in one statement: blocked, banned, hidden and unmatched people in a stale deck are never served; an expired ban is not a ban', async () => {
+    const v = viewer();
+    await deckReady(v.id);
+    const heads = await redis.lrange(`discovery:deck:${v.id}`, 0, 5);
+    const [blockedId, bannedId, hiddenId, unmatchedId, expiredBanId, fineId] = heads;
+    const publicOf = async (/** @type {string} */ id) =>
+      (await infra.admin`SELECT public_id FROM identity.users WHERE id = ${id}`)[0].public_id;
+    await infra.admin`INSERT INTO safety.blocks (blocker_id, blocked_id) VALUES (${blockedId}, ${v.id})`;
+    await infra.admin`INSERT INTO safety.bans (id, user_id, reason, created_by)
+      VALUES (${randomUUID()}, ${bannedId}, 'test', ${randomUUID()})`;
+    await infra.admin`UPDATE profiles.profiles SET status = 'hidden' WHERE user_id = ${hiddenId}`;
+    // A match that was ended: the swipes stay (unmatch is permanent), the match is marked.
+    await infra.admin`INSERT INTO matching.swipes (swiper_id, target_id, direction)
+      VALUES (${v.id}, ${unmatchedId}, 1), (${unmatchedId}, ${v.id}, 1)`;
+    const [low, high] = [v.id, unmatchedId].sort();
+    await infra.admin`INSERT INTO matching.matches (id, user_low, user_high, unmatched_at)
+      VALUES (${randomUUID()}, ${low}, ${high}, now())`;
+    await infra.admin`INSERT INTO safety.bans (id, user_id, reason, created_by, created_at, expires_at)
+      VALUES (${randomUUID()}, ${expiredBanId}, 'test', ${randomUUID()}, now() - interval '2 days', now() - interval '1 day')`;
+    // The Redis block set may not know about the row inserted straight into Postgres: the SQL
+    // check alone must hold.
+    await redis.del(`safety:blocked:${v.id}`);
+    const page = await deck(v.id);
+    expect(page.status).toBe(200);
+    const served = page.body.cards.map((/** @type {any} */ c) => c.userId);
+    for (const id of [blockedId, bannedId, hiddenId, unmatchedId])
+      expect(served).not.toContain(await publicOf(id));
+    expect(served).toContain(await publicOf(expiredBanId));
+    expect(served).toContain(await publicOf(fineId));
+  });
+
   it('a refill is queued when fewer than 20 remain, and the deck comes back to full size', async () => {
     const v = viewer();
     await deckReady(v.id);

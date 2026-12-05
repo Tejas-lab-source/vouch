@@ -20,6 +20,9 @@
  * @property {(ids: readonly string[]) => Promise<Map<string, import('./domain/taste.js').Featured>>} featuresOf
  *   Phase 17, Stage 2: the learning features of each active person in `ids`.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
+ * @property {(viewerId: string, ids: readonly string[], now: Date) => Promise<{ viewerActive: boolean, allowed: Map<string, string> }>} readCheck
+ *   Phase 17 follow-up (ADR 0063): the read-time safety check for a page, in one statement. `allowed`
+ *   maps each id that may still be shown to its public id; everything else is dropped.
  * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
  *   Phase 15A: ids hidden from the viewer by "only my college".
  */

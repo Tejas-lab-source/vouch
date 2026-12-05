@@ -67,6 +67,7 @@ const EXPECTED_MIGRATIONS = [
   '20261209100000_discovery_taste',
   '20261209100100_discovery_cf',
   '20261210100000_discovery_experiments',
+  '20261211100000_safety_active_bans_v',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

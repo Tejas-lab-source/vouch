@@ -36,6 +36,9 @@ const toCandidate = (row) => ({
  * @returns {import('../../ports.js').CandidateSource}
  */
 export function createCandidateSource({ db }) {
+  /** @type {Map<string, { at: number, value: any }>} */
+  const featureMemo = new Map();
+  const FEATURE_MEMO_MS = 5 * 60_000;
   /** @param {Date} today */
   const day = (today) => today.toISOString().slice(0, 10);
 
@@ -111,31 +114,44 @@ export function createCandidateSource({ db }) {
 
     // Phase 17, Stage 2 (ADR 0060): the features of the cards a student was shown or swiped on.
     // People who are no longer active are absent (nothing is learned from them).
-    featuresOf: async (ids) =>
-      ids.length === 0
-        ? new Map()
-        : new Map(
-            (
-              await db.read(
-                'discovery',
-                (tx) => tx`SELECT c.user_id, c.looking_for, c.interests::int[] AS interests,
-                    c.drinking, c.smoking, c.workout, c.diet, c.course::int AS course
-                  FROM profiles.candidates_v c WHERE c.user_id = ANY(${[...ids]}::uuid[])`,
-                { replica: true },
-              )
-            ).map((row) => [
-              /** @type {string} */ (row.userId),
-              {
-                lookingFor: row.lookingFor ?? null,
-                interests: row.interests ?? [],
-                drinking: row.drinking ?? null,
-                smoking: row.smoking ?? null,
-                workout: row.workout ?? null,
-                diet: row.diet ?? null,
-                course: row.course ?? null,
-              },
-            ]),
-          ),
+    featuresOf: async (ids) => {
+      // Phase 17 follow-up (ADR 0063): the same few hundred cards are shown to many students, and
+      // each shown page and swipe would otherwise cost a transaction. Features are remembered for
+      // five minutes in this process (counters are statistics; a profile edit is picked up soon).
+      const found = new Map();
+      /** @type {string[]} */
+      const missing = [];
+      const now = Date.now();
+      for (const id of new Set(ids)) {
+        const hit = featureMemo.get(id);
+        if (hit && now - hit.at < FEATURE_MEMO_MS) found.set(id, hit.value);
+        else missing.push(id);
+      }
+      if (missing.length > 0) {
+        const rows = await db.read(
+          'discovery',
+          (tx) => tx`SELECT c.user_id, c.looking_for, c.interests::int[] AS interests,
+              c.drinking, c.smoking, c.workout, c.diet, c.course::int AS course
+            FROM profiles.candidates_v c WHERE c.user_id = ANY(${missing}::uuid[])`,
+          { replica: true },
+        );
+        if (featureMemo.size > 20_000) featureMemo.clear();
+        for (const row of rows) {
+          const value = {
+            lookingFor: row.lookingFor ?? null,
+            interests: row.interests ?? [],
+            drinking: row.drinking ?? null,
+            smoking: row.smoking ?? null,
+            workout: row.workout ?? null,
+            diet: row.diet ?? null,
+            course: row.course ?? null,
+          };
+          featureMemo.set(/** @type {string} */ (row.userId), { at: now, value });
+          found.set(/** @type {string} */ (row.userId), value);
+        }
+      }
+      return found;
+    },
 
     // Phase 17 (cold deck): the cluster's most recently active people, not tied to a viewer.
     clusterPool: (clusterId, today, limit) =>
@@ -177,6 +193,48 @@ export function createCandidateSource({ db }) {
               )
             ).map((row) => /** @type {string} */ (row.userId)),
           ),
+
+    // Phase 17 follow-up (ADR 0063): the whole read-time safety check for one page of a deck, in
+    // ONE statement (one transaction, on the primary). It answers "is the viewer still active?" and,
+    // for each id, whether the person may still be shown: an active profile and account, not banned,
+    // not blocked either way, not already swiped (a match that was ended stays swiped), and not
+    // hidden by "only my college". It also returns each person's public id, so no second lookup is
+    // needed. Anything it does not return is not shown.
+    readCheck: async (viewerId, ids, now) => {
+      const rows = await db.read(
+        'discovery',
+        (tx) => tx`
+          WITH v AS (
+            SELECT c.user_id, c.college_id, c.only_my_college
+            FROM profiles.candidates_v c
+            JOIN identity.active_users_v u ON u.id = c.user_id
+            WHERE c.user_id = ${viewerId})
+          SELECT true AS is_viewer, NULL::uuid AS user_id, NULL::text AS public_id FROM v
+          UNION ALL
+          SELECT false, c.user_id, u.public_id
+          FROM v
+          JOIN profiles.candidates_v c ON c.user_id = ANY(${[...ids]}::uuid[]) AND c.user_id <> v.user_id
+          JOIN identity.active_users_v u ON u.id = c.user_id
+          WHERE NOT (c.college_id <> v.college_id AND (c.only_my_college OR v.only_my_college))
+            AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
+              WHERE b.user_id = v.user_id AND b.other_id = c.user_id)
+            AND NOT EXISTS (SELECT 1 FROM safety.active_bans_v n
+              WHERE n.user_id = c.user_id AND (n.expires_at IS NULL OR n.expires_at > ${now}))
+            AND NOT EXISTS (SELECT 1 FROM matching.seen_v s
+              WHERE s.swiper_id = v.user_id AND s.target_id = c.user_id)`,
+      );
+      return {
+        viewerActive: rows.some((row) => row.isViewer),
+        allowed: new Map(
+          rows
+            .filter((row) => !row.isViewer)
+            .map((row) => [
+              /** @type {string} */ (row.userId),
+              /** @type {string} */ (row.publicId),
+            ]),
+        ),
+      };
+    },
 
     swipedAmong: async (viewerId, ids) =>
       ids.length === 0

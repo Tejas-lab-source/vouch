@@ -1,7 +1,7 @@
 // @ts-check
 
-/** Cards are cached for 10 minutes (roadmap Phase 6). */
-export const CARD_TTL_SECONDS = 600;
+/** Cards are cached for an hour; every change invalidates the entry, and the deck build warms it (ADR 0063). */
+export const CARD_TTL_SECONDS = 3600;
 
 /** @param {string} userId */
 export const cardKey = (userId) => `profiles:card:${userId}`;

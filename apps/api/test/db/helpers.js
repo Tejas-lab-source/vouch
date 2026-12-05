@@ -28,6 +28,7 @@ export const PUBLISHED_VIEWS = [
   'matching.seen_v',
   'platform.colleges_v',
   'profiles.candidates_v',
+  'safety.active_bans_v',
   'safety.block_pairs_v',
 ];
 
