@@ -70,13 +70,15 @@ export function makeBuildDeck({
       (await flags?.isEnabledOr('recs.ranking.v1', { userId }, true).catch(() => true)) ?? true;
     // Learning (Phase 17, Stage 2): loaded only when the flag, the student's setting and Redis allow.
     // Phase 17, Stage 4 (ADR 0062): the student's experiment variant (null = the current settings).
-    const experiment = v1 ? await experimentsApi?.variantFor(userId) : null;
+    const experiment = v1 ? await experimentsApi?.variantFor(userId).catch(() => null) : null;
     const learned =
       v1 && tasteApi && experiment?.config.learning !== false
-        ? await tasteApi.forBuild(viewer, kept)
+        ? await tasteApi.forBuild(viewer, kept).catch(() => false)
         : false;
     const clustered =
-      v1 && cfApi && experiment?.config.cf !== false ? await cfApi.forBuild(viewer, kept) : false;
+      v1 && cfApi && experiment?.config.cf !== false
+        ? await cfApi.forBuild(viewer, kept).catch(() => false)
+        : false;
     const seed = Math.floor(Math.random() * 2 ** 31) + 1;
     const scored = await Promise.all(
       kept.map(async (candidate) => ({

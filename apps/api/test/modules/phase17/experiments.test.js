@@ -80,6 +80,13 @@ describe('domain: experiments (Phase 17, Stage 4)', () => {
     expect(small.length / ids.length).toBeLessThan(0.12);
   });
 
+  it('the split boundaries are exact: 50% takes buckets 0 to 4999', () => {
+    expect(pickVariant([control, more], 0).key).toBe('control');
+    expect(pickVariant([control, more], 4999).key).toBe('control');
+    expect(pickVariant([control, more], 5000).key).toBe('more_interests');
+    expect(pickVariant([control, more], 9999).key).toBe('more_interests');
+  });
+
   it('only numbers become ranker overrides', () =>
     expect(rankerOverrides({ weightInterests: 0.6, explorationRate: 0.1, cf: false })).toEqual({
       weightInterests: 0.6,
