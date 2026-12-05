@@ -52,10 +52,13 @@ export { createEventHub } from './events/index.js';
 export { monitoringOptions, scrubBreadcrumb, scrubEvent } from './monitoring/index.js';
 export { useLikesCount, useMatches, useUnmatch } from './matches/index.js';
 export {
+  firstBlockingStep,
   memoryPrefs,
   MIN_PHOTOS,
   nextOnboardingStep,
+  ONBOARDING_DONE,
   ONBOARDING_STEPS,
+  OPTIONAL_STEPS,
   useOnboarding,
 } from './onboarding/index.js';
 export {
@@ -70,10 +73,17 @@ export {
 } from './photos/index.js';
 export {
   collegeChip,
+  dealbreakerChoices,
   gradYearChoices,
   graduationNotice,
+  needsProfileUpgrade,
+  profileErrorKey,
+  promptItems,
+  toggleId,
   useGraduation,
   useMyProfile,
+  useProfileCatalog,
+  useSavePrompts,
   useUpdateProfile,
   verificationKey,
 } from './profile/index.js';

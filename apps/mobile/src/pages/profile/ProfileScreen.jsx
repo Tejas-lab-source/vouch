@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot, useMyProfile } from '@vouch/features-core';
+import { promptItems, Slot, useMyProfile } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Avatar,
@@ -22,9 +22,18 @@ import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import {
   AgeRangeForm,
   BasicsForm,
-  BioForm,
   InterestedInForm,
 } from '../../features/profile-fields/forms.jsx';
+import { CardDetails } from '../../entities/profile-card/CardDetails.jsx';
+import {
+  BioForm,
+  DealbreakersForm,
+  InterestsForm,
+  LifestyleForm,
+  LookingForForm,
+  PromptsForm,
+  RelationshipStyleForm,
+} from '../../features/profile-v2/forms.jsx';
 
 /** @type {Map<string, import('@vouch/i18n').MessageKey>} */
 const STATUS = new Map([
@@ -88,13 +97,54 @@ export function ProfileScreen() {
         />
         <Slot name="profile.sections" render={(item) => <item.component profile={me} />} />
         <PhotoManager profile={me} />
-        {[BasicsForm, BioForm, InterestedInForm, AgeRangeForm].map((Form, i) => (
+        {[
+          BasicsForm,
+          BioForm,
+          LookingForForm,
+          InterestsForm,
+          PromptsForm,
+          LifestyleForm,
+          RelationshipStyleForm,
+          DealbreakersForm,
+          InterestedInForm,
+          AgeRangeForm,
+        ].map((Form, i) => (
           <Card key={i}>
             <View>
               <Form profile={me} submitLabel={t('profile.save')} />
             </View>
           </Card>
         ))}
+        <Card>
+          <Text variant="h2" style={{ marginBottom: space[2] }}>
+            {t('profile.preview')}
+          </Text>
+          <CardDetails
+            viewerInterests={me.interests}
+            card={{
+              lookingFor: me.lookingFor ?? undefined,
+              interests: me.interests,
+              prompts: promptItems(me),
+              lifestyle: Object.fromEntries(
+                Object.entries({
+                  drinking: me.drinking,
+                  smoking: me.smoking,
+                  workout: me.workout,
+                  diet: me.diet,
+                }).filter(([, v]) => v),
+              ),
+              languages: me.languages,
+              homeState: me.homeState ?? undefined,
+              heightCm: me.heightCm ?? undefined,
+              course: me.course ?? undefined,
+              // Only a style its owner chose to show on the profile appears on a card.
+              relationshipStyle:
+                me.relationshipStyleVisibility === 'profile'
+                  ? (me.relationshipStyle ?? undefined)
+                  : undefined,
+            }}
+          />
+        </Card>
         <Slot name="profile.editor" render={(item) => <item.component profile={me} />} />
       </ScrollView>
     </View>

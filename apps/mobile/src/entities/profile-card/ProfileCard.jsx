@@ -1,10 +1,11 @@
 // @ts-check
 import { collegeChip, verificationKey } from '@vouch/features-core';
-import { t } from '@vouch/i18n';
+import { enumLabel, t } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, StatusBadge, Text, useTheme } from '@vouch/ui-native';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { CardDetails } from './CardDetails.jsx';
 
 /**
  * Someone's profile card: the 400 px photo, name and age, the college as a chip and the start
@@ -78,6 +79,11 @@ export function ProfileCard({ card, badges = null, actions = null }) {
           {badges}
         </View>
         {card.bio && !open ? <Text numberOfLines={2}>{card.bio}</Text> : null}
+        {!open && card.lookingFor ? (
+          <Text variant="caption" muted>
+            {enumLabel('lookingFor', card.lookingFor)}
+          </Text>
+        ) : null}
         <View style={{ alignSelf: 'flex-start', marginLeft: -space[3] }}>
           <Button
             variant="ghost"
@@ -89,6 +95,9 @@ export function ProfileCard({ card, badges = null, actions = null }) {
         {open ? (
           <ScrollView style={{ maxHeight: 480 }} focusable>
             {card.bio ? <Text style={{ marginBottom: space[3] }}>{card.bio}</Text> : null}
+            <View style={{ marginBottom: space[3] }}>
+              <CardDetails card={card} />
+            </View>
             {card.photos.map((photo, i) => (
               <Image
                 key={photo.w1080}

@@ -1,8 +1,9 @@
 // @ts-check
 import { collegeChip, verificationKey } from '@vouch/features-core';
-import { t } from '@vouch/i18n';
+import { enumLabel, t } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, Icon, StatusBadge } from '@vouch/ui-web';
 import { useState } from 'react';
+import { CardDetails } from './CardDetails.jsx';
 
 /**
  * Someone's profile card: the 400 px photo with the name over a soft gradient, the college as a
@@ -49,12 +50,16 @@ export function ProfileCard({ card, badges = null, actions = null, headingLevel 
           {badges}
         </div>
         {card.bio && !open ? <p className="w-card__bio">{card.bio}</p> : null}
+        {!open && card.lookingFor ? (
+          <p className="w-card__looking">{enumLabel('lookingFor', card.lookingFor)}</p>
+        ) : null}
         <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? t('deck.card.less') : t('deck.card.more')}
         </Button>
         {open ? (
           <div className="w-card__details">
             {card.bio ? <p>{card.bio}</p> : null}
+            <CardDetails card={card} />
             {card.photos.map((photo, i) => (
               <img
                 key={photo.w1080}

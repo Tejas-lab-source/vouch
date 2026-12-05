@@ -42,6 +42,17 @@ export async function makeJpeg(page, hue) {
 }
 
 /**
+ * No serious axe violations, retried for a few seconds so a colour that is still fading in (a
+ * button that just became enabled) does not count.
+ * @param {import('@playwright/test').Page} page
+ */
+async function settledAxe(page) {
+  await expect(async () => expect(await seriousViolations(page)).toEqual([])).toPass({
+    timeout: 5000,
+  });
+}
+
+/**
  * Signs up a new student and completes onboarding through the UI.
  * @param {import('@playwright/test').Browser} browser
  * @param {{ name: string, gender: 'Woman' | 'Man', seeking: 'Woman' | 'Man', colorScheme?: 'light' | 'dark', shots?: boolean }} who
@@ -85,7 +96,11 @@ export async function onboard(
   await page.getByRole('spinbutton', { name: 'From' }).fill('30');
   await page.getByRole('spinbutton', { name: 'To' }).fill('40');
   await page.getByRole('button', { name: 'Continue' }).click();
-  // 4. Photos: two real JPEGs through the browser (resize → presign → PUT with CORS → confirm).
+  // 4. Looking for (Phase 16)
+  await expect(page.getByRole('heading', { name: 'What are you looking for?' })).toBeVisible();
+  await page.getByRole('radio', { name: 'A long-term relationship' }).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  // 5. Photos: two real JPEGs through the browser (resize → presign → PUT with CORS → confirm).
   await expect(page.getByRole('heading', { name: 'Add your photos' })).toBeVisible();
   const continueButton = page.getByRole('button', { name: 'Continue' });
   await expect(continueButton).toBeDisabled();
@@ -106,6 +121,35 @@ export async function onboard(
   await expect(page.getByRole('heading', { name: 'Add your photos' })).toBeVisible();
   await expect(photos.nth(0)).toHaveAttribute('src', /** @type {string} */ (secondSrc));
   await continueButton.click();
+  // 6. Bio, 7. interests, 8. one prompt (Phase 16)
+  await expect(page.getByRole('heading', { name: 'Tell us about you' })).toBeVisible();
+  await settledAxe(page);
+  await page
+    .getByRole('textbox', { name: 'About me' })
+    .fill(`Hi, I am ${name}. I like long walks, good chai and bad puns.`);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'What do you enjoy?' })).toBeVisible();
+  await settledAxe(page);
+  for (const interest of ['Cricket', 'Coffee', 'Movies']) {
+    await page.getByRole('button', { name: interest, exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Show your personality' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add a prompt' }).click();
+  await page.getByRole('textbox', { name: 'Your answer' }).fill('A long walk and a strong chai.');
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeEnabled();
+  // The button's colour fades when it becomes enabled; check once it has settled.
+  await settledAxe(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  // 9 to 11 are optional: skip them.
+  for (const title of ['A bit more about you', 'Relationship style', 'Dealbreakers']) {
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await settledAxe(page);
+    await page.getByRole('button', { name: 'Skip' }).click();
+  }
+  // 12. Summary: the server checks every requirement and completes onboarding.
+  await expect(page.getByRole('heading', { name: 'You are in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Finish and start discovering' }).click();
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
   await page.getByRole('button', { name: 'Start discovering' }).click();
   await expect(page).toHaveURL(/\/$/);

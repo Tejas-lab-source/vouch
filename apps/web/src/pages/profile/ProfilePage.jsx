@@ -6,9 +6,19 @@ import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
 import {
   AgeRangeForm,
   BasicsForm,
-  BioForm,
   InterestedInForm,
 } from '../../features/profile-fields/forms.jsx';
+import {
+  BioForm,
+  DealbreakersForm,
+  InterestsForm,
+  LifestyleForm,
+  LookingForForm,
+  PromptsForm,
+  RelationshipStyleForm,
+} from '../../features/profile-v2/forms.jsx';
+import { CardDetails } from '../../entities/profile-card/CardDetails.jsx';
+import { promptItems } from '@vouch/features-core';
 
 /** @type {Map<string, import('@vouch/i18n').MessageKey>} */
 const STATUS = new Map([
@@ -64,6 +74,52 @@ export function ProfilePage() {
       </Card>
       <Card as="section" aria-label={t('profile.bio.label')}>
         <BioForm profile={me} />
+      </Card>
+      <Card as="section" aria-label={t('profile.lookingFor.label')}>
+        <LookingForForm profile={me} submitLabel={t('profile.save')} />
+      </Card>
+      <Card as="section" aria-label={t('profile.interests.label')}>
+        <InterestsForm profile={me} submitLabel={t('profile.save')} />
+      </Card>
+      <Card as="section" aria-label={t('profile.prompts.label')}>
+        <PromptsForm profile={me} submitLabel={t('profile.save')} />
+      </Card>
+      <Card as="section" aria-label={t('profile.lifestyle.label')}>
+        <LifestyleForm profile={me} submitLabel={t('profile.save')} />
+      </Card>
+      <Card as="section" aria-label={t('profile.style.label')}>
+        <RelationshipStyleForm profile={me} submitLabel={t('profile.save')} />
+      </Card>
+      <Card as="section" aria-label={t('profile.dealbreakers.label')}>
+        <DealbreakersForm profile={me} submitLabel={t('profile.save')} />
+      </Card>
+      <Card as="section" aria-label={t('profile.preview')}>
+        <h2 className="w-subtitle">{t('profile.preview')}</h2>
+        <CardDetails
+          viewerInterests={me.interests}
+          card={{
+            lookingFor: me.lookingFor ?? undefined,
+            interests: me.interests,
+            prompts: promptItems(me),
+            lifestyle: Object.fromEntries(
+              Object.entries({
+                drinking: me.drinking,
+                smoking: me.smoking,
+                workout: me.workout,
+                diet: me.diet,
+              }).filter(([, v]) => v),
+            ),
+            languages: me.languages,
+            homeState: me.homeState ?? undefined,
+            heightCm: me.heightCm ?? undefined,
+            course: me.course ?? undefined,
+            // Only a style its owner chose to show on the profile appears on a card.
+            relationshipStyle:
+              me.relationshipStyleVisibility === 'profile'
+                ? (me.relationshipStyle ?? undefined)
+                : undefined,
+          }}
+        />
       </Card>
       <Card as="section" aria-label={t('profile.interestedIn.label')}>
         <InterestedInForm profile={me} submitLabel={t('profile.save')} />

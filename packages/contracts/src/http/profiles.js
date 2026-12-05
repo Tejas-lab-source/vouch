@@ -50,11 +50,14 @@ export const updateMyProfile = defineEndpoint({
       bio: z
         .string()
         .trim()
-        .min(PROFILE_LIMITS.bioMin)
         .max(PROFILE_LIMITS.bioMax)
         .nullable()
         .optional()
-        .describe('Phase 16: 30–500 characters, no links or phone numbers. Null clears it.'),
+        .describe(
+          'Up to 500 characters, no links or phone numbers (Phase 16). Null clears it. A bio ' +
+            'under 30 characters is saved but does not count: an active profile needs 30 or more ' +
+            '(`bio` stays in `missingRequirements`). The request has no minimum so old clients keep working.',
+        ),
       minAge: Age.optional(),
       maxAge: Age.optional(),
       onlyMyCollege: z.boolean().optional().describe('Phase 15A; off by default.'),

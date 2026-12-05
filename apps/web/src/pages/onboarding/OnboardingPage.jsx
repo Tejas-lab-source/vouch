@@ -1,5 +1,10 @@
 // @ts-check
-import { MIN_PHOTOS, ONBOARDING_STEPS, useOnboarding } from '@vouch/features-core';
+import {
+  needsProfileUpgrade,
+  ONBOARDING_STEPS,
+  OPTIONAL_STEPS,
+  useOnboarding,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Illustration, Skeleton, Wordmark } from '@vouch/ui-web';
 import { useEffect, useRef } from 'react';
@@ -10,19 +15,38 @@ import {
   BasicsForm,
   InterestedInForm,
 } from '../../features/profile-fields/forms.jsx';
+import {
+  BioForm,
+  DealbreakersForm,
+  InterestsForm,
+  LifestyleForm,
+  LookingForForm,
+  PromptsForm,
+  RelationshipStyleForm,
+} from '../../features/profile-v2/forms.jsx';
+import { MissingList, UpgradeEditors } from './MissingList.jsx';
 
 /** @type {Map<string, import('@vouch/i18n').MessageKey>} */
 const TITLES = new Map([
   ['basics', 'onboarding.basics.title'],
   ['interestedIn', 'onboarding.interestedIn.title'],
   ['ageRange', 'onboarding.ageRange.title'],
+  ['lookingFor', 'onboarding.lookingFor.title'],
   ['photos', 'onboarding.photos.title'],
+  ['bio', 'onboarding.bio.title'],
+  ['interests', 'onboarding.interests.title'],
+  ['prompts', 'onboarding.prompts.title'],
+  ['lifestyle', 'onboarding.lifestyle.title'],
+  ['relationshipStyle', 'onboarding.relationshipStyle.title'],
+  ['dealbreakers', 'onboarding.dealbreakers.title'],
+  ['summary', 'onboarding.summary.title'],
+  ['upgrade', 'onboarding.upgrade.title'],
 ]);
 
 /**
- * Onboarding after sign-up: about you → who to meet → ages → photos → done. The step comes
- * from the server profile plus the device's record of confirmed steps, so closing the tab
- * resumes where the user left off.
+ * Onboarding after sign-up: twelve screens, saved on the server after each one (ADR 0053), so
+ * closing the tab or switching device resumes where the person left off. An older account
+ * that only lacks the Phase 16 fields sees one "Complete your profile" screen instead.
  */
 export function OnboardingPage() {
   const onboarding = useOnboarding();
@@ -48,7 +72,7 @@ export function OnboardingPage() {
         <EmptyState
           art={<Illustration name="campus" className="w-empty-art" />}
           title={t('onboarding.done.title')}
-          body={profile.missing.length > 0 ? t('onboarding.done.body') : undefined}
+          body={profile.status === 'pending' ? t('onboarding.done.body') : undefined}
           action={
             <Button onClick={() => navigate('/', { replace: true })}>
               {t('onboarding.done.action')}
@@ -58,51 +82,106 @@ export function OnboardingPage() {
       </main>
     );
   }
-  const index = ONBOARDING_STEPS.indexOf(step);
-  const usable = profile.photos.filter((p) => p.status !== 'rejected').length;
+  const index = onboarding.index;
+  const optional = OPTIONAL_STEPS.includes(/** @type {any} */ (step));
+  const onSaved = () => void onboarding.next();
+  const finish = () => void onboarding.finish().catch(() => {});
+  const upgrade = needsProfileUpgrade(profile);
   return (
     <main className="w-page w-page--narrow">
       <div className="w-brand">
         <Wordmark height={32} />
       </div>
-      <p className="v-field__hint">
-        {t('onboarding.progress', { step: index + 1, total: ONBOARDING_STEPS.length })}
-      </p>
-      <progress
-        className="w-progress"
-        max={ONBOARDING_STEPS.length}
-        value={index + 1}
-        aria-hidden="true"
-      />
+      {upgrade ? null : (
+        <>
+          <p className="v-field__hint">
+            {t('onboarding.progress', { step: index + 1, total: ONBOARDING_STEPS.length })}
+          </p>
+          <progress
+            className="w-progress"
+            max={ONBOARDING_STEPS.length}
+            value={index + 1}
+            aria-hidden="true"
+          />
+        </>
+      )}
       <h1 className="w-title" tabIndex={-1} ref={heading}>
         {t(/** @type {import('@vouch/i18n').MessageKey} */ (TITLES.get(step)))}
       </h1>
-      {step === 'basics' ? (
-        <BasicsForm profile={profile} onSaved={() => void onboarding.complete('basics')} />
+      {step === 'upgrade' ? (
+        <>
+          <p>{t('onboarding.upgrade.body')}</p>
+          <UpgradeEditors profile={profile} />
+          <Button
+            block
+            disabled={(profile.missingRequirements?.length ?? 0) > 0 || onboarding.finishing}
+            loading={onboarding.finishing}
+            onClick={finish}
+          >
+            {t('onboarding.upgrade.action')}
+          </Button>
+        </>
       ) : null}
-      {step === 'interestedIn' ? (
-        <InterestedInForm
-          profile={profile}
-          onSaved={() => void onboarding.complete('interestedIn')}
-        />
-      ) : null}
-      {step === 'ageRange' ? (
-        <AgeRangeForm profile={profile} onSaved={() => void onboarding.complete('ageRange')} />
-      ) : null}
+      {step === 'basics' ? <BasicsForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'interestedIn' ? <InterestedInForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'ageRange' ? <AgeRangeForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'lookingFor' ? <LookingForForm profile={profile} onSaved={onSaved} /> : null}
       {step === 'photos' ? (
         <>
           <PhotoManager profile={profile} />
-          {usable < MIN_PHOTOS ? (
+          {profile.missing.includes('photos') ? (
             <p className="v-field__hint">{t('onboarding.photos.needMore')}</p>
           ) : null}
-          <Button
-            block
-            disabled={usable < MIN_PHOTOS}
-            onClick={() => void onboarding.complete('photos')}
-          >
+          <Button block disabled={profile.missing.includes('photos')} onClick={onSaved}>
             {t('common.continue')}
           </Button>
         </>
+      ) : null}
+      {step === 'bio' ? <BioForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'interests' ? <InterestsForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'prompts' ? <PromptsForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'lifestyle' ? <LifestyleForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'relationshipStyle' ? (
+        <RelationshipStyleForm profile={profile} onSaved={onSaved} />
+      ) : null}
+      {step === 'dealbreakers' ? <DealbreakersForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'summary' ? (
+        <>
+          <p>{t('onboarding.summary.body')}</p>
+          {(profile.missingRequirements?.length ?? 0) > 0 ? (
+            <>
+              <p role="alert">{t('onboarding.summary.incomplete')}</p>
+              <MissingList profile={profile} />
+            </>
+          ) : null}
+          {onboarding.finishError ? (
+            <p className="v-field__error" role="alert">
+              {t('common.error')}
+            </p>
+          ) : null}
+          <Button
+            block
+            loading={onboarding.finishing}
+            disabled={(profile.missingRequirements?.length ?? 0) > 0}
+            onClick={finish}
+          >
+            {t('onboarding.summary.action')}
+          </Button>
+        </>
+      ) : null}
+      {step !== 'upgrade' ? (
+        <div className="w-row">
+          {index > 0 ? (
+            <Button variant="ghost" onClick={() => void onboarding.back()}>
+              {t('onboarding.back')}
+            </Button>
+          ) : null}
+          {optional ? (
+            <Button variant="ghost" onClick={onSaved}>
+              {t('onboarding.skip')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </main>
   );

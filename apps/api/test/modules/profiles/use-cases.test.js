@@ -210,6 +210,41 @@ describe('profile use cases', () => {
     expect(state.invalidated).toContain(USER);
   });
 
+  it('a bio under 30 characters is saved but an active profile goes back to pending', async () => {
+    const { h, state, scope } = setup();
+    Object.assign(state.profile, {
+      lookingFor: 'long_term',
+      bio: 'I like long walks, strong chai and arguing about cricket with strangers.',
+      interests: [101, 202, 303],
+    });
+    state.sections.push({
+      userId: USER,
+      type: 'prompts',
+      schemaVersion: 1,
+      position: 0,
+      data: { items: [{ promptId: 1, answer: 'Chai, a long walk and a bad movie.' }] },
+    });
+    for (const id of [PHOTO, `${PHOTO.slice(0, -4)}bbbb`]) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+      await h.consumers.onPhotoResult(
+        {
+          photoId: id,
+          uploadId: id,
+          userId: USER,
+          keys: { w1080: `p/${id}_1080.webp`, w400: `p/${id}_400.webp` },
+        },
+        'approved',
+        scope,
+      );
+    }
+    expect(state.profile.status).toBe('active');
+    // The request has no minimum (additive contract, so old clients keep working).
+    const view = await h.useCases.updateMyProfile({ bio: 'Hello' }, CTX);
+    expect(view.bio).toBe('Hello');
+    expect(view.status).toBe('pending');
+    expect(view.missingRequirements).toContain('bio');
+  });
+
   it('a late approval of a deleted photo does not bring it back and releases its files', async () => {
     const { h, state, scope } = setup();
     await h.consumers.onPhotoUploaded({ uploadId: PHOTO, userId: USER }, scope);

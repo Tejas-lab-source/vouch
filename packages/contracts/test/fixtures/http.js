@@ -352,7 +352,7 @@ export const httpFixtures = {
     ],
     invalid: [
       {},
-      { bio: 'too short' },
+      { bio: 'x'.repeat(501) },
       { interests: [101, 202] },
       { interests: [101, 101, 202] },
       { interests: [101, 202, 99999] },

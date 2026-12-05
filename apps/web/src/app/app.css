@@ -915,3 +915,67 @@ h2.w-title {
   overflow-y: auto;
   margin: var(--space-3) 0;
 }
+
+/* Phase 16: Profile v2 editors. */
+.w-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.w-chip-toggle {
+  min-height: var(--touch-target);
+  cursor: pointer;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
+  color: inherit;
+}
+.w-chip-toggle[aria-pressed='true'] {
+  border-color: var(--color-primary-text);
+  background: var(--color-secondary);
+}
+.w-prompt {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+}
+.w-subtitle {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: 1rem;
+}
+.w-card__prompt-q {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+.w-card__looking {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.w-chip-item {
+  list-style: none;
+}
+.w-card__v2 ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+.v-chip[data-shared='true'] {
+  border: 1px solid var(--color-primary-text);
+  background: var(--color-secondary);
+}
+.w-missing {
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-4);
+}
+.w-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
