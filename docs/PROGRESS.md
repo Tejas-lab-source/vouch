@@ -24,6 +24,18 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
 | 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md  |
+| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | In progress | 2026-12-05 (no gate)     | —                  | phases/PHASE-17.md         |
+
+## Phase 17 run (owner, 2026-12-05)
+
+**Instruction:** "NEW PHASE — Phase 17", overriding per-phase approval for this phase only: write
+the Start Plan (`phases/PHASE-17.md`), then build every stage without waiting; CI green after each
+stage; stop only with the report, the checklist and the PR "Phase 17 — Recommendation system".
+Branch `claude/lucid-rubin-foq2uj` restarted from `main` (`23f9ecc`). ADRs from 0058.
+
+### Phase 17 stage log
+
+- **Start Plan** written (this commit).
 
 ## Phase 16 run (owner, 2026-12-05)
 
