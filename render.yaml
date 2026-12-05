@@ -48,7 +48,7 @@ services:
       - { key: CDN_BASE_URL, sync: false }
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
-      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-3 }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
       # Phase 15B, owner decision D1: the club feed is off in production by default; test
       # accounts are allowlisted with the runtime "club.feed" flag (docs/runbooks/club-feed.md).
       - { key: FEED_ENABLED, value: 'false' }
@@ -117,7 +117,7 @@ services:
       - { key: CDN_BASE_URL, sync: false }
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
-      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-3 }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
       # Phase 15B, owner decision D1: the club feed is off in production by default; test
       # accounts are allowlisted with the runtime "club.feed" flag (docs/runbooks/club-feed.md).
       - { key: FEED_ENABLED, value: 'false' }
@@ -234,7 +234,7 @@ services:
       - { key: CDN_BASE_URL, sync: false }
       - { key: TRUSTED_PROXIES, sync: false }
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
-      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-3 }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
       - { key: FEED_ENABLED, value: 'true' }
       - { key: RECS_TRACKING_ENABLED, value: 'true' }
       - { key: R2_ACCOUNT_ID, sync: false }

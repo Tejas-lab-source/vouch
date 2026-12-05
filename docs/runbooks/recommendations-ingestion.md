@@ -18,7 +18,7 @@ Once a flag is stored it decides. **Off**: the consumers still take events (the 
 fill) but write nothing, `POST /v1/discovery/signals` answers `{ "accepted": 0 }`, and the apps
 stop sending (they read `GET /v1/config` → `flags["recs.tracking"]`; missing counts as off).
 
-**To turn it on in production** (only after the privacy notice `2026-12-draft-3` has been
+**To turn it on in production** (only after the privacy notice `2026-12-draft-4` has been
 reviewed by a lawyer): Admin console → Flags → `recs.tracking` → enabled (no rules), or
 
 ```sql

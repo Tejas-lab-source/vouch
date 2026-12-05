@@ -78,7 +78,7 @@ describe('privacy notice 2026-12-draft-3 (Phase 16)', () => {
   const text = JSON.stringify(notice);
 
   it('is the latest, a draft, and keeps every earlier version shown', () => {
-    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-3');
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-4');
     expect(notice.status).toBe('draft');
     for (const earlier of ['2026-11-draft', '2026-12-draft', '2026-12-draft-2']) {
       expect(privacyNotice(earlier)?.version).toBe(earlier);
@@ -101,5 +101,44 @@ describe('privacy notice 2026-12-draft-3 (Phase 16)', () => {
     for (const section of earlier.sections) {
       expect(notice.sections.map((s) => s.heading)).toContain(section.heading);
     }
+  });
+});
+
+describe('privacy notice 2026-12-draft-4 (Phase 17)', () => {
+  const notice = /** @type {import('../src/privacy-notice.js').PrivacyNotice} */ (
+    privacyNotice('2026-12-draft-4')
+  );
+  const text = JSON.stringify(notice);
+
+  it('is the latest draft and keeps every earlier version shown', () => {
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-4');
+    expect(notice.status).toBe('draft');
+    for (const earlier of ['2026-11-draft', '2026-12-draft', '2026-12-draft-2', '2026-12-draft-3'])
+      expect(privacyNotice(earlier)?.version).toBe(earlier);
+  });
+
+  it('describes personalised ranking, learning, the controls, the nightly model, tests and retention', () => {
+    expect(text).toMatch(/Personalising your deck/);
+    expect(text).toMatch(/likes and passes/);
+    expect(text).toMatch(/Personalise my deck/);
+    expect(text).toMatch(/Reset my recommendations/);
+    expect(text).toMatch(/Why this person/);
+    expect(text).toMatch(/Every night/);
+    expect(text).toMatch(/test changes to the ranking/);
+    expect(text).toMatch(/safety always wins over ranking/);
+    expect(text).toMatch(/180 days/);
+    expect(text).toMatch(/never about whom/);
+  });
+
+  it('no longer says the deck is not changed, and never promises a split by a protected trait', () => {
+    expect(text).not.toMatch(/does not change your deck/);
+    expect(text).toMatch(/never on religion, caste or skin tone/);
+    expect(text).toMatch(/we never split by religion, caste, language, home state or diet/);
+  });
+
+  it('keeps every earlier section', () => {
+    const earlier = /** @type {any} */ (privacyNotice('2026-12-draft-3'));
+    for (const section of earlier.sections)
+      expect(notice.sections.map((s) => s.heading)).toContain(section.heading);
   });
 });
