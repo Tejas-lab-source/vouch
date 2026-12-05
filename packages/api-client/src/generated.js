@@ -537,6 +537,15 @@ export const completeFaceCheckFromLink = (client, input) =>
   client.call(ENDPOINTS.completeFaceCheckFromLink, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/me/onboarding/complete — Finish onboarding; the server checks every requirement (Phase 16, ADR 0053).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').completeOnboarding.response.schema>>}
+ */
+export const completeOnboarding = (client, input = {}) =>
+  client.call(ENDPOINTS.completeOnboarding, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/media/uploads/{id}/confirm — Confirm an upload finished; processing and moderation start.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').confirmUpload.params>, body: import('zod').input<typeof import('@vouch/contracts').confirmUpload.body>, signal?: AbortSignal }} input
@@ -643,6 +652,15 @@ export const deleteClubPost = (client, input) =>
  */
 export const deleteMyPhoto = (client, input) =>
   client.call(ENDPOINTS.deleteMyPhoto, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/me/profile/sections/{type} — Remove one profile section (Phase 16). Idempotent.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deleteProfileSection.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deleteProfileSection.response.schema>>}
+ */
+export const deleteProfileSection = (client, input) =>
+  client.call(ENDPOINTS.deleteProfileSection, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/conversations/{id}/export — Phase 15A (victim help): download your own conversation, to keep as evidence.
@@ -778,6 +796,15 @@ export const getNoticeConsent = (client, input = {}) =>
  */
 export const getNotificationPrefs = (client, input = {}) =>
   client.call(ENDPOINTS.getNotificationPrefs, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/catalogs/profile — The Profile v2 catalogs: interests, prompts, courses, languages, states and enums.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getProfileCatalogs.response.schema>>}
+ */
+export const getProfileCatalogs = (client, input = {}) =>
+  client.call(ENDPOINTS.getProfileCatalogs, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/verification/status — Phase 15A: where a Path 2 sign-up stands, step by step.
@@ -924,6 +951,15 @@ export const muteClub = (client, input) =>
   client.call(ENDPOINTS.muteClub, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/discovery/signals — Report what the viewer did with cards they were served (Phase 16, ADR 0055).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').postDiscoverySignals.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').postDiscoverySignals.response.schema>>}
+ */
+export const postDiscoverySignals = (client, input) =>
+  client.call(ENDPOINTS.postDiscoverySignals, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/chat-settings — Replace your chat privacy settings.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putChatSettings.body>, signal?: AbortSignal }} input
@@ -1057,6 +1093,15 @@ export const reverify = (client, input) =>
  */
 export const revokeDevice = (client, input) =>
   client.call(ENDPOINTS.revokeDevice, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/onboarding/step — Save the onboarding step the person reached (Phase 16, ADR 0053).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').saveOnboardingStep.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').saveOnboardingStep.response.schema>>}
+ */
+export const saveOnboardingStep = (client, input) =>
+  client.call(ENDPOINTS.saveOnboardingStep, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/auth/security/not-me — "This wasn’t me" from a login alert: signs out everywhere and asks for re-verification.
@@ -1635,6 +1680,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'public',
     idempotency: 'header',
   },
+  completeOnboarding: {
+    id: 'completeOnboarding',
+    method: 'POST',
+    path: '/v1/me/onboarding/complete',
+    auth: 'user',
+    idempotency: 'header',
+  },
   confirmUpload: {
     id: 'confirmUpload',
     method: 'POST',
@@ -1716,6 +1768,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'deleteMyPhoto',
     method: 'DELETE',
     path: '/v1/me/photos/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  deleteProfileSection: {
+    id: 'deleteProfileSection',
+    method: 'DELETE',
+    path: '/v1/me/profile/sections/{type}',
     auth: 'user',
     idempotency: 'none',
   },
@@ -1809,6 +1868,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getNotificationPrefs',
     method: 'GET',
     path: '/v1/me/notification-prefs',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getProfileCatalogs: {
+    id: 'getProfileCatalogs',
+    method: 'GET',
+    path: '/v1/catalogs/profile',
     auth: 'user',
     idempotency: 'none',
   },
@@ -1924,6 +1990,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  postDiscoverySignals: {
+    id: 'postDiscoverySignals',
+    method: 'POST',
+    path: '/v1/discovery/signals',
+    auth: 'user',
+    idempotency: 'header',
+  },
   putChatSettings: {
     id: 'putChatSettings',
     method: 'PUT',
@@ -2026,6 +2099,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'revokeDevice',
     method: 'DELETE',
     path: '/v1/me/devices/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  saveOnboardingStep: {
+    id: 'saveOnboardingStep',
+    method: 'PUT',
+    path: '/v1/me/onboarding/step',
     auth: 'user',
     idempotency: 'none',
   },

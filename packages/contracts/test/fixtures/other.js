@@ -166,6 +166,34 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.profile.onboarded.v1': {
+    valid: [envelope('profile.onboarded.v1', 1, { userId: s.ID, completedAt: s.TS })],
+    invalid: [envelope('profile.onboarded.v1', 1, { userId: s.ID })],
+  },
+  'event.profile.text_flagged.v1': {
+    valid: [
+      envelope('profile.text_flagged.v1', 1, {
+        userId: s.ID,
+        field: 'bio',
+        ruleId: 'threat',
+        ruleVersion: 1,
+        severity: 'priority',
+        text: 'some text',
+        flaggedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('profile.text_flagged.v1', 1, {
+        userId: s.ID,
+        field: 'name',
+        ruleId: 'threat',
+        ruleVersion: 1,
+        severity: 'priority',
+        text: 'x',
+        flaggedAt: s.TS,
+      }),
+    ],
+  },
   'event.photo.uploaded.v1': {
     valid: [
       envelope('photo.uploaded.v1', 1, {
@@ -227,8 +255,83 @@ export const eventFixtures = {
     ],
   },
   'event.deck.served.v1': {
-    valid: [envelope('deck.served.v1', 1, { viewerId: s.ID, targetIds: [s.ID2], servedAt: s.TS })],
-    invalid: [envelope('deck.served.v1', 1, { viewerId: s.ID, targetIds: [], servedAt: s.TS })],
+    valid: [
+      envelope('deck.served.v1', 1, { viewerId: s.ID, targetIds: [s.ID2], servedAt: s.TS }),
+      envelope('deck.served.v1', 1, {
+        viewerId: s.ID,
+        targetIds: [s.ID2],
+        servedAt: s.TS,
+        deckBuildId: s.ID,
+        positions: [0],
+      }),
+    ],
+    invalid: [
+      envelope('deck.served.v1', 1, { viewerId: s.ID, targetIds: [], servedAt: s.TS }),
+      envelope('deck.served.v1', 1, {
+        viewerId: s.ID,
+        targetIds: [s.ID2],
+        servedAt: s.TS,
+        positions: [-1],
+      }),
+    ],
+  },
+  'event.discovery.signals.v1': {
+    valid: [
+      envelope('discovery.signals.v1', 1, {
+        viewerId: s.ID,
+        signals: [
+          { targetId: s.ID2, kind: 'profile_open' },
+          { targetId: s.ID2, kind: 'photos_viewed_3plus', dwell: 3 },
+        ],
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('discovery.signals.v1', 1, { viewerId: s.ID, signals: [], at: s.TS }),
+      envelope('discovery.signals.v1', 1, {
+        viewerId: s.ID,
+        signals: [{ targetId: s.ID2, kind: 'profile_open', dwell: 4 }],
+        at: s.TS,
+      }),
+    ],
+  },
+  'event.swipe.recorded.v1': {
+    valid: [
+      envelope('swipe.recorded.v1', 1, {
+        swiperId: s.ID,
+        targetId: s.ID2,
+        direction: 'like',
+        swipedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('swipe.recorded.v1', 1, {
+        swiperId: s.ID,
+        targetId: s.ID2,
+        direction: 'superlike',
+        swipedAt: s.TS,
+      }),
+    ],
+  },
+  'event.conversation.milestone.v1': {
+    valid: [
+      envelope('conversation.milestone.v1', 1, {
+        conversationId: s.ID,
+        userA: s.ID,
+        userB: s.ID2,
+        milestone: 'both_replied',
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('conversation.milestone.v1', 1, {
+        conversationId: s.ID,
+        userA: s.ID,
+        userB: s.ID2,
+        milestone: 'hundred',
+        at: s.TS,
+      }),
+    ],
   },
   'event.match.created.v1': {
     valid: [
@@ -599,6 +702,7 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.discovery.interactionsMaintenance': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],
     invalid: [{ userId: s.ID, reason: 'because' }],

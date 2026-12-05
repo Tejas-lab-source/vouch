@@ -79,9 +79,13 @@ describe('pass batching', () => {
       uow: /** @type {any} */ ({
         run: (/** @type {any} */ fn) =>
           fn({
+            emitMany: async () => 1,
             stores: {
               swipes: {
-                insertPasses: async (/** @type {any} */ p) => (calls.push(['insert', p.length]), 1),
+                insertPasses: async (/** @type {any} */ p) => (
+                  calls.push(['insert', p.length]),
+                  [{ swiperId: A, targetId: B, createdAt: new Date('2026-11-22T10:00:00.000Z') }]
+                ),
               },
             },
           }),

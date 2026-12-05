@@ -324,6 +324,19 @@ describe('event bus: outbox → relay → per-consumer queues → inbox', () => 
     expect(await infra.admin`SELECT 1 FROM platform.outbox WHERE id = ${id}`).toHaveLength(0);
   });
 
+  it('keeps the high-volume consumers’ inbox rows 7 days, the others 30 (Phase 16, ADR 0054)', async () => {
+    await infra.admin`DELETE FROM platform.inbox WHERE event_id IN (9001, 9002, 9003)`;
+    await infra.admin`INSERT INTO platform.inbox (consumer, event_id, processed_at) VALUES
+      ('discovery', 9001, now() - interval '8 days'),
+      ('discovery', 9002, now() - interval '2 days'),
+      ('chat', 9003, now() - interval '8 days')`;
+    const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    expect(await purgeEvents(db, 'inbox', monthAgo)).toBe(1);
+    const left = await infra.admin`SELECT event_id FROM platform.inbox
+      WHERE event_id IN (9001, 9002, 9003) ORDER BY event_id`;
+    expect(left.map((r) => Number(r.event_id))).toEqual([9002, 9003]);
+  });
+
   it('purges finished deletion tasks after 90 days and keeps unfinished ones (Phase 10)', async () => {
     const [old, recent, open] = [uuidv7(), uuidv7(), uuidv7()];
     await infra.admin`INSERT INTO platform.deletion_tasks (user_id, module, requested_at, completed_at) VALUES

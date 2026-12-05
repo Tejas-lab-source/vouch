@@ -22,6 +22,17 @@ export const profileUpdated = defineEvent({
           'sections',
           'status',
           'onlyMyCollege',
+          // Phase 16 (additive): Profile v2 fields. The event never carries the values.
+          'lookingFor',
+          'relationshipStyle',
+          'interests',
+          'lifestyle',
+          'languages',
+          'homeState',
+          'heightCm',
+          'course',
+          'dealbreakers',
+          'onboarding',
         ]),
       )
       .min(1),
@@ -29,4 +40,31 @@ export const profileUpdated = defineEvent({
   }),
 });
 
-export const profilesEvents = [profileUpdated];
+export const profileOnboarded = defineEvent({
+  name: 'profile.onboarded.v1',
+  producer: 'profiles',
+  description:
+    'Phase 16 (ADR 0053): the person finished onboarding on the server. Discovery builds the ' +
+    'first deck so it is ready before the student reaches Discover.',
+  payload: z.strictObject({ userId: Uuidv7, completedAt: Timestamp }),
+});
+
+/** `profile.text_flagged.v1`: a scan rule matched profile text (saved, never blocked). */
+export const profileTextFlagged = defineEvent({
+  name: 'profile.text_flagged.v1',
+  producer: 'profiles',
+  description:
+    'Phase 16 (ADR 0050): a versioned scan rule matched a bio or prompt answer. The text was ' +
+    'saved; safety opens a review item. Carries the text that matched, for the moderator.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    field: z.enum(['bio', 'prompt']),
+    ruleId: z.string().regex(/^[a-z][a-z_]{1,39}$/),
+    ruleVersion: z.int().min(1),
+    severity: z.enum(['review', 'priority']),
+    text: z.string().max(500),
+    flaggedAt: Timestamp,
+  }),
+});
+
+export const profilesEvents = [profileUpdated, profileOnboarded, profileTextFlagged];

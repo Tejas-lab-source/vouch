@@ -1,7 +1,7 @@
 // @ts-check
 import { adminActionRecorded } from '@vouch/contracts';
 import { getContext } from './context.js';
-import { insertOutbox } from './events/outbox.js';
+import { insertOutbox, insertOutboxMany } from './events/outbox.js';
 
 /**
  * @template Stores
@@ -10,6 +10,8 @@ import { insertOutbox } from './events/outbox.js';
  * @property {Stores} stores  The module's stores, bound to this transaction.
  * @property {(event: import('@vouch/contracts').EventDefinition, payload: unknown) => Promise<number>} emit
  *   Writes an event to the outbox in this transaction.
+ * @property {(event: import('@vouch/contracts').EventDefinition, payloads: readonly unknown[]) => Promise<number>} emitMany
+ *   Writes many events of one kind in one statement.
  */
 
 /**
@@ -38,6 +40,8 @@ export function createUnitOfWork({ db, module, stores = () => /** @type {Stores}
           tx,
           stores: stores(tx),
           emit: (event, payload) => insertOutbox(tx, event, payload, getContext().traceId ?? null),
+          emitMany: (event, payloads) =>
+            insertOutboxMany(tx, event, payloads, getContext().traceId ?? null),
         }),
       ),
   };

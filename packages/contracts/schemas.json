@@ -43,6 +43,8 @@
     "POST_NOT_EDITABLE": 409,
     "UNKNOWN_SECTION_TYPE": 404,
     "PROFILE_INCOMPLETE": 409,
+    "PROFILE_TEXT_REJECTED": 422,
+    "ONBOARDING_INCOMPLETE": 409,
     "UNSUPPORTED_MEDIA_TYPE": 415,
     "FILE_TOO_LARGE": 413,
     "PHOTO_LIMIT_REACHED": 409,
@@ -2057,6 +2059,268 @@
               "dueAt"
             ],
             "additionalProperties": false
+          },
+          "missingRequirements": {
+            "description": "Phase 16: everything an active profile needs that is still missing. `missing` keeps the legacy four.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "gender",
+                "interestedIn",
+                "photos",
+                "lookingFor",
+                "bio",
+                "interests",
+                "prompts"
+              ]
+            }
+          },
+          "lookingFor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "long_term",
+                  "short_term",
+                  "figuring_out",
+                  "new_friends"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "monogamy",
+                  "ethical_non_monogamy",
+                  "polyamory",
+                  "relationship_anarchy",
+                  "something_casual",
+                  "not_sure",
+                  "prefer_not_to_say"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyleVisibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "matching_only",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interests": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "drinking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smoking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IN-AP",
+                  "IN-AR",
+                  "IN-AS",
+                  "IN-BR",
+                  "IN-CG",
+                  "IN-GA",
+                  "IN-GJ",
+                  "IN-HR",
+                  "IN-HP",
+                  "IN-JH",
+                  "IN-KA",
+                  "IN-KL",
+                  "IN-MP",
+                  "IN-MH",
+                  "IN-MN",
+                  "IN-ML",
+                  "IN-MZ",
+                  "IN-NL",
+                  "IN-OD",
+                  "IN-PB",
+                  "IN-RJ",
+                  "IN-SK",
+                  "IN-TN",
+                  "IN-TS",
+                  "IN-TR",
+                  "IN-UP",
+                  "IN-UK",
+                  "IN-WB",
+                  "IN-AN",
+                  "IN-CH",
+                  "IN-DH",
+                  "IN-DL",
+                  "IN-JK",
+                  "IN-LA",
+                  "IN-LD",
+                  "IN-PY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 130,
+                "maximum": 220
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dealbreakers": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "looking_for",
+                "relationship_style",
+                "smoking",
+                "diet"
+              ]
+            }
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "completedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "completedAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -2138,6 +2402,7 @@
               "description": "Non-empty set of gender codes the user wants to see."
             },
             "bio": {
+              "description": "Up to 500 characters, no links or phone numbers (Phase 16). Null clears it. A bio under 30 characters is saved but does not count: an active profile needs 30 or more (`bio` stays in `missingRequirements`). The request has no minimum so old clients keep working.",
               "anyOf": [
                 {
                   "type": "string",
@@ -2161,6 +2426,218 @@
             "onlyMyCollege": {
               "description": "Phase 15A; off by default.",
               "type": "boolean"
+            },
+            "lookingFor": {
+              "type": "string",
+              "enum": [
+                "long_term",
+                "short_term",
+                "figuring_out",
+                "new_friends"
+              ]
+            },
+            "relationshipStyle": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "monogamy",
+                    "ethical_non_monogamy",
+                    "polyamory",
+                    "relationship_anarchy",
+                    "something_casual",
+                    "not_sure",
+                    "prefer_not_to_say"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "relationshipStyleVisibility": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "profile",
+                    "matching_only",
+                    "hidden"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "interests": {
+              "minItems": 3,
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "drinking": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "never",
+                    "sometimes",
+                    "often",
+                    "prefer_not"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "smoking": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "never",
+                    "sometimes",
+                    "often",
+                    "prefer_not"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "workout": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "never",
+                    "sometimes",
+                    "often"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "diet": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "vegetarian",
+                    "eggetarian",
+                    "non_vegetarian",
+                    "vegan",
+                    "jain",
+                    "prefer_not"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "languages": {
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "homeState": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "IN-AP",
+                    "IN-AR",
+                    "IN-AS",
+                    "IN-BR",
+                    "IN-CG",
+                    "IN-GA",
+                    "IN-GJ",
+                    "IN-HR",
+                    "IN-HP",
+                    "IN-JH",
+                    "IN-KA",
+                    "IN-KL",
+                    "IN-MP",
+                    "IN-MH",
+                    "IN-MN",
+                    "IN-ML",
+                    "IN-MZ",
+                    "IN-NL",
+                    "IN-OD",
+                    "IN-PB",
+                    "IN-RJ",
+                    "IN-SK",
+                    "IN-TN",
+                    "IN-TS",
+                    "IN-TR",
+                    "IN-UP",
+                    "IN-UK",
+                    "IN-WB",
+                    "IN-AN",
+                    "IN-CH",
+                    "IN-DH",
+                    "IN-DL",
+                    "IN-JK",
+                    "IN-LA",
+                    "IN-LD",
+                    "IN-PY"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "heightCm": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 130,
+                  "maximum": 220
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "course": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "dealbreakers": {
+              "maxItems": 3,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "looking_for",
+                  "relationship_style",
+                  "smoking",
+                  "diet"
+                ]
+              }
             }
           },
           "additionalProperties": false
@@ -2406,6 +2883,268 @@
               "dueAt"
             ],
             "additionalProperties": false
+          },
+          "missingRequirements": {
+            "description": "Phase 16: everything an active profile needs that is still missing. `missing` keeps the legacy four.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "gender",
+                "interestedIn",
+                "photos",
+                "lookingFor",
+                "bio",
+                "interests",
+                "prompts"
+              ]
+            }
+          },
+          "lookingFor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "long_term",
+                  "short_term",
+                  "figuring_out",
+                  "new_friends"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "monogamy",
+                  "ethical_non_monogamy",
+                  "polyamory",
+                  "relationship_anarchy",
+                  "something_casual",
+                  "not_sure",
+                  "prefer_not_to_say"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyleVisibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "matching_only",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interests": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "drinking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smoking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IN-AP",
+                  "IN-AR",
+                  "IN-AS",
+                  "IN-BR",
+                  "IN-CG",
+                  "IN-GA",
+                  "IN-GJ",
+                  "IN-HR",
+                  "IN-HP",
+                  "IN-JH",
+                  "IN-KA",
+                  "IN-KL",
+                  "IN-MP",
+                  "IN-MH",
+                  "IN-MN",
+                  "IN-ML",
+                  "IN-MZ",
+                  "IN-NL",
+                  "IN-OD",
+                  "IN-PB",
+                  "IN-RJ",
+                  "IN-SK",
+                  "IN-TN",
+                  "IN-TS",
+                  "IN-TR",
+                  "IN-UP",
+                  "IN-UK",
+                  "IN-WB",
+                  "IN-AN",
+                  "IN-CH",
+                  "IN-DH",
+                  "IN-DL",
+                  "IN-JK",
+                  "IN-LA",
+                  "IN-LD",
+                  "IN-PY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 130,
+                "maximum": 220
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dealbreakers": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "looking_for",
+                "relationship_style",
+                "smoking",
+                "diet"
+              ]
+            }
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "completedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "completedAt"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -2437,6 +3176,7 @@
         "UNAUTHENTICATED",
         "ACCOUNT_BANNED",
         "UNKNOWN_SECTION_TYPE",
+        "PROFILE_TEXT_REJECTED",
         "APP_VERSION_UNSUPPORTED",
         "RATE_LIMITED",
         "INTERNAL"
@@ -2517,6 +3257,910 @@
           "schemaVersion",
           "position",
           "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "deleteProfileSection": {
+      "module": "profiles",
+      "method": "DELETE",
+      "path": "/v1/me/profile/sections/{type}",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "UNKNOWN_SECTION_TYPE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "hidden"
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "type": "number",
+                "enum": [
+                  0,
+                  1,
+                  2
+                ],
+                "description": "0 = woman, 1 = man, 2 = non-binary."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interestedIn": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "number",
+              "enum": [
+                0,
+                1,
+                2
+              ],
+              "description": "0 = woman, 1 = man, 2 = non-binary."
+            }
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "age": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 99
+          },
+          "minAge": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 99
+          },
+          "maxAge": {
+            "type": "integer",
+            "minimum": 18,
+            "maximum": 99
+          },
+          "photos": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "Photo id (UUIDv7)."
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "approved",
+                    "rejected"
+                  ]
+                },
+                "urls": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "w400": {
+                          "type": "string",
+                          "format": "uri",
+                          "description": "400 px variant, used in decks."
+                        },
+                        "w1080": {
+                          "type": "string",
+                          "format": "uri",
+                          "description": "1080 px variant, used in detail views."
+                        }
+                      },
+                      "required": [
+                        "w400",
+                        "w1080"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null until the photo is approved."
+                }
+              },
+              "required": [
+                "id",
+                "position",
+                "status",
+                "urls"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                },
+                "schemaVersion": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "data": {
+                  "description": "Validated against the zod schema registered for `type`."
+                }
+              },
+              "required": [
+                "type",
+                "schemaVersion",
+                "position",
+                "data"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "gender",
+                "interestedIn",
+                "photos"
+              ]
+            },
+            "description": "Empty when the profile is complete."
+          },
+          "onlyMyCollege": {
+            "description": "Phase 15A: show me only to, and only show me, students of my college.",
+            "type": "boolean"
+          },
+          "graduation": {
+            "type": "object",
+            "properties": {
+              "gradYear": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 2000,
+                    "maximum": 2100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ok",
+                  "due_soon",
+                  "lapsed",
+                  "needs_grad_year",
+                  "not_applicable"
+                ],
+                "description": "`needs_grad_year`: ask for it (nothing is hidden). `due_soon`: re-verify before `dueAt`. `lapsed`: the profile is hidden until re-verified. `not_applicable`: ID-verified accounts."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "gradYear",
+              "status",
+              "dueAt"
+            ],
+            "additionalProperties": false
+          },
+          "missingRequirements": {
+            "description": "Phase 16: everything an active profile needs that is still missing. `missing` keeps the legacy four.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "gender",
+                "interestedIn",
+                "photos",
+                "lookingFor",
+                "bio",
+                "interests",
+                "prompts"
+              ]
+            }
+          },
+          "lookingFor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "long_term",
+                  "short_term",
+                  "figuring_out",
+                  "new_friends"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "monogamy",
+                  "ethical_non_monogamy",
+                  "polyamory",
+                  "relationship_anarchy",
+                  "something_casual",
+                  "not_sure",
+                  "prefer_not_to_say"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyleVisibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "matching_only",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interests": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "drinking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smoking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IN-AP",
+                  "IN-AR",
+                  "IN-AS",
+                  "IN-BR",
+                  "IN-CG",
+                  "IN-GA",
+                  "IN-GJ",
+                  "IN-HR",
+                  "IN-HP",
+                  "IN-JH",
+                  "IN-KA",
+                  "IN-KL",
+                  "IN-MP",
+                  "IN-MH",
+                  "IN-MN",
+                  "IN-ML",
+                  "IN-MZ",
+                  "IN-NL",
+                  "IN-OD",
+                  "IN-PB",
+                  "IN-RJ",
+                  "IN-SK",
+                  "IN-TN",
+                  "IN-TS",
+                  "IN-TR",
+                  "IN-UP",
+                  "IN-UK",
+                  "IN-WB",
+                  "IN-AN",
+                  "IN-CH",
+                  "IN-DH",
+                  "IN-DL",
+                  "IN-JK",
+                  "IN-LA",
+                  "IN-LD",
+                  "IN-PY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 130,
+                "maximum": 220
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dealbreakers": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "looking_for",
+                "relationship_style",
+                "smoking",
+                "diet"
+              ]
+            }
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "completedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "completedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "userId",
+          "status",
+          "name",
+          "gender",
+          "interestedIn",
+          "bio",
+          "age",
+          "minAge",
+          "maxAge",
+          "photos",
+          "sections",
+          "missing"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getProfileCatalogs": {
+      "module": "profiles",
+      "method": "GET",
+      "path": "/v1/catalogs/profile",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "limits": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "lookingFor": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "relationshipStyles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "styleVisibility": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "drinking": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "smoking": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workout": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "diet": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dealbreakerFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interestGroups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "key": {
+                  "type": "string"
+                },
+                "interests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "retired": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "key",
+                "interests"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "promptIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "courseGroups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "courses": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                }
+              },
+              "required": [
+                "key",
+                "courses"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "languageIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "version",
+          "limits",
+          "lookingFor",
+          "relationshipStyles",
+          "styleVisibility",
+          "drinking",
+          "smoking",
+          "workout",
+          "diet",
+          "dealbreakerFields",
+          "interestGroups",
+          "promptIds",
+          "courseGroups",
+          "languageIds",
+          "states"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "saveOnboardingStep": {
+      "module": "profiles",
+      "method": "PUT",
+      "path": "/v1/me/onboarding/step",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "step": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 12
+            }
+          },
+          "required": [
+            "step"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12
+          },
+          "completedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "step",
+          "completedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "completeOnboarding": {
+      "module": "profiles",
+      "method": "POST",
+      "path": "/v1/me/onboarding/complete",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "ONBOARDING_INCOMPLETE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "hidden"
+            ]
+          }
+        },
+        "required": [
+          "completedAt",
+          "status"
         ],
         "additionalProperties": false
       }
@@ -2804,6 +4448,268 @@
               "gradYear",
               "status",
               "dueAt"
+            ],
+            "additionalProperties": false
+          },
+          "missingRequirements": {
+            "description": "Phase 16: everything an active profile needs that is still missing. `missing` keeps the legacy four.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "gender",
+                "interestedIn",
+                "photos",
+                "lookingFor",
+                "bio",
+                "interests",
+                "prompts"
+              ]
+            }
+          },
+          "lookingFor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "long_term",
+                  "short_term",
+                  "figuring_out",
+                  "new_friends"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "monogamy",
+                  "ethical_non_monogamy",
+                  "polyamory",
+                  "relationship_anarchy",
+                  "something_casual",
+                  "not_sure",
+                  "prefer_not_to_say"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyleVisibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "matching_only",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interests": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "drinking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smoking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IN-AP",
+                  "IN-AR",
+                  "IN-AS",
+                  "IN-BR",
+                  "IN-CG",
+                  "IN-GA",
+                  "IN-GJ",
+                  "IN-HR",
+                  "IN-HP",
+                  "IN-JH",
+                  "IN-KA",
+                  "IN-KL",
+                  "IN-MP",
+                  "IN-MH",
+                  "IN-MN",
+                  "IN-ML",
+                  "IN-MZ",
+                  "IN-NL",
+                  "IN-OD",
+                  "IN-PB",
+                  "IN-RJ",
+                  "IN-SK",
+                  "IN-TN",
+                  "IN-TS",
+                  "IN-TR",
+                  "IN-UP",
+                  "IN-UK",
+                  "IN-WB",
+                  "IN-AN",
+                  "IN-CH",
+                  "IN-DH",
+                  "IN-DL",
+                  "IN-JK",
+                  "IN-LA",
+                  "IN-LD",
+                  "IN-PY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 130,
+                "maximum": 220
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dealbreakers": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "looking_for",
+                "relationship_style",
+                "smoking",
+                "diet"
+              ]
+            }
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "completedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "completedAt"
             ],
             "additionalProperties": false
           }
@@ -3113,6 +5019,268 @@
               "gradYear",
               "status",
               "dueAt"
+            ],
+            "additionalProperties": false
+          },
+          "missingRequirements": {
+            "description": "Phase 16: everything an active profile needs that is still missing. `missing` keeps the legacy four.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "name",
+                "gender",
+                "interestedIn",
+                "photos",
+                "lookingFor",
+                "bio",
+                "interests",
+                "prompts"
+              ]
+            }
+          },
+          "lookingFor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "long_term",
+                  "short_term",
+                  "figuring_out",
+                  "new_friends"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "monogamy",
+                  "ethical_non_monogamy",
+                  "polyamory",
+                  "relationship_anarchy",
+                  "something_casual",
+                  "not_sure",
+                  "prefer_not_to_say"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationshipStyleVisibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "profile",
+                  "matching_only",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interests": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "drinking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "smoking": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "IN-AP",
+                  "IN-AR",
+                  "IN-AS",
+                  "IN-BR",
+                  "IN-CG",
+                  "IN-GA",
+                  "IN-GJ",
+                  "IN-HR",
+                  "IN-HP",
+                  "IN-JH",
+                  "IN-KA",
+                  "IN-KL",
+                  "IN-MP",
+                  "IN-MH",
+                  "IN-MN",
+                  "IN-ML",
+                  "IN-MZ",
+                  "IN-NL",
+                  "IN-OD",
+                  "IN-PB",
+                  "IN-RJ",
+                  "IN-SK",
+                  "IN-TN",
+                  "IN-TS",
+                  "IN-TR",
+                  "IN-UP",
+                  "IN-UK",
+                  "IN-WB",
+                  "IN-AN",
+                  "IN-CH",
+                  "IN-DH",
+                  "IN-DL",
+                  "IN-JK",
+                  "IN-LA",
+                  "IN-LD",
+                  "IN-PY"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heightCm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 130,
+                "maximum": 220
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dealbreakers": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "looking_for",
+                "relationship_style",
+                "smoking",
+                "diet"
+              ]
+            }
+          },
+          "onboarding": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 12
+              },
+              "completedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "step",
+              "completedAt"
             ],
             "additionalProperties": false
           }
@@ -3472,6 +5640,166 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 40
+                },
+                "lookingFor": {
+                  "description": "Phase 16 (ADR 0049).",
+                  "type": "string",
+                  "enum": [
+                    "long_term",
+                    "short_term",
+                    "figuring_out",
+                    "new_friends"
+                  ]
+                },
+                "interests": {
+                  "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "prompts": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "promptId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "answer": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "promptId",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "lifestyle": {
+                  "type": "object",
+                  "properties": {
+                    "drinking": {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    "smoking": {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    "workout": {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often"
+                      ]
+                    },
+                    "diet": {
+                      "type": "string",
+                      "enum": [
+                        "vegetarian",
+                        "eggetarian",
+                        "non_vegetarian",
+                        "vegan",
+                        "jain",
+                        "prefer_not"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "languages": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "homeState": {
+                  "type": "string",
+                  "enum": [
+                    "IN-AP",
+                    "IN-AR",
+                    "IN-AS",
+                    "IN-BR",
+                    "IN-CG",
+                    "IN-GA",
+                    "IN-GJ",
+                    "IN-HR",
+                    "IN-HP",
+                    "IN-JH",
+                    "IN-KA",
+                    "IN-KL",
+                    "IN-MP",
+                    "IN-MH",
+                    "IN-MN",
+                    "IN-ML",
+                    "IN-MZ",
+                    "IN-NL",
+                    "IN-OD",
+                    "IN-PB",
+                    "IN-RJ",
+                    "IN-SK",
+                    "IN-TN",
+                    "IN-TS",
+                    "IN-TR",
+                    "IN-UP",
+                    "IN-UK",
+                    "IN-WB",
+                    "IN-AN",
+                    "IN-CH",
+                    "IN-DH",
+                    "IN-DL",
+                    "IN-JK",
+                    "IN-LA",
+                    "IN-LD",
+                    "IN-PY"
+                  ]
+                },
+                "heightCm": {
+                  "type": "integer",
+                  "minimum": 130,
+                  "maximum": 220
+                },
+                "course": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "relationshipStyle": {
+                  "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                  "type": "string",
+                  "enum": [
+                    "monogamy",
+                    "ethical_non_monogamy",
+                    "polyamory",
+                    "relationship_anarchy",
+                    "something_casual",
+                    "not_sure",
+                    "prefer_not_to_say"
+                  ]
                 }
               },
               "required": [
@@ -3490,6 +5818,98 @@
         },
         "required": [
           "cards"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "postDiscoverySignals": {
+      "module": "discovery",
+      "method": "POST",
+      "path": "/v1/discovery/signals",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "signals": {
+              "minItems": 1,
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "targetId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                    "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "profile_open",
+                      "photos_viewed_3plus"
+                    ]
+                  },
+                  "dwell": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "targetId",
+                  "kind"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "signals"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "accepted"
         ],
         "additionalProperties": false
       }
@@ -3771,6 +6191,166 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 40
+                    },
+                    "lookingFor": {
+                      "description": "Phase 16 (ADR 0049).",
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    "interests": {
+                      "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "prompts": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "promptId": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "promptId",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lifestyle": {
+                      "type": "object",
+                      "properties": {
+                        "drinking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "smoking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "workout": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often"
+                          ]
+                        },
+                        "diet": {
+                          "type": "string",
+                          "enum": [
+                            "vegetarian",
+                            "eggetarian",
+                            "non_vegetarian",
+                            "vegan",
+                            "jain",
+                            "prefer_not"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "languages": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "homeState": {
+                      "type": "string",
+                      "enum": [
+                        "IN-AP",
+                        "IN-AR",
+                        "IN-AS",
+                        "IN-BR",
+                        "IN-CG",
+                        "IN-GA",
+                        "IN-GJ",
+                        "IN-HR",
+                        "IN-HP",
+                        "IN-JH",
+                        "IN-KA",
+                        "IN-KL",
+                        "IN-MP",
+                        "IN-MH",
+                        "IN-MN",
+                        "IN-ML",
+                        "IN-MZ",
+                        "IN-NL",
+                        "IN-OD",
+                        "IN-PB",
+                        "IN-RJ",
+                        "IN-SK",
+                        "IN-TN",
+                        "IN-TS",
+                        "IN-TR",
+                        "IN-UP",
+                        "IN-UK",
+                        "IN-WB",
+                        "IN-AN",
+                        "IN-CH",
+                        "IN-DH",
+                        "IN-DL",
+                        "IN-JK",
+                        "IN-LA",
+                        "IN-LD",
+                        "IN-PY"
+                      ]
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": 130,
+                      "maximum": 220
+                    },
+                    "course": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "relationshipStyle": {
+                      "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
                     }
                   },
                   "required": [
@@ -4118,6 +6698,166 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 40
+                    },
+                    "lookingFor": {
+                      "description": "Phase 16 (ADR 0049).",
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    "interests": {
+                      "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "prompts": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "promptId": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "promptId",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lifestyle": {
+                      "type": "object",
+                      "properties": {
+                        "drinking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "smoking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "workout": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often"
+                          ]
+                        },
+                        "diet": {
+                          "type": "string",
+                          "enum": [
+                            "vegetarian",
+                            "eggetarian",
+                            "non_vegetarian",
+                            "vegan",
+                            "jain",
+                            "prefer_not"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "languages": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "homeState": {
+                      "type": "string",
+                      "enum": [
+                        "IN-AP",
+                        "IN-AR",
+                        "IN-AS",
+                        "IN-BR",
+                        "IN-CG",
+                        "IN-GA",
+                        "IN-GJ",
+                        "IN-HR",
+                        "IN-HP",
+                        "IN-JH",
+                        "IN-KA",
+                        "IN-KL",
+                        "IN-MP",
+                        "IN-MH",
+                        "IN-MN",
+                        "IN-ML",
+                        "IN-MZ",
+                        "IN-NL",
+                        "IN-OD",
+                        "IN-PB",
+                        "IN-RJ",
+                        "IN-SK",
+                        "IN-TN",
+                        "IN-TS",
+                        "IN-TR",
+                        "IN-UP",
+                        "IN-UK",
+                        "IN-WB",
+                        "IN-AN",
+                        "IN-CH",
+                        "IN-DH",
+                        "IN-DL",
+                        "IN-JK",
+                        "IN-LA",
+                        "IN-LD",
+                        "IN-PY"
+                      ]
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": 130,
+                      "maximum": 220
+                    },
+                    "course": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "relationshipStyle": {
+                      "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
                     }
                   },
                   "required": [
@@ -21529,7 +24269,8 @@
                   "enum": [
                     "app",
                     "public_form",
-                    "chat_scan"
+                    "chat_scan",
+                    "profile_scan"
                   ]
                 },
                 "burst": {
@@ -21749,7 +24490,8 @@
             "enum": [
               "app",
               "public_form",
-              "chat_scan"
+              "chat_scan",
+              "profile_scan"
             ]
           },
           "burst": {
@@ -21874,6 +24616,166 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 40
+                      },
+                      "lookingFor": {
+                        "description": "Phase 16 (ADR 0049).",
+                        "type": "string",
+                        "enum": [
+                          "long_term",
+                          "short_term",
+                          "figuring_out",
+                          "new_friends"
+                        ]
+                      },
+                      "interests": {
+                        "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "prompts": {
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "promptId": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "answer": {
+                              "type": "string",
+                              "minLength": 10,
+                              "maxLength": 200
+                            }
+                          },
+                          "required": [
+                            "promptId",
+                            "answer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "lifestyle": {
+                        "type": "object",
+                        "properties": {
+                          "drinking": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "sometimes",
+                              "often",
+                              "prefer_not"
+                            ]
+                          },
+                          "smoking": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "sometimes",
+                              "often",
+                              "prefer_not"
+                            ]
+                          },
+                          "workout": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "sometimes",
+                              "often"
+                            ]
+                          },
+                          "diet": {
+                            "type": "string",
+                            "enum": [
+                              "vegetarian",
+                              "eggetarian",
+                              "non_vegetarian",
+                              "vegan",
+                              "jain",
+                              "prefer_not"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "languages": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "homeState": {
+                        "type": "string",
+                        "enum": [
+                          "IN-AP",
+                          "IN-AR",
+                          "IN-AS",
+                          "IN-BR",
+                          "IN-CG",
+                          "IN-GA",
+                          "IN-GJ",
+                          "IN-HR",
+                          "IN-HP",
+                          "IN-JH",
+                          "IN-KA",
+                          "IN-KL",
+                          "IN-MP",
+                          "IN-MH",
+                          "IN-MN",
+                          "IN-ML",
+                          "IN-MZ",
+                          "IN-NL",
+                          "IN-OD",
+                          "IN-PB",
+                          "IN-RJ",
+                          "IN-SK",
+                          "IN-TN",
+                          "IN-TS",
+                          "IN-TR",
+                          "IN-UP",
+                          "IN-UK",
+                          "IN-WB",
+                          "IN-AN",
+                          "IN-CH",
+                          "IN-DH",
+                          "IN-DL",
+                          "IN-JK",
+                          "IN-LA",
+                          "IN-LD",
+                          "IN-PY"
+                        ]
+                      },
+                      "heightCm": {
+                        "type": "integer",
+                        "minimum": 130,
+                        "maximum": 220
+                      },
+                      "course": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "relationshipStyle": {
+                        "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                        "type": "string",
+                        "enum": [
+                          "monogamy",
+                          "ethical_non_monogamy",
+                          "polyamory",
+                          "relationship_anarchy",
+                          "something_casual",
+                          "not_sure",
+                          "prefer_not_to_say"
+                        ]
                       }
                     },
                     "required": [
@@ -22211,7 +25113,8 @@
             "enum": [
               "app",
               "public_form",
-              "chat_scan"
+              "chat_scan",
+              "profile_scan"
             ]
           },
           "burst": {
@@ -22336,6 +25239,166 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 40
+                      },
+                      "lookingFor": {
+                        "description": "Phase 16 (ADR 0049).",
+                        "type": "string",
+                        "enum": [
+                          "long_term",
+                          "short_term",
+                          "figuring_out",
+                          "new_friends"
+                        ]
+                      },
+                      "interests": {
+                        "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                        "maxItems": 10,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "prompts": {
+                        "maxItems": 3,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "promptId": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            "answer": {
+                              "type": "string",
+                              "minLength": 10,
+                              "maxLength": 200
+                            }
+                          },
+                          "required": [
+                            "promptId",
+                            "answer"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "lifestyle": {
+                        "type": "object",
+                        "properties": {
+                          "drinking": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "sometimes",
+                              "often",
+                              "prefer_not"
+                            ]
+                          },
+                          "smoking": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "sometimes",
+                              "often",
+                              "prefer_not"
+                            ]
+                          },
+                          "workout": {
+                            "type": "string",
+                            "enum": [
+                              "never",
+                              "sometimes",
+                              "often"
+                            ]
+                          },
+                          "diet": {
+                            "type": "string",
+                            "enum": [
+                              "vegetarian",
+                              "eggetarian",
+                              "non_vegetarian",
+                              "vegan",
+                              "jain",
+                              "prefer_not"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "languages": {
+                        "maxItems": 5,
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "homeState": {
+                        "type": "string",
+                        "enum": [
+                          "IN-AP",
+                          "IN-AR",
+                          "IN-AS",
+                          "IN-BR",
+                          "IN-CG",
+                          "IN-GA",
+                          "IN-GJ",
+                          "IN-HR",
+                          "IN-HP",
+                          "IN-JH",
+                          "IN-KA",
+                          "IN-KL",
+                          "IN-MP",
+                          "IN-MH",
+                          "IN-MN",
+                          "IN-ML",
+                          "IN-MZ",
+                          "IN-NL",
+                          "IN-OD",
+                          "IN-PB",
+                          "IN-RJ",
+                          "IN-SK",
+                          "IN-TN",
+                          "IN-TS",
+                          "IN-TR",
+                          "IN-UP",
+                          "IN-UK",
+                          "IN-WB",
+                          "IN-AN",
+                          "IN-CH",
+                          "IN-DH",
+                          "IN-DL",
+                          "IN-JK",
+                          "IN-LA",
+                          "IN-LD",
+                          "IN-PY"
+                        ]
+                      },
+                      "heightCm": {
+                        "type": "integer",
+                        "minimum": 130,
+                        "maximum": 220
+                      },
+                      "course": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "relationshipStyle": {
+                        "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                        "type": "string",
+                        "enum": [
+                          "monogamy",
+                          "ethical_non_monogamy",
+                          "polyamory",
+                          "relationship_anarchy",
+                          "something_casual",
+                          "not_sure",
+                          "prefer_not_to_say"
+                        ]
                       }
                     },
                     "required": [
@@ -24745,6 +27808,8 @@
                         "POST_NOT_EDITABLE",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
+                        "PROFILE_TEXT_REJECTED",
+                        "ONBOARDING_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -25010,6 +28075,8 @@
                         "POST_NOT_EDITABLE",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
+                        "PROFILE_TEXT_REJECTED",
+                        "ONBOARDING_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -25153,6 +28220,8 @@
                         "POST_NOT_EDITABLE",
                         "UNKNOWN_SECTION_TYPE",
                         "PROFILE_INCOMPLETE",
+                        "PROFILE_TEXT_REJECTED",
+                        "ONBOARDING_INCOMPLETE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -25397,6 +28466,166 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 40
+                },
+                "lookingFor": {
+                  "description": "Phase 16 (ADR 0049).",
+                  "type": "string",
+                  "enum": [
+                    "long_term",
+                    "short_term",
+                    "figuring_out",
+                    "new_friends"
+                  ]
+                },
+                "interests": {
+                  "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                  "maxItems": 10,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "prompts": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "promptId": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      "answer": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "promptId",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "lifestyle": {
+                  "type": "object",
+                  "properties": {
+                    "drinking": {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    "smoking": {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    "workout": {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often"
+                      ]
+                    },
+                    "diet": {
+                      "type": "string",
+                      "enum": [
+                        "vegetarian",
+                        "eggetarian",
+                        "non_vegetarian",
+                        "vegan",
+                        "jain",
+                        "prefer_not"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "languages": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "homeState": {
+                  "type": "string",
+                  "enum": [
+                    "IN-AP",
+                    "IN-AR",
+                    "IN-AS",
+                    "IN-BR",
+                    "IN-CG",
+                    "IN-GA",
+                    "IN-GJ",
+                    "IN-HR",
+                    "IN-HP",
+                    "IN-JH",
+                    "IN-KA",
+                    "IN-KL",
+                    "IN-MP",
+                    "IN-MH",
+                    "IN-MN",
+                    "IN-ML",
+                    "IN-MZ",
+                    "IN-NL",
+                    "IN-OD",
+                    "IN-PB",
+                    "IN-RJ",
+                    "IN-SK",
+                    "IN-TN",
+                    "IN-TS",
+                    "IN-TR",
+                    "IN-UP",
+                    "IN-UK",
+                    "IN-WB",
+                    "IN-AN",
+                    "IN-CH",
+                    "IN-DH",
+                    "IN-DL",
+                    "IN-JK",
+                    "IN-LA",
+                    "IN-LD",
+                    "IN-PY"
+                  ]
+                },
+                "heightCm": {
+                  "type": "integer",
+                  "minimum": 130,
+                  "maximum": 220
+                },
+                "course": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "relationshipStyle": {
+                  "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                  "type": "string",
+                  "enum": [
+                    "monogamy",
+                    "ethical_non_monogamy",
+                    "polyamory",
+                    "relationship_anarchy",
+                    "something_casual",
+                    "not_sure",
+                    "prefer_not_to_say"
+                  ]
                 }
               },
               "required": [
@@ -25804,7 +29033,17 @@
                 "photos",
                 "sections",
                 "status",
-                "onlyMyCollege"
+                "onlyMyCollege",
+                "lookingFor",
+                "relationshipStyle",
+                "interests",
+                "lifestyle",
+                "languages",
+                "homeState",
+                "heightCm",
+                "course",
+                "dealbreakers",
+                "onboarding"
               ]
             }
           },
@@ -25819,6 +29058,84 @@
           "status",
           "changed",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "profile.onboarded.v1": {
+      "producer": "profiles",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "completedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "profile.text_flagged.v1": {
+      "producer": "profiles",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "field": {
+            "type": "string",
+            "enum": [
+              "bio",
+              "prompt"
+            ]
+          },
+          "ruleId": {
+            "type": "string",
+            "pattern": "^[a-z][a-z_]{1,39}$"
+          },
+          "ruleVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "review",
+              "priority"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "flaggedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "field",
+          "ruleId",
+          "ruleVersion",
+          "severity",
+          "text",
+          "flaggedAt"
         ],
         "additionalProperties": false
       }
@@ -26030,12 +29347,96 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "deckBuildId": {
+            "description": "Phase 16 (ADR 0054): the deck build these cards came from.",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "positions": {
+            "description": "Phase 16: deck position of each card, in the order of `targetIds`.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9999
+            }
           }
         },
         "required": [
           "viewerId",
           "targetIds",
           "servedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "discovery.signals.v1": {
+      "producer": "discovery",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "viewerId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "signals": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "targetId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "profile_open",
+                    "photos_viewed_3plus"
+                  ]
+                },
+                "dwell": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "const": 1
+                    },
+                    {
+                      "type": "number",
+                      "const": 2
+                    },
+                    {
+                      "type": "number",
+                      "const": 3
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "targetId",
+                "kind"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "When the server accepted the batch (never a client time)."
+          }
+        },
+        "required": [
+          "viewerId",
+          "signals",
+          "at"
         ],
         "additionalProperties": false
       }
@@ -26127,6 +29528,43 @@
           "userHigh",
           "unmatchedBy",
           "unmatchedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "swipe.recorded.v1": {
+      "producer": "matching",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "swiperId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "like",
+              "pass"
+            ]
+          },
+          "swipedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "swiperId",
+          "targetId",
+          "direction",
+          "swipedAt"
         ],
         "additionalProperties": false
       }
@@ -26272,6 +29710,49 @@
           "severity",
           "context",
           "flaggedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "conversation.milestone.v1": {
+      "producer": "chat",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "userA": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "userB": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "milestone": {
+            "type": "string",
+            "enum": [
+              "both_replied",
+              "ten_messages"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "conversationId",
+          "userA",
+          "userB",
+          "milestone",
+          "at"
         ],
         "additionalProperties": false
       }
@@ -27258,6 +30739,14 @@
         "additionalProperties": false
       }
     },
+    "discovery.interactionsMaintenance": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
     "clubs.tick": {
       "queue": "bulk",
       "payload": {
@@ -27960,6 +31449,8 @@
                   "POST_NOT_EDITABLE",
                   "UNKNOWN_SECTION_TYPE",
                   "PROFILE_INCOMPLETE",
+                  "PROFILE_TEXT_REJECTED",
+                  "ONBOARDING_INCOMPLETE",
                   "UNSUPPORTED_MEDIA_TYPE",
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",
@@ -28472,6 +31963,166 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40
+          },
+          "lookingFor": {
+            "description": "Phase 16 (ADR 0049).",
+            "type": "string",
+            "enum": [
+              "long_term",
+              "short_term",
+              "figuring_out",
+              "new_friends"
+            ]
+          },
+          "interests": {
+            "description": "Phase 16: catalog ids; clients highlight shared ones.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "prompts": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "promptId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 10,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "promptId",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "lifestyle": {
+            "type": "object",
+            "properties": {
+              "drinking": {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              "smoking": {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              "workout": {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              "diet": {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "type": "string",
+            "enum": [
+              "IN-AP",
+              "IN-AR",
+              "IN-AS",
+              "IN-BR",
+              "IN-CG",
+              "IN-GA",
+              "IN-GJ",
+              "IN-HR",
+              "IN-HP",
+              "IN-JH",
+              "IN-KA",
+              "IN-KL",
+              "IN-MP",
+              "IN-MH",
+              "IN-MN",
+              "IN-ML",
+              "IN-MZ",
+              "IN-NL",
+              "IN-OD",
+              "IN-PB",
+              "IN-RJ",
+              "IN-SK",
+              "IN-TN",
+              "IN-TS",
+              "IN-TR",
+              "IN-UP",
+              "IN-UK",
+              "IN-WB",
+              "IN-AN",
+              "IN-CH",
+              "IN-DH",
+              "IN-DL",
+              "IN-JK",
+              "IN-LA",
+              "IN-LD",
+              "IN-PY"
+            ]
+          },
+          "heightCm": {
+            "type": "integer",
+            "minimum": 130,
+            "maximum": 220
+          },
+          "course": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "relationshipStyle": {
+            "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+            "type": "string",
+            "enum": [
+              "monogamy",
+              "ethical_non_monogamy",
+              "polyamory",
+              "relationship_anarchy",
+              "something_casual",
+              "not_sure",
+              "prefer_not_to_say"
+            ]
           }
         },
         "required": [
@@ -28599,6 +32250,166 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 40
+          },
+          "lookingFor": {
+            "description": "Phase 16 (ADR 0049).",
+            "type": "string",
+            "enum": [
+              "long_term",
+              "short_term",
+              "figuring_out",
+              "new_friends"
+            ]
+          },
+          "interests": {
+            "description": "Phase 16: catalog ids; clients highlight shared ones.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "prompts": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "promptId": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "answer": {
+                  "type": "string",
+                  "minLength": 10,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "promptId",
+                "answer"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "lifestyle": {
+            "type": "object",
+            "properties": {
+              "drinking": {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              "smoking": {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often",
+                  "prefer_not"
+                ]
+              },
+              "workout": {
+                "type": "string",
+                "enum": [
+                  "never",
+                  "sometimes",
+                  "often"
+                ]
+              },
+              "diet": {
+                "type": "string",
+                "enum": [
+                  "vegetarian",
+                  "eggetarian",
+                  "non_vegetarian",
+                  "vegan",
+                  "jain",
+                  "prefer_not"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "languages": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            }
+          },
+          "homeState": {
+            "type": "string",
+            "enum": [
+              "IN-AP",
+              "IN-AR",
+              "IN-AS",
+              "IN-BR",
+              "IN-CG",
+              "IN-GA",
+              "IN-GJ",
+              "IN-HR",
+              "IN-HP",
+              "IN-JH",
+              "IN-KA",
+              "IN-KL",
+              "IN-MP",
+              "IN-MH",
+              "IN-MN",
+              "IN-ML",
+              "IN-MZ",
+              "IN-NL",
+              "IN-OD",
+              "IN-PB",
+              "IN-RJ",
+              "IN-SK",
+              "IN-TN",
+              "IN-TS",
+              "IN-TR",
+              "IN-UP",
+              "IN-UK",
+              "IN-WB",
+              "IN-AN",
+              "IN-CH",
+              "IN-DH",
+              "IN-DL",
+              "IN-JK",
+              "IN-LA",
+              "IN-LD",
+              "IN-PY"
+            ]
+          },
+          "heightCm": {
+            "type": "integer",
+            "minimum": 130,
+            "maximum": 220
+          },
+          "course": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "relationshipStyle": {
+            "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+            "type": "string",
+            "enum": [
+              "monogamy",
+              "ethical_non_monogamy",
+              "polyamory",
+              "relationship_anarchy",
+              "something_casual",
+              "not_sure",
+              "prefer_not_to_say"
+            ]
           }
         },
         "required": [

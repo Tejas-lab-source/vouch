@@ -16,7 +16,8 @@ async function handlersOf(ctx) {
 /** @param {any} ctx @param {string} event */
 async function handlerFor(ctx, event) {
   const { discoveryEventHandlers } = await import('./adapters/events/consumers.js');
-  return discoveryEventHandlers((await handlersOf(ctx)).consumers).get(event);
+  const handlers = await handlersOf(ctx);
+  return discoveryEventHandlers(handlers.consumers, handlers.interactions.consumers).get(event);
 }
 
 export default defineModule({
@@ -35,7 +36,17 @@ export default defineModule({
     'match.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.created.v1'),
     'profile.updated.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'profile.updated.v1'),
     'photo.approved.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.approved.v1'),
+    // Phase 16 (ADRs 0053, 0054): the first deck, and the interaction log.
+    'profile.onboarded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'profile.onboarded.v1'),
+    'deck.served.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'deck.served.v1'),
+    'discovery.signals.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'discovery.signals.v1'),
+    'swipe.recorded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'swipe.recorded.v1'),
+    'match.unmatched.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.unmatched.v1'),
+    'conversation.milestone.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'conversation.milestone.v1'),
+    'user.deleted.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.deleted.v1'),
   },
+  exports: async (/** @type {any} */ ctx) => (await handlersOf(ctx)).interactions.exportFor,
   jobs: {
     queue: 'fast',
     handlers: {
@@ -44,6 +55,18 @@ export default defineModule({
         return (/** @type {{ data: { userId: string, reason: string } }} */ job) =>
           buildDeck(job.data);
       },
+      'discovery.interactionsMaintenance': async (/** @type {any} */ ctx) => {
+        const { interactions } = await handlersOf(ctx);
+        return () => interactions.maintenance();
+      },
     },
   },
+  schedules: [
+    {
+      id: 'discovery.interactions-maintenance',
+      cron: '41 3 * * *',
+      job: 'discovery.interactionsMaintenance',
+    },
+  ],
+  migrations: new URL('./migrations', import.meta.url),
 });

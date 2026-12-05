@@ -14,6 +14,12 @@ const MODULE_GAUGES = new Map([
   ['vouch_ncii_disable_pending', '../../src/modules/safety/application/cases.js'],
   ['vouch_sms_cap_reached', '../../src/modules/identity/application/phone.js'],
   ['vouch_grievances_overdue', '../../src/modules/safety/application/grievances.js'],
+  // Phase 16 (ADRs 0054, 0055)
+  ['vouch_interactions_written_total', '../../src/modules/discovery/application/interactions.js'],
+  ['vouch_signals_dropped_total', '../../src/modules/discovery/application/interactions.js'],
+  ['vouch_interactions_lag_seconds', '../../src/modules/discovery/application/interactions.js'],
+  ['vouch_interactions_partition_bytes', '../../src/modules/discovery/application/interactions.js'],
+  ['vouch_interactions_partition_rows', '../../src/modules/discovery/application/interactions.js'],
 ]);
 
 /** Every metric name the API exports, with histogram and counter series expanded. */
@@ -120,7 +126,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(10);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(11);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

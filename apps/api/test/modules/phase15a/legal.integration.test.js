@@ -91,6 +91,8 @@ describe('legal (Phase 15A, Stage 5)', () => {
     expect(pkg.body.package.contact.data.email).toBe(user.email.toLowerCase());
     expect(pkg.body.package.profile.data).toBeTruthy();
     expect(pkg.body.package.activity.data.data.identity).toBeTruthy();
+    // Phase 16 (ADR 0056): the interaction log reaches a lawful request as counts, never rows.
+    expect(pkg.body.package.activity.data.data.discovery).toEqual({ counts: expect.any(Object) });
     const logged = await b.infra.admin`SELECT purpose, actor_type FROM platform.pii_access_log
       WHERE subject_id = ${user.id} AND purpose = 'lawful_request'`;
     expect(logged.length).toBeGreaterThan(0);

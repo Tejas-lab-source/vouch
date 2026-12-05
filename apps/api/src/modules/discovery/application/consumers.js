@@ -39,6 +39,12 @@ export function makeDiscoveryConsumers({ decks, builds }) {
       }
       return undefined;
     },
+    /**
+     * `profile.onboarded.v1` (Phase 16, ADR 0053): the first deck is built now, so it is
+     * ready before the student reaches Discover.
+     */
+    onProfileOnboarded: async (/** @type {{ userId: string }} */ p) =>
+      builds.enqueueBuild(p.userId, 'initial'),
     /** `photo.approved.v1`: the user may have just become showable; rebuild (deduplicated). */
     onPhotoApproved: async (/** @type {{ userId: string }} */ p) =>
       builds.enqueueBuild(p.userId, 'eligibility_changed'),

@@ -134,6 +134,7 @@ describe('send: the closed check under the row lock', () => {
               conversations: {
                 findForUpdate: async () => ({ ...open, closedAt: new Date() }),
                 nextSeq: async () => 1,
+                recordSend: async () => ({ seq: 1, milestones: [] }),
               },
               messages: {
                 byClientId: async () => null,

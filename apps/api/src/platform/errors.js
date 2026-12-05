@@ -45,6 +45,9 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   CLUB_DAILY_LIMIT: 'This club has posted the most it can today. Try again tomorrow.',
   LINK_NOT_ALLOWED: 'Use at most 2 links, each starting with https://, and no link shorteners.',
   POST_NOT_EDITABLE: 'This post can no longer be changed.',
+  PROFILE_TEXT_REJECTED:
+    'Please remove links and phone numbers from your bio and answers. People can share them in chat after matching.',
+  ONBOARDING_INCOMPLETE: 'Finish the missing steps of your profile first.',
   BAN_EVASION_OVERRIDE_REQUIRED:
     'This face matches a banned account. Approve only with the override and a written reason.',
   SECURITY_LINK_INVALID:

@@ -9,6 +9,7 @@ export const SHIPPED_PRIVACY_NOTICES = Object.freeze([
   '2026-11-draft',
   '2026-12-draft',
   '2026-12-draft-2',
+  '2026-12-draft-3',
 ]);
 
 /** @param {string | null | undefined} version */

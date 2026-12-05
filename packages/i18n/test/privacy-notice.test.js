@@ -70,3 +70,36 @@ describe('shipped versions list (Phase 15B, ADR 0047)', () => {
     expect([...SHIPPED_PRIVACY_NOTICES].sort()).toEqual([...PRIVACY_NOTICES.keys()].sort());
   });
 });
+
+describe('privacy notice 2026-12-draft-3 (Phase 16)', () => {
+  const notice = /** @type {import('../src/privacy-notice.js').PrivacyNotice} */ (
+    privacyNotice('2026-12-draft-3')
+  );
+  const text = JSON.stringify(notice);
+
+  it('is the latest, a draft, and keeps every earlier version shown', () => {
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-3');
+    expect(notice.status).toBe('draft');
+    for (const earlier of ['2026-11-draft', '2026-12-draft', '2026-12-draft-2']) {
+      expect(privacyNotice(earlier)?.version).toBe(earlier);
+    }
+  });
+
+  it('says what is recorded about the deck, for how long, and that it changes nothing today', () => {
+    expect(text).toMatch(/likes and passes/);
+    expect(text).toMatch(/never exact seconds|not exact seconds|time bucket/);
+    expect(text).toMatch(/60 days/);
+    expect(text).toMatch(/180 days/);
+    expect(text).toMatch(/does not change your deck/);
+    expect(text).toMatch(/never record what you write in a chat/);
+  });
+
+  it('names the new profile fields, and keeps every earlier section', () => {
+    expect(text).toMatch(/relationship style/);
+    expect(text).toMatch(/dealbreakers/);
+    const earlier = /** @type {any} */ (privacyNotice('2026-12-draft-2'));
+    for (const section of earlier.sections) {
+      expect(notice.sections.map((s) => s.heading)).toContain(section.heading);
+    }
+  });
+});

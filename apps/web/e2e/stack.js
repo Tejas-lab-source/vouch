@@ -197,6 +197,7 @@ export async function startStack() {
     mobileURL: mobile ? `http://127.0.0.1:${mobilePort}` : null,
     adminURL: `http://127.0.0.1:${adminPort}`,
     apiURL: apiOrigin,
+    databaseURL: containers.postgresUrl,
     admin: { email: 'e2e-admin@vouch.example', password: ADMIN_PASSWORD, totpSecret },
     stop: async () => {
       web.kill('SIGTERM');

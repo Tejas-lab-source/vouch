@@ -18,7 +18,7 @@
     "scripts/invite-create.js"
   ],
   "scripts": {
-    "dev": "node --watch src/main.js",
+    "dev": "node --env-file-if-exists=../../.env --watch src/main.js",
     "start": "node src/main.js",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run --coverage",

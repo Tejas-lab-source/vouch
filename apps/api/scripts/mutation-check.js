@@ -121,6 +121,41 @@ const MUTANTS = [
     tests: ['test/modules/phase15b/club-rules.test.js'],
     why: 'configured shorteners add to the built-in list',
   },
+  {
+    file: 'src/modules/profiles/domain/profile.js',
+    from: "if ((profile.bio ?? '').trim().length < MIN_BIO_LENGTH) missing.push('bio');",
+    to: "if ((profile.bio ?? '').trim().length < 1) missing.push('bio');",
+    tests: ['test/modules/profiles/domain.test.js'],
+    why: 'a bio under 30 characters does not complete a profile',
+  },
+  {
+    file: 'src/modules/profiles/domain/profile.js',
+    from: "if (promptCount < MIN_PROMPTS) missing.push('prompts');",
+    to: '',
+    tests: ['test/modules/profiles/domain.test.js'],
+    why: 'a profile without a prompt answer is not complete',
+  },
+  {
+    file: 'src/modules/profiles/application/views.js',
+    from: "profile.relationshipStyleVisibility === 'profile'",
+    to: "profile.relationshipStyleVisibility !== 'hidden'",
+    tests: ['test/modules/profiles/views.test.js'],
+    why: 'a matching-only relationship style never reaches a card',
+  },
+  {
+    file: 'src/modules/profiles/domain/profile.js',
+    from: "relationship_style: p.relationshipStyleVisibility === 'hidden' ? null : p.relationshipStyle,",
+    to: 'relationship_style: p.relationshipStyle,',
+    tests: ['test/modules/profiles/domain.test.js'],
+    why: 'a hidden relationship style cannot be a dealbreaker',
+  },
+  {
+    file: 'src/modules/discovery/application/interactions.js',
+    from: 'if (end <= cutoff) {',
+    to: 'if (start <= cutoff) {',
+    tests: ['test/db/interactions.test.js'],
+    why: 'a partition is dropped only when all of it is past retention',
+  },
 ];
 
 let survived = 0;

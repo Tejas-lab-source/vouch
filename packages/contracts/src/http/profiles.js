@@ -1,8 +1,25 @@
 // @ts-check
 import { z } from 'zod';
 import { AGE, Gender, InterestedIn } from '../common/codes.js';
-import { PhotoId } from '../common/ids.js';
-import { OwnProfile, SectionEntry } from '../common/entities.js';
+import { PhotoId, Timestamp } from '../common/ids.js';
+import {
+  CourseId,
+  Dealbreakers,
+  Diet,
+  Drinking,
+  HeightCm,
+  HomeState,
+  Interests,
+  Languages,
+  LookingFor,
+  PROFILE_LIMITS,
+  ProfileCatalog,
+  RelationshipStyle,
+  Smoking,
+  StyleVisibility,
+  Workout,
+} from '../catalogs/profile.js';
+import { OnboardingState, OwnProfile, SectionEntry } from '../common/entities.js';
 import { SectionType } from '../sections/index.js';
 import { defineEndpoint } from './endpoint.js';
 
@@ -30,10 +47,34 @@ export const updateMyProfile = defineEndpoint({
       name: z.string().trim().min(1).max(50).optional(),
       gender: Gender.optional(),
       interestedIn: InterestedIn.optional(),
-      bio: z.string().max(500).nullable().optional(),
+      bio: z
+        .string()
+        .trim()
+        .max(PROFILE_LIMITS.bioMax)
+        .nullable()
+        .optional()
+        .describe(
+          'Up to 500 characters, no links or phone numbers (Phase 16). Null clears it. A bio ' +
+            'under 30 characters is saved but does not count: an active profile needs 30 or more ' +
+            '(`bio` stays in `missingRequirements`). The request has no minimum so old clients keep working.',
+        ),
       minAge: Age.optional(),
       maxAge: Age.optional(),
       onlyMyCollege: z.boolean().optional().describe('Phase 15A; off by default.'),
+      // Phase 16 (ADR 0049): Profile v2. Optional fields take null to clear them.
+      lookingFor: LookingFor.optional(),
+      relationshipStyle: RelationshipStyle.nullable().optional(),
+      relationshipStyleVisibility: StyleVisibility.nullable().optional(),
+      interests: Interests.optional(),
+      drinking: Drinking.nullable().optional(),
+      smoking: Smoking.nullable().optional(),
+      workout: Workout.nullable().optional(),
+      diet: Diet.nullable().optional(),
+      languages: Languages.optional(),
+      homeState: HomeState.nullable().optional(),
+      heightCm: HeightCm.nullable().optional(),
+      course: CourseId.nullable().optional(),
+      dealbreakers: Dealbreakers.optional(),
     })
     .refine((body) => Object.keys(body).length > 0, 'send at least one field')
     .refine(
@@ -51,7 +92,9 @@ export const putProfileSection = defineEndpoint({
   path: '/v1/me/profile/sections/{type}',
   auth: 'user',
   summary: 'Create or replace one profile section (extension point 9).',
-  description: 'No section types exist in v1, so every type returns UNKNOWN_SECTION_TYPE.',
+  description:
+    'Phase 16: `prompts` is the first section type (schemaVersion 1, `{ items: [{ promptId, answer }] }`, ' +
+    '1–3 items). Any other type returns UNKNOWN_SECTION_TYPE.',
   params: z.strictObject({ type: SectionType }),
   body: z.strictObject({
     schemaVersion: z.int().min(1),
@@ -59,7 +102,67 @@ export const putProfileSection = defineEndpoint({
     data: z.unknown(),
   }),
   response: { status: 200, schema: SectionEntry },
+  errors: ['UNKNOWN_SECTION_TYPE', 'PROFILE_TEXT_REJECTED'],
+});
+
+export const deleteProfileSection = defineEndpoint({
+  id: 'deleteProfileSection',
+  module: 'profiles',
+  method: 'DELETE',
+  path: '/v1/me/profile/sections/{type}',
+  auth: 'user',
+  summary: 'Remove one profile section (Phase 16). Idempotent.',
+  params: z.strictObject({ type: SectionType }),
+  response: { status: 200, schema: OwnProfile },
   errors: ['UNKNOWN_SECTION_TYPE'],
+});
+
+export const getProfileCatalogs = defineEndpoint({
+  id: 'getProfileCatalogs',
+  module: 'profiles',
+  method: 'GET',
+  path: '/v1/catalogs/profile',
+  auth: 'user',
+  summary: 'The Profile v2 catalogs: interests, prompts, courses, languages, states and enums.',
+  description:
+    'Ids only; labels ship in the apps (`@vouch/i18n`). Versioned (`version`) and cacheable: ' +
+    'the response carries an `ETag` and `Cache-Control: private, max-age=3600`. Clients cache ' +
+    'it by version.',
+  response: { status: 200, schema: ProfileCatalog },
+});
+
+export const saveOnboardingStep = defineEndpoint({
+  id: 'saveOnboardingStep',
+  module: 'profiles',
+  method: 'PUT',
+  path: '/v1/me/onboarding/step',
+  auth: 'user',
+  summary: 'Save the onboarding step the person reached (Phase 16, ADR 0053).',
+  description:
+    'Idempotent. Going back is allowed; going past the first missing required step is ' +
+    'VALIDATION_FAILED. The device keeps a copy only as a cache.',
+  body: z.strictObject({ step: z.int().min(0).max(12) }),
+  response: { status: 200, schema: OnboardingState },
+});
+
+export const completeOnboarding = defineEndpoint({
+  id: 'completeOnboarding',
+  module: 'profiles',
+  method: 'POST',
+  path: '/v1/me/onboarding/complete',
+  auth: 'user',
+  summary: 'Finish onboarding; the server checks every requirement (Phase 16, ADR 0053).',
+  description:
+    'Sets `onboardingCompletedAt` and emits `profile.onboarded.v1` once. Repeating it returns ' +
+    'the same time. Missing requirements are `ONBOARDING_INCOMPLETE` with `details.missing`.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      completedAt: Timestamp,
+      status: z.enum(['pending', 'active', 'hidden']),
+    }),
+  },
+  errors: ['ONBOARDING_INCOMPLETE'],
 });
 
 export const deleteMyPhoto = defineEndpoint({
@@ -93,6 +196,10 @@ export const profilesEndpoints = [
   getMyProfile,
   updateMyProfile,
   putProfileSection,
+  deleteProfileSection,
+  getProfileCatalogs,
+  saveOnboardingStep,
+  completeOnboarding,
   deleteMyPhoto,
   reorderMyPhotos,
 ];

@@ -15,7 +15,7 @@
  * @property {{
  *   insertLike(swiperId: string, targetId: string, at: Date): Promise<boolean>,
  *   pairState(me: string, targetId: string, userLow: string, userHigh: string): Promise<{ reverseLike: boolean, previouslyUnmatched: boolean }>,
- *   insertPasses(passes: readonly { swiperId: string, targetId: string, swipedAt: string }[]): Promise<number>,
+ *   insertPasses(passes: readonly { swiperId: string, targetId: string, swipedAt: string }[]): Promise<{ swiperId: string, targetId: string, createdAt: Date }[]>,
  *   likesInCount(userId: string): Promise<number>,
  *   pendingLikesBatch(afterId: string | null, limit: number): Promise<{ userId: string, likes: number }[]>,
  *   forUser(userId: string): Promise<{ targetId: string, direction: number, createdAt: Date }[]>,

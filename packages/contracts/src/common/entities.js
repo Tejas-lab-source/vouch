@@ -1,6 +1,23 @@
 // @ts-check
 import { z } from 'zod';
 import { AGE, Gender, MESSAGE_BODY, MessageKind } from './codes.js';
+import {
+  CourseId,
+  Dealbreakers,
+  Diet,
+  Drinking,
+  HeightCm,
+  HomeState,
+  StoredInterests,
+  Languages,
+  LookingFor,
+  PROFILE_LIMITS,
+  PromptId,
+  RelationshipStyle,
+  Smoking,
+  StyleVisibility,
+  Workout,
+} from '../catalogs/profile.js';
 import { ClientMsgId, ConversationId, PhotoId, PublicUserId, Seq, Timestamp } from './ids.js';
 
 /** CDN URLs of a photo's two WebP variants. */
@@ -15,6 +32,20 @@ export const SectionEntry = z.strictObject({
   schemaVersion: z.int().min(1),
   position: z.int().min(0),
   data: z.unknown().describe('Validated against the zod schema registered for `type`.'),
+});
+
+/** One answered prompt (Phase 16, ADR 0050): the prompt id and the person's answer. */
+export const PromptAnswer = z.strictObject({
+  promptId: PromptId,
+  answer: z.string().min(PROFILE_LIMITS.promptAnswerMin).max(PROFILE_LIMITS.promptAnswerMax),
+});
+
+/** Lifestyle answers; absent fields were not answered. `prefer_not` is shown as "Prefer not to say". */
+export const Lifestyle = z.strictObject({
+  drinking: Drinking.optional(),
+  smoking: Smoking.optional(),
+  workout: Workout.optional(),
+  diet: Diet.optional(),
 });
 
 /**
@@ -43,6 +74,19 @@ export const ProfileCard = z.strictObject({
     .max(40)
     .optional()
     .describe('Phase 15A: the short name for the college chip (falls back to collegeName).'),
+  lookingFor: LookingFor.optional().describe('Phase 16 (ADR 0049).'),
+  interests: StoredInterests.optional().describe(
+    'Phase 16: catalog ids; clients highlight shared ones.',
+  ),
+  prompts: z.array(PromptAnswer).max(PROFILE_LIMITS.promptsMax).optional(),
+  lifestyle: Lifestyle.optional(),
+  languages: Languages.optional(),
+  homeState: HomeState.optional(),
+  heightCm: HeightCm.optional(),
+  course: CourseId.optional(),
+  relationshipStyle: RelationshipStyle.optional().describe(
+    'Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.',
+  ),
 });
 
 /** Graduation re-verification state of the signed-in user (Phase 15A, ADR 0038). */
@@ -68,6 +112,24 @@ export const OwnPhoto = z.strictObject({
 /** What the profile still needs before it can become active. */
 export const ProfileRequirement = z.enum(['name', 'gender', 'interestedIn', 'photos']);
 
+/** Phase 16: every requirement of an active profile (the legacy four plus the Profile v2 ones). */
+export const ProfileRequirementV2 = z.enum([
+  'name',
+  'gender',
+  'interestedIn',
+  'photos',
+  'lookingFor',
+  'bio',
+  'interests',
+  'prompts',
+]);
+
+/** Server-side onboarding state (Phase 16, ADR 0053). */
+export const OnboardingState = z.strictObject({
+  step: z.int().min(0).max(12),
+  completedAt: Timestamp.nullable(),
+});
+
 /** The signed-in user's own profile. */
 export const OwnProfile = z.strictObject({
   userId: PublicUserId,
@@ -87,6 +149,26 @@ export const OwnProfile = z.strictObject({
     .optional()
     .describe('Phase 15A: show me only to, and only show me, students of my college.'),
   graduation: Graduation.optional(),
+  missingRequirements: z
+    .array(ProfileRequirementV2)
+    .optional()
+    .describe(
+      'Phase 16: everything an active profile needs that is still missing. `missing` keeps the legacy four.',
+    ),
+  lookingFor: LookingFor.nullable().optional(),
+  relationshipStyle: RelationshipStyle.nullable().optional(),
+  relationshipStyleVisibility: StyleVisibility.nullable().optional(),
+  interests: StoredInterests.optional(),
+  drinking: Drinking.nullable().optional(),
+  smoking: Smoking.nullable().optional(),
+  workout: Workout.nullable().optional(),
+  diet: Diet.nullable().optional(),
+  languages: z.array(z.int()).max(PROFILE_LIMITS.languagesMax).optional(),
+  homeState: HomeState.nullable().optional(),
+  heightCm: HeightCm.nullable().optional(),
+  course: CourseId.nullable().optional(),
+  dealbreakers: Dealbreakers.optional(),
+  onboarding: OnboardingState.optional(),
 });
 
 /**

@@ -22,6 +22,7 @@ const SOURCES = [
   '../src/modules/profiles/migrations/',
   '../src/modules/media/migrations/',
   '../src/modules/clubs/migrations/',
+  '../src/modules/discovery/migrations/',
   '../src/modules/safety/migrations/',
   '../src/modules/matching/migrations/',
   '../src/modules/chat/migrations/',
@@ -35,6 +36,17 @@ const SOURCES = [
  */
 export function migrationDirs() {
   return SOURCES.map((source) => fileURLToPath(new URL(source, import.meta.url)));
+}
+
+/**
+ * The glob pattern for one migration folder. Patterns take forward slashes only: on Windows a
+ * folder path has backslashes, which a glob reads as escapes, so it would match no file and the
+ * runner would say "No migrations to run" without an error.
+ * @param {string} dir  A folder path ending in a separator.
+ * @returns {string}
+ */
+export function migrationGlob(dir) {
+  return `${dir.replaceAll('\\', '/')}*.sql`;
 }
 
 /**
@@ -67,7 +79,7 @@ export function listMigrationNames() {
 export async function migrate({ databaseUrl, direction, count, log = () => {} }) {
   const ran = await runner({
     databaseUrl: { connectionString: databaseUrl, connectionTimeoutMillis: CONNECT_TIMEOUT_MS },
-    dir: migrationDirs().map((dir) => `${dir}*.sql`),
+    dir: migrationDirs().map(migrationGlob),
     useGlob: true,
     direction,
     count: count ?? (direction === 'up' ? Infinity : 1),

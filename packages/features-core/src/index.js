@@ -47,15 +47,27 @@ export {
   useRequestClubAccess,
   useSavedEvents,
 } from './clubs/index.js';
+export {
+  BATCH_MAX,
+  createSignalBuffer,
+  dwellBucket,
+  FLUSH_MS,
+  TRACKING_FLAG,
+  useCardSignals,
+  useDiscoverySignals,
+} from './signals/index.js';
 export { mergePage, PREFETCH_AT, removeCard, restoreCard, useDeck } from './deck/index.js';
 export { createEventHub } from './events/index.js';
 export { monitoringOptions, scrubBreadcrumb, scrubEvent } from './monitoring/index.js';
 export { useLikesCount, useMatches, useUnmatch } from './matches/index.js';
 export {
+  firstBlockingStep,
   memoryPrefs,
   MIN_PHOTOS,
   nextOnboardingStep,
+  ONBOARDING_DONE,
   ONBOARDING_STEPS,
+  OPTIONAL_STEPS,
   useOnboarding,
 } from './onboarding/index.js';
 export {
@@ -70,10 +82,17 @@ export {
 } from './photos/index.js';
 export {
   collegeChip,
+  dealbreakerChoices,
   gradYearChoices,
   graduationNotice,
+  needsProfileUpgrade,
+  profileErrorKey,
+  promptItems,
+  toggleId,
   useGraduation,
   useMyProfile,
+  useProfileCatalog,
+  useSavePrompts,
   useUpdateProfile,
   verificationKey,
 } from './profile/index.js';

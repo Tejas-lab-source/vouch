@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot, useDeck, useSwipe } from '@vouch/features-core';
+import { Slot, useDeck, useDiscoverySignals, useSwipe } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Button,
@@ -12,8 +12,8 @@ import {
   X,
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
-import { useRef } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { AppState, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
@@ -56,6 +56,14 @@ export function DeckWidget() {
   );
   const { width } = useWindowDimensions();
   const deck = useDeck();
+  // Signals go out every few seconds and when the app goes to the background (ADR 0055).
+  const { flush } = useDiscoverySignals();
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void flush();
+    });
+    return () => sub.remove();
+  }, [flush]);
   const showMatch = useShowMatch();
   const swipe = useSwipe({
     onMatch: ({ matchId, card }) => showMatch({ matchId, conversationId: matchId, user: card }),
@@ -177,6 +185,7 @@ export function DeckWidget() {
           >
             <ProfileCard
               card={current}
+              track
               badges={
                 <Slot name="deck.cardBadges" render={(item) => <item.component card={current} />} />
               }

@@ -2,6 +2,7 @@
 import { PIPELINES } from '@vouch/contracts';
 import { CANDIDATE_FILTERS, makeBuildDeck, SCORERS } from '../application/build-deck.js';
 import { makeDiscoveryConsumers } from '../application/consumers.js';
+import { makeInteractions } from '../application/interactions.js';
 import { excludeBlocked } from '../application/filters/exclude-blocked.js';
 import { excludeInactive } from '../application/filters/exclude-inactive.js';
 import { excludeSelf } from '../application/filters/exclude-self.js';
@@ -16,7 +17,8 @@ import { recency } from '../application/scorers/recency.js';
 import { createBuildQueue } from './jobs/builds.js';
 import { createCandidateSource } from './pg/candidate-source.js';
 import { createHandTunedRanker } from './ranker/hand-tuned.js';
-import { createDeckStore } from './redis/deck-store.js';
+import { createDiscoveryStores } from './pg/stores.js';
+import { createDeckStore, createMarks } from './redis/deck-store.js';
 
 const definedOn = new WeakSet();
 
@@ -95,10 +97,10 @@ export function buildDiscoveryDeps(ctx) {
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & { exposure: typeof exposure }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure }} */
   const deps = {
     useCase: ctx.useCase,
-    uow: ctx.unitOfWork('discovery'),
+    uow: ctx.unitOfWork('discovery', createDiscoveryStores),
     source,
     decks,
     ranker: createHandTunedRanker(settings),
@@ -111,15 +113,33 @@ export function buildDiscoveryDeps(ctx) {
     clock,
     logger: logger.child({ module: 'discovery' }),
     exposure,
+    // Phase 16 (ADRs 0054–0056): interaction tracking.
+    flags: ctx.flags,
+    rateLimiter: ctx.rateLimiter,
+    metrics: ctx.metrics,
+    marks: createMarks({ redis: redis.command }),
+    read: (/** @type {any} */ fn) =>
+      db.read('discovery', (/** @type {any} */ tx) => fn(createDiscoveryStores(tx))),
+    tracking: {
+      enabledByDefault: config.RECS_TRACKING_ENABLED,
+      retentionDays: config.INTERACTIONS_RETENTION_DAYS,
+      impressionRetentionDays: config.INTERACTIONS_IMPRESSION_RETENTION_DAYS,
+      partitionsAhead: config.INTERACTIONS_PARTITIONS_AHEAD,
+      batchMax: config.SIGNALS_BATCH_MAX,
+      perMinute: config.SIGNALS_PER_MINUTE,
+    },
   };
   return deps;
 }
 
 /** @param {ReturnType<typeof buildDiscoveryDeps>} deps */
 export function buildDiscoveryHandlers(deps) {
+  const interactions = makeInteractions(deps);
   return {
     ...makeNextCards(deps),
     buildDeck: makeBuildDeck(deps),
     consumers: makeDiscoveryConsumers(deps),
+    interactions,
+    postSignals: interactions.postSignals,
   };
 }

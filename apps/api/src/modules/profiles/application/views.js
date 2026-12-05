@@ -1,5 +1,6 @@
 // @ts-check
-import { ageOn, missingRequirements } from '../domain/profile.js';
+import { ageOn, legacyMissing, missingRequirements } from '../domain/profile.js';
+import { promptCountOf } from './changes.js';
 
 /**
  * @param {import('../ports.js').PhotoRecord} photo
@@ -42,6 +43,7 @@ export function ownProfileView({
 }) {
   const visible = photos.filter((p) => p.status !== 'deleted');
   const approved = visible.filter((p) => p.status === 'approved').length;
+  const missing = missingRequirements(profile, approved, promptCountOf(sections));
   return {
     userId: publicId,
     status: profile.status,
@@ -59,9 +61,30 @@ export function ownProfileView({
       urls: urlsOf(p, url),
     })),
     sections: sections.map(sectionView),
-    missing: missingRequirements(profile, approved),
+    missing: legacyMissing(missing),
+    missingRequirements: missing,
     onlyMyCollege: profile.onlyMyCollege ?? false,
     ...(graduation ? { graduation } : {}),
+    // Phase 16 (ADR 0049, 0052). The owner always sees their own answers, hidden or not.
+    lookingFor: profile.lookingFor ?? null,
+    relationshipStyle: profile.relationshipStyle ?? null,
+    relationshipStyleVisibility: profile.relationshipStyleVisibility ?? null,
+    interests: profile.interests ?? [],
+    drinking: profile.drinking ?? null,
+    smoking: profile.smoking ?? null,
+    workout: profile.workout ?? null,
+    diet: profile.diet ?? null,
+    languages: profile.languages ?? [],
+    homeState: profile.homeState ?? null,
+    heightCm: profile.heightCm ?? null,
+    course: profile.course ?? null,
+    dealbreakers: profile.dealbreakers ?? [],
+    onboarding: {
+      step: profile.onboardingStep ?? 0,
+      completedAt: profile.onboardingCompletedAt
+        ? profile.onboardingCompletedAt.toISOString()
+        : null,
+    },
   };
 }
 
@@ -105,6 +128,36 @@ export function cardView({
     // Phase 15A (ADR 0029): how the student was verified, and the chip's short name.
     verification,
     collegeShortName: collegeShortName ?? shortNameOf(collegeName),
+    ...v2Fields(profile),
+  };
+}
+
+/**
+ * The Profile v2 part of a card. Only answered fields appear. The relationship style appears
+ * ONLY when its owner chose `profile` visibility (ADR 0052); `matching_only` and `hidden`
+ * never reach a card.
+ * @param {import('../ports.js').ProfileRecord} profile
+ */
+export function v2Fields(profile) {
+  const lifestyle = Object.fromEntries(
+    [
+      ['drinking', profile.drinking],
+      ['smoking', profile.smoking],
+      ['workout', profile.workout],
+      ['diet', profile.diet],
+    ].filter(([, value]) => value),
+  );
+  return {
+    ...(profile.lookingFor ? { lookingFor: profile.lookingFor } : {}),
+    ...(profile.interests?.length ? { interests: profile.interests } : {}),
+    ...(Object.keys(lifestyle).length > 0 ? { lifestyle } : {}),
+    ...(profile.languages?.length ? { languages: profile.languages } : {}),
+    ...(profile.homeState ? { homeState: profile.homeState } : {}),
+    ...(profile.heightCm ? { heightCm: profile.heightCm } : {}),
+    ...(profile.course ? { course: profile.course } : {}),
+    ...(profile.relationshipStyle && profile.relationshipStyleVisibility === 'profile'
+      ? { relationshipStyle: profile.relationshipStyle }
+      : {}),
   };
 }
 

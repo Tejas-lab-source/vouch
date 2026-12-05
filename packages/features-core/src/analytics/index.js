@@ -21,7 +21,24 @@ export const ANALYTICS_EVENTS = Object.freeze([
 
 /** Values allowed per property, so nothing free-form (and nothing personal) is ever recorded. */
 const ALLOWED = new Map([
-  ['step', new Set(['basics', 'interestedIn', 'ageRange', 'photos'])],
+  [
+    'step',
+    new Set([
+      'basics',
+      'interestedIn',
+      'ageRange',
+      'lookingFor',
+      'photos',
+      'bio',
+      'interests',
+      'prompts',
+      'lifestyle',
+      'relationshipStyle',
+      'dealbreakers',
+      'summary',
+      'upgrade',
+    ]),
+  ],
   ['direction', new Set(['like', 'pass'])],
   ['source', new Set(['swipe', 'socket'])],
 ]);

@@ -29,6 +29,7 @@
  *   find(id: string): Promise<ConversationRecord | null>,
  *   findForUpdate(id: string): Promise<ConversationRecord | null>,
  *   nextSeq(id: string): Promise<number>,
+ *   recordSend(id: string, senderIsLow: boolean): Promise<{ seq: number, milestones: ('both_replied' | 'ten_messages')[] }>,
  *   close(id: string, at: Date): Promise<boolean>,
  *   forUser(userId: string, after: { activityAt: Date, id: string } | null, limit: number): Promise<(ConversationRecord & { activityAt: Date })[]>,
  *   openForUser(userId: string): Promise<ConversationRecord[]>,

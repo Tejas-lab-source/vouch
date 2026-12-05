@@ -26,17 +26,17 @@ Reference design: `docs/ARCHITECTURE.md` section 7.
 
 ## Global invariants
 
-| Invariant                                 | Enforced by                                                                                                                                                                         |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Users are 18+ at sign-up                  | `identity.users_adult_at_signup` CHECK (birth date at least 18 years before the UTC sign-up date), plus the domain rule in Phase 5. Under-18 sign-ups are refused and never stored. |
-| A pair can match only once                | `matching.matches_pair_unique` on `(user_low, user_high)` with `matches_canonical_order` (`user_low < user_high`)                                                                   |
-| Unmatch is permanent                      | `matching.matches.unmatched_at` is set and the row is never reused; like rows stay, so the pair never reappears                                                                     |
-| A message is stored once per client retry | `chat.messages_client_msg_unique` on `(conversation_id, client_msg_id)`                                                                                                             |
-| Message sequence is per conversation      | Primary key `(conversation_id, seq)`; `chat.conversations.last_seq` is incremented with `RETURNING` (Phase 9)                                                                       |
-| One swipe per (swiper, target)            | Primary key `(swiper_id, target_id)` on `matching.swipes`                                                                                                                           |
-| Passes are deleted after 30 days          | Nightly batched delete per partition (Phase 8), using `swipes_passes_created`                                                                                                       |
-| At most one active ban per user           | `safety.bans_active_user` partial unique index                                                                                                                                      |
-| An active profile is complete             | `profiles.profiles_active_complete` CHECK (name, gender and preferences set)                                                                                                        |
+| Invariant                                 | Enforced by                                                                                                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Users are 18+ at sign-up                  | `identity.users_adult_at_signup` CHECK (birth date at least 18 years before the UTC sign-up date), plus the domain rule in Phase 5. Under-18 sign-ups are refused and never stored.                |
+| A pair can match only once                | `matching.matches_pair_unique` on `(user_low, user_high)` with `matches_canonical_order` (`user_low < user_high`)                                                                                  |
+| Unmatch is permanent                      | `matching.matches.unmatched_at` is set and the row is never reused; like rows stay, so the pair never reappears                                                                                    |
+| A message is stored once per client retry | `chat.messages_client_msg_unique` on `(conversation_id, client_msg_id)`                                                                                                                            |
+| Message sequence is per conversation      | Primary key `(conversation_id, seq)`; `chat.conversations.last_seq` is incremented with `RETURNING` (Phase 9)                                                                                      |
+| One swipe per (swiper, target)            | Primary key `(swiper_id, target_id)` on `matching.swipes`                                                                                                                                          |
+| Passes are deleted after 30 days          | Nightly batched delete per partition (Phase 8), using `swipes_passes_created`                                                                                                                      |
+| At most one active ban per user           | `safety.bans_active_user` partial unique index                                                                                                                                                     |
+| An active profile is complete             | `profiles.profiles_active_complete` CHECK (name, gender, preferences, `looking_for`, bio of 30+ characters and 3+ interests set; the prompt answer is checked by the use case; Phase 16, ADR 0051) |
 
 ## Roles and privileges
 
@@ -88,6 +88,8 @@ View `identity.active_users_v`: users who may appear to others (`id, public_id, 
 | `profiles`         | Dating profile and preferences                                                   | `user_id`         | `status` in `pending, active, hidden`; age range 18–99 with `min_age <= max_age`; `name`/`gender` nullable until the profile is active; `birth_date` copied from identity; partial index `(cluster_id, gender, last_active_at DESC) WHERE status = 'active'` |
 | `photos`           | Photo metadata; bytes live in R2                                                 | `id`              | FK `user_id` → `profiles`; `position` 0–5; approved photos must have both variant keys; `id` = the upload id; status `pending, approved, rejected, deleted` (`deleted` is a tombstone without keys, Phase 6)                                                 |
 | `profile_sections` | Extension point 9: typed sections (`jsonb`), validated by registered zod schemas | `(user_id, type)` | FK `user_id` → `profiles`                                                                                                                                                                                                                                    |
+
+Phase 16 (ADRs 0049–0052) adds typed columns `looking_for`, `relationship_style`(`_visibility`), `interests`, `drinking`, `smoking`, `workout`, `diet`, `languages`, `home_state`, `height_cm`, `course`, `dealbreakers`, `onboarding_step` and `onboarding_completed_at`, and the `prompts` section type. `candidates_v` publishes the matching columns; a relationship style whose owner chose `hidden` is published as NULL.
 
 View `profiles.candidates_v`: active profiles with the fields discovery filters and scores on,
 plus `approved_photos`. No names, bios or photo keys.
@@ -348,3 +350,61 @@ Retention for Stage 2:
   its versions and image files, unless the author is under a legal hold.
 - On account deletion, posts stay as the club's posts and the author and editor ids become
   `00000000-0000-0000-0000-000000000000`; interests are deleted.
+
+## Phase 16: profile v2 and the interaction log
+
+### Stage 3: `discovery` (ADRs 0054 to 0056)
+
+`discovery` is the module's first schema. Role `vouch_discovery` reads and writes it; it is
+the only role that can; `vouch_platform` reads the two user-id columns for the consistency check.
+
+| Table                         | Rows                                                                                                    | Notes                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `discovery.interactions`      | one per interaction: `user_id`, `target_id`, `kind`, `dwell`, `position`, `deck_build_id`, `created_at` | partitioned by month (range on `created_at`); indexes on `(user_id, created_at)` and `(target_id)`; no primary key |
+| `discovery.interactions_held` | the same columns                                                                                        | rows of people under a legal hold, copied out before their month is dropped                                        |
+
+Kinds (stable codes): 1 impression, 2 profile_open, 3 photos_viewed_3plus, 4 like, 5 pass,
+6 match, 7 unmatch (by a person), 8 block, 9 both_replied, 10 ten_messages. No report kind.
+
+Other Stage 3 columns and views:
+
+- `chat.conversations.low_sent`, `high_sent`, `milestones` (counts and a bit set, no text).
+- `identity.held_users_v` (published view: people with an active legal hold, ids only).
+- Functions `discovery.ensure_partitions(months_ahead)` and `discovery.drop_partition(name,
+not_after)`, `SECURITY DEFINER`, executable by `vouch_discovery` only.
+
+### Retention (Phase 16)
+
+| Data                                   | Kept                                               | How it goes                                               |
+| -------------------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
+| Impressions (`kind = 1`)               | 60 days (`INTERACTIONS_IMPRESSION_RETENTION_DAYS`) | batched delete per partition, daily job                   |
+| Every other interaction                | 180 days (`INTERACTIONS_RETENTION_DAYS`)           | the month's partition is dropped after it ends + 180 days |
+| Held rows (legal hold)                 | until the hold ends, then as above                 | copied out before a drop; deleted by the job              |
+| Inbox rows of the `discovery` consumer | 7 days (others 30)                                 | `platform.retention` inbox task                           |
+
+### Storage (measured in Stage 4)
+
+Measured with `MEASURE_INTERACTIONS=1 pnpm --filter @vouch/api exec vitest run test/db/measure-interactions.test.js`:
+400,000 rows in one partition, a realistic mix (60% impressions, 15% opens, 5% photos, 10%
+likes, 8% passes, 2% matches), `VACUUM`ed, indexes built by bulk insert in random order
+(worst case).
+
+| Part                           | Bytes per row |
+| ------------------------------ | ------------- |
+| Heap                           | 86            |
+| Two indexes (`user`, `target`) | 96            |
+| **Total**                      | **182**       |
+
+The planning figures (90 + 150 = 240) were high. Growth per day, for a day of one student:
+about 40 impressions, 40 swipes, 8 profile opens and 2 photo signals = **90 rows, 16 KB**.
+
+| Daily active students | Rows a day | Growth a day | Steady state (60-day impressions, 180-day rest) |
+| --------------------- | ---------- | ------------ | ----------------------------------------------- |
+| 1,000                 | 90,000     | 16 MB        | about 2.0 GB                                    |
+| 5,000                 | 450,000    | 82 MB        | about 10 GB                                     |
+
+Impressions are 44% of the rows but live for a third of the time, so they are about a fifth of
+the steady state. If storage ever matters, the cheapest levers are the impression window
+(`INTERACTIONS_IMPRESSION_RETENTION_DAYS`) and dropping the `target` index after Phase 17 shows
+whether it is used. The `vouch_interactions_partition_bytes` gauge on the Recommendations ingestion
+dashboard shows the real figure.

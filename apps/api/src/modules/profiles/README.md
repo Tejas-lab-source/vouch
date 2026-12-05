@@ -56,3 +56,11 @@ A deleted photo keeps a `deleted` row without keys (a tombstone) so it cannot co
 ## Adapters
 
 `pg/stores.js`, `redis/card-cache.js` (fails open), `http/routes.js`, `events/consumers.js`.
+
+## Phase 16: Profile v2
+
+Typed matching columns, the `prompts` section, the stricter requirements (looking for, bio of
+30+ characters, 3+ interests, 1+ prompt, 2 approved photos), server-side onboarding state
+(`PUT /v1/me/onboarding/step`, `POST /v1/me/onboarding/complete` emitting `profile.onboarded.v1`)
+and `GET /v1/catalogs/profile`. See ADRs 0049–0052 and 0053. Links and phone numbers in text are
+refused; a scan-rule hit saves the text and opens a safety review (`profile.text_flagged.v1`).

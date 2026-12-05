@@ -1,19 +1,52 @@
 // @ts-check
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { completeOnboarding, keys, saveOnboardingStep } from '@vouch/api-client';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { noAnalytics } from '../analytics/index.js';
-import { useMyProfile } from '../profile/index.js';
+import { needsProfileUpgrade, useMyProfile } from '../profile/index.js';
 import { useServices } from '../react.jsx';
 
 /**
- * Onboarding after sign-in (birth date and consent are taken at sign-up, before any data is
- * stored). The order of the screens.
+ * Onboarding after sign-in (Phase 16, ADR 0053): twelve screens, in this order. The position
+ * is saved on the server (`PUT /v1/me/onboarding/step`), so a new device resumes where the
+ * person left off. A screen's server number is its index plus one. Birth date and consent are
+ * taken at sign-up, before any data is stored.
  */
-export const ONBOARDING_STEPS = Object.freeze(['basics', 'interestedIn', 'ageRange', 'photos']);
-/** At least this many photos (not rejected) before onboarding can finish. */
+export const ONBOARDING_STEPS = Object.freeze([
+  'basics',
+  'interestedIn',
+  'ageRange',
+  'lookingFor',
+  'photos',
+  'bio',
+  'interests',
+  'prompts',
+  'lifestyle',
+  'relationshipStyle',
+  'dealbreakers',
+  'summary',
+]);
+/** The server number of the last screen. */
+export const ONBOARDING_DONE = ONBOARDING_STEPS.length;
+/** Screens a person may skip. Everything else must be filled in to go on. */
+export const OPTIONAL_STEPS = Object.freeze(['lifestyle', 'relationshipStyle', 'dealbreakers']);
+/** At least this many approved photos before onboarding can finish. */
 export const MIN_PHOTOS = 2;
 
+/** The first screen (1-based) each missing requirement blocks. Mirrors the server. */
+const STEP_OF_REQUIREMENT = new Map([
+  ['name', 1],
+  ['gender', 1],
+  ['interestedIn', 2],
+  ['lookingFor', 4],
+  ['photos', 5],
+  ['bio', 6],
+  ['interests', 7],
+  ['prompts', 8],
+]);
+
 /**
- * @typedef {(typeof ONBOARDING_STEPS)[number] | 'done'} OnboardingStep
+ * @typedef {(typeof ONBOARDING_STEPS)[number] | 'upgrade' | 'done'} OnboardingStep
  * @typedef {object} Prefs  Small, non-personal key-value storage that survives restarts.
  * @property {(key: string) => Promise<string | null>} get
  * @property {(key: string, value: string) => Promise<void>} set
@@ -29,84 +62,104 @@ export function memoryPrefs() {
   };
 }
 
-/**
- * The first step not done yet. Most of the answer comes from the server profile; only the
- * steps that have server defaults (the age range) or need a decision (photos are enough) are
- * marked as confirmed on the device.
- * @param {Pick<import('../profile/index.js').OwnProfile, 'name' | 'gender' | 'interestedIn' | 'photos' | 'missing'>} profile
- * @param {ReadonlySet<string>} confirmed
- * @returns {OnboardingStep}
- */
-export function nextOnboardingStep(profile, confirmed) {
-  if (!profile.name || profile.gender === null) return 'basics';
-  if (profile.interestedIn.length === 0) return 'interestedIn';
-  if (!confirmed.has('ageRange')) return 'ageRange';
-  const usable = profile.photos.filter(
-    (/** @type {{ status: string }} */ p) => p.status !== 'rejected',
-  ).length;
-  const photosDone = !profile.missing.includes('photos') || usable >= MIN_PHOTOS;
-  if (!photosDone || !confirmed.has('photos')) return 'photos';
-  return 'done';
+/** The requirements still missing, from the full list when the server sends it. @param {import('../profile/index.js').OwnProfile} profile */
+function missingOf(profile) {
+  return /** @type {string[]} */ (profile.missingRequirements ?? profile.missing);
 }
 
-/** @param {string} userId */
-const prefKey = (userId) => `vouch.onboarding.${userId}`;
+/**
+ * The first screen (1-based) that cannot be passed yet, or the last one.
+ * @param {import('../profile/index.js').OwnProfile} profile
+ */
+export function firstBlockingStep(profile) {
+  return Math.min(
+    ONBOARDING_DONE,
+    ...missingOf(profile).map((m) => STEP_OF_REQUIREMENT.get(m) ?? ONBOARDING_DONE),
+  );
+}
 
 /**
- * The onboarding position, restored after a restart. `complete(step)` records a step as done.
+ * Which screen to show. `done`: onboarding was completed. `upgrade`: an older account that
+ * only lacks the Phase 16 fields. Otherwise the saved step, never past a missing requirement.
+ * @param {import('../profile/index.js').OwnProfile} profile
+ * @returns {OnboardingStep}
+ */
+export function nextOnboardingStep(profile) {
+  if (profile.onboarding?.completedAt) return 'done';
+  if (needsProfileUpgrade(profile)) return 'upgrade';
+  const saved = Math.max(1, profile.onboarding?.step ?? 1);
+  const number = Math.min(saved, firstBlockingStep(profile));
+  return /** @type {OnboardingStep} */ (ONBOARDING_STEPS.at(number - 1));
+}
+
+/**
+ * The onboarding position and its moves. The server holds the position; `go` saves it and
+ * writes the answer into the profile cache. `finish` asks the server to check every
+ * requirement and complete onboarding (the profile goes live when its photos are approved).
  */
 export function useOnboarding() {
-  const { prefs: given, analytics = noAnalytics } = useServices();
-  const prefs = useMemo(() => given ?? memoryPrefs(), [given]);
+  const { client, analytics = noAnalytics } = useServices();
+  const queryClient = useQueryClient();
   const profile = useMyProfile();
-  const userId = profile.data?.userId ?? null;
-  /** @type {[Set<string> | null, (next: Set<string>) => void]} */
-  const [confirmed, setConfirmed] = useState(/** @type {Set<string> | null} */ (null));
+  const data = profile.data;
 
-  useEffect(() => {
-    if (!userId) return;
-    let live = true;
-    prefs
-      .get(prefKey(userId))
-      .catch(() => null)
-      .then((raw) => {
-        if (!live) return;
-        /** @type {unknown} */
-        let list = [];
-        try {
-          list = raw ? JSON.parse(raw) : [];
-        } catch {
-          list = [];
-        }
-        setConfirmed(new Set(Array.isArray(list) ? list.filter((x) => typeof x === 'string') : []));
-      });
-    return () => {
-      live = false;
-    };
-  }, [prefs, userId]);
-
-  const step = profile.data && confirmed ? nextOnboardingStep(profile.data, confirmed) : null;
-
-  const complete = useCallback(
-    /** @param {(typeof ONBOARDING_STEPS)[number]} done */
-    async (done) => {
-      if (!userId || !confirmed) return;
-      const next = new Set([...confirmed, done]);
-      setConfirmed(next);
-      analytics.track('onboarding_step_completed', { step: done });
-      if (done === 'photos') analytics.track('onboarding_completed');
-      await prefs.set(prefKey(userId), JSON.stringify([...next])).catch(() => {});
+  const save = useMutation({
+    /** @param {number} step */
+    mutationFn: (step) => saveOnboardingStep(client, { body: { step } }),
+    onSuccess: (state) => {
+      queryClient.setQueryData(keys.me(), (/** @type {any} */ old) =>
+        old ? { ...old, onboarding: state } : old,
+      );
     },
-    [userId, confirmed, prefs, analytics],
+  });
+  const complete = useMutation({
+    mutationFn: () => completeOnboarding(client),
+    onSuccess: () => {
+      analytics.track('onboarding_completed');
+      void queryClient.invalidateQueries({ queryKey: keys.me() });
+      void queryClient.invalidateQueries({ queryKey: keys.deck() });
+    },
+  });
+
+  const step = data ? nextOnboardingStep(data) : null;
+  const index = step ? ONBOARDING_STEPS.indexOf(/** @type {any} */ (step)) : -1;
+
+  /** Moves to a screen (1-based number), saving it on the server. */
+  const goTo = useCallback(
+    async (/** @type {number} */ number) => {
+      const bounded = Math.min(Math.max(number, 1), ONBOARDING_DONE);
+      await save.mutateAsync(bounded);
+    },
+    [save],
   );
+  /** Marks the current screen done and moves on. */
+  const next = useCallback(async () => {
+    if (index < 0) return;
+    analytics.track('onboarding_step_completed', { step: ONBOARDING_STEPS.at(index) ?? 'basics' });
+    await goTo(index + 2);
+  }, [analytics, goTo, index]);
+  /** Back one screen. */
+  const back = useCallback(async () => {
+    if (index > 0) await goTo(index);
+  }, [goTo, index]);
 
   return {
     step,
-    isLoading: profile.isLoading || (Boolean(profile.data) && !confirmed),
+    /** 0-based position of the current screen (-1 for `upgrade` and `done`). */
+    index,
+    total: ONBOARDING_STEPS.length,
+    isLoading: profile.isLoading,
     isError: profile.isError,
     /** The load error, if any (Phase 15A: `ACCOUNT_PENDING_REVIEW` routes to verification). */
     error: profile.error ?? null,
-    profile: profile.data ?? null,
-    complete,
+    profile: data ?? null,
+    saving: save.isPending,
+    next,
+    back,
+    goTo,
+    /** Completes onboarding on the server. */
+    finish: complete.mutateAsync,
+    finishing: complete.isPending,
+    finishError: complete.error,
   };
 }

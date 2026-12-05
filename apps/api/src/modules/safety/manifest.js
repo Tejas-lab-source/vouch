@@ -43,6 +43,12 @@ export default defineModule({
       return (/** @type {any} */ payload, /** @type {any} */ context) =>
         onMessageFlagged(payload, context);
     },
+    // Phase 16 (ADR 0050): a scan-rule hit in a bio or prompt answer opens a review item.
+    'profile.text_flagged.v1': async (/** @type {any} */ ctx) => {
+      const { onProfileTextFlagged } = await handlersOf(ctx);
+      return (/** @type {any} */ payload, /** @type {any} */ context) =>
+        onProfileTextFlagged(payload, context);
+    },
     // Phase 15A: a withdrawn biometric consent deletes the face data (ADR 0032).
     'user.biometric_withdrawn.v1': async (/** @type {any} */ ctx) => {
       const { onBiometricWithdrawn } = await handlersOf(ctx);

@@ -19,9 +19,9 @@ services:
       [
         'postgres',
         '-c',
-        'shared_buffers=64MB',
+        'shared_buffers=${LOAD_PG_SHARED_BUFFERS:-64MB}',
         '-c',
-        'effective_cache_size=160MB',
+        'effective_cache_size=${LOAD_PG_CACHE:-160MB}',
         '-c',
         'work_mem=2MB',
         '-c',
@@ -37,7 +37,7 @@ services:
       - /var/lib/postgresql/data
     deploy:
       resources:
-        limits: { cpus: '${LOAD_PG_CPUS:-0.1}', memory: 256M }
+        limits: { cpus: '${LOAD_PG_CPUS:-0.1}', memory: '${LOAD_PG_MEM:-256M}' }
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U vouch -d vouch']
       interval: 2s

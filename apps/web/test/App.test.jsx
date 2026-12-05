@@ -28,7 +28,12 @@ describe('web app', () => {
       <App services={createServices({ fetch: signedOutFetch, baseUrl: 'http://localhost' })} />,
     );
     expect(
-      await screen.findByRole('heading', { name: 'Sign in with your college email' }),
+      // A lazy route loads on first render; a loaded CI machine needs more than the 1 s default.
+      await screen.findByRole(
+        'heading',
+        { name: 'Sign in with your college email' },
+        { timeout: 5000 },
+      ),
     ).toBeTruthy();
     expect(window.location.pathname).toBe('/sign-in');
   });

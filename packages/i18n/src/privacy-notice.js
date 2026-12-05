@@ -254,17 +254,68 @@ const V2026_12_DRAFT_2 = {
   }),
 };
 
+/**
+ * Phase 16 (profile v2 and interaction tracking; the default version, existing consents are
+ * asked again at the next sign-in). Adds the new profile fields, and what we record about how
+ * you use the deck (cards shown, likes and passes, profile opens, how long a profile was
+ * looked at, chat milestones), why, how long, and how to turn it off. LEGAL REVIEW REQUIRED.
+ * @type {PrivacyNotice}
+ */
+const V2026_12_DRAFT_3 = {
+  version: '2026-12-draft-3',
+  effectiveDate: '2026-12-22',
+  status: 'draft',
+  sections: V2026_12_DRAFT_2.sections.flatMap((section) => {
+    if (section.heading === 'What we collect') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'Profile details you choose to add: what you are looking for, relationship style (you choose who sees it), interests, prompt answers, drinking, smoking, workout, diet, languages, home state, height, course, and dealbreakers.',
+            'How you use the deck: which cards were shown to you, your likes and passes, which profiles you opened, whether you viewed three or more photos, a rough time bucket (not exact seconds) for how long a profile was open, and when a chat reached a milestone (both of you replied, ten messages). We never record what you write in a chat.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'Why we use it') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'We use deck activity to understand how the deck works and, later, to improve who we show you. Today it does not change your deck. Other students never see it.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'How long we keep it') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'Deck activity: cards shown are kept for 60 days, other activity for 180 days, then erased. It is erased when you delete your account, and included in Download my data.',
+          ],
+        },
+      ];
+    }
+    return [section];
+  }),
+};
+
 /** Every published version, by version id. */
 export const PRIVACY_NOTICES = Object.freeze(
   new Map([
     [V2026_11_DRAFT.version, V2026_11_DRAFT],
     [V2026_12_DRAFT.version, V2026_12_DRAFT],
     [V2026_12_DRAFT_2.version, V2026_12_DRAFT_2],
+    [V2026_12_DRAFT_3.version, V2026_12_DRAFT_3],
   ]),
 );
 
 /** The version the clients ship with (the server's PRIVACY_NOTICE_VERSION must name one). */
-export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT_2.version;
+export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT_3.version;
 
 /**
  * The notice for a version, or null when this build does not ship it (the app must be

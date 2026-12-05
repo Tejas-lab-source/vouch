@@ -17,6 +17,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { importJWK, SignJWT } from 'jose';
+import { randomBytes } from 'node:crypto';
 import postgres from 'postgres';
 import { createIdGenerator } from '../src/platform/ids.js';
 import { seed } from './seed.js';
@@ -72,9 +73,30 @@ async function main() {
 
     const now = Math.floor(Date.now() / 1000);
     const exp = now + Number(values.hours) * 3600;
+    // Every route checks that the session is live (ADR 0031), so each token needs a real
+    // device and session row.
+    const sids = users.map(() => newId());
+    for (let start = 0; start < users.length; start += 500) {
+      const batch = users.slice(start, start + 500);
+      const devices = batch.map((u, i) => ({
+        id: sids.at(start + i),
+        user_id: u.id,
+        platform: 'web',
+      }));
+      const sessions = batch.map((u, i) => ({
+        id: sids.at(start + i),
+        user_id: u.id,
+        device_id: sids.at(start + i),
+        family_id: sids.at(start + i),
+        token_hash: Buffer.from(randomBytes(32)),
+        expires_at: new Date((exp + 3600) * 1000),
+      }));
+      await sql`INSERT INTO identity.devices ${sql(/** @type {any} */ (devices))} ON CONFLICT DO NOTHING`;
+      await sql`INSERT INTO identity.auth_sessions ${sql(/** @type {any} */ (sessions))} ON CONFLICT DO NOTHING`;
+    }
     const tokens = await Promise.all(
-      users.map((u) =>
-        new SignJWT({ sid: newId() })
+      users.map((u, i) =>
+        new SignJWT({ sid: sids.at(i) })
           .setProtectedHeader({ alg: 'EdDSA', kid: env.JWT_ACTIVE_KID, typ: 'JWT' })
           .setIssuer('vouch')
           .setAudience('vouch:user')

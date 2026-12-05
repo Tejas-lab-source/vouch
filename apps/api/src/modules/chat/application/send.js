@@ -1,5 +1,10 @@
 // @ts-check
-import { messageCreated, messageFlagged, ServiceError } from '@vouch/contracts';
+import {
+  conversationMilestone,
+  messageCreated,
+  messageFlagged,
+  ServiceError,
+} from '@vouch/contracts';
 import { scanMessage } from '../domain/scan-rules.js';
 import { MESSAGE_FILTERS } from './filters.js';
 import { messageView, otherMember } from './views.js';
@@ -62,7 +67,10 @@ export function makeSend(deps) {
       if (!locked || locked.closedAt) throw new ServiceError('CONVERSATION_CLOSED');
       const duplicate = await stores.messages.byClientId(conversation.id, input.clientMsgId);
       if (duplicate) return { message: duplicate, created: false };
-      const seq = await stores.conversations.nextSeq(conversation.id);
+      const { seq, milestones } = await stores.conversations.recordSend(
+        conversation.id,
+        me === conversation.userLow,
+      );
       /** @type {import('../ports.js').MessageRecord} */
       const record = {
         conversationId: conversation.id,
@@ -74,6 +82,16 @@ export function makeSend(deps) {
         createdAt: clock.now(),
       };
       await stores.messages.insert(record);
+      // Phase 16 (ADR 0054): "both replied" and "ten messages", once each, as counts only.
+      for (const milestone of milestones) {
+        await emit(conversationMilestone, {
+          conversationId: conversation.id,
+          userA: conversation.userLow,
+          userB: conversation.userHigh,
+          milestone,
+          at: record.createdAt.toISOString(),
+        });
+      }
       // Phase 15A (ADR 0034): a rule match sends this message and the 5 before it to the
       // moderators. The message itself is never blocked or changed.
       const matches =

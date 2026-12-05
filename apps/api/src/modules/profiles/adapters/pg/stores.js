@@ -8,7 +8,9 @@
 export function createProfilesStores(tx) {
   const PROFILE = tx`user_id, college_id, cluster_id, name, gender, interested_in, bio,
     birth_date::text AS birth_date, min_age, max_age, status, created_at, updated_at,
-    only_my_college, hidden_reasons`;
+    only_my_college, hidden_reasons, looking_for, relationship_style,
+    relationship_style_visibility, interests, drinking, smoking, workout, diet, languages,
+    home_state, height_cm, course, dealbreakers, onboarding_step, onboarding_completed_at`;
   const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at`;
   /** @param {any[]} rows */
   const first = (rows) => rows[0] ?? null;
@@ -32,8 +34,31 @@ export function createProfilesStores(tx) {
             name = ${fields.name}, gender = ${fields.gender}, interested_in = ${fields.interestedIn},
             bio = ${fields.bio}, min_age = ${fields.minAge}, max_age = ${fields.maxAge},
             status = ${fields.status}, only_my_college = ${fields.onlyMyCollege ?? false},
-            hidden_reasons = ${fields.status === 'hidden' ? (fields.hiddenReasons ?? ['report']) : []},
+            hidden_reasons = ${
+              fields.status === 'hidden'
+                ? (fields.hiddenReasons ?? ['report'])
+                : // 'profile_upgrade' (ADR 0051) marks a pending profile that was active; it
+                  // clears itself when the profile becomes active again.
+                  fields.status === 'pending' && fields.hiddenReasons?.includes('profile_upgrade')
+                  ? ['profile_upgrade']
+                  : []
+            },
+            looking_for = ${fields.lookingFor ?? null},
+            relationship_style = ${fields.relationshipStyle ?? null},
+            relationship_style_visibility = ${fields.relationshipStyleVisibility ?? null},
+            interests = ${fields.interests ?? []}, drinking = ${fields.drinking ?? null},
+            smoking = ${fields.smoking ?? null}, workout = ${fields.workout ?? null},
+            diet = ${fields.diet ?? null}, languages = ${fields.languages ?? []},
+            home_state = ${fields.homeState ?? null}, height_cm = ${fields.heightCm ?? null},
+            course = ${fields.course ?? null}, dealbreakers = ${fields.dealbreakers ?? []},
+            onboarding_step = ${fields.onboardingStep ?? 0},
+            onboarding_completed_at = ${fields.onboardingCompletedAt ?? null},
             updated_at = ${at}
+          WHERE user_id = ${userId}`;
+      },
+      setOnboarding: async (userId, step, completedAt, at) => {
+        await tx`UPDATE profiles.profiles SET onboarding_step = ${step},
+            onboarding_completed_at = ${completedAt}, updated_at = ${at}
           WHERE user_id = ${userId}`;
       },
       setHiddenReasons: async (userId, reasons) => {
@@ -103,6 +128,10 @@ export function createProfilesStores(tx) {
               await tx`SELECT user_id, type, schema_version, data, position FROM profiles.profile_sections
                 WHERE user_id = ANY(${ids}) ORDER BY position, type`
             ),
+      remove: async (userId, type) =>
+        (
+          await tx`DELETE FROM profiles.profile_sections WHERE user_id = ${userId} AND type = ${type}`
+        ).count,
       upsert: async (s) => {
         await tx`INSERT INTO profiles.profile_sections (user_id, type, schema_version, data, position, updated_at)
           VALUES (${s.userId}, ${s.type}, ${s.schemaVersion}, ${tx.json(/** @type {any} */ (s.data))}, ${s.position}, ${s.at})

@@ -1,8 +1,24 @@
 // @ts-check
+import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import { seriousViolations } from './axe.js';
 import { BASE, onboard, SHOTS, waitForCard } from './flows.js';
 import { codeAfter, codeCount } from './stack.js';
+
+/** Kinds of the interaction log (Phase 16, ADR 0054) written between two people, by name. */
+async function interactionKinds() {
+  // The API package owns the database driver; the web package has no use for it otherwise.
+  const require = createRequire(new URL('../../api/package.json', import.meta.url));
+  const { default: postgres } = await import(require.resolve('postgres'));
+  const sql = postgres(process.env.E2E_DATABASE_URL, { max: 1, onnotice: () => {} });
+  try {
+    const rows =
+      await sql`SELECT kind, count(*)::int AS n FROM discovery.interactions GROUP BY kind`;
+    return Object.fromEntries(rows.map((/** @type {any} */ r) => [r.kind, r.n]));
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
 
 test('two new students onboard with photos, see each other, like each other, and both see the match', async ({
   browser,
@@ -31,6 +47,7 @@ test('two new students onboard with photos, see each other, like each other, and
     'src',
     /_1080\.webp$/,
   );
+  await asha.page.screenshot({ path: new URL('phase16-web-card-v2.png', SHOTS).pathname });
   await asha.page.keyboard.press('ArrowRight');
   await expect(kabirCard).toBeHidden();
 
@@ -48,6 +65,18 @@ test('two new students onboard with photos, see each other, like each other, and
   await ashaDialog.getByRole('button', { name: 'Send a message' }).click();
   await expect(asha.page).toHaveURL(/\/chats\/[0-9a-f-]{36}$/);
   await expect(asha.page.getByRole('heading', { name: 'Kabir', exact: true })).toBeVisible();
+
+  // Phase 16: the swipes, the match and the served cards were written to the interaction log
+  // (kinds: 1 impression, 4 like, 6 match), the consumer being asynchronous.
+  await expect
+    .poll(
+      async () => {
+        const kinds = await interactionKinds();
+        return kinds[1] > 0 && kinds[4] >= 2 && kinds[6] >= 2;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
 
   // Both match lists show the other person.
   await kabirDialog.getByRole('button', { name: 'Keep discovering' }).click();

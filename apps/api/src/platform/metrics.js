@@ -40,6 +40,8 @@ export function createMetrics() {
 
   /** @type {Map<string, Gauge>} */
   const gauges = new Map();
+  /** @type {Map<string, Counter>} */
+  const counters = new Map();
 
   return {
     registry,
@@ -59,6 +61,28 @@ export function createMetrics() {
         gauges.set(name, gauge);
       }
       gauge.set(labels, value);
+    },
+    /**
+     * Adds to a counter, creating it on first use (Phase 16). Names must start with `vouch_` and
+     * end with `_total`; one name always has the same label names.
+     * @param {string} name
+     * @param {string} help
+     * @param {Record<string, string>} labels
+     * @param {number} [amount]
+     */
+    count(name, help, labels, amount = 1) {
+      if (!/^vouch_[a-z_]+_total$/.test(name)) throw new Error(`bad counter name ${name}`);
+      let counter = counters.get(name);
+      if (!counter) {
+        counter = new Counter({
+          name,
+          help,
+          labelNames: Object.keys(labels),
+          registers: [registry],
+        });
+        counters.set(name, counter);
+      }
+      counter.inc(labels, amount);
     },
     /** @param {'http' | 'socket'} kind @param {string} reason */
     countShed(kind, reason) {

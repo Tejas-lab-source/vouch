@@ -147,33 +147,3 @@ export function AgeRangeForm({ profile, onSaved, submitLabel = t('common.continu
     </View>
   );
 }
-
-/** The bio (optional). @param {FormProps} props */
-export function BioForm({ profile, onSaved, submitLabel = t('profile.save') }) {
-  const { colors } = useTheme();
-  const update = useUpdateProfile();
-  const [bio, setBio] = useState(profile.bio ?? '');
-  return (
-    <View>
-      <Input
-        label={t('profile.bio.label')}
-        hint={t('profile.bio.hint')}
-        value={bio}
-        maxLength={500}
-        multiline
-        onChangeText={setBio}
-      />
-      <Failed error={update.error} />
-      {update.isSuccess ? (
-        <Text accessibilityLiveRegion="polite" color={colors.successText}>
-          {t('profile.saved')}
-        </Text>
-      ) : null}
-      <Button
-        title={submitLabel}
-        loading={update.isPending}
-        onPress={() => update.mutate({ bio: bio.trim() || null }, { onSuccess: () => onSaved?.() })}
-      />
-    </View>
-  );
-}

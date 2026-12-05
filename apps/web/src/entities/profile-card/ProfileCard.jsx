@@ -1,17 +1,47 @@
 // @ts-check
-import { collegeChip, verificationKey } from '@vouch/features-core';
-import { t } from '@vouch/i18n';
+import { collegeChip, useCardSignals, verificationKey } from '@vouch/features-core';
+import { enumLabel, t } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, Icon, StatusBadge } from '@vouch/ui-web';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { CardDetails } from './CardDetails.jsx';
 
 /**
  * Someone's profile card: the 400 px photo with the name over a soft gradient, the college as a
  * chip, then "View profile" for the bio and every photo at 1080 px. Images load lazily and are
  * cached by the browser. Only fields we have are shown (name, age, college, bio, photos).
- * @param {{ card: import('@vouch/features-core').ProfileCard, badges?: import('react').ReactNode, actions?: import('react').ReactNode, headingLevel?: 2 | 3 }} props
+ * `track` is set only for the deck: it reports how long the full profile was open (a bucket) and
+ * whether 3 or more photos were looked at (ADR 0055), when the server has tracking on.
+ * @param {{ card: import('@vouch/features-core').ProfileCard, badges?: import('react').ReactNode, actions?: import('react').ReactNode, headingLevel?: 2 | 3, track?: boolean }} props
  */
-export function ProfileCard({ card, badges = null, actions = null, headingLevel = 2 }) {
+export function ProfileCard({
+  card,
+  badges = null,
+  actions = null,
+  headingLevel = 2,
+  track = false,
+}) {
   const [open, setOpen] = useState(false);
+  const signals = useCardSignals(card, track);
+  const details = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useEffect(() => {
+    const root = details.current;
+    if (!open || !root || !track || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) signals.photoSeen(Number(entry.target.getAttribute('data-i')));
+        }
+      },
+      { threshold: 0.5 },
+    );
+    for (const img of root.querySelectorAll('img[data-i]')) observer.observe(img);
+    return () => observer.disconnect();
+  }, [open, track, signals]);
+  const toggle = () => {
+    if (open) signals.closed();
+    else signals.opened();
+    setOpen(!open);
+  };
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const label = t('deck.card.label', { name: card.name, age: card.age });
   const main = card.photos.at(0);
@@ -49,15 +79,20 @@ export function ProfileCard({ card, badges = null, actions = null, headingLevel 
           {badges}
         </div>
         {card.bio && !open ? <p className="w-card__bio">{card.bio}</p> : null}
-        <Button variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {!open && card.lookingFor ? (
+          <p className="w-card__looking">{enumLabel('lookingFor', card.lookingFor)}</p>
+        ) : null}
+        <Button variant="ghost" aria-expanded={open} onClick={toggle}>
           {open ? t('deck.card.less') : t('deck.card.more')}
         </Button>
         {open ? (
-          <div className="w-card__details">
+          <div className="w-card__details" ref={details}>
             {card.bio ? <p>{card.bio}</p> : null}
+            <CardDetails card={card} />
             {card.photos.map((photo, i) => (
               <img
                 key={photo.w1080}
+                data-i={i}
                 className="w-card__detail-photo"
                 src={photo.w1080}
                 alt={t('deck.card.photo', { n: i + 1, name: card.name })}

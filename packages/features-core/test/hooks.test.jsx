@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createLogAnalytics,
   fitWithin,
-  memoryPrefs,
   mergePage,
+  needsProfileUpgrade,
   nextOnboardingStep,
   sanitizeProps,
   uploadPhoto,
@@ -384,45 +384,109 @@ describe('profile photos and matches', () => {
 });
 
 describe('onboarding', () => {
-  it('derives the step from the server profile and the confirmed steps', () => {
-    const none = new Set();
-    expect(nextOnboardingStep(profile({ name: null }), none)).toBe('basics');
-    expect(nextOnboardingStep(profile({ gender: null }), none)).toBe('basics');
-    expect(nextOnboardingStep(profile({ interestedIn: [] }), none)).toBe('interestedIn');
-    expect(nextOnboardingStep(profile(), none)).toBe('ageRange');
-    const age = new Set(['ageRange']);
-    expect(nextOnboardingStep(profile({ photos: [photo(1)] }), age)).toBe('photos');
+  /** @param {Record<string, unknown>} [over] */
+  const full = (over = {}) =>
+    profile({
+      missing: [],
+      missingRequirements: [],
+      onboarding: { step: 12, completedAt: null },
+      ...over,
+    });
+
+  it('derives the screen from the saved step, never past a missing requirement', () => {
+    expect(nextOnboardingStep(profile({ name: null, missing: ['name'] }))).toBe('basics');
+    // Saved step 9, but the bio (screen 6) is still missing: held at the bio.
     expect(
       nextOnboardingStep(
-        profile({ photos: [photo(1), photo(2, 'rejected')] }),
-        new Set(['ageRange', 'photos']),
+        profile({
+          missing: [],
+          missingRequirements: ['bio', 'interests'],
+          onboarding: { step: 9, completedAt: null },
+        }),
+      ),
+    ).toBe('bio');
+    expect(
+      nextOnboardingStep(
+        profile({
+          missing: ['photos'],
+          missingRequirements: ['photos', 'bio'],
+          onboarding: { step: 9, completedAt: null },
+        }),
       ),
     ).toBe('photos');
+    expect(nextOnboardingStep(full({ onboarding: { step: 9, completedAt: null } }))).toBe(
+      'lifestyle',
+    );
+    expect(nextOnboardingStep(full())).toBe('summary');
     expect(
       nextOnboardingStep(
-        profile({ photos: [photo(1), photo(2, 'pending')] }),
-        new Set(['ageRange', 'photos']),
+        full({ onboarding: { step: 12, completedAt: '2026-12-05T10:00:00.000Z' } }),
       ),
     ).toBe('done');
   });
 
-  it('progress survives a restart (a new app instance with the same device storage)', async () => {
-    const prefs = memoryPrefs();
-    const api = fakeApi({ 'GET /v1/me/profile': () => [200, profile()] });
-    const first = wrapper(api, { prefs });
-    const a = renderHook(() => useOnboarding(), { wrapper: first.Wrapper });
-    await waitFor(() => expect(a.result.current.step).toBe('ageRange'));
-    await act(async () => {
-      await a.result.current.complete('ageRange');
+  it('an older account that only lacks the new fields gets the upgrade screen', () => {
+    const old = profile({
+      missing: [],
+      missingRequirements: ['lookingFor', 'bio'],
+      onboarding: { step: 0, completedAt: null },
     });
-    expect(a.result.current.step).toBe('photos');
-    expect(first.tracked).toContain('onboarding_step_completed {"step":"ageRange"}');
-    a.unmount();
-    const second = wrapper(api, { prefs });
-    const b = renderHook(() => useOnboarding(), { wrapper: second.Wrapper });
-    await waitFor(() => expect(b.result.current.step).toBe('photos'));
-    // Only the step names are stored, under the pseudonymous public id.
-    expect(await prefs.get(`vouch.onboarding.${ID(900)}`)).toBe('["ageRange"]');
+    expect(needsProfileUpgrade(old)).toBe(true);
+    expect(nextOnboardingStep(old)).toBe('upgrade');
+    // A new account in the middle of onboarding (old requirements met, step saved) is not one.
+    const fresh = profile({
+      missing: [],
+      missingRequirements: ['bio'],
+      onboarding: { step: 5, completedAt: null },
+    });
+    expect(needsProfileUpgrade(fresh)).toBe(false);
+    expect(nextOnboardingStep(fresh)).toBe('photos');
+    expect(needsProfileUpgrade(full())).toBe(false);
+  });
+
+  it('saves each step on the server, so a new device resumes there', async () => {
+    let saved = 0;
+    const api = fakeApi({
+      'GET /v1/me/profile': () => [
+        200,
+        full({ onboarding: { step: saved || 1, completedAt: null } }),
+      ],
+      'PUT /v1/me/onboarding/step': (/** @type {any} */ body) => {
+        saved = body.step;
+        return [200, { step: saved, completedAt: null }];
+      },
+    });
+    const { Wrapper, tracked } = wrapper(api);
+    const { result } = renderHook(() => useOnboarding(), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.step).toBe('basics'));
+    await act(async () => {
+      await result.current.next();
+    });
+    expect(saved).toBe(2);
+    await waitFor(() => expect(result.current.step).toBe('interestedIn'));
+    expect(tracked).toContain('onboarding_step_completed {"step":"basics"}');
+    await act(async () => {
+      await result.current.back();
+    });
+    expect(saved).toBe(1);
+  });
+
+  it('finish asks the server to complete onboarding', async () => {
+    const api = fakeApi({
+      'GET /v1/me/profile': () => [200, full()],
+      'POST /v1/me/onboarding/complete': () => [
+        200,
+        { completedAt: '2026-12-05T10:00:00.000Z', status: 'pending' },
+      ],
+    });
+    const { Wrapper, tracked } = wrapper(api);
+    const { result } = renderHook(() => useOnboarding(), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.step).toBe('summary'));
+    await act(async () => {
+      await result.current.finish();
+    });
+    expect(api.calls.some((c) => c.route === 'POST /v1/me/onboarding/complete')).toBe(true);
+    expect(tracked).toContain('onboarding_completed {}');
   });
 });
 

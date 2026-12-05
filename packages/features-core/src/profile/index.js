@@ -1,7 +1,10 @@
 // @ts-check
 import {
+  deleteProfileSection,
   getMyProfile,
+  getProfileCatalogs,
   keys,
+  putProfileSection,
   requestReverifyOtp,
   reverify,
   setGradYear,
@@ -28,9 +31,26 @@ import { useServices } from '../react.jsx';
  *   photos: OwnPhoto[],
  *   sections: unknown[],
  *   missing: Array<'name' | 'gender' | 'interestedIn' | 'photos'>,
+ *   missingRequirements?: Requirement[],
+ *   lookingFor?: string | null,
+ *   relationshipStyle?: string | null,
+ *   relationshipStyleVisibility?: 'profile' | 'matching_only' | 'hidden' | null,
+ *   interests?: number[],
+ *   drinking?: string | null,
+ *   smoking?: string | null,
+ *   workout?: string | null,
+ *   diet?: string | null,
+ *   languages?: number[],
+ *   homeState?: string | null,
+ *   heightCm?: number | null,
+ *   course?: number | null,
+ *   dealbreakers?: string[],
+ *   onboarding?: { step: number, completedAt: string | null },
  *   onlyMyCollege?: boolean,
  *   graduation?: Graduation,
  * }} OwnProfile
+ * @typedef {{ version: number, limits: Record<string, number>, lookingFor: string[], relationshipStyles: string[], styleVisibility: string[], drinking: string[], smoking: string[], workout: string[], diet: string[], dealbreakerFields: string[], interestGroups: Array<{ id: number, key: string, interests: Array<{ id: number, retired?: boolean }> }>, promptIds: number[], courseGroups: Array<{ key: string, courses: number[] }>, languageIds: number[], states: string[] }} ProfileCatalog
+ * @typedef {'name' | 'gender' | 'interestedIn' | 'photos' | 'lookingFor' | 'bio' | 'interests' | 'prompts'} Requirement
  * @typedef {{ gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed' | 'needs_grad_year' | 'not_applicable', dueAt: string | null }} Graduation
  *   Phase 15A (ADR 0038).
  */
@@ -120,4 +140,96 @@ export function useGraduation() {
       onSuccess: refresh,
     }),
   };
+}
+
+/**
+ * An existing account that became `pending` only because Phase 16 asks for more (ADR 0051):
+ * the old requirements are met, the new ones are not, and it never used the saved onboarding
+ * (its step is still 0, because it signed up before Phase 16). It gets the "Complete your
+ * profile" screen, not the whole onboarding. A new account is told apart by its step: it has
+ * saved at least the first screen by the time the old requirements are met. Keyed on these
+ * fields, not on the hidden-reason marker, which can be lost when a profile is hidden and
+ * unhidden.
+ * @param {Pick<OwnProfile, 'missing' | 'missingRequirements' | 'onboarding'> | undefined} profile
+ */
+export function needsProfileUpgrade(profile) {
+  return Boolean(
+    profile &&
+    profile.missing.length === 0 &&
+    (profile.missingRequirements?.length ?? 0) > 0 &&
+    !profile.onboarding?.completedAt &&
+    (profile.onboarding?.step ?? 0) === 0,
+  );
+}
+
+/** The versioned catalog (interests, prompts, courses, languages, states and enums), cached for an hour. */
+export function useProfileCatalog() {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: ['vouch', 'catalog', 'profile'],
+    queryFn: async () => /** @type {ProfileCatalog} */ (await getProfileCatalogs(client)),
+    staleTime: 60 * 60 * 1000,
+  });
+}
+
+/** The answered prompts of a profile, in order. @param {Pick<OwnProfile, 'sections'> | undefined} profile */
+export function promptItems(profile) {
+  const section = /** @type {Array<{ type: string, data?: any }>} */ (profile?.sections ?? []).find(
+    (s) => s.type === 'prompts',
+  );
+  return /** @type {Array<{ promptId: number, answer: string }>} */ (section?.data?.items ?? []);
+}
+
+/**
+ * Saves the whole prompts list (1 to 3 answers); an empty list removes the section.
+ * The response of a removal is the profile again, so both write straight into the cache.
+ */
+export function useSavePrompts() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    /** @param {Array<{ promptId: number, answer: string }>} items */
+    mutationFn: async (items) => {
+      if (items.length === 0) await deleteProfileSection(client, { params: { type: 'prompts' } });
+      else {
+        await putProfileSection(client, {
+          params: { type: 'prompts' },
+          body: { schemaVersion: 1, position: 0, data: { items } },
+        });
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.me() }),
+  });
+}
+
+/**
+ * The message key of a profile save error: a link or phone number in text, an invalid catalog
+ * id or anything else. @param {unknown} error
+ * @returns {'profile.text.rejected' | 'common.error' | null}
+ */
+export function profileErrorKey(error) {
+  if (!error) return null;
+  return /** @type {{ code?: string }} */ (error).code === 'PROFILE_TEXT_REJECTED'
+    ? 'profile.text.rejected'
+    : 'common.error';
+}
+
+/** Toggles a catalog id in a list, keeping at most `max` (a new pick beyond it is ignored). @param {readonly number[]} list @param {number} id @param {number} max */
+export function toggleId(list, id, max) {
+  if (list.includes(id)) return list.filter((x) => x !== id);
+  return list.length >= max ? [...list] : [...list, id];
+}
+
+/** Dealbreaker fields the person has a real answer for (ADR 0052). @param {Partial<OwnProfile>} profile */
+export function dealbreakerChoices(profile) {
+  const answered = (/** @type {string | null | undefined} */ v) =>
+    Boolean(v) && v !== 'prefer_not' && v !== 'prefer_not_to_say';
+  return /** @type {string[]} */ ([
+    answered(profile.lookingFor) ? 'looking_for' : null,
+    answered(profile.relationshipStyle) && profile.relationshipStyleVisibility !== 'hidden'
+      ? 'relationship_style'
+      : null,
+    answered(profile.smoking) ? 'smoking' : null,
+    answered(profile.diet) ? 'diet' : null,
+  ]).filter((x) => x !== null);
 }

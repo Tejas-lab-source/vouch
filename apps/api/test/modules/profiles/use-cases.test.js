@@ -1,7 +1,6 @@
 // @ts-check
-import { defineSection } from '@vouch/contracts';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
+import { promptsSection } from '../../../src/modules/profiles/application/prompts.js';
 import { buildProfilesHandlers } from '../../../src/modules/profiles/adapters/wiring.js';
 
 const USER = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
@@ -46,6 +45,11 @@ function setup() {
       update: async (_id, fields) => void Object.assign(state.profile, fields),
       setHiddenReasons: async (_id, hiddenReasons) =>
         void Object.assign(state.profile, { hiddenReasons }),
+      setOnboarding: async (_id, step, completedAt) =>
+        void Object.assign(state.profile, {
+          onboardingStep: step,
+          onboardingCompletedAt: completedAt,
+        }),
       findActiveMany: async () => [],
       remove: async () => {
         state.profile = null;
@@ -74,7 +78,15 @@ function setup() {
     sections: {
       listForUser: async () => state.sections,
       listForUsers: async () => [],
-      upsert: async (s) => void state.sections.push(s),
+      upsert: async (s) => {
+        state.sections = state.sections.filter((x) => x.type !== s.type);
+        state.sections.push(s);
+      },
+      remove: async (_id, type) => {
+        const before = state.sections.length;
+        state.sections = state.sections.filter((x) => x.type !== type);
+        return before - state.sections.length;
+      },
     },
     colleges: { byIds: async () => [{ id: 'c1', name: 'Northfield', clusterId: 'k1' }] },
   };
@@ -113,17 +125,7 @@ function setup() {
       },
       photoUrl: (key) => `https://cdn.test/${key}`,
     },
-    sections: new Map([
-      [
-        'prompts',
-        defineSection({
-          type: 'prompts',
-          schemaVersion: 1,
-          owner: 'profiles',
-          data: z.strictObject({ answer: z.string().max(10) }),
-        }),
-      ],
-    ]),
+    sections: new Map([['prompts', promptsSection()]]),
     pipelines: { run: async (_name, input) => input },
     clock: { now: () => new Date('2026-11-22T10:00:00Z') },
     photosMax: 6,
@@ -142,15 +144,21 @@ describe('profile use cases', () => {
 
   it('validates a registered section against its schema and version, and emits sections', async () => {
     const { h, state } = setup();
+    const data = { items: [{ promptId: 1, answer: 'Chai, a long walk and a bad movie.' }] };
     const ok = await h.useCases.putSection(
-      { type: 'prompts', schemaVersion: 1, position: 0, data: { answer: 'hi' } },
+      { type: 'prompts', schemaVersion: 1, position: 0, data },
       CTX,
     );
-    expect(ok).toEqual({ type: 'prompts', schemaVersion: 1, position: 0, data: { answer: 'hi' } });
+    expect(ok).toEqual({ type: 'prompts', schemaVersion: 1, position: 0, data });
     expect(state.events.at(-1)?.payload.changed).toEqual(['sections']);
     await expect(
       h.useCases.putSection(
-        { type: 'prompts', schemaVersion: 1, position: 0, data: { answer: 'far too long' } },
+        {
+          type: 'prompts',
+          schemaVersion: 1,
+          position: 0,
+          data: { items: [{ promptId: 1, answer: 'short' }] },
+        },
         CTX,
       ),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
@@ -164,6 +172,19 @@ describe('profile use cases', () => {
 
   it('two approved photos activate the profile; deleting one moves it back to pending', async () => {
     const { h, state, scope } = setup();
+    // The rest of Profile v2 is complete already; only the photos are missing.
+    Object.assign(state.profile, {
+      lookingFor: 'long_term',
+      bio: 'I like long walks, strong chai and arguing about cricket with strangers.',
+      interests: [101, 202, 303],
+    });
+    state.sections.push({
+      userId: USER,
+      type: 'prompts',
+      schemaVersion: 1,
+      position: 0,
+      data: { items: [{ promptId: 1, answer: 'Chai, a long walk and a bad movie.' }] },
+    });
     for (const id of [PHOTO, `${PHOTO.slice(0, -4)}bbbb`]) {
       await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
       await h.consumers.onPhotoResult(
@@ -187,6 +208,41 @@ describe('profile use cases', () => {
       changed: ['photos', 'status'],
     });
     expect(state.invalidated).toContain(USER);
+  });
+
+  it('a bio under 30 characters is saved but an active profile goes back to pending', async () => {
+    const { h, state, scope } = setup();
+    Object.assign(state.profile, {
+      lookingFor: 'long_term',
+      bio: 'I like long walks, strong chai and arguing about cricket with strangers.',
+      interests: [101, 202, 303],
+    });
+    state.sections.push({
+      userId: USER,
+      type: 'prompts',
+      schemaVersion: 1,
+      position: 0,
+      data: { items: [{ promptId: 1, answer: 'Chai, a long walk and a bad movie.' }] },
+    });
+    for (const id of [PHOTO, `${PHOTO.slice(0, -4)}bbbb`]) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+      await h.consumers.onPhotoResult(
+        {
+          photoId: id,
+          uploadId: id,
+          userId: USER,
+          keys: { w1080: `p/${id}_1080.webp`, w400: `p/${id}_400.webp` },
+        },
+        'approved',
+        scope,
+      );
+    }
+    expect(state.profile.status).toBe('active');
+    // The request has no minimum (additive contract, so old clients keep working).
+    const view = await h.useCases.updateMyProfile({ bio: 'Hello' }, CTX);
+    expect(view.bio).toBe('Hello');
+    expect(view.status).toBe('pending');
+    expect(view.missingRequirements).toContain('bio');
   });
 
   it('a late approval of a deleted photo does not bring it back and releases its files', async () => {
@@ -261,5 +317,235 @@ describe('profile use cases', () => {
     await h.consumers.onUserDeleted({ userId: USER }, scope);
     expect(state.media).toContainEqual({ deleteObjects: ['photos/k/a', 'photos/k/b'] });
     expect(state.profile).toBeNull();
+  });
+});
+
+/** Phase 16: Profile v2 (ADRs 0049–0053). */
+describe('Profile v2 use cases', () => {
+  const BIO = 'I like long walks, strong chai and arguing about cricket with strangers.';
+  const PROMPT = { items: [{ promptId: 2, answer: 'Someone who laughs at their own jokes.' }] };
+
+  it('saves the typed fields and reports what changed', async () => {
+    const { h, state } = setup();
+    const view = await h.useCases.updateMyProfile(
+      {
+        lookingFor: 'long_term',
+        interests: [101, 202, 303],
+        drinking: 'sometimes',
+        smoking: 'never',
+        languages: [1, 2],
+        homeState: 'IN-DL',
+        heightCm: 170,
+        course: 1,
+        bio: BIO,
+      },
+      CTX,
+    );
+    expect(view).toMatchObject({
+      lookingFor: 'long_term',
+      interests: [101, 202, 303],
+      drinking: 'sometimes',
+      languages: [1, 2],
+      homeState: 'IN-DL',
+      heightCm: 170,
+      course: 1,
+    });
+    expect(state.events.at(-1)?.payload.changed.sort()).toEqual(
+      [
+        'bio',
+        'course',
+        'heightCm',
+        'homeState',
+        'interests',
+        'languages',
+        'lifestyle',
+        'lookingFor',
+      ].sort(),
+    );
+    // Optional fields clear with null.
+    const cleared = await h.useCases.updateMyProfile({ heightCm: null, drinking: null }, CTX);
+    expect(cleared).toMatchObject({ heightCm: null, drinking: null });
+  });
+
+  it('a relationship style needs its visibility; removing the style removes the visibility', async () => {
+    const { h } = setup();
+    await expect(
+      h.useCases.updateMyProfile({ relationshipStyle: 'monogamy' }, CTX),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await expect(
+      h.useCases.updateMyProfile({ relationshipStyleVisibility: 'profile' }, CTX),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    const ok = await h.useCases.updateMyProfile(
+      { relationshipStyle: 'polyamory', relationshipStyleVisibility: 'hidden' },
+      CTX,
+    );
+    expect(ok).toMatchObject({
+      relationshipStyle: 'polyamory',
+      relationshipStyleVisibility: 'hidden',
+    });
+    const moved = await h.useCases.updateMyProfile(
+      { relationshipStyleVisibility: 'matching_only' },
+      CTX,
+    );
+    expect(moved.relationshipStyleVisibility).toBe('matching_only');
+    const gone = await h.useCases.updateMyProfile({ relationshipStyle: null }, CTX);
+    expect(gone).toMatchObject({ relationshipStyle: null, relationshipStyleVisibility: null });
+  });
+
+  it('dealbreakers need a real answer, and removing the answer is refused while it is one', async () => {
+    const { h } = setup();
+    await expect(
+      h.useCases.updateMyProfile({ dealbreakers: ['smoking'] }, CTX),
+    ).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    await h.useCases.updateMyProfile({ smoking: 'never', diet: 'prefer_not' }, CTX);
+    await expect(h.useCases.updateMyProfile({ dealbreakers: ['diet'] }, CTX)).rejects.toMatchObject(
+      {
+        code: 'VALIDATION_FAILED',
+      },
+    );
+    await h.useCases.updateMyProfile({ dealbreakers: ['smoking'] }, CTX);
+    await expect(h.useCases.updateMyProfile({ smoking: null }, CTX)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+  });
+
+  it('refuses links and phone numbers in the bio and in prompt answers, saving nothing', async () => {
+    const { h, state } = setup();
+    for (const bio of [
+      'Find me on https://instagram.com/aditi for more of this kind of thing.',
+      'Call me on 98765 43210 whenever you want, I am always around here.',
+    ]) {
+      await expect(h.useCases.updateMyProfile({ bio }, CTX)).rejects.toMatchObject({
+        code: 'PROFILE_TEXT_REJECTED',
+      });
+    }
+    expect(state.profile.bio).toBeNull();
+    await expect(
+      h.useCases.putSection(
+        {
+          type: 'prompts',
+          schemaVersion: 1,
+          position: 0,
+          data: { items: [{ promptId: 1, answer: 'Text me on 9876543210 any time please.' }] },
+        },
+        CTX,
+      ),
+    ).rejects.toMatchObject({ code: 'PROFILE_TEXT_REJECTED' });
+    expect(state.sections).toEqual([]);
+  });
+
+  it('a scan-rule hit saves the text and opens a safety review; it never blocks', async () => {
+    const { h, state } = setup();
+    const bio = "I will kill you if you swipe left on me, I'm 15 and proud of it okay.";
+    const view = await h.useCases.updateMyProfile({ bio }, CTX);
+    expect(view.bio).toBe(bio);
+    const flags = state.events.filter((e) => e.name === 'profile.text_flagged.v1');
+    expect(flags.map((f) => f.payload.ruleId).sort()).toEqual(['minor_age', 'threat']);
+    expect(flags.every((f) => f.payload.field === 'bio' && f.payload.userId === USER)).toBe(true);
+    // Prompt answers are screened the same way.
+    await h.useCases.putSection(
+      {
+        type: 'prompts',
+        schemaVersion: 1,
+        position: 0,
+        data: { items: [{ promptId: 1, answer: 'I will kill you if you pass on me.' }] },
+      },
+      CTX,
+    );
+    expect(state.events.filter((e) => e.payload.field === 'prompt')).toHaveLength(1);
+  });
+
+  it('the prompts section: add, replace, delete, and the profile needs one', async () => {
+    const { h, state } = setup();
+    expect((await h.useCases.getMyProfile({}, CTX)).missingRequirements).toContain('prompts');
+    await h.useCases.putSection(
+      { type: 'prompts', schemaVersion: 1, position: 0, data: PROMPT },
+      CTX,
+    );
+    const view = await h.useCases.getMyProfile({}, CTX);
+    expect(view.missingRequirements).not.toContain('prompts');
+    expect(view.sections).toHaveLength(1);
+    // Two answers for the same prompt are refused.
+    await expect(
+      h.useCases.putSection(
+        {
+          type: 'prompts',
+          schemaVersion: 1,
+          position: 0,
+          data: { items: [PROMPT.items[0], PROMPT.items[0]] },
+        },
+        CTX,
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    const after = await h.useCases.deleteSection({ type: 'prompts' }, CTX);
+    expect(after.sections).toEqual([]);
+    expect(state.events.at(-1)?.payload.changed).toEqual(['sections']);
+    await expect(h.useCases.deleteSection({ type: 'nope' }, CTX)).rejects.toMatchObject({
+      code: 'UNKNOWN_SECTION_TYPE',
+    });
+  });
+
+  it('onboarding: steps are saved on the server and cannot skip a required screen', async () => {
+    const { h } = setup();
+    expect(await h.useCases.saveOnboardingStep({ step: 1 }, CTX)).toEqual({
+      step: 1,
+      completedAt: null,
+    });
+    // The stored profile has name and gender and interestedIn, but no looking for yet.
+    await expect(h.useCases.saveOnboardingStep({ step: 5 }, CTX)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    expect((await h.useCases.saveOnboardingStep({ step: 4 }, CTX)).step).toBe(4);
+    expect((await h.useCases.saveOnboardingStep({ step: 2 }, CTX)).step).toBe(2);
+    expect((await h.useCases.getMyProfile({}, CTX)).onboarding).toEqual({
+      step: 2,
+      completedAt: null,
+    });
+  });
+
+  it('completing onboarding checks every requirement on the server and emits once', async () => {
+    const { h, state, scope } = setup();
+    await expect(h.useCases.completeOnboarding({}, CTX)).rejects.toMatchObject({
+      code: 'ONBOARDING_INCOMPLETE',
+      details: {
+        missing: expect.arrayContaining(['photos', 'lookingFor', 'bio', 'interests', 'prompts']),
+      },
+    });
+    await h.useCases.updateMyProfile(
+      { lookingFor: 'long_term', interests: [101, 202, 303], bio: BIO },
+      CTX,
+    );
+    await h.useCases.putSection(
+      { type: 'prompts', schemaVersion: 1, position: 0, data: PROMPT },
+      CTX,
+    );
+    for (const id of [PHOTO, `${PHOTO.slice(0, -4)}bbbb`]) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+      await h.consumers.onPhotoResult(
+        {
+          photoId: id,
+          uploadId: id,
+          userId: USER,
+          keys: { w1080: `k/${id}_1080`, w400: `k/${id}_400` },
+        },
+        'approved',
+        scope,
+      );
+    }
+    const first = await h.useCases.completeOnboarding({}, CTX);
+    expect(first.status).toBe('active');
+    const again = await h.useCases.completeOnboarding({}, CTX);
+    expect(again.completedAt).toBe(first.completedAt);
+    expect(state.events.filter((e) => e.name === 'profile.onboarded.v1')).toHaveLength(1);
+    expect(state.profile.onboardingStep).toBe(12);
+    // A finished onboarding is never "un-finished" by saving an earlier step.
+    expect(await h.useCases.saveOnboardingStep({ step: 3 }, CTX)).toEqual({
+      step: 12,
+      completedAt: first.completedAt,
+    });
   });
 });

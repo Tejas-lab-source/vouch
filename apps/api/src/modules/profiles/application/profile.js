@@ -1,8 +1,44 @@
 // @ts-check
-import { ServiceError } from '@vouch/contracts';
-import { mergeAgeRange } from '../domain/profile.js';
-import { applyChange } from './changes.js';
+import { checkProfileText } from '../domain/text.js';
+import {
+  profileOnboarded,
+  profileTextFlagged,
+  PROMPTS_SECTION,
+  ServiceError,
+} from '@vouch/contracts';
+import { invalidDealbreakers, mergeAgeRange } from '../domain/profile.js';
+import { applyChange, requirementsOf } from './changes.js';
 import { ownProfileView } from './views.js';
+
+/** The onboarding step of the first screen of each requirement (ADR 0053). */
+const STEP_OF_REQUIREMENT = Object.freeze(
+  /** @type {Record<string, number>} */ ({
+    name: 1,
+    gender: 1,
+    interestedIn: 2,
+    lookingFor: 4,
+    photos: 5,
+    bio: 6,
+    interests: 7,
+    prompts: 8,
+  }),
+);
+/** `done`: the last step. */
+export const ONBOARDING_DONE = 12;
+
+/**
+ * The text of a bio or prompt answer: links and phone numbers are refused with a readable
+ * error; scan-rule hits are returned for a safety review (the text is still saved).
+ * @param {string} text
+ * @param {'bio' | 'prompt'} field
+ */
+export function screenProfileText(text, field) {
+  const { errors, review } = checkProfileText(text);
+  if (errors.length > 0) {
+    throw new ServiceError('PROFILE_TEXT_REJECTED', { details: { field, reasons: errors } });
+  }
+  return review;
+}
 
 /** @param {Date | string} value */
 const isoDate = (value) =>
@@ -96,12 +132,48 @@ export function makeProfileUseCases(deps) {
     },
   );
 
+  /**
+   * Opens a safety review for each scan rule a text matched. The text is already saved in this
+   * transaction (never blocked, never changed).
+   * @param {{ emit: (event: any, payload: unknown) => Promise<number> }} scope
+   * @param {string} userId
+   * @param {'bio' | 'prompt'} field
+   * @param {string} text
+   * @param {{ id: string, version: number, severity: 'review' | 'priority' }[]} review
+   */
+  async function flagText(scope, userId, field, text, review) {
+    for (const rule of review) {
+      await scope.emit(profileTextFlagged, {
+        userId,
+        field,
+        ruleId: rule.id,
+        ruleVersion: rule.version,
+        severity: rule.severity,
+        text: text.slice(0, 500),
+        flaggedAt: clock.now().toISOString(),
+      });
+    }
+  }
+
+  /** Fields that arrive as `null` to clear them, with the profile property each sets. */
+  const OPTIONAL_FIELDS = /** @type {const} */ ({
+    drinking: 'drinking',
+    smoking: 'smoking',
+    workout: 'workout',
+    diet: 'diet',
+    homeState: 'homeState',
+    heightCm: 'heightCm',
+    course: 'course',
+  });
+
   const updateMyProfile = useCase(
     'profiles.updateMyProfile',
-    /** @param {{ name?: string, gender?: number, interestedIn?: number[], bio?: string | null, minAge?: number, maxAge?: number, onlyMyCollege?: boolean }} input */
+    /** @param {Record<string, any>} input */
     async (input, ctx) => {
       const userId = /** @type {string} */ (ctx.actor?.userId);
-      await change(userId, async (profile) => {
+      // Text rules first, before any lock: a refusal costs nothing.
+      const review = typeof input.bio === 'string' ? screenProfileText(input.bio, 'bio') : [];
+      await change(userId, async (profile, scope) => {
         const range = mergeAgeRange(profile, input);
         if (!range) {
           throw new ServiceError('VALIDATION_FAILED', {
@@ -116,18 +188,79 @@ export function makeProfileUseCases(deps) {
         if (input.bio !== undefined) changed.push('bio');
         if (input.minAge !== undefined || input.maxAge !== undefined) changed.push('ageRange');
         if (input.onlyMyCollege !== undefined) changed.push('onlyMyCollege');
-        return {
-          profile: {
-            ...profile,
-            name: input.name ?? profile.name,
-            gender: input.gender ?? profile.gender,
-            interestedIn: input.interestedIn ?? profile.interestedIn,
-            bio: input.bio === undefined ? profile.bio : input.bio,
-            onlyMyCollege: input.onlyMyCollege ?? profile.onlyMyCollege ?? false,
-            ...range,
-          },
-          changed,
+
+        const next = {
+          ...profile,
+          name: input.name ?? profile.name,
+          gender: input.gender ?? profile.gender,
+          interestedIn: input.interestedIn ?? profile.interestedIn,
+          bio: input.bio === undefined ? profile.bio : input.bio,
+          onlyMyCollege: input.onlyMyCollege ?? profile.onlyMyCollege ?? false,
+          ...range,
         };
+        // --- Profile v2 (ADR 0049) ---
+        if (input.lookingFor !== undefined) {
+          next.lookingFor = input.lookingFor;
+          changed.push('lookingFor');
+        }
+        if (input.interests !== undefined) {
+          next.interests = input.interests;
+          changed.push('interests');
+        }
+        if (input.languages !== undefined) {
+          next.languages = input.languages;
+          changed.push('languages');
+        }
+        for (const [key, property] of Object.entries(OPTIONAL_FIELDS)) {
+          const value = new Map(Object.entries(input)).get(key);
+          if (value === undefined) continue;
+          Object.assign(next, { [property]: value });
+          const kind = ['drinking', 'smoking', 'workout', 'diet'].includes(key) ? 'lifestyle' : key;
+          if (!changed.includes(/** @type {any} */ (kind))) changed.push(/** @type {any} */ (kind));
+        }
+        if (input.relationshipStyle !== undefined) {
+          next.relationshipStyle = input.relationshipStyle;
+          // Removing the answer removes its visibility with it.
+          if (input.relationshipStyle === null) next.relationshipStyleVisibility = null;
+        }
+        if (input.relationshipStyleVisibility !== undefined && input.relationshipStyle !== null) {
+          next.relationshipStyleVisibility = input.relationshipStyleVisibility;
+        }
+        if (
+          input.relationshipStyle !== undefined ||
+          input.relationshipStyleVisibility !== undefined
+        ) {
+          if (Boolean(next.relationshipStyle) !== Boolean(next.relationshipStyleVisibility)) {
+            throw new ServiceError('VALIDATION_FAILED', {
+              message: next.relationshipStyle
+                ? 'Choose who can see your relationship style.'
+                : 'Answer the relationship style question before choosing who can see it.',
+            });
+          }
+          changed.push('relationshipStyle');
+        }
+        if (input.dealbreakers !== undefined) {
+          next.dealbreakers = input.dealbreakers;
+          changed.push('dealbreakers');
+        }
+        // A dealbreaker needs a real answer (ADR 0052); this also catches an answer that was
+        // just removed or set to "prefer not to say" while it was still a dealbreaker.
+        const bad = invalidDealbreakers({
+          dealbreakers: next.dealbreakers ?? [],
+          lookingFor: next.lookingFor,
+          relationshipStyle: next.relationshipStyle,
+          relationshipStyleVisibility: next.relationshipStyleVisibility,
+          smoking: next.smoking,
+          diet: next.diet,
+        });
+        if (bad.length > 0) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'A dealbreaker needs an answer other than "prefer not to say".',
+            details: { dealbreakers: bad },
+          });
+        }
+        if (typeof input.bio === 'string') await flagText(scope, userId, 'bio', input.bio, review);
+        return { profile: next, changed };
       });
       return ownView(userId);
     },
@@ -163,8 +296,19 @@ export function makeProfileUseCases(deps) {
         data: parsed.data,
         position: input.position,
       };
-      await change(userId, async (profile, { stores }) => {
-        await stores.sections.upsert({ ...entry, at: clock.now() });
+      // Prompt answers follow the same text rules as the bio (ADR 0050).
+      /** @type {{ text: string, review: { id: string, version: number, severity: 'review' | 'priority' }[] }[]} */
+      const screened = [];
+      if (input.type === PROMPTS_SECTION.type) {
+        for (const item of /** @type {{ items: { answer: string }[] }} */ (parsed.data).items) {
+          screened.push({ text: item.answer, review: screenProfileText(item.answer, 'prompt') });
+        }
+      }
+      await change(userId, async (profile, scope) => {
+        await scope.stores.sections.upsert({ ...entry, at: clock.now() });
+        for (const { text, review } of screened) {
+          await flagText(scope, userId, 'prompt', text, review);
+        }
         return { profile, changed: ['sections'] };
       });
       return {
@@ -173,6 +317,91 @@ export function makeProfileUseCases(deps) {
         position: entry.position,
         data: entry.data,
       };
+    },
+  );
+
+  const deleteSection = useCase(
+    'profiles.deleteSection',
+    /** @param {{ type: string }} input */
+    async (input, ctx) => {
+      if (!registry.get(input.type)) throw new ServiceError('UNKNOWN_SECTION_TYPE');
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await change(userId, async (profile, { stores }) => {
+        const removed = await stores.sections.remove(userId, input.type);
+        return removed === 0 ? null : { profile, changed: ['sections'] };
+      });
+      return ownView(userId);
+    },
+  );
+
+  // --- onboarding (Phase 16, ADR 0053) -----------------------------------------------------
+
+  const saveOnboardingStep = useCase(
+    'profiles.saveOnboardingStep',
+    /** @param {{ step: number }} input */
+    async (input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await ensureProfile(userId);
+      return uow.run(async ({ stores }) => {
+        const profile = await stores.profiles.findForUpdate(userId);
+        if (!profile) throw new ServiceError('NOT_FOUND');
+        const missing = await requirementsOf(stores, profile);
+        // Never past the first screen whose requirement is still missing; optional screens
+        // (lifestyle, relationship style, dealbreakers) can be skipped freely.
+        const firstBlocking = Math.min(
+          ONBOARDING_DONE,
+          ...missing.map(
+            (m) => new Map(Object.entries(STEP_OF_REQUIREMENT)).get(m) ?? ONBOARDING_DONE,
+          ),
+        );
+        if (input.step > firstBlocking) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Finish the required steps first.',
+            details: { allowedStep: firstBlocking },
+          });
+        }
+        const done = profile.onboardingCompletedAt ?? null;
+        // A finished onboarding keeps its step; going back to edit never "un-finishes" it.
+        const step = done ? ONBOARDING_DONE : input.step;
+        if (step !== (profile.onboardingStep ?? 0)) {
+          await stores.profiles.setOnboarding(userId, step, done, clock.now());
+        }
+        return { step, completedAt: done ? done.toISOString() : null };
+      });
+    },
+  );
+
+  const completeOnboarding = useCase(
+    'profiles.completeOnboarding',
+    async (/** @type {unknown} */ _input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await ensureProfile(userId);
+      const result = await uow.run(async (scope) => {
+        const profile = await scope.stores.profiles.findForUpdate(userId);
+        if (!profile) throw new ServiceError('NOT_FOUND');
+        const missing = await requirementsOf(scope.stores, profile);
+        if (missing.length > 0) {
+          throw new ServiceError('ONBOARDING_INCOMPLETE', { details: { missing } });
+        }
+        if (profile.onboardingCompletedAt) {
+          return {
+            changed: false,
+            completedAt: profile.onboardingCompletedAt,
+            status: profile.status,
+          };
+        }
+        const at = clock.now();
+        const next = await applyChange(
+          scope,
+          { ...profile, onboardingStep: ONBOARDING_DONE, onboardingCompletedAt: at },
+          ['onboarding'],
+          at,
+        );
+        await scope.emit(profileOnboarded, { userId, completedAt: at.toISOString() });
+        return { changed: true, completedAt: at, status: next.status };
+      });
+      if (result.changed) await cards.invalidate(userId);
+      return { completedAt: result.completedAt.toISOString(), status: result.status };
     },
   );
 
@@ -237,6 +466,9 @@ export function makeProfileUseCases(deps) {
     getMyProfile,
     updateMyProfile,
     putSection,
+    deleteSection,
+    saveOnboardingStep,
+    completeOnboarding,
     deleteMyPhoto,
   };
 }

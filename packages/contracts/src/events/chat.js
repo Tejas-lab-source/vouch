@@ -49,4 +49,19 @@ export const messageFlagged = defineEvent({
   }),
 });
 
-export const chatEvents = [messageCreated, messageFlagged];
+export const conversationMilestone = defineEvent({
+  name: 'conversation.milestone.v1',
+  producer: 'chat',
+  description:
+    'Phase 16 (ADR 0054): a conversation reached a milestone, once each: both people have ' +
+    'written, or ten messages in all. Counts only; never message text.',
+  payload: z.strictObject({
+    conversationId: Uuidv7,
+    userA: Uuidv7,
+    userB: Uuidv7,
+    milestone: z.enum(['both_replied', 'ten_messages']),
+    at: Timestamp,
+  }),
+});
+
+export const chatEvents = [messageCreated, messageFlagged, conversationMilestone];

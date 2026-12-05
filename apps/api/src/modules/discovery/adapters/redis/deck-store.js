@@ -1,10 +1,16 @@
 // @ts-check
+import { randomUUID } from 'node:crypto';
 import { DECK } from '../../domain/deck.js';
 
 /** @param {string} uid */
 export const deckKey = (uid) => `discovery:deck:${uid}`;
 /** @param {string} uid */
 export const servedKey = (uid) => `discovery:served:${uid}`;
+/** The build the deck came from, and each card's position in it (ADR 0054). */
+/** @param {string} uid */
+export const buildKey = (uid) => `discovery:deckbuild:${uid}`;
+/** @param {string} uid */
+export const positionsKey = (uid) => `discovery:deckpos:${uid}`;
 /** @param {string} day @param {string} uid */
 export const exposureKey = (day, uid) => `discovery:exposure:${day}:${uid}`;
 
@@ -21,9 +27,30 @@ export function createDeckStore({ redis }) {
     write: async (uid, ids) => {
       // The served set is kept: it has its own 24-hour TTL, and a rebuild queued right after a
       // page was served (a refill) must not make those cards unswipeable (NOT_SERVED).
-      const batch = redis.multi().del(deckKey(uid));
-      if (ids.length > 0) batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), DECK.ttlSeconds);
+      const batch = redis.multi().del(deckKey(uid), buildKey(uid), positionsKey(uid));
+      if (ids.length > 0) {
+        batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), DECK.ttlSeconds);
+        batch.set(buildKey(uid), randomUUID(), 'EX', DECK.ttlSeconds);
+        batch
+          .hset(
+            positionsKey(uid),
+            ids.flatMap((id, i) => [id, String(i)]),
+          )
+          .expire(positionsKey(uid), DECK.ttlSeconds);
+      }
       await batch.exec();
+    },
+    positions: async (uid, ids) => {
+      if (ids.length === 0) return null;
+      const [[, buildId], [, found]] = /** @type {[any, any][]} */ (
+        await redis
+          .multi()
+          .get(buildKey(uid))
+          .hmget(positionsKey(uid), ...ids)
+          .exec()
+      );
+      if (!buildId || !Array.isArray(found) || found.some((v) => v === null)) return null;
+      return { buildId, positions: found.map(Number) };
     },
     pop: async (uid, count) => {
       const [[, exists], [, ids]] = /** @type {[any, any][]} */ (
@@ -45,7 +72,7 @@ export function createDeckStore({ redis }) {
       await redis.lrem(deckKey(uid), 0, otherId);
     },
     drop: async (uid) => {
-      await redis.del(deckKey(uid));
+      await redis.del(deckKey(uid), buildKey(uid), positionsKey(uid));
     },
     exposure: async (ids, day) => {
       /** @type {Map<string, number>} */
@@ -65,5 +92,17 @@ export function createDeckStore({ redis }) {
       }
       await batch.exec();
     },
+  };
+}
+
+/**
+ * One-time marks (`SET NX EX`), used to accept a client signal once a day.
+ * @param {{ redis: import('ioredis').Redis }} deps
+ */
+export function createMarks({ redis }) {
+  return {
+    /** True the first time a key is seen within its TTL. @param {string} key @param {number} ttlSeconds */
+    firstTime: async (key, ttlSeconds) =>
+      (await redis.set(key, '1', 'EX', ttlSeconds, 'NX')) === 'OK',
   };
 }

@@ -36,7 +36,7 @@ export const EnvSchema = z
       .string()
       .regex(/^\d+\.\d+\.\d+$/)
       .default('0.0.0'),
-    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-2'),
+    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-3'),
     METRICS_PORT: z.coerce
       .number()
       .int()
@@ -454,6 +454,40 @@ export const EnvSchema = z
           'false; admins then store the flag with a `users` rule (test accounts by public id), ' +
           'changed at runtime with no redeploy (docs/runbooks/club-feed.md).',
       ),
+
+    // Phase 16: interaction tracking for recommendations (ADRs 0054–0057)
+    RECS_TRACKING_ENABLED: z
+      .stringbool()
+      .default(true)
+      .describe(
+        'Owner decision D5: the default of the "recs.tracking" flag when none is stored. On in ' +
+          'code and in staging; OFF in production at launch until the notice is reviewed. A ' +
+          'stored flag decides once it exists; its killSwitch rule turns everything off within ' +
+          'the 30 s flag cache.',
+      ),
+    INTERACTIONS_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(365)
+      .default(180)
+      .describe('Monthly partitions older than this are dropped (all kinds but impressions).'),
+    INTERACTIONS_IMPRESSION_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(7)
+      .max(365)
+      .default(60)
+      .describe('Owner decision D1: impression rows are deleted after this many days.'),
+    INTERACTIONS_PARTITIONS_AHEAD: z.coerce.number().int().min(1).max(12).default(2),
+    SIGNALS_BATCH_MAX: z.coerce.number().int().min(1).max(20).default(20),
+    SIGNALS_PER_MINUTE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(600)
+      .default(60)
+      .describe('Signal requests per user per minute (fails closed when Redis is down).'),
 
     // Observability
     SENTRY_DSN: z.url().optional(),

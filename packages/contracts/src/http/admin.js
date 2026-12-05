@@ -50,7 +50,7 @@ export const ReportSummary = z.strictObject({
     .optional()
     .describe('When the reported content was disabled automatically (NCII: disable first).'),
   restoredAt: Timestamp.nullable().optional(),
-  via: z.enum(['app', 'public_form', 'chat_scan']).optional(),
+  via: z.enum(['app', 'public_form', 'chat_scan', 'profile_scan']).optional(),
   burst: z.boolean().optional().describe('Part of a burst of linked reports (possible brigading).'),
 });
 

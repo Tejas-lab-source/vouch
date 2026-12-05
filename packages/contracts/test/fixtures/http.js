@@ -1,4 +1,5 @@
 // @ts-check
+import { profileCatalogDocument } from '../../src/catalogs/profile.js';
 import * as s from './samples.js';
 
 const CLUB = {
@@ -331,9 +332,36 @@ export const httpFixtures = {
     invalid: [{ ...s.ownProfile, birthDate: '2005-01-01' }],
   },
   'updateMyProfile.body': {
-    valid: [{ name: 'Aditi' }, { gender: 2, interestedIn: [0, 1, 2], minAge: 20, maxAge: 25 }],
+    valid: [
+      { name: 'Aditi' },
+      { gender: 2, interestedIn: [0, 1, 2], minAge: 20, maxAge: 25 },
+      {
+        lookingFor: 'long_term',
+        interests: [101, 202, 303],
+        relationshipStyle: 'monogamy',
+        relationshipStyleVisibility: 'matching_only',
+        drinking: 'never',
+        smoking: null,
+        languages: [1, 2],
+        homeState: 'IN-DL',
+        heightCm: 170,
+        course: 1,
+        dealbreakers: ['smoking', 'diet'],
+        bio: 'I like long walks, strong chai and arguing about cricket with strangers.',
+      },
+    ],
     invalid: [
       {},
+      { bio: 'x'.repeat(501) },
+      { interests: [101, 202] },
+      { interests: [101, 101, 202] },
+      { interests: [101, 202, 99999] },
+      { lookingFor: 'marriage' },
+      { homeState: 'IN-XX' },
+      { heightCm: 100 },
+      { dealbreakers: ['languages'] },
+      { dealbreakers: ['smoking', 'diet', 'looking_for', 'relationship_style'] },
+      { languages: [1, 2, 3, 4, 5, 6] },
       { minAge: 26, maxAge: 20 },
       { interestedIn: [] },
       { interestedIn: [0, 0] },
@@ -356,6 +384,34 @@ export const httpFixtures = {
   'putProfileSection.response': {
     valid: [{ type: 'prompts', schemaVersion: 1, position: 0, data: {} }],
     invalid: [{ type: 'prompts', schemaVersion: 1, position: -1, data: {} }],
+  },
+
+  'deleteProfileSection.params': { valid: [{ type: 'prompts' }], invalid: [{ type: 'Prompts!' }] },
+  'deleteProfileSection.response': {
+    valid: [s.ownProfile],
+    invalid: [{ ...s.ownProfile, age: 17 }],
+  },
+  'getProfileCatalogs.response': {
+    valid: [profileCatalogDocument()],
+    invalid: [{ ...profileCatalogDocument(), version: 0 }, { version: 1 }],
+  },
+  'saveOnboardingStep.body': {
+    valid: [{ step: 0 }, { step: 12 }],
+    invalid: [{ step: 13 }, { step: -1 }, {}],
+  },
+  'saveOnboardingStep.response': {
+    valid: [
+      { step: 3, completedAt: null },
+      { step: 12, completedAt: s.TS },
+    ],
+    invalid: [{ step: 13, completedAt: null }, { step: 3 }],
+  },
+  'completeOnboarding.response': {
+    valid: [{ completedAt: s.TS, status: 'active' }],
+    invalid: [
+      { completedAt: 'yesterday', status: 'active' },
+      { completedAt: s.TS, status: 'done' },
+    ],
   },
 
   // media
@@ -400,6 +456,22 @@ export const httpFixtures = {
       { cards: Array.from({ length: 11 }, () => s.card) },
       { cards: [{ ...s.card, birthDate: '2005-01-01' }] },
     ],
+  },
+
+  'postDiscoverySignals.body': {
+    valid: [
+      { signals: [{ targetId: s.PUBLIC_ID, kind: 'profile_open' }] },
+      { signals: [{ targetId: s.PUBLIC_ID, kind: 'photos_viewed_3plus', dwell: 2 }] },
+    ],
+    invalid: [
+      { signals: [] },
+      { signals: [{ targetId: s.PUBLIC_ID, kind: 'profile_open', dwell: 0 }] },
+      { signals: [{ targetId: s.PUBLIC_ID, kind: 'like' }] },
+    ],
+  },
+  'postDiscoverySignals.response': {
+    valid: [{ accepted: 0 }, { accepted: 3 }],
+    invalid: [{ accepted: -1 }, {}],
   },
 
   // matching
@@ -1641,17 +1713,17 @@ export const httpFixtures = {
   // Phase 15B, Stage 5: the new privacy notice asked for again (D10)
   'getNoticeConsent.response': {
     valid: [
-      { current: '2026-12-draft-2', accepted: '2026-12-draft', needed: true },
-      { current: '2026-12-draft-2', accepted: null, needed: true },
+      { current: '2026-12-draft-3', accepted: '2026-12-draft', needed: true },
+      { current: '2026-12-draft-3', accepted: null, needed: true },
     ],
-    invalid: [{ current: '2026-12-draft-2', needed: false }],
+    invalid: [{ current: '2026-12-draft-3', needed: false }],
   },
   'acceptNotice.body': {
-    valid: [{ noticeVersion: '2026-12-draft-2' }],
+    valid: [{ noticeVersion: '2026-12-draft-3' }],
     invalid: [{ noticeVersion: '' }, {}],
   },
   'acceptNotice.response': {
-    valid: [{ current: '2026-12-draft-2', accepted: '2026-12-draft-2', needed: false }],
+    valid: [{ current: '2026-12-draft-3', accepted: '2026-12-draft-3', needed: false }],
     invalid: [{ current: 'x', accepted: 'x', needed: 'no' }],
   },
   // Phase 15B, Stage 4: pins and Post as Vouch

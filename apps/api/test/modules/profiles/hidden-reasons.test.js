@@ -10,7 +10,11 @@ function setup() {
     name: 'Asha',
     gender: 0,
     interestedIn: [1],
-    bio: null,
+    bio: 'A complete bio that is comfortably longer than thirty characters.',
+    lookingFor: 'long_term',
+    interests: [101, 102, 103],
+    languages: [],
+    dealbreakers: [],
     birthDate: '2004-01-01',
     minAge: 18,
     maxAge: 30,
@@ -32,6 +36,11 @@ function setup() {
     },
     photos: {
       listForUser: async () => [{ status: 'approved' }, { status: 'approved' }],
+    },
+    sections: {
+      listForUser: async () => [
+        { type: 'prompts', data: { items: [{ promptId: 1, answer: 'A long enough answer.' }] } },
+      ],
     },
   });
   const moderation = makeProfileModeration(

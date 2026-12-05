@@ -83,7 +83,7 @@ describe('user data coverage of the consistency check', () => {
       .filter((c) => USER_COLUMN.test(c.column_name))
       .map((c) => `${c.table_schema}.${c.table_name}.${c.column_name}`)
       // Partitions of a checked table inherit its check.
-      .filter((name) => !/_p\d+\./.test(name));
+      .filter((name) => !/_p\d+\.|_y\d{4}m\d{2}\./.test(name));
     const uncovered = found.filter((name) => !checked.has(name) && !EXEMPT.has(name));
     expect(uncovered).toEqual([]);
     // The lists name only real columns.

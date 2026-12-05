@@ -66,8 +66,16 @@ export function makeNextCards(deps) {
     if (shown.length > 0) {
       await decks.markServed(viewerId, shown);
       await decks.countExposure(shown, dayKey(now));
+      // Phase 16 (ADR 0054): where each card was in its deck, for learning later. Left out
+      // when the deck has expired in the meantime: the impression is still recorded.
+      const where = await decks.positions(viewerId, shown).catch(() => null);
       await uow.run(({ emit }) =>
-        emit(deckServed, { viewerId, targetIds: shown, servedAt: now.toISOString() }),
+        emit(deckServed, {
+          viewerId,
+          targetIds: shown,
+          servedAt: now.toISOString(),
+          ...(where ? { deckBuildId: where.buildId, positions: where.positions } : {}),
+        }),
       );
     }
     if ((await decks.remaining(viewerId)) < DECK.refillBelow) {

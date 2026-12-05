@@ -161,7 +161,13 @@ export function makeLawful(deps, helpers) {
       );
     }
     if (scope.has('profile')) pkg.profile = part(await profiles.getCard(userId));
-    if (scope.has('activity')) pkg.activity = part(await identity.personalDataOf(userId));
+    if (scope.has('activity')) {
+      const all = /** @type {any} */ (await identity.personalDataOf(userId));
+      // Phase 16 (ADR 0056): of the interaction log a lawful request gets counts by kind, never
+      // the rows (who a person looked at, passed or liked is not within "activity").
+      const { interactions: _rows, ...discovery } = all.data?.discovery ?? {};
+      pkg.activity = part({ ...all, data: { ...all.data, discovery } });
+    }
     if (scope.has('moderation')) pkg.moderation = part(await safety.moderation.userFacts(userId));
     // Phase 15B (ADR 0044): what the account did as a club poster, with every post version.
     if (scope.has('clubs'))
