@@ -11,8 +11,8 @@ const tab = (page) => page.getByRole('link', { name: 'Gossip', exact: true }).fi
 test('Gossip: consent, identity block with a reason, a clean post goes live, another student reacts and reports, delete', async ({
   browser,
 }) => {
-  const author = await onboard(browser, { name: 'Meera', gender: 'Woman', seeking: 'Man' });
-  const reader = await onboard(browser, { name: 'Kabir', gender: 'Man', seeking: 'Woman' });
+  const author = await onboard(browser, { name: 'Gossipwriter', gender: 'Woman', seeking: 'Man' });
+  const reader = await onboard(browser, { name: 'Gossipreader', gender: 'Man', seeking: 'Woman' });
   const a = author.page;
   const r = reader.page;
 
@@ -53,7 +53,7 @@ test('Gossip: consent, identity block with a reason, a clean post goes live, ano
   await r.getByRole('button', { name: 'I understand and agree' }).click();
   const card = r.getByRole('article').filter({ hasText: 'canteen samosas' });
   await expect(card).toBeVisible({ timeout: 30_000 });
-  expect(await card.innerText()).not.toMatch(/Meera/);
+  expect(await card.innerText()).not.toMatch(/Gossipwriter/);
   await card.getByRole('button', { name: /^Fire/ }).click();
   await expect(card.getByRole('button', { name: /^Fire: 1/ })).toHaveAttribute(
     'aria-pressed',
