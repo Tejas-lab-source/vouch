@@ -819,6 +819,7 @@ export const en = Object.freeze({
     'Vouch asks for your location only while this screen is open and a session is on. It never asks in the background.',
   'radar.permission.allow': 'Allow location',
   'radar.permission.denied': 'Location is turned off for Vouch.',
+  'radar.permission.openSettings': 'Open settings',
   'radar.permission.help':
     'To use Radar, allow location for Vouch in your browser or phone settings, then come back and try again.',
   'radar.permission.retry': 'Try again',

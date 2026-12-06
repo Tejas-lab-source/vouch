@@ -14,6 +14,8 @@ describe('mobile routes', () => {
       'index.jsx',
       'matches.jsx',
       'profile.jsx',
+      // Phase 18: Radar (shown while the radar.v1 flag is on).
+      'radar.jsx',
     ]);
   });
 });

@@ -6,6 +6,7 @@ import {
   Heart,
   MessageCircle,
   Newspaper,
+  ShieldCheck,
   Skeleton,
   UserRound,
   Users,
@@ -30,6 +31,7 @@ export default function TabsLayout() {
 const TAB_ICONS = new Map([
   ['index', Heart],
   ['feed', Newspaper],
+  ['radar', ShieldCheck],
   ['matches', Users],
   ['chats', MessageCircle],
   ['profile', UserRound],
@@ -68,7 +70,7 @@ function OnboardedTabs() {
           headerShown: false,
         }}
       >
-        {['index', 'feed', 'matches', 'chats', 'profile'].map((name) => {
+        {['index', 'feed', 'radar', 'matches', 'chats', 'profile'].map((name) => {
           const tab = tabs.find((item) => item.id === name);
           const Glyph = TAB_ICONS.get(name) ?? Heart;
           return (

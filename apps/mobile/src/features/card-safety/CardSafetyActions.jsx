@@ -19,7 +19,7 @@ import { Choice } from '../../shared/ui/Choice.jsx';
  * chat the last messages from them. The worst categories then offer the victim help screen.
  * In a chat, "Download this chat" (evidence) is in the header before any report, and in the
  * report sheet (decision 30).
- * @param {{ user: { userId: string, name: string, photos?: unknown[] }, onBlocked?: () => void, compact?: boolean, context?: 'profile' | 'chat', conversationId?: string, recentSeqs?: number[] }} props
+ * @param {{ user: { userId: string, name: string, photos?: unknown[] }, onBlocked?: () => void, compact?: boolean, context?: 'profile' | 'chat' | 'radar', conversationId?: string, recentSeqs?: number[] }} props
  */
 export function CardSafetyActions({
   user,
