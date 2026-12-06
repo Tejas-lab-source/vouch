@@ -418,7 +418,7 @@ export function createGossipStores(tx) {
       all: async () =>
         rowsOf(
           await tx`SELECT n.id, n.text, n.enabled,
-              COALESCE(array_agg(c.college_id) FILTER (WHERE NOT c.enabled), '{}') AS disabled_colleges,
+              COALESCE(array_agg(c.college_id::text) FILTER (WHERE NOT c.enabled), '{}'::text[]) AS disabled_colleges,
               count(c.college_id) FILTER (WHERE c.collision)::int AS collisions
             FROM gossip.nicknames n
             LEFT JOIN gossip.college_nicknames c ON c.nickname_id = n.id
@@ -428,7 +428,7 @@ export function createGossipStores(tx) {
       one: async (id) =>
         rowsOf(
           await tx`SELECT n.id, n.text, n.enabled,
-              COALESCE(array_agg(c.college_id) FILTER (WHERE NOT c.enabled), '{}') AS disabled_colleges,
+              COALESCE(array_agg(c.college_id::text) FILTER (WHERE NOT c.enabled), '{}'::text[]) AS disabled_colleges,
               count(c.college_id) FILTER (WHERE c.collision)::int AS collisions
             FROM gossip.nicknames n
             LEFT JOIN gossip.college_nicknames c ON c.nickname_id = n.id

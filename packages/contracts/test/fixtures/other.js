@@ -1080,3 +1080,20 @@ export const envFixtures = {
     ],
   },
 };
+
+// Phase 19: Gossip on in production needs the real text-moderation provider (ADR 0073).
+const productionEnv = /** @type {any} */ (envFixtures.EnvSchema.valid[2]);
+const gossipOn = {
+  ...productionEnv,
+  GOSSIP_ENABLED: 'true',
+  TEXT_MODERATION_PROVIDER: 'openai',
+  OPENAI_API_KEY: 'sk-placeholder',
+  SUPPORT_EMAIL: 'help@vouch.test',
+};
+envFixtures.EnvSchema.valid.push(gossipOn);
+envFixtures.EnvSchema.invalid.push(
+  { ...gossipOn, TEXT_MODERATION_PROVIDER: 'fake' },
+  { ...gossipOn, OPENAI_API_KEY: undefined },
+  { ...gossipOn, OPENAI_MODERATION_ENDPOINT: 'http://localhost:9999/v1/moderations' },
+  { ...gossipOn, SUPPORT_EMAIL: 'help@vouch.example' },
+);

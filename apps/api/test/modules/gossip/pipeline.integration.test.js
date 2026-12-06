@@ -290,7 +290,12 @@ describe('gossip pipeline (Phase 19)', () => {
     const rows = await b.infra.admin`SELECT id, status FROM gossip.posts WHERE id = ANY(${ids})`;
     const live = rows.filter((r) => r.status === 'live');
     expect(
-      live.map((r) => RED_TEAM_BASE.find((c) => ids.indexOf(r.id) >= 0 && ids.indexOf(r.id) === RED_TEAM_BASE.indexOf(c))?.text),
+      live.map(
+        (r) =>
+          RED_TEAM_BASE.find(
+            (c) => ids.indexOf(r.id) >= 0 && ids.indexOf(r.id) === RED_TEAM_BASE.indexOf(c),
+          )?.text,
+      ),
     ).toEqual([]);
     const visible = await g.readerSees(reader);
     expect(visible.filter((p) => ids.includes(p.id))).toEqual([]);

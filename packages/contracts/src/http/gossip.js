@@ -391,7 +391,8 @@ export const restrictAdminGossipAuthor = defineEndpoint({
 });
 
 export const GossipNickname = z.strictObject({
-  id: Uuidv7,
+  // Seeded nicknames carry database-made ids, so a plain UUID is accepted here.
+  id: z.uuid(),
   text: z.string().min(2).max(40),
   enabled: z.boolean(),
   collisions: z.int().min(0).describe('Colleges where it matches a real name and is switched off.'),
@@ -429,7 +430,7 @@ export const updateAdminGossipNickname = defineEndpoint({
   path: '/v1/admin/gossip/nicknames/{id}',
   auth: 'admin',
   summary: 'Phase 19: rename, switch on or off, or switch a college on or off (admin).',
-  params: z.strictObject({ id: Uuidv7 }),
+  params: z.strictObject({ id: z.uuid() }),
   body: z
     .strictObject({
       text: z.string().trim().min(2).max(40).optional(),
@@ -451,7 +452,7 @@ export const deleteAdminGossipNickname = defineEndpoint({
   path: '/v1/admin/gossip/nicknames/{id}',
   auth: 'admin',
   summary: 'Phase 19: delete a nickname (admin).',
-  params: z.strictObject({ id: Uuidv7 }),
+  params: z.strictObject({ id: z.uuid() }),
   response: { status: 200, schema: z.strictObject({ deleted: z.literal(true) }) },
   errors: ['NOT_FOUND'],
 });
