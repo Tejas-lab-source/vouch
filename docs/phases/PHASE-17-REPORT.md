@@ -160,7 +160,7 @@ Beta plan: API 1 CPU (`ROLE=serve`), worker on another CPU, Postgres 0.5 CPU / 1
 
 The 300 ms target was met in one run and missed in the other, so it is not reliably met. **Decision (owner): the beta-plan target for the 2-second launch burst is p95 ≤ 800 ms**; steady state stays under 100 ms. Both runs meet it. Why: Postgres 0.5 CPU is held to its quota in the burst; with 2 CPUs the burst is 31.5 ms. Guidance (runbook, `infrastructure.md`, ADR 0063): before a planned launch or campus announcement, upgrade Postgres to at least 1–2 CPUs; move to at least 1 CPU / 2 GB permanently before about 20,000 students. The burst of 100 swipes in one second is about 480–500 ms p95 (it was about 410 ms before this work, with immediate swipes); it was not a target. Re-consent: no change.
 
-**Approved by the owner: "Approved: Phase 17 complete. Decisions taken without the owner: accepted."** (2026-12-06, on the condition that CI is green; CI result in `docs/PROGRESS.md`.)
+**Approved by the owner: "Approved: Phase 17 complete. Decisions taken without the owner: accepted."** (2026-12-06, on the condition that CI is green; CI green on all seven jobs at `6155bc3`.)
 
 ## 4. Decisions taken without the owner (most secure, private and simple)
 

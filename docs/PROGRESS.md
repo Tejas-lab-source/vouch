@@ -41,7 +41,7 @@ Branch `claude/lucid-rubin-foq2uj` restarted from `main` (`23f9ecc`). ADRs from 
 - **Report** `phases/PHASE-17-REPORT.md` written; DESIGN.md updated.
 - **Owner: "Not approved yet. One fix first".** Read path built (about 2–3 transactions per deck call, was 4.4), launch load test added, Postgres sizing documented (ADR 0063). Steady deck p95 16 ms (met); **launch-burst deck p95 532 ms against 300 ms (not met on Postgres 0.5 CPU; 31.5 ms with 2 CPU)**. Approval **not** recorded. Waiting for the owner.
 - **Second owner decision (2026-12-06):** one timeboxed attempt: statistics consumers wait while Postgres is slow (max wait 5 s, longest seen 0.5 s). Launch burst deck p95 282 ms and 386 ms (two runs on the beta plan); 300 ms not reliably met, so the beta-plan target is now **p95 ≤ 800 ms** (steady < 100 ms; steady measured 13–14 ms). Guidance: upgrade Postgres to at least 1–2 CPUs before a planned launch; at least 1 CPU / 2 GB permanently before about 20,000 students (ADR 0063, runbook, `infrastructure.md`).
-- **Approved: Phase 17 complete.** Decisions taken without the owner: accepted. (Owner, 2026-12-06; recorded after CI green: see the commit below.)
+- **Approved: Phase 17 complete.** Decisions taken without the owner: accepted. (Owner, 2026-12-06; CI green on all seven jobs at `6155bc3`.)
 
 ## Phase 16 run (owner, 2026-12-05)
 
