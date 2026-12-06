@@ -123,7 +123,7 @@ describe('trilateration against a stationary target (ADR 0071)', () => {
  * remaining possibilities as evenly as possible (the strongest attacker the model allows).
  * Because the offset is the same for every viewer, session and account, looking again or from
  * a second account adds nothing but more vantage points; the budgets of observations are the
- * ones the limits allow: 4 distinct cells an hour and 16 in 24 hours per account.
+ * ones the limits allow: 4 distinct cells an hour and 12 in 24 hours per account.
  */
 describe('trilateration with the keyed offset (ADR 0071, Stage 3b)', () => {
   const RADIUS = 150;
@@ -211,12 +211,12 @@ describe('trilateration with the keyed offset (ADR 0071, Stage 3b)', () => {
     { cell: cellAt(-3, -8), east: RADIUS * 0.5 * Math.cos(4), north: RADIUS * 0.5 * Math.sin(4) },
   ];
 
-  it('limits the attacker to 4 observations an hour, 8 with two colluding accounts, 16 a day; the worst case of five targets', () => {
+  it('limits the attacker to 4 observations an hour, 8 with two colluding accounts, 12 a day (24 with two); the worst case of five targets', () => {
     /** @type {Map<string, number>} */
     const worst = new Map();
     for (const lone of [true, false]) {
       for (const target of TARGETS) {
-        const found = adaptive(target, [4, 8, 16], lone);
+        const found = adaptive(target, [4, 8, 12, 16, 24], lone);
         for (const [steps, cells] of found) {
           const key = `${lone ? 'lone' : 'crowd'}:${steps}`;
           worst.set(key, Math.min(worst.get(key) ?? Infinity, cells));
@@ -224,16 +224,19 @@ describe('trilateration with the keyed offset (ADR 0071, Stage 3b)', () => {
       }
     }
     // Candidate cells left at the SMALLEST over the five targets (the attacker's best case).
-    //   one account, 1 hour (4 observations):          lone 54, crowd of 3: 17
-    //   two colluding accounts, 1 hour (8):            lone 8,  crowd of 3: 6
-    //   one account, 6 hours or 24 hours (16, the cap): lone 2,  crowd of 3: 3
-    //   two colluding accounts, 6 or 24 hours (32):    no better than 16 (the offset is fixed)
+    //   one account, 1 hour (4 observations):            lone 54, crowd of 3: 17
+    //   two colluding accounts, 1 hour (8):              lone 8,  crowd of 3: 6
+    //   one account, 6 or 24 hours (12, the daily cap):  lone 6,  crowd of 3: 3
+    //   two colluding accounts, 6 or 24 hours (24):      lone 2,  crowd of 3: 3
+    // (16 observations, the old daily cap: lone 2, crowd of 3: 3.)
     // Floors: a weaker rule would go below them and need an owner decision.
     expect(worst.get('lone:4')).toBeGreaterThanOrEqual(54);
     expect(worst.get('crowd:4')).toBeGreaterThanOrEqual(17);
     expect(worst.get('lone:8')).toBeGreaterThanOrEqual(8);
     expect(worst.get('crowd:8')).toBeGreaterThanOrEqual(6);
-    expect(worst.get('lone:16')).toBeGreaterThanOrEqual(2);
-    expect(worst.get('crowd:16')).toBeGreaterThanOrEqual(3);
+    expect(worst.get('lone:12')).toBeGreaterThanOrEqual(6);
+    expect(worst.get('crowd:12')).toBeGreaterThanOrEqual(3);
+    expect(worst.get('lone:24')).toBeGreaterThanOrEqual(2);
+    expect(worst.get('crowd:24')).toBeGreaterThanOrEqual(3);
   }, 300_000);
 });

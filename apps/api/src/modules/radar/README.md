@@ -11,6 +11,6 @@
 ## Stage 3b (trilateration fix)
 
 - `RADAR_OFFSET_M` (150): each target's cell centre is shifted by an HMAC(target, true cell, ISO week) offset before banding; same for every viewer and session (`adapters/crypto.js` `offset`, `domain/cell.js` `displace`, `isoWeek`).
-- `RADAR_MAX_CELLS_PER_HOUR` (4) and `RADAR_MAX_CELLS_PER_DAY` (16): fixed windows from the first cell, keyed by person, so a session restart does not reset them. Exceeding either triggers a shadow freeze (hidden from others; own view stays on the last accepted cell, state `visible`).
+- `RADAR_MAX_CELLS_PER_HOUR` (4) and `RADAR_MAX_CELLS_PER_DAY` (12): fixed windows from the first cell, keyed by person, so a session restart does not reset them. Exceeding either triggers a shadow freeze (hidden from others; own view stays on the last accepted cell, state `visible`).
 - Swipe rule in `discovery.eligibleAmong`: excluded if the viewer swiped on the target (either way) or the target passed the viewer; a target who only liked the viewer stays visible (a wave back matches).
 - **Client requirement (Stage 5):** after the visibility choice the consent flow offers a skippable "Mark where you live as a private zone".
