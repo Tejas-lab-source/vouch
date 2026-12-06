@@ -21,6 +21,7 @@ export const UploadId = Uuidv7.describe('Upload id (UUIDv7).');
 export const PhotoId = Uuidv7.describe('Photo id (UUIDv7).');
 export const ReportId = Uuidv7.describe('Report id (UUIDv7).');
 export const BanId = Uuidv7.describe('Ban id (UUIDv7, admin API only).');
+export const RestrictionId = Uuidv7.describe('Feature restriction id (UUIDv7, admin API only).');
 export const ReviewId = Uuidv7.describe('Verification review id (UUIDv7, admin API only).');
 export const AuditEntryId = Uuidv7.describe('Audit log entry id (UUIDv7, admin API only).');
 export const CollegeId = Uuidv7.describe('College id (UUIDv7). Colleges are not personal data.');

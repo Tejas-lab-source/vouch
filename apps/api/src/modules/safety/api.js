@@ -19,6 +19,8 @@ export function createSafetyApi(handlers) {
     blockersBetween: handlers.blockersBetween,
     unblock: handlers.unblock,
     moderation: handlers.admin,
+    // Phase 18: feature restrictions (`restrictedAmong(ids, 'radar')`, `autoRestrict(input)`).
+    restrictions: handlers.restrictions,
   };
 }
 

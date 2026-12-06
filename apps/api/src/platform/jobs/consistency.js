@@ -23,6 +23,7 @@ export const USER_DATA = Object.freeze([
   ['safety.face_checks', 'user_id'],
   ['safety.face_links', 'user_id'],
   ['safety.warnings', 'user_id'],
+  ['safety.feature_restrictions', 'user_id'],
   ['safety.reporter_standing', 'user_id'],
   ['safety.verification_requests', 'user_id'],
   ['matching.swipes', 'swiper_id'],

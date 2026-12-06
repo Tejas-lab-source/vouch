@@ -110,8 +110,8 @@
  *   redeem(codeHash: Buffer, collegeId: string, now: Date): Promise<string | null>,
  * }} inviteCodes  Invite codes (Phase 15): `redeem` counts one use atomically, or returns null.
  * @property {{
- *   insert(consent: { id: string, userId: string, noticeVersion: string, purposes: string[], at: Date }): Promise<void>,
- *   listForUser(userId: string): Promise<{ noticeVersion: string, purposes: string[], grantedAt: Date, withdrawnAt: Date | null }[]>,
+ *   insert(consent: { id: string, userId: string, noticeVersion: string, purposes: string[], at: Date, textVersion?: string | null }): Promise<void>,
+ *   listForUser(userId: string): Promise<{ noticeVersion: string, purposes: string[], grantedAt: Date, withdrawnAt: Date | null, textVersion: string | null }[]>,
  *   withdrawPurpose(userId: string, purpose: string, at: Date, newId: () => string): Promise<number>,
  * }} consents
  * @property {{

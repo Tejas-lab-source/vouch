@@ -68,6 +68,9 @@ const EXPECTED_MIGRATIONS = [
   '20261209100100_discovery_cf',
   '20261210100000_discovery_experiments',
   '20261211100000_safety_active_bans_v',
+  '20261212100000_identity_consent_text_version',
+  '20261212110000_safety_feature_restrictions',
+  '20261212120000_platform_restrictions_user_data_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -140,6 +143,8 @@ const EXPECTED_TABLES = [
   'safety.face_checks',
   'safety.face_links',
   'safety.face_templates',
+  'safety.feature_restriction_reports',
+  'safety.feature_restrictions',
   'safety.grievances',
   'safety.photo_rejections',
   'safety.reference_photos',

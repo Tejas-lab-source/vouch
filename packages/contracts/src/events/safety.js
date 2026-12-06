@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { ReportCategory, ReportContext, ReportPriority, ReportReason } from '../common/codes.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
+import { RestrictableFeature } from '../common/radar.js';
 import { defineEvent } from './envelope.js';
 
 export const userBlocked = defineEvent({
@@ -36,6 +37,32 @@ export const userBanned = defineEvent({
     banId: Uuidv7,
     expiresAt: Timestamp.nullable(),
     bannedAt: Timestamp,
+  }),
+});
+
+export const featureRestricted = defineEvent({
+  name: 'feature.restricted.v1',
+  producer: 'safety',
+  description:
+    'Phase 18 (ADR 0069): a user may not use a feature (for now only Radar). The feature ends ' +
+    'its live state for them at once.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    feature: RestrictableFeature,
+    restrictionId: Uuidv7,
+    restrictedAt: Timestamp,
+  }),
+});
+
+export const featureRestrictionLifted = defineEvent({
+  name: 'feature.restriction_lifted.v1',
+  producer: 'safety',
+  description: 'Phase 18 (ADR 0069): a feature restriction was lifted (or expired).',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    feature: RestrictableFeature,
+    restrictionId: Uuidv7,
+    liftedAt: Timestamp,
   }),
 });
 
@@ -139,5 +166,7 @@ export const safetyEvents = [
   reportCreated,
   userBanned,
   userUnbanned,
+  featureRestricted,
+  featureRestrictionLifted,
   verificationDecided,
 ];

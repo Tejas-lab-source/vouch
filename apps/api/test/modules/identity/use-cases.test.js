@@ -1,4 +1,5 @@
 // @ts-check
+import { RADAR_CONSENT_VERSION } from '@vouch/contracts';
 import { describe, expect, it } from 'vitest';
 import { buildIdentityHandlers } from '../../../src/modules/identity/adapters/wiring.js';
 import { createIdentityApi } from '../../../src/modules/identity/api.js';
@@ -329,6 +330,27 @@ describe('sessions', () => {
       30 * 24 * 3600 * 1000,
     );
     expect([...state.sessions.values()].every((s) => s.revokedAt)).toBe(true);
+  });
+
+  it('Radar consent (Phase 18): needs the current radar text version, is recorded with it, and withdrawing emits an event', async () => {
+    const { h, actor, state } = await signedIn();
+    await expect(h.giveRadarConsent({ textVersion: 'old' }, { actor })).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    const given = await h.giveRadarConsent({ textVersion: RADAR_CONSENT_VERSION }, { actor });
+    expect(given).toEqual({ radarConsent: true, textVersion: RADAR_CONSENT_VERSION });
+    // Giving it twice records it once.
+    await h.giveRadarConsent({ textVersion: RADAR_CONSENT_VERSION }, { actor });
+    const radar = state.consents.filter((c) => c.purposes.includes('radar'));
+    expect(radar).toHaveLength(1);
+    expect(radar[0]).toMatchObject({ textVersion: RADAR_CONSENT_VERSION });
+    // The privacy notice consent is untouched and its notice state does not see the radar one.
+    expect((await h.getNoticeConsent({}, { actor })).accepted).not.toBeNull();
+    expect(await h.withdrawRadarConsent({}, { actor })).toEqual({ radarConsent: false });
+    expect(radar[0].withdrawnAt).toBeTruthy();
+    expect(state.events.filter((e) => e.name === 'user.radar_consent_withdrawn.v1')).toHaveLength(
+      1,
+    );
   });
 
   it('exports identity data without an email address', async () => {

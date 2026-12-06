@@ -441,6 +441,39 @@ export const withdrawBiometricConsent = defineEndpoint({
   errors: ['UNAUTHENTICATED'],
 });
 
+export const giveRadarConsent = defineEndpoint({
+  id: 'giveRadarConsent',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/consents/radar',
+  auth: 'user',
+  summary: 'Phase 18: agree to Vouch Radar (location while Radar is on).',
+  description:
+    'A separate, recorded consent (ADR 0070). `textVersion` must be the current Radar consent ' +
+    'text (VALIDATION_FAILED otherwise); it is stored with the consent. Giving it again changes ' +
+    'nothing.',
+  body: z.strictObject({ textVersion: z.string().min(1).max(40) }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ radarConsent: z.literal(true), textVersion: z.string().max(40) }),
+  },
+  errors: ['VALIDATION_FAILED'],
+});
+
+export const withdrawRadarConsent = defineEndpoint({
+  id: 'withdrawRadarConsent',
+  module: 'identity',
+  method: 'DELETE',
+  path: '/v1/me/consents/radar',
+  auth: 'user',
+  summary: 'Phase 18: withdraw the Radar consent.',
+  description:
+    'Radar goes off and its data is deleted at once: the live session, the private zones and ' +
+    'the Radar settings (ADR 0070). Idempotent.',
+  response: { status: 200, schema: z.strictObject({ radarConsent: z.literal(false) }) },
+  errors: ['UNAUTHENTICATED'],
+});
+
 /** Phase 15B (owner decision D10): whether I agreed to the current privacy notice. */
 const NoticeConsent = z.strictObject({
   current: z.string().max(40).describe('The current privacy notice version.'),
@@ -477,6 +510,8 @@ export const identityEndpoints = [
   acceptNotice,
   withdrawBiometricConsent,
   giveBiometricConsent,
+  giveRadarConsent,
+  withdrawRadarConsent,
   requestPhoneOtp,
   verifyPhone,
   setGradYear,

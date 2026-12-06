@@ -17,6 +17,13 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   IDEMPOTENCY_KEY_REUSED: 'This Idempotency-Key was already used for a different request.',
   APP_VERSION_UNSUPPORTED: 'Update the app to continue.',
   FEATURE_DISABLED: 'This feature is not available yet.',
+  FEATURE_RESTRICTED:
+    'This feature is not available for your account right now. If you think this is a mistake, contact support.',
+  CONSENT_REQUIRED: 'Agree to this first to continue.',
+  RADAR_HIDDEN: 'Choose who can see you on Radar in Settings, then turn Radar on.',
+  RADAR_NOT_ACTIVE: 'Radar is off. Turn it on to continue.',
+  RADAR_ACCURACY_TOO_LOW:
+    'Your phone could not find your location accurately enough. Move to an open area and try again.',
   CAPTCHA_FAILED: 'The security check failed. Try again.',
   EMAIL_DOMAIN_NOT_ALLOWED: 'Use the email address your college gave you.',
   OTP_INVALID: 'That code is not right.',

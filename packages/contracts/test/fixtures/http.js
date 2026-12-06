@@ -2,6 +2,20 @@
 import { profileCatalogDocument } from '../../src/catalogs/profile.js';
 import * as s from './samples.js';
 
+const restriction = {
+  restrictionId: s.ID,
+  userId: s.PUBLIC_ID,
+  feature: 'radar',
+  source: 'auto',
+  trigger: 'reports',
+  reason: 'Three reporters in 7 days.',
+  createdAt: s.TS,
+  expiresAt: null,
+  liftedAt: null,
+  review: 'pending',
+  reviewedAt: null,
+};
+
 const experiment = {
   id: s.ID,
   name: 'More interests',
@@ -1029,6 +1043,64 @@ export const httpFixtures = {
     invalid: [{ userId: s.PUBLIC_ID }],
   },
   'adminCreateBan.response': { valid: [s.ban], invalid: [{ ...s.ban, banId: 'x' }] },
+  // Phase 18: feature restrictions and the Radar consent
+  'adminListRestrictions.query': {
+    valid: [{ review: 'pending' }, { active: 'false' }, {}],
+    invalid: [{ review: 'done' }, { active: 'sometimes' }],
+  },
+  'adminListRestrictions.response': {
+    valid: [{ items: [restriction], nextCursor: null }],
+    invalid: [{ items: [{ ...restriction, feature: 'chat' }], nextCursor: null }],
+  },
+  'adminGetRestriction.params': { valid: [{ id: s.ID }], invalid: [{ id: s.PUBLIC_ID }] },
+  'adminGetRestriction.response': {
+    valid: [
+      {
+        ...restriction,
+        reports: [{ reportId: s.ID2, reason: 'harassment', createdAt: s.TS, weight: 0.5 }],
+        anomalyCount: null,
+      },
+    ],
+    invalid: [{ ...restriction, reports: [] }],
+  },
+  'adminCreateRestriction.body': {
+    valid: [{ userId: s.PUBLIC_ID, feature: 'radar', reason: 'Followed someone.' }],
+    invalid: [
+      { userId: s.PUBLIC_ID, feature: 'radar' },
+      { userId: s.PUBLIC_ID, feature: 'x', reason: 'r' },
+    ],
+  },
+  'adminCreateRestriction.response': {
+    valid: [restriction],
+    invalid: [{ ...restriction, restrictionId: 'x' }],
+  },
+  'adminLiftRestriction.params': { valid: [{ id: s.ID }], invalid: [{ id: s.PUBLIC_ID }] },
+  'adminLiftRestriction.body': { valid: [{}], invalid: [{ now: true }] },
+  'adminLiftRestriction.response': {
+    valid: [{ ...restriction, liftedAt: s.TS, review: 'lifted' }],
+    invalid: [{ ...restriction, liftedAt: 'yesterday' }],
+  },
+  'adminReviewRestriction.params': { valid: [{ id: s.ID }], invalid: [{ id: s.PUBLIC_ID }] },
+  'adminReviewRestriction.body': {
+    valid: [{ decision: 'keep' }],
+    invalid: [{ decision: 'lift' }, {}],
+  },
+  'adminReviewRestriction.response': {
+    valid: [{ ...restriction, review: 'kept', reviewedAt: s.TS }],
+    invalid: [{ ...restriction, review: 'maybe' }],
+  },
+  'giveRadarConsent.body': {
+    valid: [{ textVersion: '2026-12-radar-draft-1' }],
+    invalid: [{ textVersion: '' }, {}],
+  },
+  'giveRadarConsent.response': {
+    valid: [{ radarConsent: true, textVersion: '2026-12-radar-draft-1' }],
+    invalid: [{ radarConsent: false, textVersion: 'x' }],
+  },
+  'withdrawRadarConsent.response': {
+    valid: [{ radarConsent: false }],
+    invalid: [{ radarConsent: true }],
+  },
   'adminLogout.body': { valid: [{}], invalid: [{ everywhere: true }] },
   'adminLogout.response': { valid: [{ loggedOut: true }], invalid: [{ loggedOut: false }] },
   'adminLogin.body': {

@@ -13,6 +13,7 @@
  *   blockersBetween(a: string, b: string): Promise<string[]>,
  * }} blocks  `othersOf` and `exists` are symmetric (either direction).
  * @property {{ activeAmong(userIds: readonly string[], now: Date): Promise<string[]>, [more: string]: (...args: any[]) => Promise<any> }} bans
+ * @property {StoreGroup} restrictions  Phase 18 (ADR 0069): per-feature restrictions and their reports.
  * @property {StoreGroup} reports  Phase 10 (see adapters/pg/stores.js).
  * @property {StoreGroup} verifications  Phase 10.
  * @property {StoreGroup} rejections  Phase 10.

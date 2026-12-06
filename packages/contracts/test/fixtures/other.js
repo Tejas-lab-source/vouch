@@ -702,6 +702,39 @@ export const jobFixtures = {
     ],
     invalid: [envelope('user.biometric_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
   },
+  'event.user.radar_consent_withdrawn.v1': {
+    valid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
+    invalid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID })],
+  },
+  'event.feature.restricted.v1': {
+    valid: [
+      envelope('feature.restricted.v1', 1, {
+        userId: s.ID,
+        feature: 'radar',
+        restrictionId: s.ID2,
+        restrictedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('feature.restricted.v1', 1, {
+        userId: s.ID,
+        feature: 'chat',
+        restrictionId: s.ID2,
+        restrictedAt: s.TS,
+      }),
+    ],
+  },
+  'event.feature.restriction_lifted.v1': {
+    valid: [
+      envelope('feature.restriction_lifted.v1', 1, {
+        userId: s.ID,
+        feature: 'radar',
+        restrictionId: s.ID2,
+        liftedAt: s.TS,
+      }),
+    ],
+    invalid: [envelope('feature.restriction_lifted.v1', 1, { userId: s.ID, feature: 'radar' })],
+  },
   'event.user.erasure_deferred.v1': {
     valid: [envelope('user.erasure_deferred.v1', 1, { userId: s.ID, deletedAt: s.TS })],
     invalid: [envelope('user.erasure_deferred.v1', 1, { userId: 'u1', deletedAt: s.TS })],

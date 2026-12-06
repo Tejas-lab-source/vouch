@@ -87,6 +87,15 @@ export const adminCreatePost = (client, input) =>
   client.call(ENDPOINTS.adminCreatePost, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/restrictions — Phase 18: restrict a user from a feature. Emits feature.restricted.v1. Audited.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createRestriction.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createRestriction.response.schema>>}
+ */
+export const adminCreateRestriction = (client, input) =>
+  client.call(ENDPOINTS.adminCreateRestriction, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/appeals/{id}/decision — Phase 15A: uphold the ban, or overturn it (lifts the ban; face templates are deleted).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideAppeal.params>, body: import('zod').input<typeof import('@vouch/contracts').decideAppeal.body>, signal?: AbortSignal }} input
@@ -213,6 +222,15 @@ export const adminGetReport = (client, input) =>
   client.call(ENDPOINTS.adminGetReport, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/restrictions/{id} — Phase 18: one restriction with the reports behind it.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getRestriction.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRestriction.response.schema>>}
+ */
+export const adminGetRestriction = (client, input) =>
+  client.call(ENDPOINTS.adminGetRestriction, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/users/{userId} — Look a user up by public id.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getUser.params>, signal?: AbortSignal }} input
@@ -265,6 +283,15 @@ export const adminHidePost = (client, input) =>
  */
 export const adminLiftBan = (client, input) =>
   client.call(ENDPOINTS.adminLiftBan, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/restrictions/{id}/lift — Phase 18: lift a restriction. Idempotent on the id. Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').liftRestriction.params>, body: import('zod').input<typeof import('@vouch/contracts').liftRestriction.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').liftRestriction.response.schema>>}
+ */
+export const adminLiftRestriction = (client, input) =>
+  client.call(ENDPOINTS.adminLiftRestriction, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/appeals — Phase 15A: ban appeals, oldest first.
@@ -429,6 +456,15 @@ export const adminListReports = (client, input = {}) =>
   client.call(ENDPOINTS.adminListReports, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/restrictions — Phase 18: feature restrictions, newest first (the review queue is `review=pending`).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listRestrictions.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listRestrictions.response.schema>>}
+ */
+export const adminListRestrictions = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListRestrictions, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/verification-requests — Phase 15A: requests for a live face check sent to users, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listVerificationRequests.query>, signal?: AbortSignal }} [input]
@@ -499,6 +535,15 @@ export const adminRemovePost = (client, input) =>
  */
 export const adminResolveGrievance = (client, input) =>
   client.call(ENDPOINTS.adminResolveGrievance, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/restrictions/{id}/review — Phase 18: keep an automatic restriction after review (lifting uses the lift route).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').reviewRestriction.params>, body: import('zod').input<typeof import('@vouch/contracts').reviewRestriction.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').reviewRestriction.response.schema>>}
+ */
+export const adminReviewRestriction = (client, input) =>
+  client.call(ENDPOINTS.adminReviewRestriction, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/club-posters/{id}/revoke — Phase 15B: end a poster's club access now (admin).
@@ -877,6 +922,15 @@ export const getVerificationStatus = (client, input = {}) =>
  */
 export const giveBiometricConsent = (client, input) =>
   client.call(ENDPOINTS.giveBiometricConsent, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/consents/radar — Phase 18: agree to Vouch Radar (location while Radar is on).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').giveRadarConsent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').giveRadarConsent.response.schema>>}
+ */
+export const giveRadarConsent = (client, input) =>
+  client.call(ENDPOINTS.giveRadarConsent, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/clubs/{id}/posts — Phase 15B: a club page's upcoming events, past events or updates.
@@ -1337,6 +1391,15 @@ export const verifyPhone = (client, input) =>
 export const withdrawBiometricConsent = (client, input = {}) =>
   client.call(ENDPOINTS.withdrawBiometricConsent, /** @type {CallInput} */ (input));
 
+/**
+ * DELETE /v1/me/consents/radar — Phase 18: withdraw the Radar consent.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').withdrawRadarConsent.response.schema>>}
+ */
+export const withdrawRadarConsent = (client, input = {}) =>
+  client.call(ENDPOINTS.withdrawRadarConsent, /** @type {CallInput} */ (input));
+
 /** Every endpoint, by operationId. @type {Readonly<Record<string, import('./client.js').EndpointMeta>>} */
 export const ENDPOINTS = Object.freeze({
   acceptNotice: {
@@ -1399,6 +1462,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminCreatePost',
     method: 'POST',
     path: '/v1/admin/posts',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminCreateRestriction: {
+    id: 'adminCreateRestriction',
+    method: 'POST',
+    path: '/v1/admin/restrictions',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -1500,6 +1570,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminGetRestriction: {
+    id: 'adminGetRestriction',
+    method: 'GET',
+    path: '/v1/admin/restrictions/{id}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminGetUser: {
     id: 'adminGetUser',
     method: 'GET',
@@ -1539,6 +1616,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminLiftBan',
     method: 'POST',
     path: '/v1/admin/bans/{id}/lift',
+    auth: 'admin',
+    idempotency: 'path',
+  },
+  adminLiftRestriction: {
+    id: 'adminLiftRestriction',
+    method: 'POST',
+    path: '/v1/admin/restrictions/{id}/lift',
     auth: 'admin',
     idempotency: 'path',
   },
@@ -1668,6 +1752,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListRestrictions: {
+    id: 'adminListRestrictions',
+    method: 'GET',
+    path: '/v1/admin/restrictions',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListVerificationRequests: {
     id: 'adminListVerificationRequests',
     method: 'GET',
@@ -1723,6 +1814,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/grievances/{id}/resolution',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminReviewRestriction: {
+    id: 'adminReviewRestriction',
+    method: 'POST',
+    path: '/v1/admin/restrictions/{id}/review',
+    auth: 'admin',
+    idempotency: 'path',
   },
   adminRevokeClubGrant: {
     id: 'adminRevokeClubGrant',
@@ -2003,6 +2101,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'giveBiometricConsent',
     method: 'POST',
     path: '/v1/me/consents/biometric',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  giveRadarConsent: {
+    id: 'giveRadarConsent',
+    method: 'POST',
+    path: '/v1/me/consents/radar',
     auth: 'user',
     idempotency: 'header',
   },
@@ -2354,6 +2459,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'withdrawBiometricConsent',
     method: 'DELETE',
     path: '/v1/me/consents/biometric',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  withdrawRadarConsent: {
+    id: 'withdrawRadarConsent',
+    method: 'DELETE',
+    path: '/v1/me/consents/radar',
     auth: 'user',
     idempotency: 'none',
   },

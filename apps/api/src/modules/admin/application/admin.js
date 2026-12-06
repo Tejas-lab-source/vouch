@@ -555,6 +555,50 @@ export function makeAdmin(deps) {
     async ({ id }, staff, trail) => moderation.liftBan(id, staff.id, trail),
   );
 
+  // Phase 18 (ADR 0069): feature restrictions and their review queue.
+  const listRestrictions = reader(
+    'listRestrictions',
+    'moderator',
+    /** @param {any} q */ (q) => moderation.listRestrictions(q),
+  );
+  const getRestriction = reader(
+    'getRestriction',
+    'moderator',
+    /** @param {{ id: string }} input */ ({ id }) => moderation.getRestriction(id),
+  );
+  const createRestriction = action(
+    'createRestriction',
+    'admin',
+    /** @param {{ userId: string, feature: 'radar', reason: string, expiresAt?: string }} input */
+    async ({ userId, feature, reason, expiresAt }, staff, trail) => {
+      const user = await userIdOf(userId);
+      if (user.status === 'deleted') throw new ServiceError('NOT_FOUND');
+      return moderation.createRestriction({
+        userId: user.id,
+        feature,
+        reason,
+        source: 'admin',
+        trigger: 'admin',
+        expiresAt: expiresAt ?? null,
+        actorId: staff.id,
+        trail,
+        targetId: userId,
+      });
+    },
+  );
+  const liftRestriction = action(
+    'liftRestriction',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => moderation.liftRestriction(id, staff.id, trail),
+  );
+  const reviewRestriction = action(
+    'reviewRestriction',
+    'moderator',
+    /** @param {{ id: string, decision: 'keep' }} input */
+    async ({ id }, staff, trail) => moderation.keepRestriction(id, staff.id, trail),
+  );
+
   // --- Audit log and flags --------------------------------------------------------------
 
   const listAuditLog = reader(
@@ -711,6 +755,11 @@ export function makeAdmin(deps) {
     listBans,
     createBan,
     liftBan,
+    listRestrictions,
+    getRestriction,
+    createRestriction,
+    liftRestriction,
+    reviewRestriction,
     listAuditLog,
     listFlags,
     putFlag,

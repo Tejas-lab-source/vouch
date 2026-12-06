@@ -71,6 +71,15 @@ export const userBiometricWithdrawn = defineEvent({
   payload: z.strictObject({ userId: Uuidv7, reverify: z.boolean(), withdrawnAt: Timestamp }),
 });
 
+export const userRadarConsentWithdrawn = defineEvent({
+  name: 'user.radar_consent_withdrawn.v1',
+  producer: 'identity',
+  description:
+    'Phase 18 (ADR 0070): the student withdrew the Radar consent. Radar ends the session and ' +
+    'deletes the position, the private zones and the settings.',
+  payload: z.strictObject({ userId: Uuidv7, withdrawnAt: Timestamp }),
+});
+
 export const userErasureDeferred = defineEvent({
   name: 'user.erasure_deferred.v1',
   producer: 'identity',
@@ -86,5 +95,6 @@ export const identityEvents = [
   userSignedIn,
   userGraduationChanged,
   userBiometricWithdrawn,
+  userRadarConsentWithdrawn,
   userErasureDeferred,
 ];
