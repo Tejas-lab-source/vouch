@@ -13,7 +13,7 @@
 /**
  * @typedef {object} MatchingStores
  * @property {{
- *   insertLike(swiperId: string, targetId: string, at: Date): Promise<boolean>,
+ *   insertLike(swiperId: string, targetId: string, at: Date, source?: 'deck' | 'radar'): Promise<boolean>,
  *   pairState(me: string, targetId: string, userLow: string, userHigh: string): Promise<{ reverseLike: boolean, previouslyUnmatched: boolean }>,
  *   insertPasses(passes: readonly { swiperId: string, targetId: string, swipedAt: string }[]): Promise<{ swiperId: string, targetId: string, createdAt: Date }[]>,
  *   likesInCount(userId: string): Promise<number>,

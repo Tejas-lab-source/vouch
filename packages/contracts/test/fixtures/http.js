@@ -2,6 +2,31 @@
 import { profileCatalogDocument } from '../../src/catalogs/profile.js';
 import * as s from './samples.js';
 
+const restriction = {
+  restrictionId: s.ID,
+  userId: s.PUBLIC_ID,
+  feature: 'radar',
+  source: 'auto',
+  trigger: 'reports',
+  reason: 'Three reporters in 7 days.',
+  createdAt: s.TS,
+  expiresAt: null,
+  liftedAt: null,
+  review: 'pending',
+  reviewedAt: null,
+};
+
+const radarSettings = {
+  visibility: 'matches_only',
+  consent: true,
+  consentVersion: '2026-12-radar-draft-1',
+  privateZones: 1,
+  privateZonesMax: 5,
+  zonesNeedRefresh: false,
+  sessionMinutesDefault: 60,
+  sessionMinutesMax: 120,
+};
+
 const experiment = {
   id: s.ID,
   name: 'More interests',
@@ -663,6 +688,7 @@ export const httpFixtures = {
   'reportUser.body': {
     valid: [
       { targetId: s.PUBLIC_ID, context: 'profile', reason: 'fake_profile' },
+      { targetId: s.PUBLIC_ID, context: 'radar', reason: 'harassment' },
       {
         targetId: s.PUBLIC_ID,
         context: 'chat',
@@ -1029,6 +1055,211 @@ export const httpFixtures = {
     invalid: [{ userId: s.PUBLIC_ID }],
   },
   'adminCreateBan.response': { valid: [s.ban], invalid: [{ ...s.ban, banId: 'x' }] },
+  // Phase 18: feature restrictions and the Radar consent
+  'adminListRestrictions.query': {
+    valid: [{ review: 'pending' }, { active: 'false' }, {}],
+    invalid: [{ review: 'done' }, { active: 'sometimes' }],
+  },
+  'adminListRestrictions.response': {
+    valid: [{ items: [restriction], nextCursor: null }],
+    invalid: [{ items: [{ ...restriction, feature: 'chat' }], nextCursor: null }],
+  },
+  'adminGetRestriction.params': { valid: [{ id: s.ID }], invalid: [{ id: s.PUBLIC_ID }] },
+  'adminGetRestriction.response': {
+    valid: [
+      {
+        ...restriction,
+        reports: [{ reportId: s.ID2, reason: 'harassment', createdAt: s.TS, weight: 0.5 }],
+        anomalyCount: null,
+      },
+    ],
+    invalid: [{ ...restriction, reports: [] }],
+  },
+  'adminCreateRestriction.body': {
+    valid: [{ userId: s.PUBLIC_ID, feature: 'radar', reason: 'Followed someone.' }],
+    invalid: [
+      { userId: s.PUBLIC_ID, feature: 'radar' },
+      { userId: s.PUBLIC_ID, feature: 'x', reason: 'r' },
+    ],
+  },
+  'adminCreateRestriction.response': {
+    valid: [restriction],
+    invalid: [{ ...restriction, restrictionId: 'x' }],
+  },
+  'adminLiftRestriction.params': { valid: [{ id: s.ID }], invalid: [{ id: s.PUBLIC_ID }] },
+  'adminLiftRestriction.body': { valid: [{}], invalid: [{ now: true }] },
+  'adminLiftRestriction.response': {
+    valid: [{ ...restriction, liftedAt: s.TS, review: 'lifted' }],
+    invalid: [{ ...restriction, liftedAt: 'yesterday' }],
+  },
+  'adminReviewRestriction.params': { valid: [{ id: s.ID }], invalid: [{ id: s.PUBLIC_ID }] },
+  'adminReviewRestriction.body': {
+    valid: [{ decision: 'keep' }],
+    invalid: [{ decision: 'lift' }, {}],
+  },
+  'adminReviewRestriction.response': {
+    valid: [{ ...restriction, review: 'kept', reviewedAt: s.TS }],
+    invalid: [{ ...restriction, review: 'maybe' }],
+  },
+  'getRadarSession.response': {
+    valid: [
+      { state: 'off', endsAt: null, visibility: null },
+      { state: 'visible', endsAt: s.TS, visibility: 'matches_only' },
+      { state: 'hidden', endsAt: s.TS, visibility: 'all_students' },
+    ],
+    invalid: [{ state: 'frozen', endsAt: null, visibility: null }, { state: 'off' }],
+  },
+  'startRadarSession.body': {
+    valid: [{}, { minutes: 60 }],
+    invalid: [{ minutes: 1 }, { minutes: 999 }, { minutes: 30, extra: true }],
+  },
+  'startRadarSession.response': {
+    valid: [{ state: 'visible', endsAt: s.TS, visibility: 'matches_only' }],
+    invalid: [{ state: 'visible', endsAt: s.TS, visibility: 'everyone' }],
+  },
+  'stopRadarSession.response': {
+    valid: [{ state: 'off', endsAt: null, visibility: 'matches_only' }],
+    invalid: [{ state: 'off', endsAt: null }],
+  },
+  'sendRadarPosition.body': {
+    valid: [{ lat: 12.9716, lng: 77.5946, accuracyM: 25 }],
+    invalid: [
+      { lat: 91, lng: 77, accuracyM: 5 },
+      { lat: 12, lng: 181, accuracyM: 5 },
+      { lat: 12, lng: 77 },
+      { lat: 12, lng: 77, accuracyM: 5, cell: 'tdr1v9q' },
+    ],
+  },
+  'sendRadarPosition.response': {
+    valid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students' }],
+    invalid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students', cell: 'tdr1v9q' }],
+  },
+  'waveAtRadarCard.body': {
+    valid: [{ targetId: s.PUBLIC_ID }],
+    invalid: [{ targetId: s.ID }, {}, { targetId: s.PUBLIC_ID, extra: 1 }],
+  },
+  'waveAtRadarCard.response': {
+    valid: [{ ok: true }],
+    invalid: [{ ok: false }, { matched: true }],
+  },
+  'getRadarNearby.response': {
+    valid: [
+      { state: 'off', cards: [] },
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'nearby',
+            angle: 123,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+          },
+          {
+            card: s.card,
+            band: 'very_close',
+            angle: 0,
+            activity: 'recently',
+            relation: 'matched',
+            matchId: s.ID,
+          },
+        ],
+      },
+    ],
+    invalid: [
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'near',
+            angle: 1,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+          },
+        ],
+      },
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'nearby',
+            angle: 360,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+          },
+        ],
+      },
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'nearby',
+            angle: 1,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+            distanceM: 120,
+          },
+        ],
+      },
+      { state: 'visible', cards: [], total: 3 },
+    ],
+  },
+  'getRadarSettings.response': {
+    valid: [radarSettings, { ...radarSettings, visibility: null, consent: false }],
+    invalid: [
+      { ...radarSettings, privateZones: -1 },
+      { ...radarSettings, cells: [] },
+    ],
+  },
+  'putRadarSettings.body': {
+    valid: [
+      { visibility: 'nobody' },
+      { visibility: 'matches_only' },
+      { visibility: 'all_students' },
+    ],
+    invalid: [{ visibility: 'verified_students' }, {}],
+  },
+  'putRadarSettings.response': {
+    valid: [radarSettings],
+    invalid: [{ visibility: 'nobody' }],
+  },
+  'listPrivateZones.response': {
+    valid: [{ items: [] }, { items: [{ zoneId: s.ID, createdAt: s.TS }] }],
+    invalid: [{ items: [{ zoneId: s.ID, createdAt: s.TS, cellHashes: ['x'] }] }],
+  },
+  'createPrivateZone.params': { valid: [{ zoneId: s.ID }], invalid: [{ zoneId: 'home' }] },
+  'createPrivateZone.body': {
+    valid: [{ lat: 12.9716, lng: 77.5946, accuracyM: 25 }],
+    invalid: [{ lat: 12.9716, lng: 77.5946, accuracyM: 25, label: 'hostel' }],
+  },
+  'createPrivateZone.response': {
+    valid: [{ zoneId: s.ID, createdAt: s.TS }],
+    invalid: [{ zoneId: s.ID }],
+  },
+  'deletePrivateZone.params': { valid: [{ zoneId: s.ID }], invalid: [{ zoneId: 'x' }] },
+  'deletePrivateZone.response': {
+    valid: [{ removed: true }, { removed: false }],
+    invalid: [{}],
+  },
+  'giveRadarConsent.body': {
+    valid: [{ textVersion: '2026-12-radar-draft-1' }],
+    invalid: [{ textVersion: '' }, {}],
+  },
+  'giveRadarConsent.response': {
+    valid: [{ radarConsent: true, textVersion: '2026-12-radar-draft-1' }],
+    invalid: [{ radarConsent: false, textVersion: 'x' }],
+  },
+  'withdrawRadarConsent.response': {
+    valid: [{ radarConsent: false }],
+    invalid: [{ radarConsent: true }],
+  },
   'adminLogout.body': { valid: [{}], invalid: [{ everywhere: true }] },
   'adminLogout.response': { valid: [{ loggedOut: true }], invalid: [{ loggedOut: false }] },
   'adminLogin.body': {

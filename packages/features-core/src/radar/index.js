@@ -1,0 +1,512 @@
+// @ts-check
+import {
+  createPrivateZone,
+  deletePrivateZone,
+  getRadarNearby,
+  getRadarSession,
+  getRadarSettings,
+  giveRadarConsent,
+  listPrivateZones,
+  putRadarSettings,
+  sendRadarPosition,
+  startRadarSession,
+  stopRadarSession,
+  waveAtRadarCard,
+  withdrawRadarConsent,
+} from '@vouch/api-client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFlags, useServices } from '../react.jsx';
+
+/**
+ * Vouch Radar for web and mobile (Phase 18, ADRs 0064 to 0071). The server decides who may be
+ * shown; these hooks only carry its answers. Three rules hold everywhere here:
+ * - a raw position is never kept: it goes from the phone to the server in one call and is never
+ *   put in the query cache, a mutation, a log or a monitoring event;
+ * - positions are sent only while a session is on, the screen is open and the app is in the
+ *   foreground, and never faster than the server's interval;
+ * - nothing finer than a band is shown (no distance, number, arrow or map).
+ */
+
+/** The flag that shows the Radar tab (`GET /v1/config` → `flags["radar.v1"]`). */
+export const RADAR_FLAG = 'radar.v1';
+
+/** The server accepts one position per 5 minutes; the client waits a little longer. */
+export const RADAR_PING_MS = 305_000;
+
+/** The rings, innermost first. */
+export const RADAR_BANDS = /** @type {const} */ ([
+  { band: 'very_close', labelKey: 'radar.band.veryClose', radius: 0.3 },
+  { band: 'nearby', labelKey: 'radar.band.nearby', radius: 0.62 },
+  { band: 'around', labelKey: 'radar.band.around', radius: 0.92 },
+]);
+
+/** The query keys of Radar. */
+export const radarKeys = Object.freeze({
+  all: /** @type {const} */ (['vouch', 'radar']),
+  settings: () => /** @type {const} */ (['vouch', 'radar', 'settings']),
+  session: () => /** @type {const} */ (['vouch', 'radar', 'session']),
+  nearby: () => /** @type {const} */ (['vouch', 'radar', 'nearby']),
+  zones: () => /** @type {const} */ (['vouch', 'radar', 'zones']),
+});
+
+/** Whether Radar is on for me. */
+export function useRadarEnabled() {
+  return new Map(Object.entries(useFlags())).get(RADAR_FLAG) === true;
+}
+
+/**
+ * What kind of problem an error is, for the screen to explain it. Restricted and "hidden" never
+ * say why (owner decision).
+ * @param {unknown} error
+ * @returns {'restricted' | 'disabled' | 'consent' | 'visibility' | 'accuracy' | 'inactive' | 'denied' | 'unavailable' | 'insecure' | 'offline' | 'error'}
+ */
+export function radarErrorKind(error) {
+  if (error instanceof PositionError) return error.kind;
+  const code = /** @type {{ code?: string } | null} */ (error)?.code;
+  switch (code) {
+    case 'FEATURE_RESTRICTED':
+      return 'restricted';
+    case 'FEATURE_DISABLED':
+      return 'disabled';
+    case 'CONSENT_REQUIRED':
+      return 'consent';
+    case 'RADAR_VISIBILITY_REQUIRED':
+      return 'visibility';
+    case 'RADAR_ACCURACY_TOO_LOW':
+      return 'accuracy';
+    case 'RADAR_NOT_ACTIVE':
+      return 'inactive';
+    default:
+      break;
+  }
+  return error instanceof TypeError || code === 'NETWORK_ERROR' ? 'offline' : 'error';
+}
+
+/** A position that could not be read. `kind` is what the screen explains. */
+export class PositionError extends Error {
+  /** @param {'denied' | 'unavailable' | 'insecure'} kind */
+  constructor(kind) {
+    super(kind);
+    this.name = 'PositionError';
+    this.kind = kind;
+  }
+}
+
+// --- Settings, consent and zones ------------------------------------------------------------
+
+/** My Radar choices. `data.consent` is whether the current consent text is accepted. */
+export function useRadarSettings({ enabled = true } = {}) {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: radarKeys.settings(),
+    queryFn: () => getRadarSettings(client),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Chooses who sees me (`matches_only`, `all_students` or `nobody`). */
+export function useUpdateRadarSettings() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    /** @param {'nobody' | 'matches_only' | 'all_students'} visibility */
+    mutationFn: (visibility) => putRadarSettings(client, { body: { visibility } }),
+    onSuccess: (settings) => {
+      queryClient.setQueryData(radarKeys.settings(), settings);
+      void queryClient.invalidateQueries({ queryKey: radarKeys.session() });
+      void queryClient.invalidateQueries({ queryKey: radarKeys.nearby() });
+    },
+  });
+}
+
+/** Agree to the Radar text the server expects, or withdraw (which ends Radar and deletes its data). */
+export function useRadarConsent() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: radarKeys.all });
+  const give = useMutation({
+    /** @param {string} textVersion */
+    mutationFn: (textVersion) => giveRadarConsent(client, { body: { textVersion } }),
+    onSuccess: refresh,
+  });
+  const withdraw = useMutation({
+    mutationFn: () => withdrawRadarConsent(client),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: radarKeys.nearby() });
+      return refresh();
+    },
+  });
+  return { give, withdraw };
+}
+
+/** My private places (ids only). */
+export function usePrivateZones({ enabled = true } = {}) {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: radarKeys.zones(),
+    queryFn: () => listPrivateZones(client),
+    enabled,
+    retry: false,
+  });
+}
+
+/** @returns {string} */
+const randomUuid = () => {
+  const bytes = new Uint8Array(16);
+  /** @type {any} */ (globalThis).crypto.getRandomValues(bytes);
+  // A UUIDv7-shaped id: 48 bits of time, then random.
+  const time = BigInt(Date.now());
+  bytes.set(
+    [40, 32, 24, 16, 8, 0].map((shift) => Number((time >> BigInt(shift)) & 0xffn)),
+    0,
+  );
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x70;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
+/**
+ * Marks the place I am at as private. The position is read, sent once and forgotten: it is
+ * never put in a mutation, a cache or a log.
+ */
+export function useCreatePrivateZone() {
+  const { client, newId } = useServices();
+  const queryClient = useQueryClient();
+  return useCallback(
+    /** @param {() => Promise<{ lat: number, lng: number, accuracyM: number }>} readPosition */
+    async (readPosition) => {
+      const position = await readPosition();
+      const zone = await createPrivateZone(client, {
+        params: { zoneId: (newId ?? randomUuid)() },
+        body: position,
+      });
+      await queryClient.invalidateQueries({ queryKey: radarKeys.zones() });
+      await queryClient.invalidateQueries({ queryKey: radarKeys.settings() });
+      return zone;
+    },
+    [client, newId, queryClient],
+  );
+}
+
+/** Forgets a private place. */
+export function useDeletePrivateZone() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    /** @param {string} zoneId */
+    mutationFn: (zoneId) => deletePrivateZone(client, { params: { zoneId } }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: radarKeys.zones() });
+      void queryClient.invalidateQueries({ queryKey: radarKeys.settings() });
+    },
+  });
+}
+
+// --- Session and nearby ---------------------------------------------------------------------
+
+/** My session: `off`, `visible` or `hidden`, and when it ends. Polled gently while on. */
+export function useRadarSession({ enabled = true } = {}) {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: radarKeys.session(),
+    queryFn: () => getRadarSession(client),
+    enabled,
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.state === 'off' ? false : 60_000),
+  });
+}
+
+/** Starts a session (minutes are clamped by the server) and `stop` ends it at once ("Hide me now"). */
+export function useRadarSessionActions() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  const set = (/** @type {unknown} */ session) => {
+    queryClient.setQueryData(radarKeys.session(), session);
+    void queryClient.invalidateQueries({ queryKey: radarKeys.nearby() });
+  };
+  const start = useMutation({
+    /** @param {number | undefined} minutes */
+    mutationFn: (minutes) => startRadarSession(client, { body: minutes ? { minutes } : {} }),
+    onSuccess: set,
+  });
+  const stop = useMutation({
+    mutationFn: () => stopRadarSession(client),
+    onSuccess: (session) => {
+      queryClient.removeQueries({ queryKey: radarKeys.nearby() });
+      set(session);
+    },
+  });
+  return { start, stop };
+}
+
+/**
+ * The people around me, in all bands at once (the screen filters by band). The server's answer
+ * only changes at my next accepted position, so this polls once a minute at most.
+ * @param {{ enabled?: boolean }} [options]
+ */
+export function useRadarNearby({ enabled = true } = {}) {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: radarKeys.nearby(),
+    queryFn: () => getRadarNearby(client),
+    enabled,
+    retry: false,
+    refetchInterval: 60_000,
+    // Never keep another person's card around after the screen is gone.
+    gcTime: 0,
+  });
+}
+
+/** Waves at a card. The answer is always `ok`; the screen shows "Waved" at once. */
+export function useWave() {
+  const { client } = useServices();
+  return useMutation({
+    /** @param {string} targetId  The person's public id. */
+    mutationFn: (targetId) => waveAtRadarCard(client, { body: { targetId } }),
+  });
+}
+
+// --- The ping loop --------------------------------------------------------------------------
+
+/**
+ * Sends a position while (and only while) the session is active AND the app is in the
+ * foreground, never sooner than `intervalMs` after the last one. Pure and timer-driven, so it is
+ * tested without a screen.
+ * @param {{
+ *   readPosition: () => Promise<{ lat: number, lng: number, accuracyM: number }>,
+ *   send: (position: { lat: number, lng: number, accuracyM: number }) => Promise<unknown>,
+ *   onError?: (error: unknown) => void,
+ *   intervalMs?: number,
+ *   now?: () => number,
+ *   setTimer?: (fn: () => void, ms: number) => unknown,
+ *   clearTimer?: (handle: unknown) => void,
+ * }} options
+ */
+export function createPingLoop({
+  readPosition,
+  send,
+  onError = () => {},
+  intervalMs = RADAR_PING_MS,
+  now = Date.now,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (handle) => clearTimeout(/** @type {any} */ (handle)),
+}) {
+  let active = false;
+  let foreground = true;
+  let lastSentAt = -Infinity;
+  let busy = false;
+  let timer = /** @type {unknown} */ (null);
+  let stopped = false;
+
+  const running = () => active && foreground && !stopped;
+  const cancel = () => {
+    if (timer !== null) clearTimer(timer);
+    timer = null;
+  };
+  const schedule = () => {
+    cancel();
+    if (!running()) return;
+    const wait = Math.max(0, lastSentAt + intervalMs - now());
+    timer = setTimer(() => void tick(), wait);
+  };
+  async function tick() {
+    timer = null;
+    if (!running() || busy) return;
+    if (now() - lastSentAt < intervalMs) return schedule();
+    busy = true;
+    // Set before the call so a slow reading can never lead to a faster second one.
+    lastSentAt = now();
+    try {
+      const position = await readPosition();
+      if (running()) await send(position);
+    } catch (error) {
+      onError(error);
+      // A refused permission will not fix itself by retrying.
+      if (error instanceof PositionError && error.kind === 'denied') active = false;
+    } finally {
+      busy = false;
+      schedule();
+    }
+  }
+  return {
+    /** @param {boolean} value */
+    setActive(value) {
+      active = value;
+      if (value) void tick();
+      else cancel();
+    },
+    /** @param {boolean} value */
+    setForeground(value) {
+      foreground = value;
+      if (value) void tick();
+      else cancel();
+    },
+    stop() {
+      stopped = true;
+      cancel();
+    },
+    lastSentAt: () => lastSentAt,
+  };
+}
+
+/**
+ * Keeps my position up to date while Radar is open. `foreground` is the platform's: web passes
+ * the page visibility, mobile the AppState.
+ * @param {{
+ *   active: boolean,
+ *   readPosition: () => Promise<{ lat: number, lng: number, accuracyM: number }>,
+ *   foreground: { get: () => boolean, subscribe: (listener: (visible: boolean) => void) => () => void },
+ *   intervalMs?: number,
+ * }} options
+ * @returns {{ error: ReturnType<typeof radarErrorKind> | null, clearError: () => void }}
+ */
+export function useRadarPing({ active, readPosition, foreground, intervalMs }) {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  const [error, setError] = useState(
+    /** @type {ReturnType<typeof radarErrorKind> | null} */ (null),
+  );
+  const loop = useRef(/** @type {ReturnType<typeof createPingLoop> | null} */ (null));
+  const read = useRef(readPosition);
+  read.current = readPosition;
+
+  useEffect(() => {
+    const instance = createPingLoop({
+      readPosition: () => read.current(),
+      send: async (position) => {
+        // Not a mutation: nothing may keep the position (cache, devtools, error reports).
+        const session = await sendRadarPosition(client, { body: position });
+        queryClient.setQueryData(radarKeys.session(), session);
+        setError(null);
+        await queryClient.invalidateQueries({ queryKey: radarKeys.nearby() });
+      },
+      onError: (e) => setError(radarErrorKind(e)),
+      ...(intervalMs ? { intervalMs } : {}),
+    });
+    loop.current = instance;
+    instance.setForeground(foreground.get());
+    const unsubscribe = foreground.subscribe((visible) => instance.setForeground(visible));
+    return () => {
+      unsubscribe();
+      instance.stop();
+      loop.current = null;
+    };
+  }, [client, queryClient, foreground, intervalMs]);
+
+  useEffect(() => {
+    loop.current?.setActive(active);
+  }, [active]);
+
+  return { error, clearError: () => setError(null) };
+}
+
+// --- Onboarding -----------------------------------------------------------------------------
+
+/**
+ * The first-use sequence (owner flow): the person has read the explainer, chosen who sees them
+ * and allowed location; now consent is recorded, the choice saved, the optional private place
+ * marked (reading the position only now), and the session started.
+ * @returns {(input: {
+ *   consentVersion: string,
+ *   visibility: 'matches_only' | 'all_students',
+ *   markZone: boolean,
+ *   readPosition: () => Promise<{ lat: number, lng: number, accuracyM: number }>,
+ *   minutes?: number,
+ * }) => Promise<{ zone: 'marked' | 'skipped' | 'failed' }>}
+ */
+export function useRadarOnboarding() {
+  const consent = useRadarConsent();
+  const settings = useUpdateRadarSettings();
+  const markZone = useCreatePrivateZone();
+  const { start } = useRadarSessionActions();
+  return useCallback(
+    async ({ consentVersion, visibility, markZone: wantZone, readPosition, minutes }) => {
+      await consent.give.mutateAsync(consentVersion);
+      await settings.mutateAsync(visibility);
+      /** @type {'marked' | 'skipped' | 'failed'} */
+      let zone = 'skipped';
+      if (wantZone) {
+        zone = await markZone(readPosition).then(
+          () => 'marked',
+          () => 'failed',
+        );
+      }
+      await start.mutateAsync(minutes);
+      return { zone };
+    },
+    [consent.give, settings, markZone, start],
+  );
+}
+
+// --- What to show ---------------------------------------------------------------------------
+
+/**
+ * The one state the Radar screen is in. Hidden covers a private place, a limit and a pending
+ * review alike (it never says which); restricted is generic.
+ * @param {{
+ *   enabled: boolean,
+ *   settings: { consent?: boolean, visibility?: string | null } | undefined,
+ *   session: { state?: string } | undefined,
+ *   nearby: { state?: string, cards?: unknown[] } | undefined,
+ *   errors: Array<ReturnType<typeof radarErrorKind> | null | undefined>,
+ *   permission: 'unknown' | 'granted' | 'denied',
+ *   loading: boolean,
+ * }} input
+ * @returns {'disabled' | 'loading' | 'restricted' | 'consent' | 'visibility' | 'permission' | 'offline' | 'error' | 'off' | 'accuracy' | 'hidden' | 'empty' | 'ready'}
+ */
+export function radarViewState({
+  enabled,
+  settings,
+  session,
+  nearby,
+  errors,
+  permission,
+  loading,
+}) {
+  if (!enabled) return 'disabled';
+  const kinds = new Set(errors.filter(Boolean));
+  if (kinds.has('restricted')) return 'restricted';
+  if (kinds.has('disabled')) return 'disabled';
+  if (loading || !settings) return kinds.has('offline') ? 'offline' : 'loading';
+  if (!settings.consent) return 'consent';
+  if (!settings.visibility || settings.visibility === 'nobody') return 'visibility';
+  if (kinds.has('denied') || permission === 'denied') return 'permission';
+  if (session?.state === undefined || session.state === 'off') return 'off';
+  if (kinds.has('offline')) return 'offline';
+  if (kinds.has('accuracy')) return 'accuracy';
+  if (kinds.has('error') || kinds.has('unavailable') || kinds.has('insecure')) return 'error';
+  if (session.state === 'hidden' || nearby?.state === 'hidden') return 'hidden';
+  return (nearby?.cards?.length ?? 0) === 0 ? 'empty' : 'ready';
+}
+
+/**
+ * Where a dot goes inside its ring: the ring's radius and the server's angle (degrees, 0 = up).
+ * Pure geometry on a unit disc; the angle is random-looking and says nothing about direction.
+ * @param {'very_close' | 'nearby' | 'around'} band @param {number} angle
+ * @returns {{ x: number, y: number }}  Centre-based, in -1..1.
+ */
+export function dotPosition(band, angle) {
+  const radius = RADAR_BANDS.find((b) => b.band === band)?.radius ?? 0.92;
+  const radians = (angle * Math.PI) / 180;
+  return { x: Math.sin(radians) * radius, y: -Math.cos(radians) * radius };
+}
+
+/** "mm:ss" for the countdown. @param {number} ms */
+export function countdownText(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** A ticking "time left" for a session end, once a second while it is on. @param {string | null | undefined} endsAt */
+export function useCountdown(endsAt) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!endsAt) return undefined;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [endsAt]);
+  return endsAt ? Math.max(0, new Date(endsAt).getTime() - now) : 0;
+}

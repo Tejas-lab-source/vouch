@@ -9,6 +9,7 @@ import { matchingEndpoints } from './matching.js';
 import { notificationsEndpoints } from './notifications.js';
 import { platformEndpoints } from './platform.js';
 import { profilesEndpoints } from './profiles.js';
+import { radarEndpoints } from './radar.js';
 import { safetyEndpoints } from './safety.js';
 
 /** Every v1 REST endpoint, grouped by owning module. */
@@ -23,6 +24,7 @@ export const ENDPOINTS = Object.freeze([
   ...safetyEndpoints,
   ...notificationsEndpoints,
   ...clubsEndpoints,
+  ...radarEndpoints,
   ...adminEndpoints,
 ]);
 
@@ -45,4 +47,5 @@ export * from './media.js';
 export * from './notifications.js';
 export * from './platform.js';
 export * from './profiles.js';
+export * from './radar.js';
 export * from './safety.js';

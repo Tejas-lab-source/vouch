@@ -6,6 +6,8 @@ import { ChatsScreen } from '../pages/chats/ChatsScreen.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
 import { FeedScreen } from '../pages/feed/FeedScreen.jsx';
 import { MatchesScreen } from '../pages/matches/MatchesScreen.jsx';
+import { RadarSettings } from '../features/radar/RadarSettings.jsx';
+import { RadarScreen } from '../pages/radar/RadarScreen.jsx';
 import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
 
 /**
@@ -36,6 +38,22 @@ export function createMobileRegistry() {
           { id: 'feed', order: 15, component: FeedScreen, props: { labelKey: 'home.tabs.feed' } },
         ],
         'settings.rows': [{ id: 'club-access', component: ClubAccessRow }],
+      },
+    }),
+    // Phase 18: Radar, while the `radar.v1` flag is on (off in production until the owner says).
+    defineClientFeature({
+      id: 'radar',
+      flag: 'radar.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'radar',
+            order: 17,
+            component: RadarScreen,
+            props: { labelKey: 'home.tabs.radar' },
+          },
+        ],
+        'settings.rows': [{ id: 'radar', component: RadarSettings }],
       },
     }),
     defineClientFeature({

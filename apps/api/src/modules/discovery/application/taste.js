@@ -92,6 +92,7 @@ export function makeTaste(deps) {
     /** `swipe.recorded.v1`: a like counts for the card's features, a pass only as a swipe. @param {any} p */
     onSwipeRecorded: (p) =>
       guarded(async () => {
+        if (p.source === 'radar') return;
         const card = (await source.featuresOf([p.targetId])).get(p.targetId);
         /** @type {Map<string, number>} */
         const pairs = new Map();

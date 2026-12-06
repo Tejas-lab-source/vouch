@@ -7,6 +7,7 @@ import { identityEvents } from './identity.js';
 import { matchingEvents } from './matching.js';
 import { mediaEvents } from './media.js';
 import { profilesEvents } from './profiles.js';
+import { radarEvents } from './radar.js';
 import { safetyEvents } from './safety.js';
 
 /** Every v1 domain event, keyed by full name (`noun.verb.vN`). */
@@ -22,6 +23,7 @@ export const EVENTS = Object.freeze(
       ...safetyEvents,
       ...adminEvents,
       ...clubsEvents,
+      ...radarEvents,
     ].map((event) => [event.name, event]),
   ),
 );
@@ -35,4 +37,5 @@ export * from './identity.js';
 export * from './matching.js';
 export * from './media.js';
 export * from './profiles.js';
+export * from './radar.js';
 export * from './safety.js';

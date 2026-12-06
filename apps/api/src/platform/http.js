@@ -6,7 +6,7 @@ import rateLimit from '@fastify/rate-limit';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { trace } from '@opentelemetry/api';
-import Fastify from 'fastify';
+import Fastify, { LogController } from 'fastify';
 import {
   jsonSchemaTransform,
   serializerCompiler,
@@ -19,6 +19,7 @@ import { enterContext } from './context.js';
 import { AppError, createErrorHandler, notFoundHandler } from './errors.js';
 import { compareVersions } from './flags.js';
 import { registerHealthRoutes } from './health.js';
+import { isRadarUrl } from './radar-privacy.js';
 
 /** Upper bound for receiving a whole request. */
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -116,6 +117,11 @@ export async function buildHttpServer({
     /** @type {unknown} */ (
       Fastify({
         loggerInstance: logger,
+        // Radar routes log nothing about the request itself (ADR 0070); the error handler logs a
+        // code. (A LogController is Fastify's non-deprecated way to switch request logs off.)
+        logController: new LogController({
+          disableRequestLogging: (/** @type {{ url?: string }} */ req) => isRadarUrl(req.url),
+        }),
         requestTimeout: REQUEST_TIMEOUT_MS,
         bodyLimit: BODY_LIMIT_BYTES,
         requestIdHeader: 'x-request-id',

@@ -16,6 +16,7 @@ import { eventually, makeKeys, startInfra, testEnv } from '../../platform/helper
 import { jpegWithGps } from '../media/images.js';
 
 export const DOMAIN = 'northfield.example.edu';
+export const CLUSTER = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e60';
 export const COLLEGE_ID = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
 const CLUSTER_ID = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e60';
 export const ADMIN_TOTP_KEY = Buffer.alloc(32, 7).toString('base64');
@@ -32,8 +33,9 @@ export const SIGNUP = {
  * runtime listening on a random port (REST, sockets and workers), captured email, alerts and
  * pushes, a switchable content check, and admin accounts with real TOTP sign-in.
  * @param {Record<string, string>} [env]
+ * @param {{ logStream?: import('pino').DestinationStream }} [options]  Captures every log line at debug level (Radar's sentinel scan).
  */
-export async function startBackend(env = {}) {
+export async function startBackend(env = {}, options = {}) {
   const [infra, s3] = await Promise.all([startInfra(), startTestStorage()]);
   const keys = await makeKeys({ kid: 'active-1' });
   await infra.admin`INSERT INTO platform.campus_clusters (id, name, city) VALUES (${CLUSTER_ID}, 'Test', 'Pune')`;
@@ -88,7 +90,10 @@ export async function startBackend(env = {}) {
       ...env,
     }),
   );
-  const logger = createLogger({ level: /** @type {any} */ (process.env.P10_LOG ?? 'silent') });
+  const logger = createLogger({
+    level: /** @type {any} */ (options.logStream ? 'debug' : (process.env.P10_LOG ?? 'silent')),
+    ...(options.logStream ? { destination: options.logStream } : {}),
+  });
   const devFace = createDevFaceVerification();
   /** @type {{ source: Buffer, target: Buffer }[]} */
   const faceCompares = [];

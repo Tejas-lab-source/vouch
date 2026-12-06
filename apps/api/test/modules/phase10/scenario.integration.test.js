@@ -212,6 +212,7 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
       'media',
       'notifications',
       'profiles',
+      'radar',
       'safety',
     ]);
     await eventually(async () => {

@@ -263,6 +263,7 @@ export function fakeDeps({
             purposes: c.purposes,
             grantedAt: c.at,
             withdrawnAt: c.withdrawnAt ?? null,
+            textVersion: c.textVersion ?? null,
           })),
       withdrawPurpose: async (userId, purpose, at) => {
         let n = 0;

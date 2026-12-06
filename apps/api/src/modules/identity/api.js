@@ -1,4 +1,5 @@
 // @ts-check
+import { makeRadarConsentQuery } from './application/radar-consent.js';
 import { makeSessionGuard, publicRevokeReason } from './application/sessions.js';
 import { makeUserQueries } from './application/users.js';
 import { makeGraduation } from './application/graduation.js';
@@ -18,6 +19,7 @@ import { collectPersonalData } from './application/account.js';
  *   sensitive routes of other modules (Phase 14).
  * - `sessionLiveness(sessionId, userId)`: `{ live, reason }` from Postgres, for the platform's
  *   per-request session check (ADR 0031). `reason` is what the client is told.
+ * - `radarConsentOf(userId)`: whether the user holds the current Radar consent (Phase 18).
  * - `graduationOf(userId)`: `{ gradYear, status, dueAt }` (Phase 15A).
  * - `placeLegalHold`, `releaseLegalHold`, `activeLegalHolds`, `contactsForLawfulRequest`
  *   (Phase 15A, ADR 0036): for the admin lawful-request tool only; decryptions are logged.
@@ -86,6 +88,8 @@ export function createIdentityApi(deps) {
           /** @type {{ now: () => Date }} */ (deps.clock).now(),
         ),
       ),
+    // Phase 18 (ADR 0070): `radarConsentOf(userId)`.
+    ...makeRadarConsentQuery(deps),
     /** Graduation state for the user's own profile (ADR 0038). @param {string} userId */
     graduationOf: (userId) => graduation.graduationFor(userId),
     /** @param {string} userId */

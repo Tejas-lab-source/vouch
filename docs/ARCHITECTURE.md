@@ -1316,6 +1316,32 @@ export const withQueryCache = ({ redis, key, ttlSeconds }) => (next) => async (i
 
 Swapping the hand-tuned ranker for a learned one is the same shape at the port level: a new `Ranker` adapter that calls the model service with a 150 ms timeout and falls back to the hand-tuned scorers.
 
+## 15A. Vouch Radar (Phase 18)
+
+Radar (ADRs 0064 to 0071) is a module with the usual layers (`api`, `ports`, `domain`, `application`, `adapters`).
+It is the only place that touches a position, and only for a moment.
+
+- **Data flow.** A client sends `PUT /v1/radar/position` while a session is on. The first function of the handler
+  snaps the position to a geohash-7 cell (about 150 m) and drops the coordinates; the cell centre goes to Redis
+  (`radar:geo:{cluster}` GEO set, `radar:exp:{cluster}` expiry set, `radar:u:{user}` session JSON), never to
+  Postgres, a log, an event or an error report. `radar.sweep` (every minute, `fast` queue) removes ended sessions;
+  reads ignore expired members anyway.
+- **Reading.** `GET /v1/radar/nearby` runs `GEOSEARCH` (1 km, 300 results), then eligibility at read time (discovery's
+  `eligibleAmong`: college rule, blocks, bans, preferences, the swipe rule), both visibility settings (ADR 0067),
+  private zones, restrictions and the shadow freeze, then bands from keyed-offset cell centres, the crowd rule (which
+  only widens), and an HMAC angle and order. The card has a band, an angle, "now/recently" and the match id for matched
+  people; nothing else about place.
+- **Waves.** `POST /v1/radar/waves` is a non-oracle (same answer and work for every target); it counts as a like with
+  `source='radar'` through `matching.waveLike`, so a mutual wave is an ordinary match (`match.created.v1`, chat).
+- **Safety.** `safety.feature_restrictions` (admin or automatic from weighted radar reports or anomalies) with a
+  review queue; one generic `FEATURE_RESTRICTED` for the person. Cell caps (4 an hour, 12 a day), a speed check and
+  the keyed offset blunt trilateration (ADR 0071).
+- **Clients.** `packages/features-core/src/radar` holds the hooks, the ping loop (only while the screen is open, a
+  session is active and the app or tab is in the foreground; never faster than 5 minutes) and the view states. Web
+  (`apps/web/src/pages/radar`) uses `navigator.geolocation`; mobile uses `expo-location` with foreground permission
+  only (a CI check keeps background location out).
+- **Switch.** Everything is behind the runtime flag `radar.v1` (off in production). Runbook: `docs/runbooks/radar.md`.
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions

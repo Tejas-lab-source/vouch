@@ -55,6 +55,12 @@
     "CONVERSATION_CLOSED": 409,
     "NOT_A_MEMBER": 403,
     "MESSAGE_REJECTED": 422,
+    "FEATURE_RESTRICTED": 403,
+    "CONSENT_REQUIRED": 403,
+    "RADAR_HIDDEN": 403,
+    "RADAR_NOT_ACTIVE": 409,
+    "RADAR_VISIBILITY_REQUIRED": 409,
+    "RADAR_ACCURACY_TOO_LOW": 422,
     "MFA_REQUIRED": 401,
     "IP_NOT_ALLOWED": 403
   },
@@ -313,6 +319,119 @@
         },
         "required": [
           "biometricConsent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "giveRadarConsent": {
+      "module": "identity",
+      "method": "POST",
+      "path": "/v1/me/consents/radar",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "textVersion": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          },
+          "required": [
+            "textVersion"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "radarConsent": {
+            "type": "boolean",
+            "const": true
+          },
+          "textVersion": {
+            "type": "string",
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "radarConsent",
+          "textVersion"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "withdrawRadarConsent": {
+      "module": "identity",
+      "method": "DELETE",
+      "path": "/v1/me/consents/radar",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "radarConsent": {
+            "type": "boolean",
+            "const": false
+          }
+        },
+        "required": [
+          "radarConsent"
         ],
         "additionalProperties": false
       }
@@ -1634,6 +1753,12 @@
             "minLength": 1,
             "maxLength": 40
           },
+          "supportEmail": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "description": "Where students contact support (from SUPPORT_EMAIL); shown on the help pages."
+          },
           "flags": {
             "type": "object",
             "propertyNames": {
@@ -1781,6 +1906,7 @@
           "minSupportedVersion",
           "latestVersion",
           "privacyNoticeVersion",
+          "supportEmail",
           "flags",
           "college",
           "limits",
@@ -9253,7 +9379,8 @@
               "type": "string",
               "enum": [
                 "profile",
-                "chat"
+                "chat",
+                "radar"
               ]
             },
             "reason": {
@@ -15019,6 +15146,1271 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "waveAtRadarCard": {
+      "module": "radar",
+      "method": "POST",
+      "path": "/v1/radar/waves",
+      "auth": "user",
+      "idempotency": "body",
+      "idempotencyField": "targetId",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "targetId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+              "description": "Random public id of a user. Internal user UUIDs are never exposed."
+            }
+          },
+          "required": [
+            "targetId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getRadarNearby": {
+      "module": "radar",
+      "method": "GET",
+      "path": "/v1/radar/nearby",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "visible",
+              "hidden"
+            ]
+          },
+          "cards": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "card": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": 18,
+                      "maximum": 99
+                    },
+                    "gender": {
+                      "type": "number",
+                      "enum": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "description": "0 = woman, 1 = man, 2 = non-binary."
+                    },
+                    "collegeName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "bio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photos": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "w400": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "400 px variant, used in decks."
+                          },
+                          "w1080": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "1080 px variant, used in detail views."
+                          }
+                        },
+                        "required": [
+                          "w400",
+                          "w1080"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                          },
+                          "schemaVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "data": {
+                            "description": "Validated against the zod schema registered for `type`."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "schemaVersion",
+                          "position",
+                          "data"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "verification": {
+                      "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                      "type": "string",
+                      "enum": [
+                        "college",
+                        "id"
+                      ]
+                    },
+                    "collegeShortName": {
+                      "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "lookingFor": {
+                      "description": "Phase 16 (ADR 0049).",
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    "interests": {
+                      "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "prompts": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "promptId": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "promptId",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lifestyle": {
+                      "type": "object",
+                      "properties": {
+                        "drinking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "smoking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "workout": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often"
+                          ]
+                        },
+                        "diet": {
+                          "type": "string",
+                          "enum": [
+                            "vegetarian",
+                            "eggetarian",
+                            "non_vegetarian",
+                            "vegan",
+                            "jain",
+                            "prefer_not"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "languages": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "homeState": {
+                      "type": "string",
+                      "enum": [
+                        "IN-AP",
+                        "IN-AR",
+                        "IN-AS",
+                        "IN-BR",
+                        "IN-CG",
+                        "IN-GA",
+                        "IN-GJ",
+                        "IN-HR",
+                        "IN-HP",
+                        "IN-JH",
+                        "IN-KA",
+                        "IN-KL",
+                        "IN-MP",
+                        "IN-MH",
+                        "IN-MN",
+                        "IN-ML",
+                        "IN-MZ",
+                        "IN-NL",
+                        "IN-OD",
+                        "IN-PB",
+                        "IN-RJ",
+                        "IN-SK",
+                        "IN-TN",
+                        "IN-TS",
+                        "IN-TR",
+                        "IN-UP",
+                        "IN-UK",
+                        "IN-WB",
+                        "IN-AN",
+                        "IN-CH",
+                        "IN-DH",
+                        "IN-DL",
+                        "IN-JK",
+                        "IN-LA",
+                        "IN-LD",
+                        "IN-PY"
+                      ]
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": 130,
+                      "maximum": 220
+                    },
+                    "course": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "relationshipStyle": {
+                      "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "age",
+                    "gender",
+                    "collegeName",
+                    "bio",
+                    "photos",
+                    "sections"
+                  ],
+                  "additionalProperties": false
+                },
+                "band": {
+                  "type": "string",
+                  "enum": [
+                    "very_close",
+                    "nearby",
+                    "around"
+                  ]
+                },
+                "angle": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 359
+                },
+                "activity": {
+                  "type": "string",
+                  "enum": [
+                    "now",
+                    "recently"
+                  ],
+                  "description": "`now` = active in the last 10 minutes."
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "matched"
+                  ]
+                },
+                "matchId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "description": "Match id (UUIDv7)."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Set for a matched person (\"Matched · Open chat\")."
+                }
+              },
+              "required": [
+                "card",
+                "band",
+                "angle",
+                "activity",
+                "relation",
+                "matchId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "state",
+          "cards"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getRadarSession": {
+      "module": "radar",
+      "method": "GET",
+      "path": "/v1/radar/session",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "visible",
+              "hidden"
+            ],
+            "description": "`off` (no session), `visible`, or `hidden` (a session is on but you are not shown; no reason is given)."
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the session ends by itself; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "state",
+          "endsAt",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "startRadarSession": {
+      "module": "radar",
+      "method": "POST",
+      "path": "/v1/radar/session",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "CONSENT_REQUIRED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "RADAR_VISIBILITY_REQUIRED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "minutes": {
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 240
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "visible",
+              "hidden"
+            ],
+            "description": "`off` (no session), `visible`, or `hidden` (a session is on but you are not shown; no reason is given)."
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the session ends by itself; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "state",
+          "endsAt",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "stopRadarSession": {
+      "module": "radar",
+      "method": "DELETE",
+      "path": "/v1/radar/session",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "visible",
+              "hidden"
+            ],
+            "description": "`off` (no session), `visible`, or `hidden` (a session is on but you are not shown; no reason is given)."
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the session ends by itself; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "state",
+          "endsAt",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sendRadarPosition": {
+      "module": "radar",
+      "method": "PUT",
+      "path": "/v1/radar/position",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "RADAR_NOT_ACTIVE",
+        "RADAR_ACCURACY_TOO_LOW",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lng": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "accuracyM": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000,
+              "description": "Reported accuracy, in metres."
+            }
+          },
+          "required": [
+            "lat",
+            "lng",
+            "accuracyM"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "off",
+              "visible",
+              "hidden"
+            ],
+            "description": "`off` (no session), `visible`, or `hidden` (a session is on but you are not shown; no reason is given)."
+          },
+          "endsAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the session ends by itself; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "state",
+          "endsAt",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getRadarSettings": {
+      "module": "radar",
+      "method": "GET",
+      "path": "/v1/me/radar-settings",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until you choose. Radar cannot start without `matches_only` or `all_students`."
+          },
+          "consent": {
+            "type": "boolean",
+            "description": "Whether the current Radar consent text is accepted."
+          },
+          "consentVersion": {
+            "type": "string",
+            "description": "The Radar consent text version the server expects."
+          },
+          "privateZones": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "privateZonesMax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "zonesNeedRefresh": {
+            "type": "boolean",
+            "description": "True when old private zones stopped matching."
+          },
+          "sessionMinutesDefault": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991
+          },
+          "sessionMinutesMax": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "visibility",
+          "consent",
+          "consentVersion",
+          "privateZones",
+          "privateZonesMax",
+          "zonesNeedRefresh",
+          "sessionMinutesDefault",
+          "sessionMinutesMax"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "putRadarSettings": {
+      "module": "radar",
+      "method": "PUT",
+      "path": "/v1/me/radar-settings",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "visibility": {
+              "type": "string",
+              "enum": [
+                "nobody",
+                "matches_only",
+                "all_students"
+              ]
+            }
+          },
+          "required": [
+            "visibility"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until you choose. Radar cannot start without `matches_only` or `all_students`."
+          },
+          "consent": {
+            "type": "boolean",
+            "description": "Whether the current Radar consent text is accepted."
+          },
+          "consentVersion": {
+            "type": "string",
+            "description": "The Radar consent text version the server expects."
+          },
+          "privateZones": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "privateZonesMax": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "zonesNeedRefresh": {
+            "type": "boolean",
+            "description": "True when old private zones stopped matching."
+          },
+          "sessionMinutesDefault": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991
+          },
+          "sessionMinutesMax": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "visibility",
+          "consent",
+          "consentVersion",
+          "privateZones",
+          "privateZonesMax",
+          "zonesNeedRefresh",
+          "sessionMinutesDefault",
+          "sessionMinutesMax"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "listPrivateZones": {
+      "module": "radar",
+      "method": "GET",
+      "path": "/v1/me/radar/private-zones",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "zoneId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "Radar private zone id (UUIDv7, chosen by the client)."
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "zoneId",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createPrivateZone": {
+      "module": "radar",
+      "method": "PUT",
+      "path": "/v1/me/radar/private-zones/{zoneId}",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "CONFLICT",
+        "RADAR_ACCURACY_TOO_LOW",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "zoneId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Radar private zone id (UUIDv7, chosen by the client)."
+            }
+          },
+          "required": [
+            "zoneId"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lng": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "accuracyM": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000,
+              "description": "Reported accuracy, in metres."
+            }
+          },
+          "required": [
+            "lat",
+            "lng",
+            "accuracyM"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "zoneId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "Radar private zone id (UUIDv7, chosen by the client)."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "zoneId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "deletePrivateZone": {
+      "module": "radar",
+      "method": "DELETE",
+      "path": "/v1/me/radar/private-zones/{zoneId}",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "zoneId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Radar private zone id (UUIDv7, chosen by the client)."
+            }
+          },
+          "required": [
+            "zoneId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "removed"
         ],
         "additionalProperties": false
       }
@@ -24474,7 +25866,8 @@
                   "type": "string",
                   "enum": [
                     "profile",
-                    "chat"
+                    "chat",
+                    "radar"
                   ]
                 },
                 "reason": {
@@ -24695,7 +26088,8 @@
             "type": "string",
             "enum": [
               "profile",
-              "chat"
+              "chat",
+              "radar"
             ]
           },
           "reason": {
@@ -25318,7 +26712,8 @@
             "type": "string",
             "enum": [
               "profile",
-              "chat"
+              "chat",
+              "radar"
             ]
           },
           "reason": {
@@ -27244,6 +28639,912 @@
         "additionalProperties": false
       }
     },
+    "adminListRestrictions": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/restrictions",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,200}$"
+            },
+            "limit": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "active": {
+              "type": "string"
+            },
+            "review": {
+              "default": "any",
+              "type": "string",
+              "enum": [
+                "pending",
+                "any"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "restrictionId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "Feature restriction id (UUIDv7, admin API only)."
+                },
+                "userId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                  "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                },
+                "feature": {
+                  "type": "string",
+                  "enum": [
+                    "radar"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "admin",
+                    "auto"
+                  ]
+                },
+                "trigger": {
+                  "type": "string",
+                  "enum": [
+                    "admin",
+                    "reports",
+                    "anomaly"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "expiresAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "liftedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "review": {
+                  "type": "string",
+                  "enum": [
+                    "not_needed",
+                    "pending",
+                    "kept",
+                    "lifted"
+                  ]
+                },
+                "reviewedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "restrictionId",
+                "userId",
+                "feature",
+                "source",
+                "trigger",
+                "reason",
+                "createdAt",
+                "expiresAt",
+                "liftedAt",
+                "review",
+                "reviewedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,200}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetRestriction": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/restrictions/{id}",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Feature restriction id (UUIDv7, admin API only)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "restrictionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "Feature restriction id (UUIDv7, admin API only)."
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "feature": {
+            "type": "string",
+            "enum": [
+              "radar"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "auto"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "reports",
+              "anomaly"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liftedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "type": "string",
+            "enum": [
+              "not_needed",
+              "pending",
+              "kept",
+              "lifted"
+            ]
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reports": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reportId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "Report id (UUIDv7)."
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "weight": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "reportId",
+                "reason",
+                "createdAt",
+                "weight"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "anomalyCount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Discarded pings, for an anomaly restriction."
+          }
+        },
+        "required": [
+          "restrictionId",
+          "userId",
+          "feature",
+          "source",
+          "trigger",
+          "reason",
+          "createdAt",
+          "expiresAt",
+          "liftedAt",
+          "review",
+          "reviewedAt",
+          "reports",
+          "anomalyCount"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminCreateRestriction": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/restrictions",
+      "auth": "admin",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "CONFLICT",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "userId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+              "description": "Random public id of a user. Internal user UUIDs are never exposed."
+            },
+            "feature": {
+              "type": "string",
+              "enum": [
+                "radar"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "expiresAt": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            }
+          },
+          "required": [
+            "userId",
+            "feature",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "restrictionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "Feature restriction id (UUIDv7, admin API only)."
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "feature": {
+            "type": "string",
+            "enum": [
+              "radar"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "auto"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "reports",
+              "anomaly"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liftedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "type": "string",
+            "enum": [
+              "not_needed",
+              "pending",
+              "kept",
+              "lifted"
+            ]
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "restrictionId",
+          "userId",
+          "feature",
+          "source",
+          "trigger",
+          "reason",
+          "createdAt",
+          "expiresAt",
+          "liftedAt",
+          "review",
+          "reviewedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminLiftRestriction": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/restrictions/{id}/lift",
+      "auth": "admin",
+      "idempotency": "path",
+      "idempotencyField": "id",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Feature restriction id (UUIDv7, admin API only)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "restrictionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "Feature restriction id (UUIDv7, admin API only)."
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "feature": {
+            "type": "string",
+            "enum": [
+              "radar"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "auto"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "reports",
+              "anomaly"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liftedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "type": "string",
+            "enum": [
+              "not_needed",
+              "pending",
+              "kept",
+              "lifted"
+            ]
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "restrictionId",
+          "userId",
+          "feature",
+          "source",
+          "trigger",
+          "reason",
+          "createdAt",
+          "expiresAt",
+          "liftedAt",
+          "review",
+          "reviewedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminReviewRestriction": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/restrictions/{id}/review",
+      "auth": "admin",
+      "idempotency": "path",
+      "idempotencyField": "id",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Feature restriction id (UUIDv7, admin API only)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "decision": {
+              "type": "string",
+              "const": "keep"
+            }
+          },
+          "required": [
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "restrictionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "Feature restriction id (UUIDv7, admin API only)."
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "feature": {
+            "type": "string",
+            "enum": [
+              "radar"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "auto"
+            ]
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "reports",
+              "anomaly"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "expiresAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "liftedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review": {
+            "type": "string",
+            "enum": [
+              "not_needed",
+              "pending",
+              "kept",
+              "lifted"
+            ]
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "restrictionId",
+          "userId",
+          "feature",
+          "source",
+          "trigger",
+          "reason",
+          "createdAt",
+          "expiresAt",
+          "liftedAt",
+          "review",
+          "reviewedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
     "adminListAuditLog": {
       "module": "admin",
       "method": "GET",
@@ -29093,6 +31394,12 @@
                         "CONVERSATION_CLOSED",
                         "NOT_A_MEMBER",
                         "MESSAGE_REJECTED",
+                        "FEATURE_RESTRICTED",
+                        "CONSENT_REQUIRED",
+                        "RADAR_HIDDEN",
+                        "RADAR_NOT_ACTIVE",
+                        "RADAR_VISIBILITY_REQUIRED",
+                        "RADAR_ACCURACY_TOO_LOW",
                         "MFA_REQUIRED",
                         "IP_NOT_ALLOWED"
                       ]
@@ -29360,6 +31667,12 @@
                         "CONVERSATION_CLOSED",
                         "NOT_A_MEMBER",
                         "MESSAGE_REJECTED",
+                        "FEATURE_RESTRICTED",
+                        "CONSENT_REQUIRED",
+                        "RADAR_HIDDEN",
+                        "RADAR_NOT_ACTIVE",
+                        "RADAR_VISIBILITY_REQUIRED",
+                        "RADAR_ACCURACY_TOO_LOW",
                         "MFA_REQUIRED",
                         "IP_NOT_ALLOWED"
                       ]
@@ -29505,6 +31818,12 @@
                         "CONVERSATION_CLOSED",
                         "NOT_A_MEMBER",
                         "MESSAGE_REJECTED",
+                        "FEATURE_RESTRICTED",
+                        "CONSENT_REQUIRED",
+                        "RADAR_HIDDEN",
+                        "RADAR_NOT_ACTIVE",
+                        "RADAR_VISIBILITY_REQUIRED",
+                        "RADAR_ACCURACY_TOO_LOW",
                         "MFA_REQUIRED",
                         "IP_NOT_ALLOWED"
                       ]
@@ -30251,6 +32570,29 @@
         "additionalProperties": false
       }
     },
+    "user.radar_consent_withdrawn.v1": {
+      "producer": "identity",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "withdrawnAt"
+        ],
+        "additionalProperties": false
+      }
+    },
     "user.erasure_deferred.v1": {
       "producer": "identity",
       "payload": {
@@ -30754,6 +33096,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "source": {
+            "description": "Phase 18: what the second like came from. Absent means `deck`.",
+            "type": "string",
+            "enum": [
+              "deck",
+              "radar"
+            ]
           }
         },
         "required": [
@@ -30841,6 +33191,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "source": {
+            "description": "Phase 18: `radar` for a wave. Absent means `deck`. Recommendations ignore radar.",
+            "type": "string",
+            "enum": [
+              "deck",
+              "radar"
+            ]
           }
         },
         "required": [
@@ -31317,7 +33675,8 @@
             "type": "string",
             "enum": [
               "profile",
-              "chat"
+              "chat",
+              "radar"
             ]
           },
           "reason": {
@@ -31442,6 +33801,78 @@
         "required": [
           "userId",
           "banId",
+          "liftedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "feature.restricted.v1": {
+      "producer": "safety",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "feature": {
+            "type": "string",
+            "enum": [
+              "radar"
+            ]
+          },
+          "restrictionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "restrictedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "feature",
+          "restrictionId",
+          "restrictedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "feature.restriction_lifted.v1": {
+      "producer": "safety",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "feature": {
+            "type": "string",
+            "enum": [
+              "radar"
+            ]
+          },
+          "restrictionId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "liftedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "feature",
+          "restrictionId",
           "liftedAt"
         ],
         "additionalProperties": false
@@ -31735,6 +34166,48 @@
         ],
         "additionalProperties": false
       }
+    },
+    "radar.anomaly.v1": {
+      "producer": "radar",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "speed"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "windowHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "kind",
+          "count",
+          "windowHours",
+          "at"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "jobs": {
@@ -31904,6 +34377,7 @@
             "type": "string",
             "enum": [
               "match.new",
+              "match.radar",
               "message.new",
               "likes.digest",
               "security.new_sign_in",
@@ -32048,6 +34522,14 @@
     },
     "discovery.fairnessMonthly": {
       "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "radar.sweep": {
+      "queue": "fast",
       "payload": {
         "type": "object",
         "properties": {},
@@ -33483,6 +35965,12 @@
                   "CONVERSATION_CLOSED",
                   "NOT_A_MEMBER",
                   "MESSAGE_REJECTED",
+                  "FEATURE_RESTRICTED",
+                  "CONSENT_REQUIRED",
+                  "RADAR_HIDDEN",
+                  "RADAR_NOT_ACTIVE",
+                  "RADAR_VISIBILITY_REQUIRED",
+                  "RADAR_ACCURACY_TOO_LOW",
                   "MFA_REQUIRED",
                   "IP_NOT_ALLOWED"
                 ]
@@ -34465,6 +36953,12 @@
         "minLength": 1,
         "maxLength": 40
       },
+      "supportEmail": {
+        "type": "string",
+        "format": "email",
+        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+        "description": "Where students contact support (from SUPPORT_EMAIL); shown on the help pages."
+      },
       "flags": {
         "type": "object",
         "propertyNames": {
@@ -34612,6 +37106,7 @@
       "minSupportedVersion",
       "latestVersion",
       "privacyNoticeVersion",
+      "supportEmail",
       "flags",
       "college",
       "limits",

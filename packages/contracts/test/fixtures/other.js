@@ -310,6 +310,13 @@ export const eventFixtures = {
         direction: 'like',
         swipedAt: s.TS,
       }),
+      envelope('swipe.recorded.v1', 1, {
+        swiperId: s.ID,
+        targetId: s.ID2,
+        direction: 'like',
+        swipedAt: s.TS,
+        source: 'radar',
+      }),
     ],
     invalid: [
       envelope('swipe.recorded.v1', 1, {
@@ -348,6 +355,14 @@ export const eventFixtures = {
         userHigh: s.ID2,
         firstLikerId: s.ID2,
         createdAt: s.TS,
+      }),
+      envelope('match.created.v1', 1, {
+        matchId: s.ID,
+        userLow: s.ID,
+        userHigh: s.ID2,
+        firstLikerId: s.ID2,
+        createdAt: s.TS,
+        source: 'radar',
       }),
     ],
     invalid: [
@@ -702,6 +717,60 @@ export const jobFixtures = {
     ],
     invalid: [envelope('user.biometric_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
   },
+  'event.user.radar_consent_withdrawn.v1': {
+    valid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
+    invalid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID })],
+  },
+  'event.radar.anomaly.v1': {
+    valid: [
+      envelope('radar.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'speed',
+        count: 3,
+        windowHours: 24,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('radar.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'speed',
+        count: 3,
+        windowHours: 24,
+        at: s.TS,
+        speedMps: 80,
+      }),
+    ],
+  },
+  'event.feature.restricted.v1': {
+    valid: [
+      envelope('feature.restricted.v1', 1, {
+        userId: s.ID,
+        feature: 'radar',
+        restrictionId: s.ID2,
+        restrictedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('feature.restricted.v1', 1, {
+        userId: s.ID,
+        feature: 'chat',
+        restrictionId: s.ID2,
+        restrictedAt: s.TS,
+      }),
+    ],
+  },
+  'event.feature.restriction_lifted.v1': {
+    valid: [
+      envelope('feature.restriction_lifted.v1', 1, {
+        userId: s.ID,
+        feature: 'radar',
+        restrictionId: s.ID2,
+        liftedAt: s.TS,
+      }),
+    ],
+    invalid: [envelope('feature.restriction_lifted.v1', 1, { userId: s.ID, feature: 'radar' })],
+  },
   'event.user.erasure_deferred.v1': {
     valid: [envelope('user.erasure_deferred.v1', 1, { userId: s.ID, deletedAt: s.TS })],
     invalid: [envelope('user.erasure_deferred.v1', 1, { userId: 'u1', deletedAt: s.TS })],
@@ -709,6 +778,7 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.radar.sweep': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.tasteSnapshot': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.metricsDaily': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.fairnessMonthly': { valid: [{}], invalid: [{ limit: 5 }] },

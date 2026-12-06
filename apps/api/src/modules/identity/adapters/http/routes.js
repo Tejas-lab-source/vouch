@@ -15,6 +15,8 @@ import {
   setGradYear,
   giveBiometricConsent,
   withdrawBiometricConsent,
+  giveRadarConsent,
+  withdrawRadarConsent,
   getNoticeConsent,
   acceptNotice,
   verifyOtp,
@@ -50,6 +52,8 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} getNoticeConsent
  * @property {import('../../../../platform/use-case.js').Handler} acceptNotice
  * @property {import('../../../../platform/use-case.js').Handler} withdrawBiometricConsent
+ * @property {import('../../../../platform/use-case.js').Handler} giveRadarConsent
+ * @property {import('../../../../platform/use-case.js').Handler} withdrawRadarConsent
  * @property {import('../../../../platform/use-case.js').Handler} requestReverifyOtp
  * @property {import('../../../../platform/use-case.js').Handler} reverify
  * @property {import('../../../../platform/use-case.js').Handler} requestPhoneOtp
@@ -163,6 +167,16 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(giveBiometricConsent, async (request) =>
         handlers.giveBiometricConsent(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(giveRadarConsent, async (request) =>
+        handlers.giveRadarConsent(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(withdrawRadarConsent, async (request) =>
+        handlers.withdrawRadarConsent({}, contextOf(request)),
       ),
     );
     // Phase 15B (D10): a new privacy notice is asked for at the next sign-in.

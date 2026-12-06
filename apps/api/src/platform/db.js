@@ -11,6 +11,7 @@ export const DB_MODULES = Object.freeze([
   'profiles',
   'media',
   'clubs',
+  'radar',
   'safety',
   'discovery',
   'matching',

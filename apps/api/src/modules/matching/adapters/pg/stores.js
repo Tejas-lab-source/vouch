@@ -13,10 +13,10 @@ export function createMatchingStores(tx) {
 
   return {
     swipes: {
-      insertLike: async (swiperId, targetId, at) =>
+      insertLike: async (swiperId, targetId, at, source = 'deck') =>
         (
-          await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at)
-            VALUES (${swiperId}, ${targetId}, 1, ${at}) ON CONFLICT DO NOTHING`
+          await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at, source)
+            VALUES (${swiperId}, ${targetId}, 1, ${at}, ${source}) ON CONFLICT DO NOTHING`
         ).count === 1,
       // One round trip under the pair lock: the like back, and whether the pair ever unmatched.
       pairState: async (me, targetId, userLow, userHigh) => {
@@ -50,7 +50,7 @@ export function createMatchingStores(tx) {
         Number(
           (
             await tx`SELECT count(*)::int AS n FROM matching.swipes l
-              WHERE l.target_id = ${userId} AND l.direction = 1
+              WHERE l.target_id = ${userId} AND l.direction = 1 AND l.source = 'deck'
                 AND NOT EXISTS (SELECT 1 FROM matching.swipes s
                   WHERE s.swiper_id = ${userId} AND s.target_id = l.swiper_id)
                 AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
@@ -60,7 +60,7 @@ export function createMatchingStores(tx) {
       pendingLikesBatch: async (afterId, limit) =>
         /** @type {any} */ (
           await tx`SELECT l.target_id AS user_id, count(*)::int AS likes FROM matching.swipes l
-            WHERE l.direction = 1
+            WHERE l.direction = 1 AND l.source = 'deck'
               AND (${afterId}::uuid IS NULL OR l.target_id > ${afterId}::uuid)
               AND NOT EXISTS (SELECT 1 FROM matching.swipes s
                 WHERE s.swiper_id = l.target_id AND s.target_id = l.swiper_id)

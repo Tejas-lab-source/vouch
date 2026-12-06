@@ -95,6 +95,8 @@ export const JOBS = Object.freeze(
           userId: Uuidv7,
           template: z.enum([
             'match.new',
+            // Phase 18: a match that began with a Radar wave (no location wording).
+            'match.radar',
             'message.new',
             'likes.digest',
             'security.new_sign_in',
@@ -208,6 +210,15 @@ export const JOBS = Object.freeze(
           'Monthly (the 2nd): the fairness report for the month before: exposure and like ' +
           'distribution, new-profile exposure and gender in aggregate. Never religion, caste, ' +
           'language, home state or diet.',
+        payload: z.strictObject({}),
+      }),
+      // Phase 18 (ADR 0065)
+      defineJob({
+        name: 'radar.sweep',
+        queue: 'fast',
+        description:
+          'Every minute: remove Radar members whose session has ended from the live position ' +
+          'sets (cost follows the number of expired members, not the number of members).',
         payload: z.strictObject({}),
       }),
       // Phase 15B (ADRs 0043–0045)

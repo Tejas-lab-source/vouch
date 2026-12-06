@@ -1241,6 +1241,24 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 ---
 
+### Phase 18 — Vouch Radar (v1) (added by the owner, 2026-12-06)
+
+> Added at the owner's explicit request, like Phases 15A, 15B, 16 and 17 (which are tracked in `docs/PROGRESS.md` and `docs/phases/`). Part A applies unchanged: no coding until "Approved: start Phase 18".
+
+**Objective.** Opt-in, mutual, location-based discovery shown only as three distance bands (very close under 250 m, nearby under 500 m, around under 1 km), with no distances, coordinates or places ever returned. A mutual wave creates a normal match.
+
+**Depends on.** Phases 7, 8, 10, 15A and 17 (discovery read check, matching, safety, verification, consents).
+
+**Stages.** 1 feature restrictions and the radar consent; 2 radar module backend (sessions, ping, snapping, Redis, sweeper, settings, private zones); 3 nearby query (read check reuse, bands, crowd rule, angles, rate limits, trilateration caps); 4 wave to match, radar reports, auto-restriction; 5 web, mobile and admin UI; 6 invariants, e2e, load test, notice draft, runbook, report.
+
+**Out of scope.** Campus spot check-ins, club event check-ins, radar signals in recommendations, background location, an in-app notification list.
+
+**Plan and decisions.** `docs/phases/phase-18-radar-start-plan.md` and ADRs 0064 to 0071.
+
+**Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; waiting for "Approved: Phase 18". `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
+
+---
+
 ## Part D — Templates
 
 ### D.1 Phase Start Plan (send before coding; then stop)

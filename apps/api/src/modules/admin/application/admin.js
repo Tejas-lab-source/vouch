@@ -555,6 +555,50 @@ export function makeAdmin(deps) {
     async ({ id }, staff, trail) => moderation.liftBan(id, staff.id, trail),
   );
 
+  // Phase 18 (ADR 0069): feature restrictions and their review queue.
+  const listRestrictions = reader(
+    'listRestrictions',
+    'moderator',
+    /** @param {any} q */ (q) => moderation.listRestrictions(q),
+  );
+  const getRestriction = reader(
+    'getRestriction',
+    'moderator',
+    /** @param {{ id: string }} input */ ({ id }) => moderation.getRestriction(id),
+  );
+  const createRestriction = action(
+    'createRestriction',
+    'admin',
+    /** @param {{ userId: string, feature: 'radar', reason: string, expiresAt?: string }} input */
+    async ({ userId, feature, reason, expiresAt }, staff, trail) => {
+      const user = await userIdOf(userId);
+      if (user.status === 'deleted') throw new ServiceError('NOT_FOUND');
+      return moderation.createRestriction({
+        userId: user.id,
+        feature,
+        reason,
+        source: 'admin',
+        trigger: 'admin',
+        expiresAt: expiresAt ?? null,
+        actorId: staff.id,
+        trail,
+        targetId: userId,
+      });
+    },
+  );
+  const liftRestriction = action(
+    'liftRestriction',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => moderation.liftRestriction(id, staff.id, trail),
+  );
+  const reviewRestriction = action(
+    'reviewRestriction',
+    'moderator',
+    /** @param {{ id: string, decision: 'keep' }} input */
+    async ({ id }, staff, trail) => moderation.keepRestriction(id, staff.id, trail),
+  );
+
   // --- Audit log and flags --------------------------------------------------------------
 
   const listAuditLog = reader(
@@ -621,9 +665,22 @@ export function makeAdmin(deps) {
     discoveryAdmin().fairness(),
   );
 
-  const listFlags = reader('listFlags', 'admin', async () => ({
-    items: (await read((stores) => stores.flags.list())).map(flagView),
-  }));
+  /**
+   * Flags the apps know about that may have no stored row yet; they are listed (off, no rules)
+   * so staff can find and turn them on. Phase 18: `radar.v1` stays off until the owner says.
+   */
+  const KNOWN_FLAGS = ['radar.v1'];
+  const listFlags = reader('listFlags', 'admin', async () => {
+    const stored = (await read((stores) => stores.flags.list())).map(flagView);
+    const have = new Set(stored.map((/** @type {{ key: string }} */ f) => f.key));
+    const missing = KNOWN_FLAGS.filter((key) => !have.has(key)).map((key) => ({
+      key,
+      enabled: false,
+      rules: [],
+      updatedAt: new Date(0).toISOString(),
+    }));
+    return { items: [...stored, ...missing] };
+  });
 
   const putFlag = action(
     'putFlag',
@@ -711,6 +768,11 @@ export function makeAdmin(deps) {
     listBans,
     createBan,
     liftBan,
+    listRestrictions,
+    getRestriction,
+    createRestriction,
+    liftRestriction,
+    reviewRestriction,
     listAuditLog,
     listFlags,
     putFlag,

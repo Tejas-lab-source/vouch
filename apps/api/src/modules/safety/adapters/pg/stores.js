@@ -80,6 +80,80 @@ export function createSafetyStores(tx) {
             OR (lifted_at IS NULL AND expires_at < ${olderThan})`
         ).count,
     },
+    // Phase 18 (ADR 0069): feature restrictions.
+    restrictions: {
+      insert: async (r) =>
+        (
+          await tx`INSERT INTO safety.feature_restrictions (id, user_id, feature, source, trigger, reason,
+              created_by, created_at, expires_at, review, anomaly_count)
+            VALUES (${r.id}, ${r.userId}, ${r.feature}, ${r.source}, ${r.trigger}, ${r.reason},
+              ${r.createdBy}, ${r.createdAt}, ${r.expiresAt}, ${r.review}, ${r.anomalyCount ?? null})
+            ON CONFLICT DO NOTHING`
+        ).count === 1,
+      addReports: async (restrictionId, reports) => {
+        for (const r of reports) {
+          await tx`INSERT INTO safety.feature_restriction_reports (restriction_id, report_id, weight)
+            VALUES (${restrictionId}, ${r.reportId}, ${r.weight}) ON CONFLICT DO NOTHING`;
+        }
+      },
+      findForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.feature_restrictions WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      find: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.feature_restrictions WHERE id = ${id}`)[0]
+        ) ?? null,
+      openFor: async (userId, feature) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT * FROM safety.feature_restrictions
+              WHERE user_id = ${userId} AND feature = ${feature} AND lifted_at IS NULL FOR UPDATE`
+          )[0]
+        ) ?? null,
+      activeAmong: async (userIds, feature, now) =>
+        (
+          await tx`SELECT user_id FROM safety.feature_restrictions
+            WHERE user_id = ANY(${userIds}) AND feature = ${feature} AND lifted_at IS NULL
+              AND (expires_at IS NULL OR expires_at > ${now})`
+        ).map((row) => /** @type {string} */ (row.userId)),
+      lift: async (id, by, at) => {
+        await tx`UPDATE safety.feature_restrictions SET lifted_at = ${at}, lifted_by = ${by},
+            review = CASE WHEN review = 'pending' THEN 'lifted' ELSE review END,
+            reviewed_at = CASE WHEN review = 'pending' THEN ${at} ELSE reviewed_at END,
+            reviewed_by = CASE WHEN review = 'pending' THEN ${by} ELSE reviewed_by END
+          WHERE id = ${id} AND lifted_at IS NULL`;
+      },
+      keep: async (id, by, at) => {
+        await tx`UPDATE safety.feature_restrictions SET review = 'kept', reviewed_at = ${at}, reviewed_by = ${by}
+          WHERE id = ${id} AND review = 'pending'`;
+      },
+      reports: async (restrictionId) =>
+        /** @type {any} */ (
+          await tx`SELECT fr.report_id, fr.weight, r.reason, r.created_at
+            FROM safety.feature_restriction_reports fr JOIN safety.reports r ON r.id = fr.report_id
+            WHERE fr.restriction_id = ${restrictionId} ORDER BY r.created_at LIMIT 50`
+        ),
+      list: async ({ active, review, before, limit, now }) =>
+        /** @type {any} */ (
+          await tx`SELECT * FROM safety.feature_restrictions
+            WHERE (${active}::boolean IS FALSE OR (lifted_at IS NULL AND (expires_at IS NULL OR expires_at > ${now})))
+              AND (${review}::text <> 'pending' OR review = 'pending')
+              AND (${before?.at ?? null}::timestamptz IS NULL OR (created_at, id) < (${before?.at ?? null}::timestamptz, ${before?.id ?? null}::uuid))
+            ORDER BY created_at DESC, id DESC LIMIT ${limit}`
+        ),
+      expired: async (now, limit) =>
+        /** @type {any} */ (
+          await tx`SELECT id, user_id FROM safety.feature_restrictions
+            WHERE lifted_at IS NULL AND expires_at IS NOT NULL AND expires_at <= ${now}
+            ORDER BY expires_at LIMIT ${limit}`
+        ),
+      purgeFinished: async (olderThan) =>
+        (
+          await tx`DELETE FROM safety.feature_restrictions WHERE lifted_at < ${olderThan}
+            OR (lifted_at IS NULL AND expires_at < ${olderThan})`
+        ).count,
+    },
     reports: {
       insert: async (r) => {
         await tx`INSERT INTO safety.reports (id, reporter_id, target_id, context, reason, evidence,
@@ -152,6 +226,13 @@ export function createSafetyStores(tx) {
             await tx`SELECT count(*)::int AS n FROM safety.reports
               WHERE target_type = ${targetType} AND target_ref = ${targetRef} AND id <> ${exceptId}`
           )[0]?.n ?? 0,
+        ),
+      // Phase 18: the radar reports against a person since a time, oldest first.
+      recentRadarAgainst: async (targetId, since) =>
+        /** @type {any} */ (
+          await tx`SELECT id, reporter_id FROM safety.reports
+            WHERE context = 'radar' AND target_id = ${targetId} AND created_at >= ${since}
+            ORDER BY created_at`
         ),
       distinctReportersSince: async (targetId, since, exclude) =>
         Number(
@@ -671,6 +752,7 @@ export function createSafetyStores(tx) {
             RETURNING CASE WHEN blocker_id = ${userId} THEN blocked_id ELSE blocker_id END AS other_id`
         ).map((r) => /** @type {string} */ (r.otherId));
         await tx`DELETE FROM safety.photo_rejections WHERE user_id = ${userId}`;
+        await tx`DELETE FROM safety.feature_restrictions WHERE user_id = ${userId}`;
         // Phase 15A, Stage 4: warnings, standing and verification requests of the user.
         await tx`DELETE FROM safety.warnings WHERE user_id = ${userId}`;
         await tx`DELETE FROM safety.reporter_standing WHERE user_id = ${userId}`;

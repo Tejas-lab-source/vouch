@@ -53,7 +53,7 @@ test('club feed: request → approve → post → review → in the feed → rep
   const p = poster.page;
   await p.goto('/settings');
   await p.getByRole('link', { name: /Get club access/ }).click();
-  await expect(p.getByRole('heading', { name: 'Club access' })).toBeVisible();
+  await expect(p.getByRole('heading', { name: 'Club access', exact: true })).toBeVisible();
   await p.getByRole('button', { name: 'A new club' }).click();
   await p.getByRole('textbox', { name: 'Club name' }).fill('Robotics Society');
   await p.getByRole('combobox', { name: 'Category' }).selectOption('tech');

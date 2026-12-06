@@ -119,6 +119,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         'safety.bans',
         'safety.photo-reviews',
         'safety.reports',
+        'safety.restrictions',
+        'safety.restrictions-review',
         'safety.verification-reviews',
         ...STAGE_4,
         ...CLUBS,
@@ -133,6 +135,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       [
         'safety.photo-reviews',
         'safety.reports',
+        'safety.restrictions-review',
         'safety.verification-reviews',
         ...STAGE_4,
         ...CLUBS,

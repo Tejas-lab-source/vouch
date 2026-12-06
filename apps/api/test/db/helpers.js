@@ -13,6 +13,7 @@ export const MODULE_ROLES = /** @type {const} */ ({
   profiles: 'vouch_profiles',
   media: 'vouch_media',
   clubs: 'vouch_clubs',
+  radar: 'vouch_radar',
   safety: 'vouch_safety',
   matching: 'vouch_matching',
   chat: 'vouch_chat',
@@ -23,12 +24,14 @@ export const MODULE_ROLES = /** @type {const} */ ({
 export const PUBLISHED_VIEWS = [
   'identity.active_users_v',
   'identity.held_users_v',
+  'matching.active_matches_v',
   'matching.like_backlog_v',
   'matching.likes_in_v',
   'matching.seen_v',
   'platform.colleges_v',
   'profiles.candidates_v',
   'safety.active_bans_v',
+  'safety.active_feature_restrictions_v',
   'safety.block_pairs_v',
 ];
 

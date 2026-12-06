@@ -55,6 +55,19 @@ export default {
       ['expo-router', { root: './src/routes' }],
       'expo-secure-store',
       'expo-notifications',
+      // Phase 18 (Radar): FOREGROUND ("while using the app") location only. Background location
+      // is switched off here and `scripts/check-location-permissions.js` fails the build if any
+      // always/background location permission ever appears in this config or a native manifest.
+      [
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Vouch uses your location while Radar is open, to show people nearby as rough distance bands. It is never shown on a map.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+          isAndroidForegroundServiceEnabled: false,
+        },
+      ],
       [
         'expo-image-picker',
         {

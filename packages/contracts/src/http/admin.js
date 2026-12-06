@@ -15,11 +15,13 @@ import {
   PhotoId,
   PublicUserId,
   ReportId,
+  RestrictionId,
   ReviewId,
   Timestamp,
   Uuidv7,
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
+import { RestrictableFeature } from '../common/radar.js';
 import { ClubCategory, ClubPost, ShownLink } from './clubs.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
@@ -357,6 +359,112 @@ export const liftBan = defineEndpoint({
   params: z.strictObject({ id: BanId }),
   body: EmptyBody,
   response: { status: 200, schema: Ban },
+  errors: ['NOT_FOUND'],
+});
+
+/**
+ * A feature restriction (Phase 18, ADR 0069). `review` is `pending` for an automatic restriction
+ * until a moderator keeps or lifts it, `not_needed` for one a staff member made.
+ */
+export const FeatureRestriction = z.strictObject({
+  restrictionId: RestrictionId,
+  userId: PublicUserId,
+  feature: RestrictableFeature,
+  source: z.enum(['admin', 'auto']),
+  trigger: z.enum(['admin', 'reports', 'anomaly']),
+  reason: z.string().min(1).max(500),
+  createdAt: Timestamp,
+  expiresAt: Timestamp.nullable(),
+  liftedAt: Timestamp.nullable(),
+  review: z.enum(['not_needed', 'pending', 'kept', 'lifted']),
+  reviewedAt: Timestamp.nullable(),
+});
+
+/** The reports behind an automatic restriction, with the weight each one counted for. */
+export const RestrictionReport = z.strictObject({
+  reportId: ReportId,
+  reason: z.string().min(1).max(60),
+  createdAt: Timestamp,
+  weight: z.number().min(0).max(1),
+});
+
+export const FeatureRestrictionDetail = z.strictObject({
+  ...FeatureRestriction.shape,
+  reports: z.array(RestrictionReport).max(50),
+  anomalyCount: z.int().min(0).nullable().describe('Discarded pings, for an anomaly restriction.'),
+});
+
+export const listRestrictions = defineEndpoint({
+  id: 'adminListRestrictions',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/restrictions',
+  auth: 'admin',
+  summary: 'Phase 18: feature restrictions, newest first (the review queue is `review=pending`).',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    active: z.stringbool().default(true),
+    review: z.enum(['pending', 'any']).default('any'),
+  }),
+  response: { status: 200, schema: page(FeatureRestriction) },
+});
+
+export const getRestriction = defineEndpoint({
+  id: 'adminGetRestriction',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/restrictions/{id}',
+  auth: 'admin',
+  summary: 'Phase 18: one restriction with the reports behind it.',
+  params: z.strictObject({ id: RestrictionId }),
+  response: { status: 200, schema: FeatureRestrictionDetail },
+  errors: ['NOT_FOUND'],
+});
+
+export const createRestriction = defineEndpoint({
+  id: 'adminCreateRestriction',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/restrictions',
+  auth: 'admin',
+  summary: 'Phase 18: restrict a user from a feature. Emits feature.restricted.v1. Audited.',
+  body: z.strictObject({
+    userId: PublicUserId,
+    feature: RestrictableFeature,
+    reason: z.string().min(1).max(500),
+    expiresAt: Timestamp.optional(),
+  }),
+  response: { status: 201, schema: FeatureRestriction },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const liftRestriction = defineEndpoint({
+  id: 'adminLiftRestriction',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/restrictions/{id}/lift',
+  auth: 'admin',
+  summary: 'Phase 18: lift a restriction. Idempotent on the id. Audited.',
+  idempotency: 'path',
+  idempotencyField: 'id',
+  params: z.strictObject({ id: RestrictionId }),
+  body: EmptyBody,
+  response: { status: 200, schema: FeatureRestriction },
+  errors: ['NOT_FOUND'],
+});
+
+export const reviewRestriction = defineEndpoint({
+  id: 'adminReviewRestriction',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/restrictions/{id}/review',
+  auth: 'admin',
+  summary: 'Phase 18: keep an automatic restriction after review (lifting uses the lift route).',
+  idempotency: 'path',
+  idempotencyField: 'id',
+  params: z.strictObject({ id: RestrictionId }),
+  body: z.strictObject({ decision: z.literal('keep') }),
+  response: { status: 200, schema: FeatureRestriction },
   errors: ['NOT_FOUND'],
 });
 
@@ -1556,6 +1664,11 @@ export const adminEndpoints = [
   listBans,
   createBan,
   liftBan,
+  listRestrictions,
+  getRestriction,
+  createRestriction,
+  liftRestriction,
+  reviewRestriction,
   listAuditLog,
   listFlags,
   putFlag,

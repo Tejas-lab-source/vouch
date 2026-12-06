@@ -17,7 +17,7 @@ import { DownloadChat } from '../../entities/conversation-export/DownloadChat.js
  * impersonation are hidden at once; the worst categories then offer the victim help screen.
  * In a chat, "Download this chat" (evidence) is in the menu before any report, and in the
  * report dialog (decision 30).
- * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void }} props
+ * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat' | 'radar', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void }} props
  */
 export function CardSafetyActions({
   user,

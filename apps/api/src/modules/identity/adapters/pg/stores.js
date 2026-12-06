@@ -253,12 +253,12 @@ export function createIdentityStores(tx) {
     },
     consents: {
       insert: async (c) => {
-        await tx`INSERT INTO identity.consents (id, user_id, notice_version, purposes, granted_at)
-          VALUES (${c.id}, ${c.userId}, ${c.noticeVersion}, ${c.purposes}, ${c.at})`;
+        await tx`INSERT INTO identity.consents (id, user_id, notice_version, purposes, granted_at, text_version)
+          VALUES (${c.id}, ${c.userId}, ${c.noticeVersion}, ${c.purposes}, ${c.at}, ${c.textVersion ?? null})`;
       },
       listForUser: async (userId) =>
         /** @type {any} */ (
-          await tx`SELECT notice_version, purposes, granted_at, withdrawn_at FROM identity.consents WHERE user_id = ${userId} ORDER BY granted_at`
+          await tx`SELECT notice_version, purposes, granted_at, withdrawn_at, text_version FROM identity.consents WHERE user_id = ${userId} ORDER BY granted_at`
         ),
       // Phase 15A: withdraws one purpose. A consent that also covers other purposes is withdrawn
       // and re-recorded without it (same notice and time), so the other purposes stand.
@@ -266,13 +266,13 @@ export function createIdentityStores(tx) {
         const rows = /** @type {any[]} */ (
           await tx`UPDATE identity.consents SET withdrawn_at = ${at}
             WHERE user_id = ${userId} AND ${purpose} = ANY(purposes) AND withdrawn_at IS NULL
-            RETURNING notice_version, purposes, granted_at`
+            RETURNING notice_version, purposes, granted_at, text_version`
         );
         for (const row of rows) {
           const rest = row.purposes.filter((/** @type {string} */ p) => p !== purpose);
           if (rest.length === 0) continue;
-          await tx`INSERT INTO identity.consents (id, user_id, notice_version, purposes, granted_at)
-            VALUES (${newId()}, ${userId}, ${row.noticeVersion}, ${rest}, ${row.grantedAt})`;
+          await tx`INSERT INTO identity.consents (id, user_id, notice_version, purposes, granted_at, text_version)
+            VALUES (${newId()}, ${userId}, ${row.noticeVersion}, ${rest}, ${row.grantedAt}, ${row.textVersion ?? null})`;
         }
         return rows.length;
       },

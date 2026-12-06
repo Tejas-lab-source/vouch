@@ -5,7 +5,8 @@ import { DiscoverPage } from '../pages/discover/DiscoverPage.jsx';
 import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
 import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
-import { ChatsPage, FeedPage } from './lazy-pages.jsx';
+import { RadarSettings } from '../features/radar/RadarSettings.jsx';
+import { ChatsPage, FeedPage, RadarPage } from './lazy-pages.jsx';
 
 /**
  * The web app's client features, each registering its home tab; chat also registers the `text`
@@ -40,6 +41,22 @@ export function createWebRegistry() {
           },
         ],
         'settings.rows': [{ id: 'club-access', component: ClubAccessRow }],
+      },
+    }),
+    // Phase 18: Radar, while the `radar.v1` flag is on (it is off in production until the owner says).
+    defineClientFeature({
+      id: 'radar',
+      flag: 'radar.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'radar',
+            order: 17,
+            component: RadarPage,
+            props: { path: '/radar', labelKey: 'home.tabs.radar' },
+          },
+        ],
+        'settings.rows': [{ id: 'radar', component: RadarSettings }],
       },
     }),
     defineClientFeature({

@@ -454,4 +454,67 @@ export const safetyPanels = [
     detail: null,
     actions: [{ id: 'lift', label: 'Lift ban', endpoint: 'adminLiftBan', confirm: true }],
   },
+  // Phase 18 (ADR 0069): feature restrictions. Automatic ones wait here for a moderator.
+  {
+    id: 'safety.restrictions-review',
+    module: 'safety',
+    title: 'Radar restrictions to review',
+    roles: ['moderator', 'admin'],
+    list: {
+      endpoint: 'adminListRestrictions',
+      query: { review: 'pending' },
+      columns: [
+        { field: 'createdAt', label: 'Restricted', kind: 'timestamp' },
+        { field: 'userId', label: 'User', kind: 'user' },
+        { field: 'feature', label: 'Feature' },
+        { field: 'trigger', label: 'Why' },
+        { field: 'reason', label: 'Reason' },
+        { field: 'expiresAt', label: 'Ends', kind: 'timestamp' },
+      ],
+    },
+    detail: {
+      endpoint: 'adminGetRestriction',
+      fields: [
+        { field: 'anomalyCount', label: 'Discarded pings (anomaly)' },
+        { field: 'reports', label: 'Reports counted (with weight)', kind: 'json' },
+      ],
+    },
+    actions: [
+      {
+        id: 'keep',
+        label: 'Keep the restriction',
+        endpoint: 'adminReviewRestriction',
+        body: { decision: 'keep' },
+        confirm: true,
+      },
+      {
+        id: 'lift',
+        label: 'Lift the restriction',
+        endpoint: 'adminLiftRestriction',
+        confirm: true,
+      },
+    ],
+  },
+  {
+    id: 'safety.restrictions',
+    module: 'safety',
+    title: 'Feature restrictions',
+    roles: ['admin'],
+    list: {
+      endpoint: 'adminListRestrictions',
+      columns: [
+        { field: 'userId', label: 'User', kind: 'user' },
+        { field: 'feature', label: 'Feature' },
+        { field: 'source', label: 'Source' },
+        { field: 'reason', label: 'Reason' },
+        { field: 'createdAt', label: 'Restricted', kind: 'timestamp' },
+        { field: 'expiresAt', label: 'Ends', kind: 'timestamp' },
+        { field: 'review', label: 'Review', kind: 'status' },
+      ],
+    },
+    detail: null,
+    actions: [
+      { id: 'lift', label: 'Lift restriction', endpoint: 'adminLiftRestriction', confirm: true },
+    ],
+  },
 ];

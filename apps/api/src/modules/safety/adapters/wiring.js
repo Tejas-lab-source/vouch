@@ -10,6 +10,8 @@ import {
   makeContentReports,
 } from '../application/content-reports.js';
 import { makeModeration, REPORT_EVIDENCE } from '../application/moderation.js';
+import { makeRestrictions } from '../application/restrictions.js';
+import { makeRadarReports } from '../application/radar-reports.js';
 import { makeCases } from '../application/cases.js';
 import { makeGrievances } from '../application/grievances.js';
 import { makePath2 } from '../application/path2.js';
@@ -96,6 +98,8 @@ export function buildSafetyDeps(ctx) {
     settings: {
       autohideReporters: config.REPORT_AUTOHIDE_REPORTERS,
       autohideDays: config.REPORT_AUTOHIDE_DAYS,
+      radarAutorestrictReports: config.RADAR_AUTORESTRICT_REPORTS ?? 3,
+      radarAutorestrictDays: config.RADAR_AUTORESTRICT_DAYS ?? 7,
       reportsPerDay: config.REPORTS_PER_DAY,
       rejectionsForReview: config.PHOTO_REJECTIONS_FOR_REVIEW,
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
@@ -169,6 +173,13 @@ export function buildSafetyHandlers(deps) {
   const path2Flow = makePath2(/** @type {any} */ (deps));
   /** @type {any} */ (deps).path2Flow = path2Flow;
   const moderation = makeModeration(/** @type {any} */ (deps));
+  // Phase 18 (ADR 0069): per-feature restrictions.
+  const restrictions = makeRestrictions(/** @type {any} */ (deps));
+  // Phase 18 (ADR 0071): reports from Radar cards feed the restriction (weighted by standing).
+  /** @type {any} */ (deps).radarReports = makeRadarReports(
+    /** @type {any} */ (deps),
+    restrictions,
+  );
   // Phase 15B (ADR 0041): reports on posts and clubs.
   const contentReports = makeContentReports(/** @type {any} */ (deps));
   const grievances = makeGrievances(
@@ -190,11 +201,34 @@ export function buildSafetyHandlers(deps) {
     ...blocks,
     bans: makeBans(deps),
     contentStep: imageModerationStep(deps),
-    ...withContentReports(
-      withGrievances(withCases(withImages(moderation, path2Flow), cases), grievances),
-      contentReports,
+    ...withRestrictions(
+      withContentReports(
+        withGrievances(withCases(withImages(moderation, path2Flow), cases), grievances),
+        contentReports,
+      ),
+      restrictions,
+      deps,
     ),
+    restrictions: {
+      restrictedAmong: restrictions.restrictedAmong,
+      autoRestrict: restrictions.autoRestrict,
+    },
     exportFor: makeSafetyExport(deps),
+    /**
+     * `radar.anomaly.v1` (Phase 18, ADR 0071): repeated implausible positions restrict Radar for
+     * the user automatically; the restriction waits in the admin review queue. Idempotent: a user
+     * who is already restricted is left alone.
+     * @param {{ userId: string, count: number }} payload
+     */
+    onRadarAnomaly: async ({ userId, count }) => {
+      await restrictions.autoRestrict({
+        userId,
+        feature: 'radar',
+        trigger: 'anomaly',
+        reason: 'Repeated implausible positions on Radar.',
+        anomalyCount: count,
+      });
+    },
     /**
      * `user.deleted.v1`: erases the user's blocks, ID-card reviews and images, and offence
      * counts. Reports stay as moderation records (1 year after close); an active ban stays so
@@ -207,6 +241,35 @@ export function buildSafetyHandlers(deps) {
       await /** @type {any} */ (deps).media.privateObjects.remove(imageKeys);
       await path2Flow.deleteFaces(faceIds ?? []);
       for (const other of others) await deps.blockCache.forget(userId, other).catch(() => {});
+    },
+  };
+}
+
+/**
+ * Adds the feature-restriction calls to the admin API and its expiry to the nightly retention
+ * (Phase 18, ADR 0069).
+ * @template {{ admin: any, retention: () => Promise<any> }} M
+ * @param {M} moderation @param {ReturnType<typeof makeRestrictions>} restrictions @param {any} deps
+ * @returns {M}
+ */
+function withRestrictions(moderation, restrictions, deps) {
+  return {
+    ...moderation,
+    admin: {
+      ...moderation.admin,
+      listRestrictions: restrictions.list,
+      getRestriction: restrictions.get,
+      createRestriction: restrictions.create,
+      liftRestriction: restrictions.lift,
+      keepRestriction: restrictions.keep,
+    },
+    retention: async () => {
+      const base = await moderation.retention();
+      const liftedRestrictions = await restrictions.liftExpired();
+      const purged = await deps.uow.run((/** @type {any} */ { stores }) =>
+        stores.restrictions.purgeFinished(new Date(deps.clock.now().getTime() - 30 * 86_400_000)),
+      );
+      return { ...base, liftedRestrictions, restrictions: purged };
     },
   };
 }

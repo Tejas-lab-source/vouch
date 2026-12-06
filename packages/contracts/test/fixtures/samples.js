@@ -116,6 +116,7 @@ export const config = {
   minSupportedVersion: '1.0.0',
   latestVersion: '1.2.0',
   privacyNoticeVersion: '2026-11',
+  supportEmail: 'support@vouch.example',
   flags: { 'chat.links': false },
   college: { id: ID, name: 'Northfield Institute of Technology', clusterId: ID2 },
   limits: {

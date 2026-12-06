@@ -19,6 +19,8 @@
  *   Phase 17: unanswered incoming likes per person (counts only; people with none are absent).
  * @property {(ids: readonly string[]) => Promise<Map<string, import('./domain/taste.js').Featured>>} featuresOf
  *   Phase 17, Stage 2: the learning features of each active person in `ids`.
+ * @property {(viewer: Viewer, ids: readonly string[], exempt: ReadonlySet<string>, now: Date) => Promise<(Candidate & { publicId: string })[]>} eligibleAmong
+ *   Phase 18 (Radar): the read check for `ids` with the data the preference filters need; `exempt` ids skip only the "already swiped" rule.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
  * @property {(viewerId: string, ids: readonly string[], now: Date) => Promise<{ viewerActive: boolean, allowed: Map<string, string> }>} readCheck
  *   Phase 17 follow-up (ADR 0063): the read-time safety check for a page, in one statement. `allowed`

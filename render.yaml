@@ -52,6 +52,13 @@ services:
       # Phase 15B, owner decision D1: the club feed is off in production by default; test
       # accounts are allowlisted with the runtime "club.feed" flag (docs/runbooks/club-feed.md).
       - { key: FEED_ENABLED, value: 'false' }
+      # Phase 18: Radar is off in production until the owner confirms legal review of the
+      # Radar consent text and privacy notice update (docs/legal/privacy-notice-radar-draft.md).
+      - { key: RADAR_ENABLED, value: 'false' }
+      # The address students are shown for support (a real, monitored one: the owner types it in).
+      - { key: SUPPORT_EMAIL, sync: false }
+      - { key: RADAR_ZONE_SECRET, sync: false }
+      - { key: RADAR_ANGLE_SECRET, sync: false }
       # Phase 16, owner decision D5: interaction tracking is off in production at launch, until
       # the privacy notice is reviewed; then the runtime "recs.tracking" flag turns it on.
       - { key: RECS_TRACKING_ENABLED, value: 'false' }
@@ -121,6 +128,11 @@ services:
       # Phase 15B, owner decision D1: the club feed is off in production by default; test
       # accounts are allowlisted with the runtime "club.feed" flag (docs/runbooks/club-feed.md).
       - { key: FEED_ENABLED, value: 'false' }
+      # Phase 18: Radar is off in production until the owner confirms legal review of the
+      # Radar consent text and privacy notice update (docs/legal/privacy-notice-radar-draft.md).
+      - { key: RADAR_ENABLED, value: 'false' }
+      - { key: RADAR_ZONE_SECRET, sync: false }
+      - { key: RADAR_ANGLE_SECRET, sync: false }
       # Phase 16, owner decision D5: interaction tracking is off in production at launch, until
       # the privacy notice is reviewed; then the runtime "recs.tracking" flag turns it on.
       - { key: RECS_TRACKING_ENABLED, value: 'false' }

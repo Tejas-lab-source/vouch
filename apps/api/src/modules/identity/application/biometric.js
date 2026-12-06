@@ -84,7 +84,7 @@ export function makeBiometricConsent(deps) {
     const consents = await read((stores) => stores.consents.listForUser(userId));
     // The sign-up consent (any purposes besides the separate biometric one).
     const notice = consents.filter(
-      (c) => c.withdrawnAt === null && c.purposes.some((p) => p !== 'biometric'),
+      (c) => c.withdrawnAt === null && c.purposes.some((p) => p !== 'biometric' && p !== 'radar'),
     );
     const latest = notice.at(-1) ?? null;
     const accepted = latest?.noticeVersion ?? null;
@@ -92,7 +92,9 @@ export function makeBiometricConsent(deps) {
       current: privacyNoticeVersion,
       accepted,
       needed: accepted !== privacyNoticeVersion,
-      purposes: latest ? latest.purposes.filter((p) => p !== 'biometric') : ['matching'],
+      purposes: latest
+        ? latest.purposes.filter((p) => p !== 'biometric' && p !== 'radar')
+        : ['matching'],
     };
   }
 

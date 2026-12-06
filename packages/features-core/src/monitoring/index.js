@@ -12,6 +12,8 @@
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const BEARER = /\b(Bearer\s+)[A-Za-z0-9._~+/=-]+/gi;
 const JWT = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g;
+// Phase 18 (Radar): a position pair such as "12.97162, 77.59463" never leaves the device.
+const POSITION = /-?\d{1,3}\.\d{3,}\s*[,;]\s*-?\d{1,3}\.\d{3,}/g;
 const LONG_TOKEN = /\b[A-Za-z0-9_-]{32,}\b/g;
 
 /** @param {unknown} value @returns {any} */
@@ -21,6 +23,7 @@ function scrubText(value) {
     .replace(EMAIL, '[email]')
     .replace(BEARER, '$1[token]')
     .replace(JWT, '[token]')
+    .replace(POSITION, '[position]')
     .replace(LONG_TOKEN, '[token]');
 }
 

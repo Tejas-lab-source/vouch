@@ -177,10 +177,11 @@ export async function prepareRestore(targetUrl) {
 /** NOLOGIN roles created inside a module migration: the Phase 17 trainer role (ADR 0061). */
 const MODULE_MIGRATION_ROLES = Object.freeze(['vouch_recs_trainer']);
 
-/** Migrations that create module roles (idempotent), in order. Phase 15B adds `vouch_clubs`. */
+/** Migrations that create module roles (idempotent), in order. Phase 15B adds `vouch_clubs`, Phase 18 `vouch_radar`. */
 const ROLE_MIGRATIONS = Object.freeze([
   '20261121000100_platform_roles',
   '20261201000100_platform_clubs_role',
+  '20261212130000_platform_radar_role',
 ]);
 
 /**

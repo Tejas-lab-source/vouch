@@ -24,14 +24,15 @@ export function makeSwipe(deps) {
    * transaction, look for the like back, and create the match at most once.
    * @param {string} me
    * @param {string} targetId
+   * @param {'deck' | 'radar'} [source]  Phase 18: a Radar wave is a like that stays silent.
    */
-  async function like(me, targetId) {
+  async function like(me, targetId, source = 'deck') {
     const at = clock.now();
     /** @type {number | null} */
     let lockedAt = null;
     try {
       const result = await uow.run(async ({ tx, stores, emit }) => {
-        const fresh = await stores.swipes.insertLike(me, targetId, at);
+        const fresh = await stores.swipes.insertLike(me, targetId, at, source);
         // Phase 16 (ADR 0054): the like is an interaction, once (a repeat finds the row).
         if (fresh) {
           await emit(swipeRecorded, {
@@ -39,6 +40,7 @@ export function makeSwipe(deps) {
             targetId,
             direction: 'like',
             swipedAt: at.toISOString(),
+            ...(source === 'radar' ? { source } : {}),
           });
         }
         await lockPair(tx, me, targetId);
@@ -66,6 +68,7 @@ export function makeSwipe(deps) {
             userHigh: high,
             firstLikerId: targetId,
             createdAt: at.toISOString(),
+            ...(source === 'radar' ? { source } : {}),
           });
         }
         return { matched: true, matchId: match.id };
@@ -119,5 +122,19 @@ export function makeSwipe(deps) {
     { idempotent: true },
   );
 
-  return { swipe, like };
+  /**
+   * Phase 18 (ADR 0066): a Radar wave. The radar module has already checked that the person is in
+   * the waver's nearby result (which includes the read check), so this does not need the deck's
+   * "was served" rule. Everything else is the deck's like: the same pair lock, the same block
+   * check, one match per pair. Returns nothing: the caller must not learn whether it matched.
+   * @param {{ swiperId: string, targetId: string }} input
+   */
+  async function waveLike({ swiperId, targetId }) {
+    const [low, high] = canonicalPair(swiperId, targetId);
+    const existing = await read((stores) => stores.matches.findPair(low, high));
+    if (existing) return;
+    await like(swiperId, targetId, 'radar');
+  }
+
+  return { swipe, like, waveLike };
 }

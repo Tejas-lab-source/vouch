@@ -51,4 +51,21 @@ describe('error-report scrubbing (Phase 15)', () => {
     const options = monitoringOptions({ dsn: 'https://k@o1.ingest.sentry.io/1', release: 'abc' });
     expect(options).toMatchObject({ sendDefaultPii: false, tracesSampleRate: 0, release: 'abc' });
   });
+
+  it('removes a latitude/longitude pair from messages and request bodies (Radar, Phase 18)', () => {
+    const event = scrubEvent({
+      message: 'failed at 12.971599, 77.594566 near campus',
+      request: {
+        url: 'https://api.example/v1/radar/position?lat=12.9716',
+        method: 'POST',
+        data: { lat: 12.9716, lng: 77.5946 },
+      },
+      extra: { lat: 12.9716 },
+      exception: { values: [{ value: 'bad fix -33.86882,151.20929' }] },
+    });
+    const text = JSON.stringify(event);
+    expect(text).not.toMatch(/12\.9715|77\.5945|151\.2092|33\.8688/);
+    expect(text).not.toContain('"data"');
+    expect(event.request.url).toBe('https://api.example/v1/radar/position');
+  });
 });
