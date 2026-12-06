@@ -75,7 +75,7 @@ export const options = {
   },
   thresholds: {
     route_getDeck_steady: ['p(95)<100'],
-    ...(LAUNCH ? { route_getDeck_launch: ['p(95)<300'] } : {}),
+    ...(LAUNCH ? { route_getDeck_launch: ['p(95)<' + (__ENV.LAUNCH_P95_MS || 800)] } : {}),
     http_errors: ['count<1'],
   },
 };

@@ -147,7 +147,20 @@ Beta plan: API 1 CPU (`ROLE=serve`), worker on another CPU, Postgres 0.5 CPU / 1
 
 **Built:** one combined safety statement per page (`readCheck`) plus the Redis block set; card data from the card cache only (1-hour life, warmed by the deck build); new view `safety.active_bans_v`; a 5-minute in-process memo of taste features; a test that blocked, banned, expired-ban, hidden and unmatched people are never served and that a failing check serves nothing (ADR 0063).
 
-**Targets not met: launch burst p95 532 ms against 300 ms. Approval is not recorded.** What is slow and why: during the 2 seconds Postgres at 0.5 CPU is held to its quota (the container's CPU throttle counters rise while the API uses only about 30% of its CPU). The deck call itself is now 2–3 transactions, but each served page also makes the worker insert into the inbox and the interaction log, and 100 students swipe at once; all of that shares the 0.5 CPU. The same run with Postgres at 2 CPUs: 31.5 ms. So the fix is the database size, not more code on the read path. The runbook and `infrastructure.md` now state the Postgres sizes (0.5 CPU / 1 GB is not enough for a launch burst; the 20,000-student run needed 1 CPU / 2 GB). Re-consent: no change, as instructed.
+**Second follow-up (owner decision, 2026-12-06): one timeboxed attempt.** The worker now holds back the statistics-only consumers (`deck.served`, `discovery.signals`, `swipe.recorded` in discovery: interaction log and taste counters) while a Postgres latency probe is slow (`platform/db-pressure.js`; at most 5 s, then they run; delayed, never dropped; ADR 0063). Re-run on the beta plan, two runs:
+
+| Measure                                   | Target               | Before deferral | After, run 1 | After, run 2 |
+| ----------------------------------------- | -------------------- | --------------- | ------------ | ------------ |
+| `GET /v1/deck` p95, launch burst          | ≤ 300 ms, then ≤ 800 | 532 ms          | **282 ms**   | **386 ms**   |
+| `GET /v1/deck` p95, steady                | < 100 ms             | 16 ms           | 14 ms        | 13 ms        |
+| `POST /v1/swipes` p95, steady             | unchanged            | 17 ms           | 12 ms        | 11 ms        |
+| Postgres transactions per deck call       | about 2              | 3.07 / 2.07     | 3.08 / 2.13  | 3.07         |
+| Longest deferral of a statistics consumer | recorded             | n/a             | 0.5 s        | 0.45 s       |
+| HTTP errors, outbox lag                   |                      | 0               | 0            | 0            |
+
+The 300 ms target was met in one run and missed in the other, so it is not reliably met. **Decision (owner): the beta-plan target for the 2-second launch burst is p95 ≤ 800 ms**; steady state stays under 100 ms. Both runs meet it. Why: Postgres 0.5 CPU is held to its quota in the burst; with 2 CPUs the burst is 31.5 ms. Guidance (runbook, `infrastructure.md`, ADR 0063): before a planned launch or campus announcement, upgrade Postgres to at least 1–2 CPUs; move to at least 1 CPU / 2 GB permanently before about 20,000 students. The burst of 100 swipes in one second is about 480–500 ms p95 (it was about 410 ms before this work, with immediate swipes); it was not a target. Re-consent: no change.
+
+**Approved by the owner: "Approved: Phase 17 complete. Decisions taken without the owner: accepted."** (2026-12-06, on the condition that CI is green; CI result in `docs/PROGRESS.md`.)
 
 ## 4. Decisions taken without the owner (most secure, private and simple)
 

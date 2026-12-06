@@ -127,15 +127,17 @@ Decks already built keep serving until they expire (24 hours) or the student ref
 
 ## Postgres size as Vouch grows
 
-The beta database (0.5 CPU / 1 GB) is enough for steady use (deck p95 about 16 ms, swipes about 17 ms) but **not for a launch evening**: when 100 students open their decks within 2 seconds, deck p95 is 400–770 ms because Postgres is held to its CPU share. Measured (`load/run-launch.sh`):
+**Target on the beta plan (0.5 CPU / 1 GB): when 100 students open their decks within 2 seconds, deck p95 is at most 800 ms; steady state stays under 100 ms** (owner decision, ADR 0063). Measured on the beta plan: steady about 14 ms; launch burst 282–386 ms with the worker holding back statistics consumers while Postgres is slow (532 ms without). Why it is not lower: Postgres at 0.5 CPU is held to its CPU quota during the burst; with 2 CPUs the same burst is 31.5 ms.
 
-| Students     | Postgres CPU / memory | What was measured                                                       |
-| ------------ | --------------------- | ----------------------------------------------------------------------- |
-| up to ~2,000 | 0.5 CPU / 1 GB        | steady fine; launch burst deck p95 about 530 ms (target 300 ms not met) |
-| ~2,000       | 2 CPU / 1 GB          | launch burst deck p95 31.5 ms                                           |
-| 20,000       | 1 CPU / 2 GB at least | the Phase 17 load run (0.5 CPU / 1 GB could not hold it)                |
+> **Before a planned launch or campus announcement, upgrade Postgres to at least 1–2 CPUs; move to at least 1 CPU / 2 GB permanently before ~20,000 students.**
 
-Move up one plan **before** a campus launch or when the deck p95 alert fires, and when the database CPU stays above 60%. Plans are changed in the Render dashboard (a short restart).
+| Students     | Postgres CPU / memory | What was measured                                               |
+| ------------ | --------------------- | --------------------------------------------------------------- |
+| up to ~2,000 | 0.5 CPU / 1 GB        | steady fine; launch burst deck p95 282–386 ms (target ≤ 800 ms) |
+| ~2,000       | 2 CPU / 1 GB          | launch burst deck p95 31.5 ms                                   |
+| 20,000       | 1 CPU / 2 GB at least | the Phase 17 load run (0.5 CPU / 1 GB could not hold it)        |
+
+Plans are changed in the Render dashboard (a short restart). Watch `vouch_consumer_deferral_max_seconds`: if it stays above a few seconds, the database is too small; statistics are late, never lost.
 
 ## Monthly fairness report
 

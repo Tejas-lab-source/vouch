@@ -29,11 +29,12 @@ Placeholders: `example.app` stands for the owner's domain (checklist A1) until i
 | Traces, metrics, alerts          | Grafana Cloud                | Free                   | Same stack                     | $0                   |
 | Mobile builds                    | Expo EAS                     | Free tier              | `preview` profile              | $0                   |
 
-**Postgres size as Vouch grows (Phase 17 load runs).** Basic-1gb (0.5 CPU) is enough for steady
-use but a launch burst (100 students opening decks within 2 seconds) took deck p95 to about 530 ms
-(target 300 ms); the same burst with 2 CPUs took 31 ms. Plan: up to a few thousand students with
-a launch evening, 2 CPU or more; the 20,000-student run needed at least 1 CPU / 2 GB. Raise it
-before a launch. See `runbooks/recommendations.md`.
+**Postgres size as Vouch grows (Phase 17 load runs, ADR 0063).** On Basic-1gb (0.5 CPU) a launch
+burst (100 students opening decks within 2 seconds) gives deck p95 of 282–386 ms (the beta-plan
+target is ≤ 800 ms; steady state under 100 ms); the same burst with 2 CPUs took 31.5 ms. Before a
+planned launch or campus announcement, upgrade Postgres to at least 1–2 CPUs; move to at least
+1 CPU / 2 GB permanently before about 20,000 students (the 20,000-student run needed it). See
+`runbooks/recommendations.md`.
 
 Yearly or one-off: the domain (about $10–15 a year), Apple Developer ($99 a year), Google
 Play ($25 once). The report gives the first actual bill.
