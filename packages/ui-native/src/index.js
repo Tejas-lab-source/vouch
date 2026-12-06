@@ -28,6 +28,7 @@ export {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  Coffee,
   Download,
   Flag,
   GraduationCap,

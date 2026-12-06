@@ -6,6 +6,8 @@ import { ChatsScreen } from '../pages/chats/ChatsScreen.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
 import { FeedScreen } from '../pages/feed/FeedScreen.jsx';
 import { MatchesScreen } from '../pages/matches/MatchesScreen.jsx';
+import { GossipSettings } from '../features/gossip/GossipSettings.jsx';
+import { GossipScreen } from '../pages/gossip/GossipScreen.jsx';
 import { RadarSettings } from '../features/radar/RadarSettings.jsx';
 import { RadarScreen } from '../pages/radar/RadarScreen.jsx';
 import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
@@ -54,6 +56,22 @@ export function createMobileRegistry() {
           },
         ],
         'settings.rows': [{ id: 'radar', component: RadarSettings }],
+      },
+    }),
+    // Phase 19: Gossip, while the `gossip.v1` flag is on (off in production until the owner says).
+    defineClientFeature({
+      id: 'gossip',
+      flag: 'gossip.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'gossip',
+            order: 18,
+            component: GossipScreen,
+            props: { labelKey: 'home.tabs.gossip' },
+          },
+        ],
+        'settings.rows': [{ id: 'gossip', component: GossipSettings }],
       },
     }),
     defineClientFeature({
