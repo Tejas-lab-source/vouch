@@ -95,6 +95,8 @@ export const JOBS = Object.freeze(
           userId: Uuidv7,
           template: z.enum([
             'match.new',
+            // Phase 18: a match that began with a Radar wave (no location wording).
+            'match.radar',
             'message.new',
             'likes.digest',
             'security.new_sign_in',

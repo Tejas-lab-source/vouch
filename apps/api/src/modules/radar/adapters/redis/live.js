@@ -19,6 +19,8 @@ import { cellCentre } from '../../domain/cell.js';
  * - `radar:cells24:u` the same over 24 h (the daily limit)
  * - `radar:freeze:u` set while the hourly cell limit freezes the user, TTL = the rest of the hour
  * - `radar:anom:u`  a sorted set of discarded-ping times in the last 24 h (no positions)
+ * - `radar:wh:u`, `radar:wd:u` wave attempts in the last hour and day (counts); `radar:w:u:t` a wave
+ *   already sent to one person this week (so a person gets one wave per week)
  * @param {import('ioredis').Redis} redis
  */
 export function createLiveStore(redis) {
@@ -31,6 +33,9 @@ export function createLiveStore(redis) {
   const cellsDayKey = (/** @type {string} */ u) => `radar:cells24:${u}`;
   const freezeKey = (/** @type {string} */ u) => `radar:freeze:${u}`;
   const anomKey = (/** @type {string} */ u) => `radar:anom:${u}`;
+  const waveHourKey = (/** @type {string} */ u) => `radar:wh:${u}`;
+  const waveDayKey = (/** @type {string} */ u) => `radar:wd:${u}`;
+  const waveKey = (/** @type {string} */ u, /** @type {string} */ t) => `radar:w:${u}:${t}`;
   const CLUSTERS = 'radar:clusters';
   const GRACE_MS = 60_000;
 
@@ -153,9 +158,34 @@ export function createLiveStore(redis) {
       return Number(results?.[2]?.[1] ?? 0);
     },
 
+    /**
+     * Counts one wave attempt (every request counts, whoever the target is) against the hourly
+     * and the daily limit and says whether it is inside both. Only counts are kept.
+     * @param {string} userId @param {number} hourMax @param {number} dayMax
+     */
+    takeWaveBudget: async (userId, hourMax, dayMax) => {
+      const results = await redis
+        .multi()
+        .incr(waveHourKey(userId))
+        .pexpire(waveHourKey(userId), 3_600_000, 'NX')
+        .incr(waveDayKey(userId))
+        .pexpire(waveDayKey(userId), 86_400_000, 'NX')
+        .exec();
+      return Number(results?.[0]?.[1] ?? 0) <= hourMax && Number(results?.[2]?.[1] ?? 0) <= dayMax;
+    },
+
+    /**
+     * One wave per person per target per window: true the first time only.
+     * @param {string} userId @param {string} targetId @param {number} windowMs
+     */
+    claimWave: async (userId, targetId, windowMs) =>
+      (await redis.set(waveKey(userId, targetId), '1', 'PX', windowMs, 'NX')) === 'OK',
+
     /** Everything kept for a user, for account deletion. @param {string} userId */
     purge: async (userId) => {
       await redis.del(
+        waveHourKey(userId),
+        waveDayKey(userId),
         nearKey(userId),
         cellsKey(userId),
         cellsDayKey(userId),

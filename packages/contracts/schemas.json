@@ -9372,7 +9372,8 @@
               "type": "string",
               "enum": [
                 "profile",
-                "chat"
+                "chat",
+                "radar"
               ]
             },
             "reason": {
@@ -15138,6 +15139,67 @@
         "required": [
           "items",
           "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "waveAtRadarCard": {
+      "module": "radar",
+      "method": "POST",
+      "path": "/v1/radar/waves",
+      "auth": "user",
+      "idempotency": "body",
+      "idempotencyField": "targetId",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "targetId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+              "description": "Random public id of a user. Internal user UUIDs are never exposed."
+            }
+          },
+          "required": [
+            "targetId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
         ],
         "additionalProperties": false
       }
@@ -25797,7 +25859,8 @@
                   "type": "string",
                   "enum": [
                     "profile",
-                    "chat"
+                    "chat",
+                    "radar"
                   ]
                 },
                 "reason": {
@@ -26018,7 +26081,8 @@
             "type": "string",
             "enum": [
               "profile",
-              "chat"
+              "chat",
+              "radar"
             ]
           },
           "reason": {
@@ -26641,7 +26705,8 @@
             "type": "string",
             "enum": [
               "profile",
-              "chat"
+              "chat",
+              "radar"
             ]
           },
           "reason": {
@@ -33024,6 +33089,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "source": {
+            "description": "Phase 18: what the second like came from. Absent means `deck`.",
+            "type": "string",
+            "enum": [
+              "deck",
+              "radar"
+            ]
           }
         },
         "required": [
@@ -33111,6 +33184,14 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "source": {
+            "description": "Phase 18: `radar` for a wave. Absent means `deck`. Recommendations ignore radar.",
+            "type": "string",
+            "enum": [
+              "deck",
+              "radar"
+            ]
           }
         },
         "required": [
@@ -33587,7 +33668,8 @@
             "type": "string",
             "enum": [
               "profile",
-              "chat"
+              "chat",
+              "radar"
             ]
           },
           "reason": {
@@ -34288,6 +34370,7 @@
             "type": "string",
             "enum": [
               "match.new",
+              "match.radar",
               "message.new",
               "likes.digest",
               "security.new_sign_in",

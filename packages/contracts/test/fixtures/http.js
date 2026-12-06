@@ -688,6 +688,7 @@ export const httpFixtures = {
   'reportUser.body': {
     valid: [
       { targetId: s.PUBLIC_ID, context: 'profile', reason: 'fake_profile' },
+      { targetId: s.PUBLIC_ID, context: 'radar', reason: 'harassment' },
       {
         targetId: s.PUBLIC_ID,
         context: 'chat',
@@ -1132,6 +1133,14 @@ export const httpFixtures = {
   'sendRadarPosition.response': {
     valid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students' }],
     invalid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students', cell: 'tdr1v9q' }],
+  },
+  'waveAtRadarCard.body': {
+    valid: [{ targetId: s.PUBLIC_ID }],
+    invalid: [{ targetId: s.ID }, {}, { targetId: s.PUBLIC_ID, extra: 1 }],
+  },
+  'waveAtRadarCard.response': {
+    valid: [{ ok: true }],
+    invalid: [{ ok: false }, { matched: true }],
   },
   'getRadarNearby.response': {
     valid: [

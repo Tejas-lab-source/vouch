@@ -14751,7 +14751,8 @@
                     "type": "string",
                     "enum": [
                       "profile",
-                      "chat"
+                      "chat",
+                      "radar"
                     ]
                   },
                   "reason": {
@@ -23018,6 +23019,150 @@
           },
           "403": {
             "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/radar/waves": {
+      "post": {
+        "operationId": "waveAtRadarCard",
+        "summary": "Phase 18: wave at someone you see on Radar.",
+        "description": "Always the same answer, whoever the target is and whatever happens: the wave counts only when the person is in your current nearby result, you are within your wave limits and nothing else forbids it; anything else is dropped silently. A wave is never announced to the other person. When both of you wave, it becomes a normal match (chat) and you are told by the match, not by this answer.",
+        "tags": [
+          "radar"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "body",
+          "field": "targetId"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "targetId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                    "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                  }
+                },
+                "required": [
+                  "targetId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 18: wave at someone you see on Radar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -38222,7 +38367,8 @@
                             "type": "string",
                             "enum": [
                               "profile",
-                              "chat"
+                              "chat",
+                              "radar"
                             ]
                           },
                           "reason": {
@@ -38514,7 +38660,8 @@
                       "type": "string",
                       "enum": [
                         "profile",
-                        "chat"
+                        "chat",
+                        "radar"
                       ]
                     },
                     "reason": {
@@ -39229,7 +39376,8 @@
                       "type": "string",
                       "enum": [
                         "profile",
-                        "chat"
+                        "chat",
+                        "radar"
                       ]
                     },
                     "reason": {

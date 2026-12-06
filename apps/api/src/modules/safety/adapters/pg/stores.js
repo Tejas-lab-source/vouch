@@ -227,6 +227,13 @@ export function createSafetyStores(tx) {
               WHERE target_type = ${targetType} AND target_ref = ${targetRef} AND id <> ${exceptId}`
           )[0]?.n ?? 0,
         ),
+      // Phase 18: the radar reports against a person since a time, oldest first.
+      recentRadarAgainst: async (targetId, since) =>
+        /** @type {any} */ (
+          await tx`SELECT id, reporter_id FROM safety.reports
+            WHERE context = 'radar' AND target_id = ${targetId} AND created_at >= ${since}
+            ORDER BY created_at`
+        ),
       distinctReportersSince: async (targetId, since, exclude) =>
         Number(
           (

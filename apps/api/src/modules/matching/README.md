@@ -66,7 +66,7 @@ arrives in Phase 12.
 
 ## Tables owned (schema `matching`)
 
-`swipes` (hash-partitioned by swiper, 16 partitions; direction 1 = like, 0 = pass), `matches`
+`swipes` (hash-partitioned by swiper, 16 partitions; direction 1 = like, 0 = pass; `source` `deck`|`radar` since Phase 18, a radar like is silent: not in likes counts, the digest or `like_backlog_v`), `matches`
 (canonical pair, unique). Views: `matching.seen_v`, `matching.likes_in_v`.
 
 ## Export

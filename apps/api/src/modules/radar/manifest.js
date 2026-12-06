@@ -29,7 +29,7 @@ const consumer = (pick) => async (/** @type {any} */ ctx) => {
 export default defineModule({
   name: 'radar',
   version: 1,
-  dependsOn: ['identity', 'profiles', 'safety', 'discovery'],
+  dependsOn: ['identity', 'profiles', 'safety', 'discovery', 'matching'],
   api: async (/** @type {any} */ ctx) => createRadarApi(await handlersOf(ctx)),
   // The user's own Radar settings and how many private places they marked (never positions).
   exports: async (/** @type {any} */ ctx) => (await handlersOf(ctx)).exportFor,

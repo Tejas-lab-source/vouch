@@ -75,6 +75,8 @@ const EXPECTED_MIGRATIONS = [
   '20261212140000_radar_schema',
   '20261212140100_platform_radar_grants',
   '20261212150000_matching_active_matches_v',
+  '20261213100000_matching_swipe_source',
+  '20261213110000_safety_radar_reports',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

@@ -543,6 +543,7 @@ export const EnvSchema = z
     RADAR_ZONES_MAX: z.coerce.number().int().min(1).max(20).default(5),
     RADAR_NEARBY_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(12),
     RADAR_WAVES_PER_HOUR: z.coerce.number().int().min(1).max(500).default(20),
+    RADAR_WAVES_PER_DAY: z.coerce.number().int().min(1).max(2000).default(30),
     RADAR_MAX_CELLS_PER_HOUR: z.coerce.number().int().min(1).max(60).default(4),
     RADAR_MAX_CELLS_PER_DAY: z.coerce.number().int().min(1).max(240).default(12),
     RADAR_OFFSET_M: z.coerce

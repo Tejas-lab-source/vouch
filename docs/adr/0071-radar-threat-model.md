@@ -24,7 +24,7 @@ Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes
 8. **Accuracy.** Pings worse than `RADAR_MAX_ACCURACY_M` (200) are refused with `RADAR_ACCURACY_TOO_LOW`, so a client cannot supply a deliberately vague position to widen the cell.
 9. **Private zones** hide a person at home or in their hostel (ADR 0068). **Block** removes both people from each other's Radar within the same request (the block cache, ADR 0063's check), and ex-partners (C) can be blocked.
 10. **Hide me now** ends the session and deletes the position immediately. Sessions end by themselves.
-11. **Reports** from every card; three distinct reporters in 7 days auto-restrict (ADR 0069).
+11. **Reports** from every card (`POST /v1/reports` with `context: 'radar'`, Stage 4). The report holds the same evidence card as a profile report and **never a position or a distance**. Reports are weighted by the reporter's standing (`safety.reporter_standing`: a wrongful report takes off half, two take off all; new or limited reporters count nothing), each reporter counts once, and coordinated reporters (the burst detector) never restrict. When the weights reach `RADAR_AUTORESTRICT_REPORTS` (3) within `RADAR_AUTORESTRICT_DAYS` (7), safety restricts Radar automatically and the restriction waits in the admin review queue (ADR 0069). A Radar report never hides the profile.
 12. **Per-user rate limits** on nearby (`RADAR_NEARBY_PER_MINUTE`, 12) and band changes, using `platform/rate-limit.js` (limits are counted before the work is done).
 
 ## Residual risk (stated plainly)

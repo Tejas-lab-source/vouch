@@ -80,6 +80,8 @@ export function makeInteractions(deps) {
     },
     /** `swipe.recorded.v1`. @param {any} p @param {any} scope */
     async onSwipeRecorded(p, scope) {
+      // Phase 18: a Radar wave is not a deck swipe; it is kept apart for later (not used now).
+      if (p.source === 'radar') return;
       await write(
         [
           {

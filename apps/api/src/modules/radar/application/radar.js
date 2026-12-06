@@ -27,6 +27,8 @@ const ACTIVE_NOW_MS = 600_000;
  * @property {number} zonesMax  RADAR_ZONES_MAX
  * @property {number} crowdMin  RADAR_CROWD_MIN
  * @property {number} nearbyPerMinute  RADAR_NEARBY_PER_MINUTE
+ * @property {number} wavesPerHour  RADAR_WAVES_PER_HOUR
+ * @property {number} wavesPerDay  RADAR_WAVES_PER_DAY
  * @property {number} maxCellsPerHour  RADAR_MAX_CELLS_PER_HOUR
  * @property {number} maxCellsPerDay  RADAR_MAX_CELLS_PER_DAY
  * @property {number} offsetM  RADAR_OFFSET_M
@@ -53,7 +55,7 @@ const snap = (position, maxAccuracyM) =>
  */
 export function makeRadar(deps) {
   const { useCase, uow, read, live, identity, safety, flags, clock, newId, settings } = deps;
-  const { discovery, profiles } = deps;
+  const { discovery, profiles, matching } = deps;
   const { metrics, rateLimiter, storesFor, crypto } = deps;
 
   /** Whether the keyed parts can work (production without the secrets turns Radar off). */
@@ -313,12 +315,12 @@ export function makeRadar(deps) {
     return items;
   }
 
-  const getNearby = useCase('radar.getNearby', async (_input, ctx) => {
-    const user = await gate(ctx);
-    await refuseIfRestricted(user.id);
-    await rateLimiter.hit([
-      { key: `radar:nearby:${user.id}`, max: settings.nearbyPerMinute, windowMs: 60_000 },
-    ]);
+  /**
+   * The nearby result for a signed-in, allowed user. Everything after the rate limit: shared by
+   * `getNearby` and by `wave` (which must do the same work whatever the target is).
+   * @param {{ id: string }} user
+   */
+  async function computeNearby(user) {
     const session = await live.session(user.id);
     if (!session) return { state: 'off', cards: [] };
     // Hidden (a private place): the person sees nobody either (symmetry, ADR 0067).
@@ -380,7 +382,62 @@ export function makeRadar(deps) {
       }));
     metrics.count('vouch_radar_nearby_total', 'Radar lists served.', {}, 1);
     return { state: 'visible', cards: shown };
+  }
+
+  const getNearby = useCase('radar.getNearby', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await refuseIfRestricted(user.id);
+    await rateLimiter.hit([
+      { key: `radar:nearby:${user.id}`, max: settings.nearbyPerMinute, windowMs: 60_000 },
+    ]);
+    return computeNearby(user);
   });
+
+  /** The one answer a wave ever gets. */
+  const WAVE_ANSWER = Object.freeze({ ok: /** @type {const} */ (true) });
+  const WAVE_WINDOW_MS = 7 * 24 * HOUR_MS;
+
+  /**
+   * `POST /v1/radar/waves` (Phase 18, Stage 4, ADR 0066). Not an oracle: the answer, the status
+   * and the work are the same whether the person is eligible, off Radar, hidden, blocked,
+   * unknown, already waved at or already matched. The wave counts only when the person is in the
+   * waver's current nearby result (so every eligibility rule has just been applied), the waver is
+   * inside their wave limits and has not waved at that person this week. Everything else is
+   * dropped silently. A wave is never announced; a mutual one is an ordinary match.
+   */
+  const wave = useCase(
+    'radar.wave',
+    /** @param {{ targetId: string }} input */
+    async (input, ctx) => {
+      const user = await gate(ctx);
+      await refuseIfRestricted(user.id);
+      // Same work for every target: the full nearby computation (its own rate limit applies, as
+      // for a list), then the limits, then at most one write.
+      await rateLimiter.hit([
+        { key: `radar:nearby:${user.id}`, max: settings.nearbyPerMinute, windowMs: 60_000 },
+      ]);
+      const [nearby, withinLimits] = await Promise.all([
+        computeNearby(user),
+        live.takeWaveBudget(user.id, settings.wavesPerHour, settings.wavesPerDay),
+      ]);
+      const card = nearby.cards.find(
+        (c) => c.card.userId === input.targetId && c.relation === 'none',
+      );
+      if (!card || !withinLimits) return WAVE_ANSWER;
+      const [target] = await identity.getUsersByPublicIds([input.targetId]);
+      if (!target || target.id === user.id) return WAVE_ANSWER;
+      if (!(await live.claimWave(user.id, target.id, WAVE_WINDOW_MS))) return WAVE_ANSWER;
+      try {
+        await matching.waveLike({ swiperId: user.id, targetId: target.id });
+        metrics.count('vouch_radar_waves_total', 'Radar waves that counted.', {}, 1);
+      } catch (err) {
+        // Never let a failure here tell the caller anything the answer does not.
+        deps.logger.warn({ err }, 'radar wave failed');
+      }
+      return WAVE_ANSWER;
+    },
+    { idempotent: true },
+  );
 
   // --- Settings ---------------------------------------------------------------------------
 
@@ -564,6 +621,7 @@ export function makeRadar(deps) {
     stopSession,
     sendPosition,
     getNearby,
+    wave,
     getSettings,
     putSettings,
     listZones,

@@ -12,7 +12,7 @@ export function makeNotificationConsumers(deps) {
     /**
      * `match.created.v1`: one push to the user who liked first (the other just saw the match
      * on screen).
-     * @param {{ matchId: string, firstLikerId: string, userLow: string, userHigh: string }} payload
+     * @param {{ matchId: string, firstLikerId: string, userLow: string, userHigh: string, source?: 'deck' | 'radar' }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context
      */
     async onMatchCreated(payload, { tx }) {
@@ -20,7 +20,8 @@ export function makeNotificationConsumers(deps) {
       await queue(
         {
           userId: payload.firstLikerId,
-          template: 'match.new',
+          // Phase 18: a match that began on Radar says so, with no place or distance in it.
+          template: payload.source === 'radar' ? 'match.radar' : 'match.new',
           params: { matchId: payload.matchId },
           dedupeKey: `match:${payload.matchId}`,
           from: other,

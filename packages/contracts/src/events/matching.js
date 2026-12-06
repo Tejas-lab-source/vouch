@@ -13,6 +13,10 @@ export const matchCreated = defineEvent({
     userHigh: Uuidv7,
     firstLikerId: Uuidv7.describe('Notifications pushes to this user.'),
     createdAt: Timestamp,
+    source: z
+      .enum(['deck', 'radar'])
+      .optional()
+      .describe('Phase 18: what the second like came from. Absent means `deck`.'),
   }),
 });
 
@@ -41,6 +45,10 @@ export const swipeRecorded = defineEvent({
     targetId: Uuidv7,
     direction: z.enum(['like', 'pass']),
     swipedAt: Timestamp,
+    source: z
+      .enum(['deck', 'radar'])
+      .optional()
+      .describe('Phase 18: `radar` for a wave. Absent means `deck`. Recommendations ignore radar.'),
   }),
 });
 

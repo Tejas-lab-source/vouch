@@ -1473,6 +1473,15 @@ export const verifyPhone = (client, input) =>
   client.call(ENDPOINTS.verifyPhone, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/radar/waves — Phase 18: wave at someone you see on Radar.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').waveAtRadarCard.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').waveAtRadarCard.response.schema>>}
+ */
+export const waveAtRadarCard = (client, input) =>
+  client.call(ENDPOINTS.waveAtRadarCard, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/me/consents/biometric — Phase 15A: withdraw the biometric consent (the face check).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2614,6 +2623,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/auth/phone/verify',
     auth: 'user',
     idempotency: 'header',
+  },
+  waveAtRadarCard: {
+    id: 'waveAtRadarCard',
+    method: 'POST',
+    path: '/v1/radar/waves',
+    auth: 'user',
+    idempotency: 'body',
   },
   withdrawBiometricConsent: {
     id: 'withdrawBiometricConsent',

@@ -310,6 +310,13 @@ export const eventFixtures = {
         direction: 'like',
         swipedAt: s.TS,
       }),
+      envelope('swipe.recorded.v1', 1, {
+        swiperId: s.ID,
+        targetId: s.ID2,
+        direction: 'like',
+        swipedAt: s.TS,
+        source: 'radar',
+      }),
     ],
     invalid: [
       envelope('swipe.recorded.v1', 1, {
@@ -348,6 +355,14 @@ export const eventFixtures = {
         userHigh: s.ID2,
         firstLikerId: s.ID2,
         createdAt: s.TS,
+      }),
+      envelope('match.created.v1', 1, {
+        matchId: s.ID,
+        userLow: s.ID,
+        userHigh: s.ID2,
+        firstLikerId: s.ID2,
+        createdAt: s.TS,
+        source: 'radar',
       }),
     ],
     invalid: [

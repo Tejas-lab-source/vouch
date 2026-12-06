@@ -6,6 +6,7 @@ import {
   getRadarSession,
   getRadarSettings,
   listPrivateZones,
+  waveAtRadarCard,
   putRadarSettings,
   sendRadarPosition,
   startRadarSession,
@@ -39,6 +40,11 @@ export function radarRoutes(handlers) {
     );
     app.route(
       contractRoute(getRadarNearby, async (request) => handlers.getNearby({}, contextOf(request))),
+    );
+    app.route(
+      contractRoute(waveAtRadarCard, async (request) =>
+        handlers.wave(request.body, contextOf(request)),
+      ),
     );
     app.route(
       contractRoute(startRadarSession, async (request) =>

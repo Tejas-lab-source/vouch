@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { RadarBand, RadarState, RadarVisibility } from '../common/radar.js';
 import { ProfileCard } from '../common/entities.js';
-import { MatchId, RadarZoneId, Timestamp } from '../common/ids.js';
+import { MatchId, PublicUserId, RadarZoneId, Timestamp } from '../common/ids.js';
 import { defineEndpoint } from './endpoint.js';
 
 /**
@@ -207,7 +207,28 @@ export const getRadarNearby = defineEndpoint({
   errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED'],
 });
 
+export const waveAtRadarCard = defineEndpoint({
+  id: 'waveAtRadarCard',
+  module: 'radar',
+  method: 'POST',
+  path: '/v1/radar/waves',
+  auth: 'user',
+  summary: 'Phase 18: wave at someone you see on Radar.',
+  description:
+    'Always the same answer, whoever the target is and whatever happens: the wave counts only ' +
+    'when the person is in your current nearby result, you are within your wave limits and ' +
+    'nothing else forbids it; anything else is dropped silently. A wave is never announced to ' +
+    'the other person. When both of you wave, it becomes a normal match (chat) and you are ' +
+    'told by the match, not by this answer.',
+  idempotency: 'body',
+  idempotencyField: 'targetId',
+  body: z.strictObject({ targetId: PublicUserId }),
+  response: { status: 200, schema: z.strictObject({ ok: z.literal(true) }) },
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED'],
+});
+
 export const radarEndpoints = [
+  waveAtRadarCard,
   getRadarNearby,
   getRadarSession,
   startRadarSession,

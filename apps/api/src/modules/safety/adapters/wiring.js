@@ -11,6 +11,7 @@ import {
 } from '../application/content-reports.js';
 import { makeModeration, REPORT_EVIDENCE } from '../application/moderation.js';
 import { makeRestrictions } from '../application/restrictions.js';
+import { makeRadarReports } from '../application/radar-reports.js';
 import { makeCases } from '../application/cases.js';
 import { makeGrievances } from '../application/grievances.js';
 import { makePath2 } from '../application/path2.js';
@@ -97,6 +98,8 @@ export function buildSafetyDeps(ctx) {
     settings: {
       autohideReporters: config.REPORT_AUTOHIDE_REPORTERS,
       autohideDays: config.REPORT_AUTOHIDE_DAYS,
+      radarAutorestrictReports: config.RADAR_AUTORESTRICT_REPORTS ?? 3,
+      radarAutorestrictDays: config.RADAR_AUTORESTRICT_DAYS ?? 7,
       reportsPerDay: config.REPORTS_PER_DAY,
       rejectionsForReview: config.PHOTO_REJECTIONS_FOR_REVIEW,
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
@@ -172,6 +175,11 @@ export function buildSafetyHandlers(deps) {
   const moderation = makeModeration(/** @type {any} */ (deps));
   // Phase 18 (ADR 0069): per-feature restrictions.
   const restrictions = makeRestrictions(/** @type {any} */ (deps));
+  // Phase 18 (ADR 0071): reports from Radar cards feed the restriction (weighted by standing).
+  /** @type {any} */ (deps).radarReports = makeRadarReports(
+    /** @type {any} */ (deps),
+    restrictions,
+  );
   // Phase 15B (ADR 0041): reports on posts and clubs.
   const contentReports = makeContentReports(/** @type {any} */ (deps));
   const grievances = makeGrievances(

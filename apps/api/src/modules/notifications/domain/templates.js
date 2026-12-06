@@ -22,6 +22,16 @@ export const V1_TEMPLATES = [
     }),
   },
   {
+    // Phase 18 (ADR 0066): the match began with a Radar wave. No location or distance wording.
+    name: 'match.radar',
+    pref: 'pushMatches',
+    render: (p) => ({
+      title: 'You matched on Radar',
+      body: 'You both waved. Say hello.',
+      data: { type: 'match.new', matchId: p.matchId ?? '', conversationId: p.matchId ?? '' },
+    }),
+  },
+  {
     name: 'message.new',
     pref: 'pushMessages',
     render: (p) => ({
