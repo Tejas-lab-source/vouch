@@ -3,29 +3,38 @@
 Status values: `Not started`, `Plan sent`, `In progress`, `Report sent`, `Approved`.
 See `docs/ROADMAP.md` Part A for the approval protocol.
 
-| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                                     |
-| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | ------------------------------------------ |
-| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md                         |
-| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md                         |
-| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md                         |
-| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md                         |
-| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md                         |
-| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md                         |
-| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md                         |
-| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md                         |
-| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md                         |
-| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md                         |
-| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md                         |
-| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md                         |
-| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md                         |
-| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md                         |
-| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md                         |
-| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md                    |
-| 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md                 |
-| 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md                 |
-| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md                  |
-| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md                  |
-| 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07         | phases/phase-18-radar-completion-report.md |
+| #   | Phase                                                                   | Status      | Start approved           | Completed approved | Report                                      |
+| --- | ----------------------------------------------------------------------- | ----------- | ------------------------ | ------------------ | ------------------------------------------- |
+| 1   | Repository foundation and tooling                                       | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-01.md                          |
+| 2   | Database architecture and migrations                                    | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-02.md                          |
+| 3   | API, event and socket contracts                                         | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-03.md                          |
+| 4   | Backend platform kernel                                                 | Approved    | 2026-11-21               | 2026-11-21         | phases/PHASE-04.md                          |
+| 5   | Identity and authentication                                             | Approved    | 2026-11-21               | 2026-11-22         | phases/PHASE-05.md                          |
+| 6   | Profiles, media and photo pipeline                                      | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-06.md                          |
+| 7   | Safety core and discovery engine                                        | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-07.md                          |
+| 8   | Matching                                                                | Approved    | 2026-11-22               | 2026-11-22         | phases/PHASE-08.md                          |
+| 9   | Realtime chat                                                           | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-09.md                          |
+| 10  | Notifications, moderation and admin backend                             | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-10.md                          |
+| 11  | Frontend foundation                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-11.md                          |
+| 12  | Frontend features I (onboarding, profile, discovery, matching)          | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-12.md                          |
+| 13  | Frontend features II (chat, notifications, safety, settings, admin app) | Approved    | 2026-11-22 (batch)       | 2026-11-23         | phases/PHASE-13.md                          |
+| 14  | End-to-end testing, security, privacy and performance                   | Approved    | 2026-11-23 (batch rules) | 2026-11-23         | phases/PHASE-14.md                          |
+| 15  | Deployment, observability and closed beta launch                        | In progress | 2026-11-23               | —                  | phases/PHASE-15.md                          |
+| D   | Design update (Direction E), outside the phase plan                     | Approved    | 2026-11-26               | 2026-11-28         | design/DESIGN-UPDATE.md                     |
+| 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md                  |
+| 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md                  |
+| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md                   |
+| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md                   |
+| 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07         | phases/phase-18-radar-completion-report.md  |
+| 19  | Gossip: anonymous campus posts (flag off)                               | In progress | 2026-12-06 (single run)  | —                  | phases/phase-19-gossip-completion-report.md |
+
+## Phase 19 run (owner, 2026-12-06)
+
+**Instruction:** "PHASE 19 — GOSSIP (anonymous campus posts)", one continuous run: the message approves the start plan and the ADRs; the safer or more private choice wins and is recorded as an assumption; stop only when everything is built, tested, pushed with CI green and the pull request "Phase 19: Gossip (flag off)" is open (not merged).
+
+### Phase 19 stage log
+
+- **Stage 0:** Start Plan `phases/PHASE-19.md`; ADRs 0072 to 0078 (accepted — pending owner review); roadmap and progress rows.
 
 ## Phase 18 run (owner, 2026-12-06)
 

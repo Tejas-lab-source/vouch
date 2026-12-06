@@ -1257,6 +1257,20 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; **Approved 2026-12-07** (PR #17 merged). `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
 
+### Phase 19 — Gossip ☕ (anonymous campus posts) (added by the owner, 2026-12-06)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** A "Gossip" tab of short anonymous text posts by verified students: anonymous to students, not anonymous to Vouch, fail-closed moderation (identity filter, versioned blocklist, OpenAI text moderation, human review), sensitive-topic routing, reactions and reports, and labelled cards in the Club Feed. College-scoped.
+
+**Depends on.** Phases 10, 15A, 15B, 17 and 18 (safety, verification, clubs feed, restrictions).
+
+**Out of scope.** Comments, images, links, editing, push notifications, cross-college posts.
+
+**Plan and decisions.** `docs/phases/PHASE-19.md` and ADRs 0072 to 0078 (accepted, pending owner review).
+
+**Status (2026-12-06).** In progress; `gossip.v1` is off in production until the owner completes the launch checklist in the completion report.
+
 ---
 
 ## Part D — Templates
