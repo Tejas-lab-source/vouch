@@ -26,7 +26,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md                   |
 | 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md                   |
 | 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07         | phases/phase-18-radar-completion-report.md  |
-| 19  | Gossip: anonymous campus posts (flag off)                               | In progress | 2026-12-06 (single run)  | —                  | phases/phase-19-gossip-completion-report.md |
+| 19  | Gossip: anonymous campus posts (flag off)                               | Report sent | 2026-12-06 (single run)  | —                  | phases/phase-19-gossip-completion-report.md |
 
 ## Phase 19 run (owner, 2026-12-06)
 
@@ -35,6 +35,10 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 ### Phase 19 stage log
 
 - **Stage 0:** Start Plan `phases/PHASE-19.md`; ADRs 0072 to 0078 (accepted — pending owner review); roadmap and progress rows.
+- **Stages 1 to 3:** backend module, moderation pipeline, posts, reactions, reports, feed, admin, retention; red-team and safe corpora (0 published of 358 and of 73 end to end; 0 of 180 false positives).
+- **Stage 4:** shared hooks, strings, web tab and club-feed cards, mobile tab, web component tests and Playwright e2e.
+- **Stage 5:** k6 light load run, runbook, legal drafts, ADR "as built" notes, ARCHITECTURE and design-system sections, safety review-queue gauge fix.
+- **Report sent:** `phases/phase-19-gossip-completion-report.md`. `gossip.v1` is off in `render.yaml` and in production.
 
 ## Phase 18 run (owner, 2026-12-06)
 

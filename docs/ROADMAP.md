@@ -1269,7 +1269,7 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Plan and decisions.** `docs/phases/PHASE-19.md` and ADRs 0072 to 0078 (accepted, pending owner review).
 
-**Status (2026-12-06).** In progress; `gossip.v1` is off in production until the owner completes the launch checklist in the completion report.
+**Status (2026-12-06).** Report sent (`docs/phases/phase-19-gossip-completion-report.md`); `gossip.v1` is off in production until the owner completes the launch checklist in the completion report and the runbook.
 
 ---
 
