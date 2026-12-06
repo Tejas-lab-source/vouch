@@ -594,6 +594,33 @@ export function makeAdmin(deps) {
     updatedAt: row.updatedAt.toISOString(),
   });
 
+  // Phase 17, Stage 4 (ADR 0062): ranking experiments, recommendation metrics and fairness
+  // reports (discovery's staff API). Starting and stopping an experiment is an admin decision.
+  const discoveryAdmin = () => /** @type {any} */ (deps).discovery.admin;
+  const listExperiments = reader('listExperiments', 'admin', () =>
+    discoveryAdmin().listExperiments(),
+  );
+  const startExperiment = action(
+    'startExperiment',
+    'admin',
+    /** @param {any} input */
+    (input, staff, trail) => discoveryAdmin().startExperiment(input, staff.id, trail),
+  );
+  const stopExperiment = action(
+    'stopExperiment',
+    'admin',
+    /** @param {{ id: string, note: string }} input */
+    ({ id, ...body }, staff, trail) => discoveryAdmin().stopExperiment(id, body, staff.id, trail),
+  );
+  const getRecsMetrics = reader(
+    'getRecsMetrics',
+    'admin',
+    /** @param {{ days: number }} q */ (q) => discoveryAdmin().metrics(q),
+  );
+  const getFairnessReports = reader('getFairnessReports', 'admin', () =>
+    discoveryAdmin().fairness(),
+  );
+
   const listFlags = reader('listFlags', 'admin', async () => ({
     items: (await read((stores) => stores.flags.list())).map(flagView),
   }));
@@ -687,6 +714,11 @@ export function makeAdmin(deps) {
     listAuditLog,
     listFlags,
     putFlag,
+    listExperiments,
+    startExperiment,
+    stopExperiment,
+    getRecsMetrics,
+    getFairnessReports,
     listGrievances,
     resolveGrievance,
     createLawfulRequest: lawful.createLawfulRequest,

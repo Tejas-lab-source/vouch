@@ -272,6 +272,18 @@ The one number that matters is **good conversations per active student per week*
 
 **Testing before launch (for R5).** A collaborative-filtering model is first scored on past data: hide each student's latest likes, ask the model to rank them, and check whether they land near the top. Only a model that beats the R4 rules offline goes into an A/B test.
 
+## What was built (Phase 17)
+
+Phase 17 built R3, R4, R5 and R6 together (R1 and R2 were Phase 16). Where this design and the build differ, this section is what exists. Details: `docs/phases/PHASE-17-REPORT.md`, ADRs 0058–0062, `docs/runbooks/recommendations.md`.
+
+- **Processes.** The public API runs as `ROLE=serve` (HTTP and sockets); a separate `vouch-worker` (`ROLE=worker`) builds decks, consumes events and runs jobs, so deck builds no longer take the API's core. First decks and empty decks go first (priority 1), refills last (5). When Redis is down or a deck is missing, the read path answers from a cold deck (per cluster, ranked by profile scores, all safety filters applied, cached 60 s).
+- **R3 (on).** Dealbreaker filters, intent, interest, lifestyle, language and style scorers, congestion control, variety, one exploration slot in five, and "Why this person?" (reasons only from fields both people can see). Kill switch `recs.ranking.v1`.
+- **R4 (built, off).** Redis taste counters (selectivity-weighted), a 5-minute snapshot to Postgres, taste and reciprocity scorers, relevance = √(P(you like) × P(they like back)), used only when both people have at least 30 swipes. Students control it: "Personalise my deck" and "Reset my recommendations". Flag `recs.learning`.
+- **R5 (built, off).** The nightly trainer is a Python ALS job (`apps/recs-trainer`) that reads **two published views straight from Postgres** (not log partitions exported to R2: the volume does not need it) through its own read-only role, and writes 32-number vectors (what the student likes, and how others like them, about 260 bytes each). A model is used only if the data is big enough (3,000 students, 200,000 swipes), it beats R4 offline by the configured lift, and it is at most 8 days old. Flag `recs.cf`.
+- **R6 (on).** One ranking experiment at a time (admin panel), daily metrics per variant, a monthly fairness report, the Recommendations dashboard.
+- **Privacy.** Notice `2026-12-draft-4` (for lawyer review); the data export has the taste summary in plain words; account deletion clears counters, summaries, vectors, assignments; lawful requests never get derived taste data; students who turn personalising off are never learned from or trained on.
+- **Measured at the 20,000-student rate** (20 swipes a second, a burst of 100, all of R3, R4 and cf on against off): deck p95 21–27 ms, build p95 ≤ 300 ms, taste lag under 4 s, no outbox lag, no errors, **about 3 KB of Redis per student**. The data in that run was synthetic: it measures cost, not quality.
+
 ## The roadmap
 
 Build R1 and R2 **before** the beta launch, because profile answers and swipe history can only be collected from the day students arrive; data you didn't record can't be recovered later. R3 ships at launch, R4 switches on after a few weeks of real swipes, and R5 waits until there are enough students for it to learn anything.
@@ -294,13 +306,13 @@ Build R1 and R2 **before** the beta launch, because profile answers and swipe hi
    - Gate: switch it on per student only after they've made about 30 swipes (configurable), so tiny counts don't steer the deck; then A/B test it for two weeks. Before switching it on, a k6 load test at the 20,000-student rate must meet every latency target in "Scale, latency and reliability".
    - Done when: the A/B test shows more good conversations, or at least no fewer, with every guardrail held.
 5. **R5 — "People like you also liked" (later, when data allows).**
-   - What: a nightly job (a small separate Python worker) that learns from all likes and matches and stores a short list of numbers per student; one more scorer reads it. It trains from log partitions exported to R2, so the database stays small. The optional daily "top pick" can follow.
+   - What: a nightly job (a small separate Python worker) that learns from all likes and matches and stores a short list of numbers per student; one more scorer reads it. It trains from two read-only views in Postgres (see "What was built"). The optional daily "top pick" can follow.
    - Why: finds good suggestions the profile fields can't explain.
    - Gate: several thousand active students and a few hundred thousand swipes, and the model must beat R4 on past data before any A/B test.
 6. **R6 — Ongoing tuning (forever).**
    - What: one A/B test at a time, weight tuning, a monthly fairness check (is attention spreading out?), retiring scorers that don't help, and a capacity check against "What changes as Vouch grows" whenever student numbers double.
 
-**How to run it with Claude Code.** Use the same process as every other phase: first a status check, then a Start Plan, then approval. Two phases are enough for now: **Phase 16 = R1 + R2** (before launch) and **Phase 17 = R3 + R4** (R4 built but switched off by a flag until its gate). R5 becomes its own phase after launch. When you're ready, ask for the Phase 16 status-check prompt and the build prompt, written against this document.
+**How it was run.** Phase 16 was R1 + R2 (before launch). Phase 17 built R3, R4, R5 and R6 in one phase, with R4 and R5 switched off by flags until their gates. The remaining work is the owner's: the trainer's database login, the two Render services, and flipping the flags at their gates (report section 6).
 
 ## Sources
 

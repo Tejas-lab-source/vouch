@@ -1371,6 +1371,139 @@ export const closeLawfulRequest = defineEndpoint({
   errors: ['NOT_FOUND', 'CONFLICT'],
 });
 
+// --- Phase 17, Stage 4 (ADR 0062): ranking experiments, recommendation metrics, fairness -------
+
+const VariantConfig = z
+  .strictObject({
+    weightRecency: z.number().min(0).max(2).optional(),
+    weightCompleteness: z.number().min(0).max(2).optional(),
+    weightNewUser: z.number().min(0).max(2).optional(),
+    weightIntent: z.number().min(0).max(2).optional(),
+    weightInterests: z.number().min(0).max(2).optional(),
+    weightLifestyle: z.number().min(0).max(2).optional(),
+    weightLanguage: z.number().min(0).max(2).optional(),
+    weightStyle: z.number().min(0).max(2).optional(),
+    weightRelevance: z.number().min(0).max(2).optional(),
+    weightCf: z.number().min(0).max(2).optional(),
+    explorationRate: z.number().min(0).max(0.3).optional(),
+    learning: z.literal(false).optional(),
+    cf: z.literal(false).optional(),
+  })
+  .describe(
+    'Ranker settings only: weights, exploration, and turning learning or collaborative ' +
+      'filtering off. Filters, safety and dealbreakers cannot be changed.',
+  );
+
+const ExperimentVariant = z.strictObject({
+  key: z.string().regex(/^[a-z][a-z0-9_]{1,23}$/),
+  weight: z.int().min(1).max(99).describe('Percent of students; all variants add up to 100.'),
+  config: VariantConfig,
+});
+
+const Experiment = z.strictObject({
+  id: Uuidv7,
+  name: z.string(),
+  hypothesis: z.string(),
+  status: z.enum(['running', 'stopped']),
+  variants: z.array(ExperimentVariant),
+  assigned: z.int().describe('Students recorded in a variant so far.'),
+  startedAt: Timestamp,
+  stoppedAt: Timestamp.nullable(),
+  stopNote: z.string().nullable(),
+});
+
+export const listExperiments = defineEndpoint({
+  id: 'adminListExperiments',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/experiments',
+  auth: 'admin',
+  summary: 'Phase 17: the 20 most recent ranking experiments.',
+  response: { status: 200, schema: z.strictObject({ items: z.array(Experiment) }) },
+});
+
+export const startExperiment = defineEndpoint({
+  id: 'adminStartExperiment',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/experiments',
+  auth: 'admin',
+  summary:
+    'Phase 17: start a ranking experiment (admin). Only one runs at a time; the first variant ' +
+    'is `control` with no changes; weights add up to 100. Audited.',
+  body: z.strictObject({
+    name: z.string().trim().min(3).max(80),
+    hypothesis: z.string().trim().max(500).default(''),
+    variants: z.array(ExperimentVariant).min(2).max(4),
+  }),
+  response: { status: 201, schema: Experiment },
+  errors: ['VALIDATION_FAILED', 'CONFLICT'],
+});
+
+export const stopExperiment = defineEndpoint({
+  id: 'adminStopExperiment',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/experiments/{id}/stop',
+  auth: 'admin',
+  summary:
+    'Phase 17: stop the running experiment; everyone returns to the current settings. Audited.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ note: z.string().trim().min(1).max(500) }),
+  idempotency: 'path',
+  idempotencyField: 'id',
+  response: { status: 200, schema: Experiment },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+const Ratio = z.number().nullable();
+const MetricsRow = z.strictObject({
+  day: z.string(),
+  variant: z.string().describe("'all' is everyone; 'unassigned' is outside the experiment."),
+  activeStudents: z.int(),
+  impressions: z.int(),
+  likes: z.int(),
+  matches: z.int(),
+  goodConversations: z.int(),
+  topDecileLikeShare: Ratio,
+  returnD7: Ratio,
+  returnD30: Ratio,
+  goodConversationsPerActiveStudent: Ratio,
+  matchesPer100Likes: Ratio,
+  shareWithMatch: Ratio,
+  reportsAndBlocksPer1000Impressions: Ratio,
+});
+
+export const getRecsMetrics = defineEndpoint({
+  id: 'adminGetRecsMetrics',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/recommendations/metrics',
+  auth: 'admin',
+  summary: 'Phase 17: the daily recommendation metrics per variant (aggregates only).',
+  query: z.strictObject({ days: z.coerce.number().int().min(1).max(90).default(14) }),
+  response: { status: 200, schema: z.strictObject({ items: z.array(MetricsRow) }) },
+});
+
+export const getFairnessReports = defineEndpoint({
+  id: 'adminGetFairnessReports',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/recommendations/fairness',
+  auth: 'admin',
+  summary:
+    'Phase 17: monthly fairness reports (exposure and like distribution, new profiles, gender in ' +
+    'aggregate). Never religion, caste, language, home state or diet.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z.array(
+        z.strictObject({ month: z.string(), report: z.record(z.string(), z.unknown()) }),
+      ),
+    }),
+  },
+});
+
 export const adminEndpoints = [
   listGrievances,
   resolveGrievance,
@@ -1426,4 +1559,9 @@ export const adminEndpoints = [
   listAuditLog,
   listFlags,
   putFlag,
+  listExperiments,
+  startExperiment,
+  stopExperiment,
+  getRecsMetrics,
+  getFairnessReports,
 ];

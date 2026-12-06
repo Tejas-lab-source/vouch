@@ -21,7 +21,7 @@ async function handlerFor(ctx, event) {
 export default defineModule({
   name: 'admin',
   version: 1,
-  dependsOn: ['identity', 'profiles', 'safety', 'clubs'],
+  dependsOn: ['identity', 'profiles', 'safety', 'clubs', 'discovery'],
   http: {
     routes: async (/** @type {any} */ ctx) => {
       const { adminRoutes } = await import('./adapters/http/routes.js');

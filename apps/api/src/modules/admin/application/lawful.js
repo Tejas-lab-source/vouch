@@ -165,7 +165,12 @@ export function makeLawful(deps, helpers) {
       const all = /** @type {any} */ (await identity.personalDataOf(userId));
       // Phase 16 (ADR 0056): of the interaction log a lawful request gets counts by kind, never
       // the rows (who a person looked at, passed or liked is not within "activity").
-      const { interactions: _rows, ...discovery } = all.data?.discovery ?? {};
+      // Phase 17: nor the derived taste summary or test groups (`recommendations`, ADR 0060).
+      const {
+        interactions: _rows,
+        recommendations: _taste,
+        ...discovery
+      } = all.data?.discovery ?? {};
       pkg.activity = part({ ...all, data: { ...all.data, discovery } });
     }
     if (scope.has('moderation')) pkg.moderation = part(await safety.moderation.userFacts(userId));

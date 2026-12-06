@@ -7,9 +7,11 @@ import { createDiscoveryStores } from '../pg/stores.js';
  * row, so an event is applied once (ADR 0054).
  * @param {ReturnType<typeof import('../../application/consumers.js').makeDiscoveryConsumers>} consumers
  * @param {ReturnType<typeof import('../../application/interactions.js').makeInteractions>['consumers']} interactions
+ * @param {ReturnType<typeof import('../../application/taste.js').makeTaste>['consumers']} taste  Phase 17, Stage 2: taste counters (Redis; a failure is logged, never thrown).
+ * @param {ReturnType<typeof import('../../application/experiments.js').makeExperiments>['consumers']} [experiments]  Phase 17, Stage 4: report marks.
  * @returns {Map<string, import('../../../../platform/events/consume.js').EventHandler>}
  */
-export function discoveryEventHandlers(consumers, interactions) {
+export function discoveryEventHandlers(consumers, interactions, taste, experiments) {
   /** @param {import('../../../../platform/events/consume.js').EventContext} context */
   const scopeOf = ({ tx }) => ({ stores: createDiscoveryStores(tx) });
   return new Map([
@@ -30,14 +32,23 @@ export function discoveryEventHandlers(consumers, interactions) {
     ['profile.updated.v1', async (payload) => void (await consumers.onProfileUpdated(payload))],
     ['photo.approved.v1', (payload) => consumers.onPhotoApproved(payload)],
     ['profile.onboarded.v1', (payload) => consumers.onProfileOnboarded(payload)],
-    ['deck.served.v1', (payload, context) => interactions.onDeckServed(payload, scopeOf(context))],
+    [
+      'deck.served.v1',
+      async (payload, context) => {
+        await interactions.onDeckServed(payload, scopeOf(context));
+        await taste.onDeckServed(payload);
+      },
+    ],
     [
       'discovery.signals.v1',
       (payload, context) => interactions.onSignals(payload, scopeOf(context)),
     ],
     [
       'swipe.recorded.v1',
-      (payload, context) => interactions.onSwipeRecorded(payload, scopeOf(context)),
+      async (payload, context) => {
+        await interactions.onSwipeRecorded(payload, scopeOf(context));
+        await taste.onSwipeRecorded(payload);
+      },
     ],
     [
       'match.unmatched.v1',
@@ -48,8 +59,17 @@ export function discoveryEventHandlers(consumers, interactions) {
       (payload, context) => interactions.onMilestone(payload, scopeOf(context)),
     ],
     [
+      'report.created.v1',
+      async (payload, context) => {
+        await experiments?.onReportCreated(payload, scopeOf(context));
+      },
+    ],
+    [
       'user.deleted.v1',
-      (payload, context) => interactions.onUserDeleted(payload, scopeOf(context)),
+      async (payload, context) => {
+        await interactions.onUserDeleted(payload, scopeOf(context));
+        await taste.onUserDeleted(payload, scopeOf(context));
+      },
     ],
   ]);
 }

@@ -52,6 +52,7 @@
     "@socket.io/redis-emitter": "5.1.0",
     "@vouch/contracts": "workspace:*",
     "@vouch/domain": "workspace:*",
+    "@vouch/i18n": "workspace:*",
     "bullmq": "6.7.8",
     "fastify": "5.12.8",
     "fastify-type-provider-zod": "7.0.0",

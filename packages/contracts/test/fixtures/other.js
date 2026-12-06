@@ -263,10 +263,17 @@ export const eventFixtures = {
         servedAt: s.TS,
         deckBuildId: s.ID,
         positions: [0],
+        slots: [1],
       }),
     ],
     invalid: [
       envelope('deck.served.v1', 1, { viewerId: s.ID, targetIds: [], servedAt: s.TS }),
+      envelope('deck.served.v1', 1, {
+        viewerId: s.ID,
+        targetIds: [s.ID2],
+        servedAt: s.TS,
+        slots: [2],
+      }),
       envelope('deck.served.v1', 1, {
         viewerId: s.ID,
         targetIds: [s.ID2],
@@ -702,6 +709,9 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.discovery.tasteSnapshot': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.discovery.metricsDaily': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.discovery.fairnessMonthly': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.interactionsMaintenance': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.buildDeck': {
     valid: [{ userId: s.ID, reason: 'refill' }],

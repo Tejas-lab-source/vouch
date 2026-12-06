@@ -13,7 +13,16 @@
  * @property {(userId: string, today: Date) => Promise<Viewer | null>} viewer  Null unless active.
  * @property {(viewer: Viewer, today: Date, limit: number) => Promise<Candidate[]>} candidates
  *   Eligible people in the viewer's cluster only, most recently active first.
+ * @property {(clusterId: string, today: Date, limit: number) => Promise<Candidate[]>} clusterPool
+ *   Phase 17: the cluster's most recently active eligible people, for the cold deck.
+ * @property {(ids: readonly string[]) => Promise<Map<string, number>>} pendingLikes
+ *   Phase 17: unanswered incoming likes per person (counts only; people with none are absent).
+ * @property {(ids: readonly string[]) => Promise<Map<string, import('./domain/taste.js').Featured>>} featuresOf
+ *   Phase 17, Stage 2: the learning features of each active person in `ids`.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
+ * @property {(viewerId: string, ids: readonly string[], now: Date) => Promise<{ viewerActive: boolean, allowed: Map<string, string> }>} readCheck
+ *   Phase 17 follow-up (ADR 0063): the read-time safety check for a page, in one statement. `allowed`
+ *   maps each id that may still be shown to its public id; everything else is dropped.
  * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
  *   Phase 15A: ids hidden from the viewer by "only my college".
  */
@@ -21,8 +30,8 @@
 /**
  * Decks, served sets and exposure counters in Redis.
  * @typedef {object} DeckStore
- * @property {(userId: string, ids: readonly string[]) => Promise<void>} write  Replaces the deck, resets served.
- * @property {(userId: string, ids: readonly string[]) => Promise<{ buildId: string, positions: number[] } | null>} positions
+ * @property {(userId: string, ids: readonly string[], extras?: { slots?: number[], why?: string[] }) => Promise<void>} write  Replaces the deck, resets served. `extras` (Phase 17) are parallel to `ids`: the slot kind (0 ranked, 1 exploration) and the compact reasons.
+ * @property {(userId: string, ids: readonly string[]) => Promise<{ buildId: string, positions: number[], slots: number[], why: Array<Array<Record<string, any>>> } | null>} positions
  *   The build the deck came from and each card's position in it; null when unknown (expired).
  * @property {(userId: string, count: number) => Promise<string[] | null>} pop  Null when no deck exists.
  * @property {(userId: string) => Promise<number>} remaining
@@ -35,8 +44,29 @@
  */
 
 /**
+ * Taste counters and summaries in Redis (Phase 17, Stage 2, ADR 0060).
+ * @typedef {object} TasteStore
+ * @property {(uid: string, kind: 's' | 'l' | 'p', pairs: ReadonlyArray<readonly [string, number]>) => Promise<'ok' | 'off' | 'missing'>} update
+ *   One command: shown (`s`), like (`l`) or pass (`p`). `off` when the student turned learning
+ *   off; `missing` when Redis has no counters (restore them from Postgres, then retry).
+ * @property {(uid: string, rows: ReadonlyArray<{ feature: string, shown: number, liked: number }>) => Promise<void>} restore
+ * @property {(count: number) => Promise<string[]>} takeDirty  Students changed since the last snapshot.
+ * @property {(uids: readonly string[]) => Promise<void>} markDirty
+ * @property {(uid: string) => Promise<Map<string, { shown: number, liked: number }> | null>} counters
+ * @property {(uid: string, summary: import('./domain/taste.js').Summary) => Promise<void>} putSummary
+ * @property {(uids: readonly string[]) => Promise<Map<string, import('./domain/taste.js').Summary | null>>} summaries
+ * @property {(uids: readonly string[]) => Promise<Set<string>>} offAmong
+ * @property {(uid: string, off: boolean) => Promise<void>} setOff
+ * @property {(uids: readonly string[]) => Promise<void>} replaceOff
+ * @property {(uid: string) => Promise<void>} clear
+ * @property {() => Promise<{ used: number, max: number, ratio: number | null }>} memory
+ */
+
+/**
  * @typedef {object} Ranker
- * @property {(scored: readonly import('./domain/ranking.js').Scored[]) => import('./domain/ranking.js').Ranked[]} rank
+ * @property {(scored: readonly import('./domain/ranking.js').Scored[], options?: { v1?: boolean, seed?: number, overrides?: Record<string, number> }) => import('./domain/ranking.js').Ranked[]} rank
+ *   `v1: false` is the `recs.ranking.v1` kill switch (the pre-Phase-17 ranking); `seed` fixes the
+ *   exploration slots of one build.
  */
 
 /**
@@ -50,6 +80,16 @@
  * @property {number} exposureCap
  * @property {number} maxNewUsersTop10
  * @property {number} maxPhotos
+ * @property {number} [weightIntent]
+ * @property {number} [weightInterests]
+ * @property {number} [weightLifestyle]
+ * @property {number} [weightLanguage]
+ * @property {number} [weightStyle]
+ * @property {number} [explorationRate]
+ * @property {number} [congestionPending]
+ * @property {number} [weightRelevance]
+ * @property {number} [weightCf]
+ * @property {number} [minSwipes]
  */
 
 /**
@@ -67,6 +107,7 @@
  * @property {{ enqueueBuild: (userId: string, reason: 'initial' | 'refill' | 'eligibility_changed') => Promise<void> }} builds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger
+ * @property {{ count: (name: string, help: string, labels: Record<string, string>, amount?: number) => void }} [metrics]
  */
 
 /**

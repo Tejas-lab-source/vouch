@@ -3,7 +3,7 @@
 /**
  * Public in-process API of profiles. Other modules call only this.
  * - `getCards(userIds)`: profile cards (`ProfileCard`) for active profiles, in the order asked;
- *   profiles that cannot be shown are skipped. Cached for 10 minutes.
+ *   profiles that cannot be shown are skipped. Cached for an hour.
  * - `getCard(userId)`: one card, or null.
  * - `isActive(userId)`: whether the profile is complete and visible (Phase 8: swipes).
  * - `hide(userId, staff?)`, `unhide(userId, staff?)`: moderation (Phase 10); idempotent, null

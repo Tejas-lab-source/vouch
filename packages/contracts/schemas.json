@@ -5800,6 +5800,171 @@
                     "not_sure",
                     "prefer_not_to_say"
                   ]
+                },
+                "why": {
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "shared_interests"
+                          },
+                          "interests": {
+                            "minItems": 1,
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "interests"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_looking_for"
+                          },
+                          "value": {
+                            "type": "string",
+                            "enum": [
+                              "long_term",
+                              "short_term",
+                              "figuring_out",
+                              "new_friends"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "shared_language"
+                          },
+                          "languages": {
+                            "minItems": 1,
+                            "maxItems": 2,
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "languages"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_course"
+                          },
+                          "course": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "course"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "shared_lifestyle"
+                          },
+                          "fields": {
+                            "minItems": 1,
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "drinking",
+                                "smoking",
+                                "workout",
+                                "diet"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "fields"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_college"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "new_here"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "const": "same_campus"
+                          }
+                        },
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  }
                 }
               },
               "required": [
@@ -5910,6 +6075,157 @@
         },
         "required": [
           "accepted"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getPersonalisation": {
+      "module": "discovery",
+      "method": "GET",
+      "path": "/v1/me/personalisation",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "personalise": {
+            "type": "boolean",
+            "description": "Whether the deck is personalised from the student’s swipes."
+          }
+        },
+        "required": [
+          "personalise"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "putPersonalisation": {
+      "module": "discovery",
+      "method": "PUT",
+      "path": "/v1/me/personalisation",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "personalise": {
+              "type": "boolean",
+              "description": "Whether the deck is personalised from the student’s swipes."
+            }
+          },
+          "required": [
+            "personalise"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "personalise": {
+            "type": "boolean",
+            "description": "Whether the deck is personalised from the student’s swipes."
+          }
+        },
+        "required": [
+          "personalise"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "resetRecommendations": {
+      "module": "discovery",
+      "method": "POST",
+      "path": "/v1/me/recommendations/reset",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "reset": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "reset"
         ],
         "additionalProperties": false
       }
@@ -27678,6 +27994,963 @@
         ],
         "additionalProperties": false
       }
+    },
+    "adminListExperiments": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/experiments",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "hypothesis": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "running",
+                    "stopped"
+                  ]
+                },
+                "variants": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{1,23}$"
+                      },
+                      "weight": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 99,
+                        "description": "Percent of students; all variants add up to 100."
+                      },
+                      "config": {
+                        "type": "object",
+                        "properties": {
+                          "weightRecency": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightCompleteness": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightNewUser": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightIntent": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightInterests": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightLifestyle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightLanguage": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightStyle": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightRelevance": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "weightCf": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "explorationRate": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 0.3
+                          },
+                          "learning": {
+                            "type": "boolean",
+                            "const": false
+                          },
+                          "cf": {
+                            "type": "boolean",
+                            "const": false
+                          }
+                        },
+                        "additionalProperties": false,
+                        "description": "Ranker settings only: weights, exploration, and turning learning or collaborative filtering off. Filters, safety and dealbreakers cannot be changed."
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "weight",
+                      "config"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "assigned": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991,
+                  "description": "Students recorded in a variant so far."
+                },
+                "startedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "stoppedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "stopNote": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "hypothesis",
+                "status",
+                "variants",
+                "assigned",
+                "startedAt",
+                "stoppedAt",
+                "stopNote"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminStartExperiment": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/experiments",
+      "auth": "admin",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "CONFLICT",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 80
+            },
+            "hypothesis": {
+              "default": "",
+              "type": "string",
+              "maxLength": 500
+            },
+            "variants": {
+              "minItems": 2,
+              "maxItems": 4,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{1,23}$"
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 99,
+                    "description": "Percent of students; all variants add up to 100."
+                  },
+                  "config": {
+                    "type": "object",
+                    "properties": {
+                      "weightRecency": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightCompleteness": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightNewUser": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightIntent": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightInterests": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightLifestyle": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightLanguage": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightStyle": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightRelevance": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "weightCf": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 2
+                      },
+                      "explorationRate": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.3
+                      },
+                      "learning": {
+                        "type": "boolean",
+                        "const": false
+                      },
+                      "cf": {
+                        "type": "boolean",
+                        "const": false
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Ranker settings only: weights, exploration, and turning learning or collaborative filtering off. Filters, safety and dealbreakers cannot be changed."
+                  }
+                },
+                "required": [
+                  "key",
+                  "weight",
+                  "config"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "name",
+            "variants"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hypothesis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "stopped"
+            ]
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{1,23}$"
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99,
+                  "description": "Percent of students; all variants add up to 100."
+                },
+                "config": {
+                  "type": "object",
+                  "properties": {
+                    "weightRecency": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightCompleteness": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightNewUser": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightIntent": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightInterests": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightLifestyle": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightLanguage": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightStyle": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightRelevance": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightCf": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "explorationRate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.3
+                    },
+                    "learning": {
+                      "type": "boolean",
+                      "const": false
+                    },
+                    "cf": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Ranker settings only: weights, exploration, and turning learning or collaborative filtering off. Filters, safety and dealbreakers cannot be changed."
+                }
+              },
+              "required": [
+                "key",
+                "weight",
+                "config"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Students recorded in a variant so far."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "stoppedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stopNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hypothesis",
+          "status",
+          "variants",
+          "assigned",
+          "startedAt",
+          "stoppedAt",
+          "stopNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminStopExperiment": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/experiments/{id}/stop",
+      "auth": "admin",
+      "idempotency": "path",
+      "idempotencyField": "id",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "CONFLICT",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hypothesis": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "stopped"
+            ]
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{1,23}$"
+                },
+                "weight": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 99,
+                  "description": "Percent of students; all variants add up to 100."
+                },
+                "config": {
+                  "type": "object",
+                  "properties": {
+                    "weightRecency": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightCompleteness": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightNewUser": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightIntent": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightInterests": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightLifestyle": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightLanguage": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightStyle": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightRelevance": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "weightCf": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 2
+                    },
+                    "explorationRate": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 0.3
+                    },
+                    "learning": {
+                      "type": "boolean",
+                      "const": false
+                    },
+                    "cf": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  },
+                  "additionalProperties": false,
+                  "description": "Ranker settings only: weights, exploration, and turning learning or collaborative filtering off. Filters, safety and dealbreakers cannot be changed."
+                }
+              },
+              "required": [
+                "key",
+                "weight",
+                "config"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "assigned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991,
+            "description": "Students recorded in a variant so far."
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "stoppedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stopNote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "hypothesis",
+          "status",
+          "variants",
+          "assigned",
+          "startedAt",
+          "stoppedAt",
+          "stopNote"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetRecsMetrics": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/recommendations/metrics",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "days": {
+              "default": 14,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "type": "string"
+                },
+                "variant": {
+                  "type": "string",
+                  "description": "'all' is everyone; 'unassigned' is outside the experiment."
+                },
+                "activeStudents": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "impressions": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "likes": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "matches": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "goodConversations": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "topDecileLikeShare": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "returnD7": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "returnD30": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "goodConversationsPerActiveStudent": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "matchesPer100Likes": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "shareWithMatch": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "reportsAndBlocksPer1000Impressions": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "day",
+                "variant",
+                "activeStudents",
+                "impressions",
+                "likes",
+                "matches",
+                "goodConversations",
+                "topDecileLikeShare",
+                "returnD7",
+                "returnD30",
+                "goodConversationsPerActiveStudent",
+                "matchesPer100Likes",
+                "shareWithMatch",
+                "reportsAndBlocksPer1000Impressions"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetFairnessReports": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/recommendations/fairness",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "month": {
+                  "type": "string"
+                },
+                "report": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "month",
+                "report"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "socket": {
@@ -29363,6 +30636,16 @@
               "minimum": 0,
               "maximum": 9999
             }
+          },
+          "slots": {
+            "description": "Phase 17 (ADR 0059): how each card was placed, in the order of `targetIds`: 0 ranked, 1 exploration slot. Never sent to clients.",
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
           }
         },
         "required": [
@@ -30747,6 +32030,30 @@
         "additionalProperties": false
       }
     },
+    "discovery.tasteSnapshot": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "discovery.metricsDaily": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "discovery.fairnessMonthly": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
     "clubs.tick": {
       "queue": "bulk",
       "payload": {
@@ -30896,6 +32203,149 @@
               "onlyMyCollege": {
                 "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                 "type": "boolean"
+              },
+              "lookingFor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "long_term",
+                      "short_term",
+                      "figuring_out",
+                      "new_friends"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interests": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "drinking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "smoking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workout": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "diet": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "vegetarian",
+                      "eggetarian",
+                      "non_vegetarian",
+                      "vegan",
+                      "jain",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "course": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dealbreakers": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "looking_for",
+                    "relationship_style",
+                    "smoking",
+                    "diet"
+                  ]
+                }
+              },
+              "relationshipStyle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "monogamy",
+                      "ethical_non_monogamy",
+                      "polyamory",
+                      "relationship_anarchy",
+                      "something_casual",
+                      "not_sure",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -30985,6 +32435,149 @@
                 "onlyMyCollege": {
                   "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                   "type": "boolean"
+                },
+                "lookingFor": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "interests": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "drinking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "smoking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "workout": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "diet": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "vegetarian",
+                        "eggetarian",
+                        "non_vegetarian",
+                        "vegan",
+                        "jain",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "languages": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "course": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dealbreakers": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "looking_for",
+                      "relationship_style",
+                      "smoking",
+                      "diet"
+                    ]
+                  }
+                },
+                "relationshipStyle": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -31085,6 +32678,149 @@
                 "onlyMyCollege": {
                   "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                   "type": "boolean"
+                },
+                "lookingFor": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "interests": {
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "drinking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "smoking": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "workout": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "never",
+                        "sometimes",
+                        "often"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "diet": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "vegetarian",
+                        "eggetarian",
+                        "non_vegetarian",
+                        "vegan",
+                        "jain",
+                        "prefer_not"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "languages": {
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "course": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dealbreakers": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "looking_for",
+                      "relationship_style",
+                      "smoking",
+                      "diet"
+                    ]
+                  }
+                },
+                "relationshipStyle": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -31208,6 +32944,149 @@
               "onlyMyCollege": {
                 "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                 "type": "boolean"
+              },
+              "lookingFor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "long_term",
+                      "short_term",
+                      "figuring_out",
+                      "new_friends"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interests": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "drinking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "smoking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workout": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "diet": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "vegetarian",
+                      "eggetarian",
+                      "non_vegetarian",
+                      "vegan",
+                      "jain",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "course": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dealbreakers": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "looking_for",
+                    "relationship_style",
+                    "smoking",
+                    "diet"
+                  ]
+                }
+              },
+              "relationshipStyle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "monogamy",
+                      "ethical_non_monogamy",
+                      "polyamory",
+                      "relationship_anarchy",
+                      "something_casual",
+                      "not_sure",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -31294,6 +33173,149 @@
               "onlyMyCollege": {
                 "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
                 "type": "boolean"
+              },
+              "lookingFor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "long_term",
+                      "short_term",
+                      "figuring_out",
+                      "new_friends"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interests": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "drinking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "smoking": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "workout": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "never",
+                      "sometimes",
+                      "often"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "diet": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "vegetarian",
+                      "eggetarian",
+                      "non_vegetarian",
+                      "vegan",
+                      "jain",
+                      "prefer_not"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "languages": {
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              },
+              "course": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "dealbreakers": {
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "looking_for",
+                    "relationship_style",
+                    "smoking",
+                    "diet"
+                  ]
+                }
+              },
+              "relationshipStyle": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "monogamy",
+                      "ethical_non_monogamy",
+                      "polyamory",
+                      "relationship_anarchy",
+                      "something_casual",
+                      "not_sure",
+                      "prefer_not_to_say"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [

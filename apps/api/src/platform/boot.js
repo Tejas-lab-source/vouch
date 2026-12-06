@@ -4,6 +4,7 @@ import { listMigrationNames } from '../../migrations/run.js';
 import { createTokenVerifier } from './auth.js';
 import { systemClock } from './clock.js';
 import { createDatabase } from './db.js';
+import { createDbPressureGauge } from './db-pressure.js';
 import { createConsumer } from './events/consume.js';
 import { EVENT_RETENTION, purgeEvents } from './events/retention.js';
 import { createRelay, eventQueueName } from './events/relay.js';
@@ -97,6 +98,13 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
 
 /** @typedef {Awaited<ReturnType<typeof createPlatform>>} Platform */
 
+/** Consumers that only keep statistics; they wait when Postgres is slow (ADR 0063). */
+const DEFERRABLE = new Set([
+  'discovery:deck.served.v1',
+  'discovery:discovery.signals.v1',
+  'discovery:swipe.recorded.v1',
+]);
+
 /**
  * Registers event consumers, module jobs, the relay and the retention schedule (worker roles).
  * @param {Platform} platform
@@ -110,6 +118,27 @@ async function startWorkers(platform, boot, events) {
   const consumerSlots = createSemaphore(
     Math.max(1, Math.floor(platform.config.DATABASE_POOL_MAX / 2)),
   );
+
+  // Statistics-only consumers (interaction log, taste counters) wait while Postgres is slow, so
+  // deck reads and swipes get it first (ADR 0063). Events are delayed, never dropped.
+  const dbPressure = createDbPressureGauge({
+    probe: () => db.read('platform', (tx) => tx`SELECT 1`),
+    onDelay: (seconds) => {
+      platform.metrics.observe(
+        'vouch_consumer_deferral_seconds',
+        'How long statistics consumers waited for Postgres to calm down',
+        {},
+        seconds,
+      );
+      platform.metrics.setGauge(
+        'vouch_consumer_deferral_max_seconds',
+        'Longest a statistics consumer has waited for Postgres to calm down',
+        {},
+        dbPressure.maxDelaySeconds(),
+      );
+    },
+  });
+  dbPressure.start();
 
   /** @type {Map<string, Record<string, (job: any) => Promise<unknown>>>} */
   const byQueue = new Map();
@@ -133,6 +162,7 @@ async function startWorkers(platform, boot, events) {
         event: definition,
         handler: /** @type {any} */ (handler),
         slots: consumerSlots,
+        beforeRun: DEFERRABLE.has(`${module}:${event}`) ? dbPressure.whenCalm : undefined,
       }),
     );
   }

@@ -12,21 +12,29 @@ Placeholders: `example.app` stands for the owner's domain (checklist A1) until i
 
 ## Overview
 
-| Resource                    | Provider                     | Plan (ADR 0028)        | Staging           | Approx. cost / month |
-| --------------------------- | ---------------------------- | ---------------------- | ----------------- | -------------------- |
-| API (`ROLE=all`, Docker)    | Render web service           | Standard (1 CPU, 2 GB) | Starter (0.5 CPU) | $25 (+ $7 staging)   |
-| Postgres 17                 | Render Postgres              | Basic-1gb              | Basic-256mb       | $19 (+ $6 staging)   |
-| Redis (BullMQ, rate limits) | Render Key Value             | Starter, `noeviction`  | Free              | $10                  |
-| Nightly backup              | Render Cron Job              | Starter                | Starter           | about $1             |
-| Web, admin, landing         | Cloudflare Pages             | Free                   | Separate projects | $0                   |
-| Photos, ID images, backups  | Cloudflare R2                | Free tier              | Own bucket        | $0 at beta volume    |
-| DNS, CDN, WAF, Turnstile    | Cloudflare                   | Free                   | —                 | $0                   |
-| Email (OTP, staff alerts)   | Resend                       | Free                   | Same account      | $0                   |
-| Photo moderation            | AWS Rekognition `ap-south-1` | Pay per use            | Same IAM user     | about $1 / 1,000     |
-| Push                        | Expo Push                    | Free                   | Same project      | $0                   |
-| Errors                      | Sentry                       | Developer (free)       | Same projects     | $0                   |
-| Traces, metrics, alerts     | Grafana Cloud                | Free                   | Same stack        | $0                   |
-| Mobile builds               | Expo EAS                     | Free tier              | `preview` profile | $0                   |
+| Resource                         | Provider                     | Plan (ADR 0028)        | Staging                        | Approx. cost / month |
+| -------------------------------- | ---------------------------- | ---------------------- | ------------------------------ | -------------------- |
+| API (`ROLE=serve`, Docker)       | Render web service           | Standard (1 CPU, 2 GB) | Starter (0.5 CPU)              | $25 (+ $7 staging)   |
+| Worker (`ROLE=worker`, ADR 0058) | Render background worker     | Standard (1 CPU, 2 GB) | none (staging runs `ROLE=all`) | $25 (Starter: $7)    |
+| Postgres 17                      | Render Postgres              | Basic-1gb              | Basic-256mb                    | $19 (+ $6 staging)   |
+| Redis (BullMQ, rate limits)      | Render Key Value             | Starter, `noeviction`  | Free                           | $10                  |
+| Nightly backup                   | Render Cron Job              | Starter                | Starter                        | about $1             |
+| Web, admin, landing              | Cloudflare Pages             | Free                   | Separate projects              | $0                   |
+| Photos, ID images, backups       | Cloudflare R2                | Free tier              | Own bucket                     | $0 at beta volume    |
+| DNS, CDN, WAF, Turnstile         | Cloudflare                   | Free                   | —                              | $0                   |
+| Email (OTP, staff alerts)        | Resend                       | Free                   | Same account                   | $0                   |
+| Photo moderation                 | AWS Rekognition `ap-south-1` | Pay per use            | Same IAM user                  | about $1 / 1,000     |
+| Push                             | Expo Push                    | Free                   | Same project                   | $0                   |
+| Errors                           | Sentry                       | Developer (free)       | Same projects                  | $0                   |
+| Traces, metrics, alerts          | Grafana Cloud                | Free                   | Same stack                     | $0                   |
+| Mobile builds                    | Expo EAS                     | Free tier              | `preview` profile              | $0                   |
+
+**Postgres size as Vouch grows (Phase 17 load runs, ADR 0063).** On Basic-1gb (0.5 CPU) a launch
+burst (100 students opening decks within 2 seconds) gives deck p95 of 282–386 ms (the beta-plan
+target is ≤ 800 ms; steady state under 100 ms); the same burst with 2 CPUs took 31.5 ms. Before a
+planned launch or campus announcement, upgrade Postgres to at least 1–2 CPUs; move to at least
+1 CPU / 2 GB permanently before about 20,000 students (the 20,000-student run needed it). See
+`runbooks/recommendations.md`.
 
 Yearly or one-off: the domain (about $10–15 a year), Apple Developer ($99 a year), Google
 Play ($25 once). The report gives the first actual bill.
@@ -85,7 +93,7 @@ Set in Render → service → Environment. `sync: false` means Render asks for t
 | `SENTRY_DSN`                                                | no          | B9 (the `api` project)                                                               |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | header: yes | B10: `Authorization=Basic%20<base64 of instance-id:token>` (the space written `%20`) |
 
-Values fixed in `render.yaml`: `NODE_ENV=production`, `DEPLOY_ENV`, `ROLE=all`, the
+Values fixed in `render.yaml`: `NODE_ENV=production`, `DEPLOY_ENV`, `ROLE=serve` (API) or `worker`, the
 providers (`resend`, `turnstile`, `expo`, `rekognition`), `MODERATION_AWS_REGION=ap-south-1`,
 `PRIVACY_NOTICE_VERSION` and `OTEL_RESOURCE_ATTRIBUTES`.
 

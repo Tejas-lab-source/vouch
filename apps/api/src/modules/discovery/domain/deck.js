@@ -12,6 +12,8 @@ export const DECK = Object.freeze({
   refillBelow: 20,
   /** Decks and served sets expire after 24 hours. */
   ttlSeconds: 24 * 3600,
+  /** Random offset of a deck's TTL, either way, so decks built together do not expire together. */
+  ttlJitterSeconds: 2 * 3600,
   /** Diversification applies to the first slots. */
   diversifySlots: 10,
 });
@@ -46,3 +48,15 @@ export function mutuallyInterested(a, b) {
     x.interestedIn.includes(y.gender) && y.age >= x.minAge && y.age <= x.maxAge;
   return wants(a, b) && wants(b, a);
 }
+
+/**
+ * A deck's lifetime: 24 h plus or minus 2 h (Phase 17, ADR 0058).
+ * @param {() => number} [random]
+ */
+export function deckTtlSeconds(random = Math.random) {
+  const jitter = Math.round((random() * 2 - 1) * DECK.ttlJitterSeconds);
+  return DECK.ttlSeconds + jitter;
+}
+
+/** BullMQ priorities: lower runs first. First and empty decks beat routine refills. */
+export const BUILD_PRIORITY = Object.freeze({ initial: 1, eligibility_changed: 2, refill: 5 });

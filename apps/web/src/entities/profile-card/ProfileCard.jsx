@@ -1,6 +1,6 @@
 // @ts-check
 import { collegeChip, useCardSignals, verificationKey } from '@vouch/features-core';
-import { enumLabel, t } from '@vouch/i18n';
+import { enumLabel, t, whyTexts } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, Icon, StatusBadge } from '@vouch/ui-web';
 import { useEffect, useRef, useState } from 'react';
 import { CardDetails } from './CardDetails.jsx';
@@ -85,6 +85,7 @@ export function ProfileCard({
         <Button variant="ghost" aria-expanded={open} onClick={toggle}>
           {open ? t('deck.card.less') : t('deck.card.more')}
         </Button>
+        <WhyThisPerson why={card.why} />
         {open ? (
           <div className="w-card__details" ref={details}>
             {card.bio ? <p>{card.bio}</p> : null}
@@ -107,5 +108,30 @@ export function ProfileCard({
         {actions}
       </div>
     </article>
+  );
+}
+
+/**
+ * "Why this person?" (Phase 17, ADR 0059): one or two plain reasons the server chose, each from
+ * what is on both cards. Nothing here is a score, and nothing says anyone liked you.
+ * @param {{ why?: ReadonlyArray<{ kind: string, [key: string]: any }> }} props
+ */
+function WhyThisPerson({ why }) {
+  const [shown, setShown] = useState(false);
+  const texts = whyTexts(why);
+  if (texts.length === 0) return null;
+  return (
+    <div className="w-card__why">
+      <Button variant="ghost" aria-expanded={shown} onClick={() => setShown(!shown)}>
+        {t('deck.why.button')}
+      </Button>
+      {shown ? (
+        <ul className="w-card__why-list" aria-label={t('deck.why.title')}>
+          {texts.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

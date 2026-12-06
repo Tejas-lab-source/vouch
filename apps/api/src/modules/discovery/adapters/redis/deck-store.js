@@ -1,6 +1,7 @@
 // @ts-check
 import { randomUUID } from 'node:crypto';
-import { DECK } from '../../domain/deck.js';
+import { DECK, deckTtlSeconds } from '../../domain/deck.js';
+import { decodeReasons } from '../../domain/reasons.js';
 
 /** @param {string} uid */
 export const deckKey = (uid) => `discovery:deck:${uid}`;
@@ -24,19 +25,24 @@ const EXPOSURE_TTL_SECONDS = 48 * 3600;
  */
 export function createDeckStore({ redis }) {
   return {
-    write: async (uid, ids) => {
+    write: async (uid, ids, extras = {}) => {
       // The served set is kept: it has its own 24-hour TTL, and a rebuild queued right after a
       // page was served (a refill) must not make those cards unswipeable (NOT_SERVED).
+      const ttl = deckTtlSeconds();
       const batch = redis.multi().del(deckKey(uid), buildKey(uid), positionsKey(uid));
       if (ids.length > 0) {
-        batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), DECK.ttlSeconds);
-        batch.set(buildKey(uid), randomUUID(), 'EX', DECK.ttlSeconds);
+        batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), ttl);
+        batch.set(buildKey(uid), randomUUID(), 'EX', ttl);
         batch
           .hset(
             positionsKey(uid),
-            ids.flatMap((id, i) => [id, String(i)]),
+            // position | slot | reasons (compact), Phase 17.
+            ids.flatMap((id, i) => [
+              id,
+              `${i}|${extras.slots?.at(i) ?? 0}|${extras.why?.at(i) ?? ''}`,
+            ]),
           )
-          .expire(positionsKey(uid), DECK.ttlSeconds);
+          .expire(positionsKey(uid), ttl);
       }
       await batch.exec();
     },
@@ -50,7 +56,14 @@ export function createDeckStore({ redis }) {
           .exec()
       );
       if (!buildId || !Array.isArray(found) || found.some((v) => v === null)) return null;
-      return { buildId, positions: found.map(Number) };
+      /** @type {string[][]} */
+      const parts = found.map((v) => String(v).split('|'));
+      return {
+        buildId,
+        positions: parts.map((p) => Number(p[0])),
+        slots: parts.map((p) => (p[1] === '1' ? 1 : 0)),
+        why: parts.map((p) => decodeReasons(p.slice(2).join('|'))),
+      };
     },
     pop: async (uid, count) => {
       const [[, exists], [, ids]] = /** @type {[any, any][]} */ (

@@ -1,6 +1,6 @@
 # Phase 14 load test (load/README.md): the beta plan's resources on one machine.
 # Assumed beta plan (verify against the host before launch):
-# - API: one `ROLE=all` process, 0.5 CPU and 512 MB (Render Starter)
+# - API: `ROLE=serve` (HTTP and sockets) and a `ROLE=worker` process (Phase 17), each 1 CPU on the beta plan; Phase 14-16 ran one `ROLE=all` process
 # - Postgres: 0.1 CPU and 256 MB (Render Basic-256mb)
 # - Redis: 256 MB, given 0.25 CPU (Render Key Value Starter publishes no CPU figure)
 # Values come from load/load.env (written by load/run.sh, git-ignored). LOAD_*_CPUS override the
@@ -62,7 +62,7 @@ services:
     image: ${LOAD_API_IMAGE:-vouch-api:load}
     env_file: load.env
     environment:
-      ROLE: all
+      ROLE: ${LOAD_API_ROLE:-serve}
       DATABASE_URL: postgres://vouch:${LOAD_DB_PASSWORD}@postgres:5432/vouch
       REDIS_URL: redis://redis:6379
       # LOAD_NODE_OPTIONS: for example --cpu-prof (profiling runs; written on a graceful stop).
@@ -77,3 +77,21 @@ services:
     deploy:
       resources:
         limits: { cpus: '${LOAD_API_CPUS:-0.5}', memory: 512M }
+
+  # Phase 17: deck builds, consumers, jobs and the outbox relay in their own process, as on
+  # Render (vouch-worker). Set LOAD_API_ROLE=all and use `--scale worker=0` to run one process.
+  worker:
+    image: ${LOAD_API_IMAGE:-vouch-api:load}
+    env_file: load.env
+    environment:
+      ROLE: worker
+      DATABASE_URL: postgres://vouch:${LOAD_DB_PASSWORD}@postgres:5432/vouch
+      REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: ${LOAD_NODE_OPTIONS:-}
+      DATABASE_POOL_MAX: ${LOAD_DB_POOL_MAX:-10}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: '${LOAD_WORKER_CPUS:-1}', memory: 1G }
