@@ -993,7 +993,7 @@ export const en = Object.freeze({
   'gossip.feed.label': '☕ Gossip',
   'gossip.feed.open': 'Open {name}',
   'gossip.settings.title': 'Gossip',
-  'gossip.settings.hideFeed': 'Hide Gossip from my feed',
+  'gossip.settings.hideFeed': 'Hide Gossip in my feed',
   'gossip.settings.withdraw': 'Withdraw Gossip consent',
   'gossip.settings.withdrawBody':
     'Your Gossip posts, reactions and settings are deleted (posts under a legal hold are kept as the law requires).',
