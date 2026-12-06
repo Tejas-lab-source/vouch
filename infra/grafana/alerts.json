@@ -436,6 +436,168 @@
       ]
     },
     {
+      "uid": "vouch-radar-nearby-p95",
+      "title": "Radar nearby p95 above 800 ms",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "10m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "warning",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "GET /v1/radar/nearby p95 has been over 800 ms for 10 minutes (docs/runbooks/radar.md).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-radar-nearby-p95"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"vouch-production\",route=\"/v1/radar/nearby\"}[5m])))",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0.8]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "vouch-radar-5xx",
+      "title": "Radar 5xx above 2%",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "10m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "critical",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "More than 2% of Radar requests failed with 5xx for 10 minutes. Consider the kill switch (docs/runbooks/radar.md).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-radar-5xx"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "sum(rate(http_requests_errors_total{job=\"vouch-production\",route=~\"/v1/radar/.*|/v1/me/radar.*\"}[5m])) / clamp_min(sum(rate(http_request_duration_seconds_count{job=\"vouch-production\",route=~\"/v1/radar/.*|/v1/me/radar.*\"}[5m])), 1e-9)",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0.02]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "vouch-radar-review-queue",
+      "title": "Radar restriction review queue above 10",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "30m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "warning",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "Automatic Radar restrictions are waiting for a moderator (Admin: Restrictions to review).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-radar-review-queue"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_radar_restrictions_review_pending{job=\"vouch-production\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [10]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "uid": "vouch-ncii-overdue",
       "title": "NCII case past its 2-hour deadline",
       "ruleGroup": "vouch-production",

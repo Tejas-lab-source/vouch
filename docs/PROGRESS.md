@@ -25,7 +25,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md                 |
 | 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md                  |
 | 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md                  |
-| 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Report sent | 2026-12-06               | —                  | phases/phase-18-radar-completion-report.md |
+| 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07         | phases/phase-18-radar-completion-report.md |
 
 ## Phase 18 run (owner, 2026-12-06)
 
@@ -38,7 +38,9 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 - **Stage 0, plan:** Start Plan `phases/phase-18-radar-start-plan.md`; ADRs 0064 to 0071 (proposed); Phase 18 added to `ROADMAP.md` at the owner's request.
 - **Stages 1 to 4:** feature restrictions and the radar consent; the radar module; nearby; the trilateration fix (Stage 3b: keyed offset, 4 an hour and 12 a day cell caps, swipe rule; owner accepted the residual of about 300 m); wave, weighted radar reports and auto-restriction. Each approved by the owner.
 - **Stages 5 and 6 (one continuous run, owner's instruction after "Stage 4 approved"):** shared hooks and the ping loop, web and mobile Radar screens, onboarding, settings, admin flags list; foreground-only location CI check; Playwright e2e with mocked geolocation; the API invariants run; k6 20,000-student load test; ADRs updated; privacy notice draft (not in force; `PRIVACY_NOTICE_VERSION` unchanged); runbook; completion report.
-- **Report sent:** `phases/phase-18-radar-completion-report.md`. Waiting for "Approved: Phase 18". `radar.v1` is off in `render.yaml` and in production.
+- **Report sent:** `phases/phase-18-radar-completion-report.md`. `radar.v1` is off in `render.yaml` and in production.
+- **Approved: Phase 18** (owner, 2026-12-07). PR #17 merged into `main`.
+- **After approval (2026-12-07):** Radar Grafana dashboard and three alerts (nearby p95, Radar 5xx, restriction review queue) because Radar routes write no request logs; gauge `vouch_radar_restrictions_review_pending`; a real read-consistency race in `GET /v1/me/profile` fixed (see "Known flakes" in `docs/OPERATIONS.md`).
 
 ## Phase 17 run (owner, 2026-12-05)
 

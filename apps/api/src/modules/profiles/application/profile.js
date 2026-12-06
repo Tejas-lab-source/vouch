@@ -87,11 +87,16 @@ export function makeProfileUseCases(deps) {
       identity.getUser(userId),
       identity.graduationOf ? identity.graduationOf(userId) : null,
     ]);
-    const data = await read(async (stores) => ({
-      profile: await stores.profiles.find(userId),
-      photos: await stores.photos.listForUser(userId),
-      sections: await stores.sections.listForUser(userId),
-    }));
+    // One snapshot: the profile status and its photos are read together (a photo approval that
+    // commits between the statements would otherwise show approved photos on a pending profile).
+    const data = await read(
+      async (stores) => ({
+        profile: await stores.profiles.find(userId),
+        photos: await stores.photos.listForUser(userId),
+        sections: await stores.sections.listForUser(userId),
+      }),
+      { snapshot: true },
+    );
     if (!user || !data.profile) throw new ServiceError('NOT_FOUND');
     return ownProfileView({
       profile: data.profile,

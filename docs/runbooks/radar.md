@@ -64,6 +64,18 @@ leaves no live Radar data. Settings and private zones stay in Postgres until a p
   `{ userId, feature: "radar", reason, expiresAt? }`. Audited; ends the person's session at once.
 - A restricted person sees one generic message with a support contact; they are never told which rule applied.
 
+## Monitoring (no request logs)
+
+Radar routes write **no request log lines** (ADR 0070), so Grafana is the record. Dashboard **Vouch — Radar** (`infra/grafana/dashboards/radar.json`) shows request rate by route and status code, p95 latency (nearby and per route), 5xx share, 503 overload sheds on Radar routes (and all sheds by reason), sessions, waves, lists and pings, anomalies, the restriction review queue and Redis memory. Alerts (production only):
+
+| Alert                                   | Fires when                                                   | First step                                                                           |
+| --------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Radar nearby p95 above 800 ms           | p95 of `GET /v1/radar/nearby` over 800 ms for 10 min         | Check Redis memory and the shed panel; add an API instance; see the load notes below |
+| Radar 5xx above 2%                      | more than 2% of Radar requests are 5xx for 10 min            | Look at Sentry (type and stack only), consider the kill switch                       |
+| Radar restriction review queue above 10 | `vouch_radar_restrictions_review_pending` over 10 for 30 min | A moderator reviews Admin → Restrictions to review                                   |
+
+The queue gauge is refreshed by the 5-minute safety tick.
+
 ## Redis memory alert
 
 Alert `vouch_redis_memory_ratio` fires at 70% of the Key Value plan (256 MB starter = 179 MB). Radar keys are all

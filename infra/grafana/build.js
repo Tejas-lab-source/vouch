@@ -273,6 +273,110 @@ export function moduleDashboard(module) {
   ]);
 }
 
+/** Radar routes (Phase 18): Radar writes no request logs, so these metrics are the record. */
+const RADAR_ROUTES = 'route=~"/v1/radar/.*|/v1/me/radar.*"';
+
+/**
+ * Phase 18 (ADRs 0064 to 0071): "Radar". Request rate, status codes, p95 latency per route, 5xx
+ * and 503 sheds on the Radar routes, plus what Radar itself counts and the restriction review
+ * queue. No position, cell or person appears in any metric label.
+ */
+export function radarDashboard() {
+  return dashboard('vouch-radar', 'Vouch — Radar', [
+    {
+      title: 'Radar requests per second by route',
+      exprs: [
+        [
+          `sum by (route) (rate(http_request_duration_seconds_count{${J},${RADAR_ROUTES}}[5m]))`,
+          '{{route}}',
+        ],
+      ],
+      unit: 'reqps',
+    },
+    {
+      title: 'Radar requests per second by status code',
+      exprs: [
+        [
+          `sum by (status_code) (rate(http_request_duration_seconds_count{${J},${RADAR_ROUTES}}[5m]))`,
+          '{{status_code}}',
+        ],
+      ],
+      unit: 'reqps',
+    },
+    {
+      title: 'GET /v1/radar/nearby p95 latency (alert above 800 ms)',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{${J},route="/v1/radar/nearby"}[5m])))`,
+          'nearby p95',
+        ],
+      ],
+      unit: 's',
+      thresholds: [0.5, 0.8],
+    },
+    {
+      title: 'p95 latency by Radar route',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{${J},${RADAR_ROUTES}}[5m])))`,
+          '{{route}}',
+        ],
+      ],
+      unit: 's',
+    },
+    {
+      title: 'Radar 5xx share (alert above 2%)',
+      exprs: [
+        [
+          `sum(rate(http_requests_errors_total{${J},${RADAR_ROUTES}}[5m])) / clamp_min(sum(rate(http_request_duration_seconds_count{${J},${RADAR_ROUTES}}[5m])), 1e-9)`,
+          '5xx share',
+        ],
+      ],
+      unit: 'percentunit',
+      thresholds: [0.01, 0.02],
+    },
+    {
+      title: 'Radar 503s per second (overload sheds) and all sheds',
+      exprs: [
+        [
+          `sum(rate(http_request_duration_seconds_count{${J},${RADAR_ROUTES},status_code="503"}[5m]))`,
+          'Radar 503',
+        ],
+        [`sum by (reason) (rate(vouch_shed_total{${J}}[5m]))`, 'shed {{reason}}'],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Sessions, waves and lists served per second',
+      exprs: [
+        [`sum(rate(vouch_radar_sessions_total{${J}}[5m]))`, 'sessions started'],
+        [`sum(rate(vouch_radar_waves_total{${J}}[5m]))`, 'waves counted'],
+        [`sum(rate(vouch_radar_nearby_total{${J}}[5m]))`, 'lists served'],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Positions received per second, by result; anomalies',
+      exprs: [
+        [`sum by (result) (rate(vouch_radar_pings_total{${J}}[5m]))`, 'pings {{result}}'],
+        [`sum(rate(vouch_radar_anomalies_total{${J}}[5m]))`, 'anomalies'],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Restrictions waiting for review (alert above 10)',
+      exprs: [[`max(vouch_radar_restrictions_review_pending{${J}})`, 'pending review']],
+      thresholds: [5, 10],
+    },
+    {
+      title: 'Redis memory share (alert above 70%)',
+      exprs: [[`max(vouch_redis_memory_ratio{${J}})`, 'Redis memory']],
+      unit: 'percentunit',
+      thresholds: [0.5, 0.7],
+    },
+  ]);
+}
+
 /**
  * Phase 16 (ADRs 0054, 0055): "Recommendations — ingestion". How many interaction rows are
  * written, how many client signals are refused and why, how far behind the consumer is, and how
@@ -536,6 +640,40 @@ export const ALERTS = [
     severity: 'warning',
     summary: 'The API refused requests or sockets under overload (503).',
   },
+  // Phase 18 (ADRs 0064 to 0071): Radar writes no request logs, so these are how we notice trouble.
+  {
+    uid: 'vouch-radar-nearby-p95',
+    title: 'Radar nearby p95 above 800 ms',
+    expr: `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{${P},route="/v1/radar/nearby"}[5m])))`,
+    op: 'gt',
+    threshold: 0.8,
+    for: '10m',
+    severity: 'warning',
+    summary:
+      'GET /v1/radar/nearby p95 has been over 800 ms for 10 minutes (docs/runbooks/radar.md).',
+  },
+  {
+    uid: 'vouch-radar-5xx',
+    title: 'Radar 5xx above 2%',
+    expr: `sum(rate(http_requests_errors_total{${P},${RADAR_ROUTES}}[5m])) / clamp_min(sum(rate(http_request_duration_seconds_count{${P},${RADAR_ROUTES}}[5m])), 1e-9)`,
+    op: 'gt',
+    threshold: 0.02,
+    for: '10m',
+    severity: 'critical',
+    summary:
+      'More than 2% of Radar requests failed with 5xx for 10 minutes. Consider the kill switch (docs/runbooks/radar.md).',
+  },
+  {
+    uid: 'vouch-radar-review-queue',
+    title: 'Radar restriction review queue above 10',
+    expr: `max(vouch_radar_restrictions_review_pending{${P}})`,
+    op: 'gt',
+    threshold: 10,
+    for: '30m',
+    severity: 'warning',
+    summary:
+      'Automatic Radar restrictions are waiting for a moderator (Admin: Restrictions to review).',
+  },
   // Phase 15A (ADR 0033): an intimate-image case past its 2-hour deadline, or not disabled.
   {
     uid: 'vouch-ncii-overdue',
@@ -647,6 +785,7 @@ export function alertRuleGroup({
 export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
+    ['radar.json', radarDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
     ['recommendations.json', recommendationsDashboard()],
     ...MODULES.map(

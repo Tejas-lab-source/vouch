@@ -86,6 +86,34 @@ describe('database kernel (SET LOCAL ROLE per transaction, ADR 0010)', () => {
     });
   });
 
+  it('db.read with { snapshot: true } sees one snapshot; a plain read sees later commits', async () => {
+    const count = async (/** @type {any} */ tx) =>
+      Number((await tx`SELECT count(*)::int AS n FROM platform.feature_flags`)[0]?.n);
+    const addFlag = (/** @type {string} */ key) =>
+      infra.admin`INSERT INTO platform.feature_flags (key, enabled, rules, updated_at)
+        VALUES (${key}, false, '[]'::jsonb, now())`;
+    const plain = await db.read('platform', async (tx) => {
+      const before = await count(tx);
+      await addFlag(`snap.plain.${uuidv7().slice(-8)}`);
+      return [before, await count(tx)];
+    });
+    expect(plain[1]).toBe((plain[0] ?? 0) + 1);
+    const snapshot = await db.read(
+      'platform',
+      async (tx) => {
+        const before = await count(tx);
+        await addFlag(`snap.once.${uuidv7().slice(-8)}`);
+        return [before, await count(tx)];
+      },
+      { snapshot: true },
+    );
+    expect(snapshot[1]).toBe(snapshot[0]);
+    // It is still read-only and still runs as the module role.
+    await expect(
+      db.read('platform', (tx) => tx`CREATE TEMP TABLE x (a int)`, { snapshot: true }),
+    ).rejects.toMatchObject({ code: '25006' });
+  });
+
   it('refuses modules it does not know', async () => {
     await expect(db.transaction('ghost', (tx) => tx`SELECT 1`)).rejects.toThrow(
       /unknown database module/,

@@ -20,6 +20,13 @@ const MODULE_GAUGES = new Map([
   ['vouch_interactions_lag_seconds', '../../src/modules/discovery/application/interactions.js'],
   ['vouch_interactions_partition_bytes', '../../src/modules/discovery/application/interactions.js'],
   ['vouch_interactions_partition_rows', '../../src/modules/discovery/application/interactions.js'],
+  // Phase 18
+  ['vouch_radar_restrictions_review_pending', '../../src/modules/safety/adapters/wiring.js'],
+  ['vouch_radar_sessions_total', '../../src/modules/radar/application/radar.js'],
+  ['vouch_radar_waves_total', '../../src/modules/radar/application/radar.js'],
+  ['vouch_radar_nearby_total', '../../src/modules/radar/application/radar.js'],
+  ['vouch_radar_pings_total', '../../src/modules/radar/application/radar.js'],
+  ['vouch_radar_anomalies_total', '../../src/modules/radar/application/radar.js'],
   // Phase 17 (ADRs 0060–0062)
   ['vouch_taste_lag_seconds', '../../src/modules/discovery/application/taste.js'],
   ['vouch_taste_errors_total', '../../src/modules/discovery/application/taste.js'],
@@ -127,6 +134,9 @@ describe('Grafana as code (Phase 15)', () => {
       'Redis memory above 70%',
       'Backup older than 26 hours',
       'Overload sheds',
+      'Radar nearby p95 above 800 ms',
+      'Radar 5xx above 2%',
+      'Radar restriction review queue above 10',
     ]) {
       expect(titles).toContain(needed);
     }
@@ -159,7 +169,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(12);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(13);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

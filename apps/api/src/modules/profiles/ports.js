@@ -112,7 +112,7 @@
  * @typedef {object} ProfilesDeps
  * @property {import('../../platform/use-case.js').UseCaseFactory} useCase
  * @property {import('../../platform/uow.js').UnitOfWork<ProfilesStores>} uow
- * @property {<T>(fn: (stores: ProfilesStores) => Promise<T>) => Promise<T>} read
+ * @property {<T>(fn: (stores: ProfilesStores) => Promise<T>, options?: { snapshot?: boolean }) => Promise<T>} read
  * @property {CardCache} cards
  * @property {IdentityApi} identity
  * @property {MediaApi} media
