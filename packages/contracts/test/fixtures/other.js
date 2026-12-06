@@ -706,6 +706,27 @@ export const jobFixtures = {
     valid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
     invalid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID })],
   },
+  'event.radar.anomaly.v1': {
+    valid: [
+      envelope('radar.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'speed',
+        count: 3,
+        windowHours: 24,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('radar.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'speed',
+        count: 3,
+        windowHours: 24,
+        at: s.TS,
+        speedMps: 80,
+      }),
+    ],
+  },
   'event.feature.restricted.v1': {
     valid: [
       envelope('feature.restricted.v1', 1, {
@@ -742,6 +763,7 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.radar.sweep': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.tasteSnapshot': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.metricsDaily': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.fairnessMonthly': { valid: [{}], invalid: [{ limit: 5 }] },

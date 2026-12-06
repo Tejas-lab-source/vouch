@@ -210,6 +210,15 @@ export const JOBS = Object.freeze(
           'language, home state or diet.',
         payload: z.strictObject({}),
       }),
+      // Phase 18 (ADR 0065)
+      defineJob({
+        name: 'radar.sweep',
+        queue: 'fast',
+        description:
+          'Every minute: remove Radar members whose session has ended from the live position ' +
+          'sets (cost follows the number of expired members, not the number of members).',
+        payload: z.strictObject({}),
+      }),
       // Phase 15B (ADRs 0043–0045)
       defineJob({
         name: 'clubs.tick',

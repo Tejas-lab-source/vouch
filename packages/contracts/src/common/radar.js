@@ -23,3 +23,13 @@ export const RadarBand = z.enum(['very_close', 'nearby', 'around']);
 
 /** The features a restriction can name (ADR 0069). */
 export const RestrictableFeature = z.enum(['radar']);
+
+/**
+ * What a client is told about its own visibility. One generic word covers every reason the
+ * person is not on the map (a private place, the hourly limit, a restriction pending review);
+ * the reason, thresholds and counts are never sent (owner decision, Stage 1 review).
+ */
+export const RadarState = z.enum(['off', 'visible', 'hidden']);
+
+/** Maximum session length a client may ask for, in minutes (the server clamps to its own limit). */
+export const RADAR_SESSION_MAX_MINUTES_CAP = 240;

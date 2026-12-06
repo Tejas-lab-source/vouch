@@ -71,6 +71,9 @@ const EXPECTED_MIGRATIONS = [
   '20261212100000_identity_consent_text_version',
   '20261212110000_safety_feature_restrictions',
   '20261212120000_platform_restrictions_user_data_grants',
+  '20261212130000_platform_radar_role',
+  '20261212140000_radar_schema',
+  '20261212140100_platform_radar_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -136,6 +139,8 @@ const EXPECTED_TABLES = [
   'profiles.photos',
   'profiles.profile_sections',
   'profiles.profiles',
+  'radar.private_zones',
+  'radar.settings',
   'safety.appeals',
   'safety.bans',
   'safety.blocks',
@@ -166,6 +171,7 @@ const SCHEMAS = [
   'notifications',
   'platform',
   'profiles',
+  'radar',
   'safety',
 ];
 
@@ -228,7 +234,7 @@ describe('migrations', () => {
       expect(ran).toEqual(EXPECTED_MIGRATIONS);
       expect(await listTables(db.sql)).toEqual(EXPECTED_TABLES);
       expect(await listViews(db.sql)).toEqual([...PUBLISHED_VIEWS, ...TRAINER_VIEWS].sort());
-      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 11, roles: 13 });
+      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 12, roles: 14 });
     },
     DB_HOOK_TIMEOUT_MS,
   );

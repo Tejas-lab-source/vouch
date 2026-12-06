@@ -24,6 +24,9 @@ export const USER_DATA = Object.freeze([
   ['safety.face_links', 'user_id'],
   ['safety.warnings', 'user_id'],
   ['safety.feature_restrictions', 'user_id'],
+  // Phase 18 (ADR 0070)
+  ['radar.settings', 'user_id'],
+  ['radar.private_zones', 'user_id'],
   ['safety.reporter_standing', 'user_id'],
   ['safety.verification_requests', 'user_id'],
   ['matching.swipes', 'swiper_id'],

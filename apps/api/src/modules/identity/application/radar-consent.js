@@ -59,3 +59,23 @@ export function makeRadarConsent(deps) {
 
   return { giveRadarConsent, withdrawRadarConsent };
 }
+
+/**
+ * Whether the user holds the current Radar consent (given, not withdrawn, for the current text
+ * version); an older text version counts as not given.
+ * @param {Pick<import('../ports.js').IdentityDeps, 'read'>} deps
+ */
+export function makeRadarConsentQuery(deps) {
+  return {
+    /** @param {string} userId */
+    radarConsentOf: async (userId) =>
+      deps.read(async (stores) =>
+        (await stores.consents.listForUser(userId)).some(
+          (c) =>
+            c.purposes.includes('radar') &&
+            c.withdrawnAt === null &&
+            c.textVersion === RADAR_CONSENT_VERSION,
+        ),
+      ),
+  };
+}

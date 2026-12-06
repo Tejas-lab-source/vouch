@@ -17,6 +17,8 @@
  *   in a password manager: without it they cannot be read. Rotate it with a new PII_KEY_ID and
  *   the old key in PII_RETIRED_KEYS (ADR 0030), never by replacing it.
  * - PHONE_HMAC_SECRET (Phase 15A) links each phone number to one account, like EMAIL_HMAC_SECRET.
+ * - RADAR_ZONE_SECRET and RADAR_ANGLE_SECRET (Phase 18) key the private-zone cell hashes and the card
+ *   angle. Rotating the zone secret makes people mark their private places again.
  * Rotate the JWT key with `rotate-jwt`, not by regenerating everything: the old key keeps
  * verifying tokens for the grace window (docs/OPERATIONS.md, "Rotate keys"):
  *
@@ -39,6 +41,8 @@ export function generateSecrets(environment) {
     METRICS_SCRAPE_TOKEN: randomBytes(32).toString('base64url'),
     PII_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
     PHONE_HMAC_SECRET: randomBytes(32).toString('base64url'),
+    RADAR_ZONE_SECRET: randomBytes(32).toString('base64url'),
+    RADAR_ANGLE_SECRET: randomBytes(32).toString('base64url'),
   };
 }
 

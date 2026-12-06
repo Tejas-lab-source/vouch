@@ -526,6 +526,45 @@ export const EnvSchema = z
     MEDIA_LIMIT_POST_IMAGE: z.coerce.number().int().min(1).max(100).default(24),
     MEDIA_LIMIT_CLUB_LOGO: z.coerce.number().int().min(1).max(10).default(2),
     MEDIA_LIMIT_CLUB_PROOF: z.coerce.number().int().min(1).max(10).default(3),
+    // Phase 18, Vouch Radar (ADRs 0064 to 0071). Thresholds are env-tunable; the secrets only
+    // live in the environment, never in the database.
+    RADAR_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'The default of the `radar.v1` flag when none is stored. Production keeps it false ' +
+          'until the owner confirms legal review; the runtime flag then turns Radar on.',
+      ),
+    RADAR_SESSION_MINUTES: z.coerce.number().int().min(5).max(240).default(60),
+    RADAR_SESSION_MAX_MINUTES: z.coerce.number().int().min(5).max(240).default(120),
+    RADAR_PING_MIN_SECONDS: z.coerce.number().int().min(0).max(3600).default(300),
+    RADAR_MAX_ACCURACY_M: z.coerce.number().int().min(10).max(5000).default(200),
+    RADAR_CROWD_MIN: z.coerce.number().int().min(1).max(20).default(3),
+    RADAR_ZONES_MAX: z.coerce.number().int().min(1).max(20).default(5),
+    RADAR_NEARBY_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(12),
+    RADAR_WAVES_PER_HOUR: z.coerce.number().int().min(1).max(500).default(20),
+    RADAR_MAX_CELLS_PER_HOUR: z.coerce.number().int().min(1).max(60).default(8),
+    RADAR_MAX_SPEED_MPS: z.coerce.number().int().min(5).max(200).default(30),
+    RADAR_ANOMALY_RESTRICT_COUNT: z.coerce.number().int().min(1).max(50).default(3),
+    RADAR_AUTORESTRICT_REPORTS: z.coerce.number().int().min(2).max(50).default(3),
+    RADAR_AUTORESTRICT_DAYS: z.coerce.number().int().min(1).max(90).default(7),
+    RADAR_ZONE_KEY_ID: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(255)
+      .default(1)
+      .describe(
+        'Generation of RADAR_ZONE_SECRET; bump it when rotating (zones then need refreshing).',
+      ),
+    RADAR_ZONE_SECRET: secret
+      .optional()
+      .describe(
+        'HMAC key for private-zone cell hashes (ADR 0068). Dedicated; rotating it makes zones stop matching.',
+      ),
+    RADAR_ANGLE_SECRET: secret
+      .optional()
+      .describe('HMAC key for the per-session card angle (ADR 0064). Dedicated.'),
     CLUB_MAX_POSTERS: z.coerce.number().int().min(1).max(20).default(3),
     CLUB_GRANT_MONTHS: z.coerce.number().int().min(1).max(24).default(12),
     CLUB_GRANT_REMINDER_DAYS: z.coerce.number().int().min(1).max(90).default(30),
@@ -607,6 +646,8 @@ export const EnvSchema = z
     /** @param {string} path @param {string} message */
     const fail = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message });
 
+    if (env.RADAR_SESSION_MINUTES > env.RADAR_SESSION_MAX_MINUTES)
+      fail('RADAR_SESSION_MINUTES', 'must not exceed RADAR_SESSION_MAX_MINUTES');
     if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
       fail('RESEND_API_KEY', 'required for resend');
     if (env.EMAIL_PROVIDER === 'brevo' && !env.BREVO_API_KEY)
@@ -649,6 +690,10 @@ export const EnvSchema = z
     if (env.MODERATION_ENDPOINT) fail('MODERATION_ENDPOINT', 'the endpoint override is test-only');
     if (env.R2_ENDPOINT) fail('R2_ENDPOINT', 'the local S3 endpoint is development-only');
     if (!env.PII_ENCRYPTION_KEY) fail('PII_ENCRYPTION_KEY', 'required in production');
+    if (env.RADAR_ENABLED && !env.RADAR_ZONE_SECRET)
+      fail('RADAR_ZONE_SECRET', 'required in production when RADAR_ENABLED is true');
+    if (env.RADAR_ENABLED && !env.RADAR_ANGLE_SECRET)
+      fail('RADAR_ANGLE_SECRET', 'required in production when RADAR_ENABLED is true');
     if (!env.PHONE_HMAC_SECRET) fail('PHONE_HMAC_SECRET', 'required in production');
     if (!env.WEB_APP_URL) fail('WEB_APP_URL', 'required in production (links in emails)');
     if (env.SMS_PROVIDER === 'dev') fail('SMS_PROVIDER', 'dev is development-only');

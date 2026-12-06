@@ -20,7 +20,8 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   FEATURE_RESTRICTED:
     'This feature is not available for your account right now. If you think this is a mistake, contact support.',
   CONSENT_REQUIRED: 'Agree to this first to continue.',
-  RADAR_HIDDEN: 'Choose who can see you on Radar in Settings, then turn Radar on.',
+  RADAR_HIDDEN: 'You are hidden on Radar right now.',
+  RADAR_VISIBILITY_REQUIRED: 'Choose who can see you on Radar, then turn Radar on.',
   RADAR_NOT_ACTIVE: 'Radar is off. Turn it on to continue.',
   RADAR_ACCURACY_TOO_LOW:
     'Your phone could not find your location accurately enough. Move to an open area and try again.',

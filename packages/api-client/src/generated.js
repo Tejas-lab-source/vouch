@@ -699,6 +699,15 @@ export const createIdDocumentUploads = (client, input) =>
   client.call(ENDPOINTS.createIdDocumentUploads, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/me/radar/private-zones/{zoneId} — Phase 18: mark the place you are at as private (you are never shown there).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').createPrivateZone.params>, body: import('zod').input<typeof import('@vouch/contracts').createPrivateZone.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createPrivateZone.response.schema>>}
+ */
+export const createPrivateZone = (client, input) =>
+  client.call(ENDPOINTS.createPrivateZone, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/reference-photo/uploads — Phase 15A: a presigned URL for the reference photo (a clear photo of your face).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createReferencePhotoUpload.body>, signal?: AbortSignal }} input
@@ -742,6 +751,15 @@ export const deleteClubPost = (client, input) =>
  */
 export const deleteMyPhoto = (client, input) =>
   client.call(ENDPOINTS.deleteMyPhoto, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/me/radar/private-zones/{zoneId} — Phase 18: forget a private place. Idempotent.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deletePrivateZone.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deletePrivateZone.response.schema>>}
+ */
+export const deletePrivateZone = (client, input) =>
+  client.call(ENDPOINTS.deletePrivateZone, /** @type {CallInput} */ (input));
 
 /**
  * DELETE /v1/me/profile/sections/{type} — Remove one profile section (Phase 16). Idempotent.
@@ -906,6 +924,24 @@ export const getProfileCatalogs = (client, input = {}) =>
   client.call(ENDPOINTS.getProfileCatalogs, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/radar/session — Phase 18: whether your Radar session is on, and when it ends.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRadarSession.response.schema>>}
+ */
+export const getRadarSession = (client, input = {}) =>
+  client.call(ENDPOINTS.getRadarSession, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/radar-settings — Phase 18: your Radar choices.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRadarSettings.response.schema>>}
+ */
+export const getRadarSettings = (client, input = {}) =>
+  client.call(ENDPOINTS.getRadarSettings, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/verification/status — Phase 15A: where a Path 2 sign-up stands, step by step.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1023,6 +1059,15 @@ export const listMyWarnings = (client, input = {}) =>
   client.call(ENDPOINTS.listMyWarnings, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/radar/private-zones — Phase 18: the places you marked private (ids only; no place data is kept).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listPrivateZones.response.schema>>}
+ */
+export const listPrivateZones = (client, input = {}) =>
+  client.call(ENDPOINTS.listPrivateZones, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/saved-events — Phase 15B: posts I marked "Interested" or saved, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listSavedEvents.query>, signal?: AbortSignal }} [input]
@@ -1102,6 +1147,15 @@ export const putPersonalisation = (client, input) =>
  */
 export const putProfileSection = (client, input) =>
   client.call(ENDPOINTS.putProfileSection, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/radar-settings — Phase 18: choose who can see you on Radar.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putRadarSettings.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putRadarSettings.response.schema>>}
+ */
+export const putRadarSettings = (client, input) =>
+  client.call(ENDPOINTS.putRadarSettings, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/auth/refresh — Rotate the refresh token and issue a new access token.
@@ -1239,6 +1293,15 @@ export const securityNotMe = (client, input) =>
   client.call(ENDPOINTS.securityNotMe, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/radar/position — Phase 18: send your current position while Radar is on (at most one per 5 minutes).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').sendRadarPosition.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').sendRadarPosition.response.schema>>}
+ */
+export const sendRadarPosition = (client, input) =>
+  client.call(ENDPOINTS.sendRadarPosition, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/grad-year — Phase 15A: give the graduation year (older accounts are asked once).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').setGradYear.body>, signal?: AbortSignal }} input
@@ -1264,6 +1327,24 @@ export const startFaceCheck = (client, input) =>
  */
 export const startFaceCheckFromLink = (client, input) =>
   client.call(ENDPOINTS.startFaceCheckFromLink, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/radar/session — Phase 18: turn Radar on for a while. Nobody is shown until the first position arrives.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').startRadarSession.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').startRadarSession.response.schema>>}
+ */
+export const startRadarSession = (client, input) =>
+  client.call(ENDPOINTS.startRadarSession, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/radar/session — Phase 18: turn Radar off and disappear at once. Idempotent.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').stopRadarSession.response.schema>>}
+ */
+export const stopRadarSession = (client, input = {}) =>
+  client.call(ENDPOINTS.stopRadarSession, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/appeals — Phase 15A: appeal a ban once, with the appeal-only token.
@@ -1941,6 +2022,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  createPrivateZone: {
+    id: 'createPrivateZone',
+    method: 'PUT',
+    path: '/v1/me/radar/private-zones/{zoneId}',
+    auth: 'user',
+    idempotency: 'none',
+  },
   createReferencePhotoUpload: {
     id: 'createReferencePhotoUpload',
     method: 'POST',
@@ -1973,6 +2061,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'deleteMyPhoto',
     method: 'DELETE',
     path: '/v1/me/photos/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  deletePrivateZone: {
+    id: 'deletePrivateZone',
+    method: 'DELETE',
+    path: '/v1/me/radar/private-zones/{zoneId}',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2090,6 +2185,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getRadarSession: {
+    id: 'getRadarSession',
+    method: 'GET',
+    path: '/v1/radar/session',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getRadarSettings: {
+    id: 'getRadarSettings',
+    method: 'GET',
+    path: '/v1/me/radar-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getVerificationStatus: {
     id: 'getVerificationStatus',
     method: 'GET',
@@ -2181,6 +2290,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listPrivateZones: {
+    id: 'listPrivateZones',
+    method: 'GET',
+    path: '/v1/me/radar/private-zones',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listSavedEvents: {
     id: 'listSavedEvents',
     method: 'GET',
@@ -2241,6 +2357,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'putProfileSection',
     method: 'PUT',
     path: '/v1/me/profile/sections/{type}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putRadarSettings: {
+    id: 'putRadarSettings',
+    method: 'PUT',
+    path: '/v1/me/radar-settings',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2349,6 +2472,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'public',
     idempotency: 'header',
   },
+  sendRadarPosition: {
+    id: 'sendRadarPosition',
+    method: 'PUT',
+    path: '/v1/radar/position',
+    auth: 'user',
+    idempotency: 'none',
+  },
   setGradYear: {
     id: 'setGradYear',
     method: 'POST',
@@ -2369,6 +2499,20 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/verification/face-check/link/start',
     auth: 'public',
     idempotency: 'header',
+  },
+  startRadarSession: {
+    id: 'startRadarSession',
+    method: 'POST',
+    path: '/v1/radar/session',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  stopRadarSession: {
+    id: 'stopRadarSession',
+    method: 'DELETE',
+    path: '/v1/radar/session',
+    auth: 'user',
+    idempotency: 'none',
   },
   submitAppeal: {
     id: 'submitAppeal',

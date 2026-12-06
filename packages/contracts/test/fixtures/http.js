@@ -16,6 +16,17 @@ const restriction = {
   reviewedAt: null,
 };
 
+const radarSettings = {
+  visibility: 'matches_only',
+  consent: true,
+  consentVersion: '2026-12-radar-draft-1',
+  privateZones: 1,
+  privateZonesMax: 5,
+  zonesNeedRefresh: false,
+  sessionMinutesDefault: 60,
+  sessionMinutesMax: 120,
+};
+
 const experiment = {
   id: s.ID,
   name: 'More interests',
@@ -1088,6 +1099,76 @@ export const httpFixtures = {
   'adminReviewRestriction.response': {
     valid: [{ ...restriction, review: 'kept', reviewedAt: s.TS }],
     invalid: [{ ...restriction, review: 'maybe' }],
+  },
+  'getRadarSession.response': {
+    valid: [
+      { state: 'off', endsAt: null, visibility: null },
+      { state: 'visible', endsAt: s.TS, visibility: 'matches_only' },
+      { state: 'hidden', endsAt: s.TS, visibility: 'all_students' },
+    ],
+    invalid: [{ state: 'frozen', endsAt: null, visibility: null }, { state: 'off' }],
+  },
+  'startRadarSession.body': {
+    valid: [{}, { minutes: 60 }],
+    invalid: [{ minutes: 1 }, { minutes: 999 }, { minutes: 30, extra: true }],
+  },
+  'startRadarSession.response': {
+    valid: [{ state: 'visible', endsAt: s.TS, visibility: 'matches_only' }],
+    invalid: [{ state: 'visible', endsAt: s.TS, visibility: 'everyone' }],
+  },
+  'stopRadarSession.response': {
+    valid: [{ state: 'off', endsAt: null, visibility: 'matches_only' }],
+    invalid: [{ state: 'off', endsAt: null }],
+  },
+  'sendRadarPosition.body': {
+    valid: [{ lat: 12.9716, lng: 77.5946, accuracyM: 25 }],
+    invalid: [
+      { lat: 91, lng: 77, accuracyM: 5 },
+      { lat: 12, lng: 181, accuracyM: 5 },
+      { lat: 12, lng: 77 },
+      { lat: 12, lng: 77, accuracyM: 5, cell: 'tdr1v9q' },
+    ],
+  },
+  'sendRadarPosition.response': {
+    valid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students' }],
+    invalid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students', cell: 'tdr1v9q' }],
+  },
+  'getRadarSettings.response': {
+    valid: [radarSettings, { ...radarSettings, visibility: null, consent: false }],
+    invalid: [
+      { ...radarSettings, privateZones: -1 },
+      { ...radarSettings, cells: [] },
+    ],
+  },
+  'putRadarSettings.body': {
+    valid: [
+      { visibility: 'nobody' },
+      { visibility: 'matches_only' },
+      { visibility: 'all_students' },
+    ],
+    invalid: [{ visibility: 'verified_students' }, {}],
+  },
+  'putRadarSettings.response': {
+    valid: [radarSettings],
+    invalid: [{ visibility: 'nobody' }],
+  },
+  'listPrivateZones.response': {
+    valid: [{ items: [] }, { items: [{ zoneId: s.ID, createdAt: s.TS }] }],
+    invalid: [{ items: [{ zoneId: s.ID, createdAt: s.TS, cellHashes: ['x'] }] }],
+  },
+  'createPrivateZone.params': { valid: [{ zoneId: s.ID }], invalid: [{ zoneId: 'home' }] },
+  'createPrivateZone.body': {
+    valid: [{ lat: 12.9716, lng: 77.5946, accuracyM: 25 }],
+    invalid: [{ lat: 12.9716, lng: 77.5946, accuracyM: 25, label: 'hostel' }],
+  },
+  'createPrivateZone.response': {
+    valid: [{ zoneId: s.ID, createdAt: s.TS }],
+    invalid: [{ zoneId: s.ID }],
+  },
+  'deletePrivateZone.params': { valid: [{ zoneId: s.ID }], invalid: [{ zoneId: 'x' }] },
+  'deletePrivateZone.response': {
+    valid: [{ removed: true }, { removed: false }],
+    invalid: [{}],
   },
   'giveRadarConsent.body': {
     valid: [{ textVersion: '2026-12-radar-draft-1' }],

@@ -13,6 +13,7 @@ export const MODULE_ROLES = /** @type {const} */ ({
   profiles: 'vouch_profiles',
   media: 'vouch_media',
   clubs: 'vouch_clubs',
+  radar: 'vouch_radar',
   safety: 'vouch_safety',
   matching: 'vouch_matching',
   chat: 'vouch_chat',

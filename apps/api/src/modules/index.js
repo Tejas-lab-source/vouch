@@ -8,6 +8,7 @@ import matching from './matching/manifest.js';
 import media from './media/manifest.js';
 import notifications from './notifications/manifest.js';
 import profiles from './profiles/manifest.js';
+import radar from './radar/manifest.js';
 import safety from './safety/manifest.js';
 
 /**
@@ -21,6 +22,7 @@ export default [
   media,
   clubs,
   safety,
+  radar,
   discovery,
   matching,
   chat,

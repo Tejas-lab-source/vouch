@@ -31,6 +31,7 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
         'media',
         'notifications',
         'profiles',
+        'radar',
         'safety',
       ].sort(),
     );
