@@ -169,7 +169,7 @@ describe('trilateration with the keyed offset (ADR 0071, Stage 3b)', () => {
     const tx = /** @type {any} */ (planar[target.cell]).x + target.east;
     const ty = /** @type {any} */ (planar[target.cell]).y + target.north;
     let alive = hypotheses;
-    /** @type {Record<number, number>} */
+    /** @type {Map<number, number>} */
     const result = new Map();
     for (let step = 1; step <= Math.max(...checkpoints); step += 1) {
       let best = vantages[0];
@@ -212,7 +212,7 @@ describe('trilateration with the keyed offset (ADR 0071, Stage 3b)', () => {
   ];
 
   it('limits the attacker to 4 observations an hour, 8 with two colluding accounts, 16 a day; the worst case of five targets', () => {
-    /** @type {Record<string, number>} */
+    /** @type {Map<string, number>} */
     const worst = new Map();
     for (const lone of [true, false]) {
       for (const target of TARGETS) {
