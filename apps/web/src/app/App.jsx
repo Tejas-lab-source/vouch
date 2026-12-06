@@ -19,6 +19,7 @@ import {
   ClubPage,
   ClubPostingPage,
   FeedPage,
+  RadarPage,
   PostPage,
   SavedPage,
   FaceLinkPage,
@@ -181,6 +182,10 @@ export function createRouter(services) {
                 ...(tabs.some((tab) => tab.id === 'feed')
                   ? []
                   : [{ path: '/feed', element: <FeedPage /> }]),
+                // Phase 18: Radar (flag-gated: the page says "not available" while radar.v1 is off).
+                ...(tabs.some((tab) => tab.id === 'radar')
+                  ? []
+                  : [{ path: '/radar', element: <RadarPage /> }]),
                 { path: '/feed/saved', element: <SavedPage /> },
                 { path: '/feed/posts/:postId', element: <PostPage /> },
                 { path: '/clubs/:clubId', element: <ClubPage /> },

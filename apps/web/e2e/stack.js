@@ -91,6 +91,9 @@ export async function startStack() {
     CDN_BASE_URL: storage.publicBaseUrl,
     CORS_ORIGINS: `http://127.0.0.1:${webPort},http://127.0.0.1:${adminPort},http://127.0.0.1:${mobilePort}`,
     MODERATION_PROVIDER: 'dev',
+    // Phase 18: Radar is on for the e2e stack (it is off in production); no wait between pings.
+    RADAR_ENABLED: 'true',
+    RADAR_PING_MIN_SECONDS: '0',
     // The 1,000-message chat test sends quickly from one user.
     RATE_LIMIT_MESSAGES_MINUTE: '5000',
     ...keyEnv,
