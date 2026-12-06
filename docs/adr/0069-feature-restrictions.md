@@ -1,6 +1,6 @@
 # ADR 0069: Per-user feature restrictions (Phase 18; Radar is the first consumer)
 
-Status: proposed (Phase 18 Start Plan).
+Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes listed under "Owner changes").
 
 ## Context
 
@@ -13,8 +13,9 @@ Today a moderator can only ban a whole account (`safety.bans`) or hide a profile
 - **Events** (additive, safety emits in the same transaction as the audit entry): `feature.restricted.v1` and `feature.restriction_lifted.v1`. The radar module consumes them to remove the person from Radar at once; any future consumer subscribes the same way.
 - **Admin endpoints**, all `auth: admin`, audited in the same transaction (the pattern of bans): `GET /v1/admin/restrictions` (by status, feature, source), `POST /v1/admin/restrictions` (restrict a user), `POST /v1/admin/restrictions/{id}/lift`. Admin panel "Restrictions", from safety's manifest.
 - **Auto-restrict.** Two triggers, both `source = 'auto'`, no expiry, and both appear in an admin review queue:
-  - **Reports:** `RADAR_AUTORESTRICT_REPORTS` (3) reports with `context = 'radar'` against the same person from distinct reporters within `RADAR_AUTORESTRICT_DAYS` (7). This reuses the existing case flow (reporter standing, burst and linked-reporter checks of the safety cases code), so a brigade of new accounts does not restrict someone.
-  - **Anomaly:** the radar module emits `radar.anomaly.v1` (kind `implausible_speed` or `cell_cap_repeated`; no position in the payload); safety creates the restriction (ADR 0071).
+  - **Reports, weighted by reporter standing:** `RADAR_AUTORESTRICT_REPORTS` (3) **weighted** distinct reporters within `RADAR_AUTORESTRICT_DAYS` (7), counting reports with `context = 'radar'` against the same person. Each reporter counts once, with a weight from their `safety.reporter_standing` (a normal reporter 1; a reporter with the existing "limited" or false-report standing 0; a new account under `REPORTER_MIN_ACCOUNT_DAYS` 0; reporters linked to each other in the existing burst check count together as one). The weights are computed by the same function the case flow uses for the profile auto-hide, so low-standing or coordinated reporters cannot remove someone. The sum must reach 3.
+  - **Anomaly:** the radar module emits `radar.anomaly.v1` (kind `implausible_speed`; no position in the payload) after **3 discarded pings in 24 hours**; safety creates the restriction (ADR 0071). Hitting the cell cap alone never restricts.
+- **Review queue.** Every automatic restriction is also a row in the admin queue `GET /v1/admin/restrictions?review=pending`, with the reports attached (`safety.feature_restriction_reports (restriction_id, report_id)`) or the anomaly kind and count. The moderator **keeps** (`POST /v1/admin/restrictions/{id}/review` with `keep`, stamping `reviewed_at` and `reviewed_by`) or **lifts** it. The table gains `reviewed_at`, `reviewed_by`. An automatic restriction stays in force until a moderator decides.
 - **What the user sees:** `FEATURE_RESTRICTED` (403) with the plain message "Radar isn't available for your account right now. If you think this is a mistake, contact support." It never names reports or who reported. There is no self-service appeal in v1 (question for the owner); an admin lifting it is the path.
 - **Retention:** a restriction record is kept for 1 year after it is lifted or expires, then erased, like warnings. It is erased on account deletion unless a legal hold applies (ADR 0036). It is not shown to other users.
 

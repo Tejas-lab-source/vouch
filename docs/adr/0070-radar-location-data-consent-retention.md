@@ -1,6 +1,6 @@
 # ADR 0070: Location data: consent, retention, export, lawful scope, logging (Phase 18)
 
-Status: proposed (Phase 18 Start Plan). The notice text is a **draft for the lawyer**, not final.
+Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes listed under "Owner changes").
 
 ## Context
 
@@ -10,20 +10,20 @@ Radar is the first feature that handles a person's position. Today Vouch holds n
 
 **What is collected and kept**
 
-| Data                                                               | Where                 | How long                                                                                        |
-| ------------------------------------------------------------------ | --------------------- | ----------------------------------------------------------------------------------------------- |
-| Raw latitude, longitude and accuracy                               | nowhere               | read in one function, snapped to a cell, dropped; never stored, logged, sent or put in an event |
-| The centre of the person's current cell, plus session id and times | Redis only (ADR 0065) | until the session ends or is stopped, at most `RADAR_SESSION_MAX_MINUTES` plus one sweep        |
-| Settings (visibility, session length)                              | `radar.settings`      | until account deletion or consent withdrawal                                                    |
-| Private zones (keyed cell hashes)                                  | `radar.private_zones` | until deleted, account deletion or consent withdrawal                                           |
-| Counts and latencies                                               | metrics               | no location, no user ids in labels                                                              |
-| Restrictions                                                       | safety (ADR 0069)     | 1 year after lifted                                                                             |
+| Data                                                               | Where                                                             | How long                                                                                        |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Raw latitude, longitude and accuracy                               | nowhere                                                           | read in one function, snapped to a cell, dropped; never stored, logged, sent or put in an event |
+| The centre of the person's current cell, plus session id and times | Redis only (ADR 0065)                                             | until the session ends or is stopped, at most `RADAR_SESSION_MAX_MINUTES` (120) plus one sweep  |
+| Settings (visibility, session length)                              | `radar.settings` (`visibility` is empty until the person chooses) | until account deletion or consent withdrawal                                                    |
+| Private zones (keyed cell hashes)                                  | `radar.private_zones`                                             | until deleted, account deletion or consent withdrawal                                           |
+| Counts and latencies                                               | metrics                                                           | no location, no user ids in labels                                                              |
+| Restrictions                                                       | safety (ADR 0069)                                                 | 1 year after lifted                                                                             |
 
-**Consent.** A new purpose `radar` in `identity.consents.purposes` (a separate, recorded consent, like `biometric`, ADR 0032). Routes `POST` and `DELETE /v1/me/consents/radar`; `GET /v1/me/radar-settings` says whether it is given. `POST /v1/radar/session` is refused with `CONSENT_REQUIRED` without it. The first-use screen says: what is collected (your position, once every few minutes, only while Radar is on), that it is rounded to an area of about 150 m on our server and the exact position is thrown away, who sees you (your setting), the session length and that it ends by itself, that nothing is kept after it ends, private zones, how to hide at once, and how to withdraw.
+**Consent.** A new purpose `radar` in `identity.consents.purposes` (a separate, recorded consent, like `biometric`, ADR 0032). **The consent record stores the version of the Radar consent text** the person saw: `identity.consents` gains a nullable column `text_version` (expand-only), set to `RADAR_CONSENT_VERSION` (a contract constant, first value `2026-12-radar-draft-1`). The client sends the version it showed; the server refuses a different one. A new version of the text asks for consent again (only for Radar). **The first-use screen requires an explicit visibility choice** between "Only my matches" and "All students" before Radar can start; nothing is pre-selected. Routes `POST` and `DELETE /v1/me/consents/radar`; `GET /v1/me/radar-settings` says whether it is given and which text version. `POST /v1/radar/session` is refused with `CONSENT_REQUIRED` without it. The first-use screen says: what is collected (your position, once every few minutes, only while Radar is on), that it is rounded to an area of about 150 m on our server and the exact position is thrown away, who sees you (your setting), the session length (60 minutes, at most 120) and that it ends by itself, that nothing is kept after it ends, private zones, how to hide at once, and how to withdraw.
 
 **Withdrawal** = Radar off and data deleted: identity emits `user.radar_consent_withdrawn.v1`; radar ends the session, removes the Redis entry, deletes `radar.private_zones` and `radar.settings`. Positions need no deletion because none are stored.
 
-**Privacy notice.** A draft addition (`docs/legal/privacy-notice-radar-draft.md`) is marked "for lawyer review, not final". **`PRIVACY_NOTICE_VERSION` is not changed in this phase**: changing it makes every existing user accept the notice again at next sign-in (`identity.acceptNotice`), and the owner has decided the lawyer decides notice changes. The Radar consent is stand-alone and records the current notice version. The flag `radar.v1` stays off in production until the lawyer has reviewed the draft and the owner turns it on.
+**Privacy notice.** A draft addition (`docs/legal/privacy-notice-radar-draft.md`) is marked "for lawyer review, not final". **`PRIVACY_NOTICE_VERSION` is not changed in this phase**: changing it makes every existing user accept the notice again at next sign-in (`identity.acceptNotice`), and the owner has decided the lawyer decides notice changes. The Radar consent is stand-alone and records the current notice version. The flag `radar.v1` stays off in production, **including in the Phase 15 beta launch**, until the owner confirms the lawyer's review.
 
 **Erasure** (`user.deleted.v1`, with the same 24-hour deletion-task rule): delete settings, zones and the Redis entry; restrictions follow ADR 0069.
 

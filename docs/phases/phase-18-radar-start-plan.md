@@ -1,6 +1,6 @@
 # Phase 18 — Vouch Radar (v1): Start Plan
 
-**Status:** Plan sent (2026-12-06). **No feature code has been written.** Waiting for "Approved: start Phase 18".
+**Status:** **Approved: start Phase 18** (owner, 2026-12-06), with the changes under "Owner decisions and changes" below. ADRs 0064 to 0071 are accepted.
 
 **Branch:** `claude/lucid-rubin-foq2uj` (the branch this session is bound to; the roadmap's `phase/NN-name` rule is overridden by that setting). Its Phase 17 pull request (#16) is merged, so the branch was brought up to `main` (`35803cd`) by a fast-forward, with no force-push and no rewritten history. Never merged to `main` by me.
 
@@ -18,7 +18,7 @@
 
 ## What I found that shapes the design
 
-1. **Every visible person is already verified.** The badge is `verification_method` (`college_email` → "College verified", otherwise "ID verified"), and only `active` accounts with a visible profile can appear anywhere. So `verified_students` equals "any eligible student" (ADR 0067). This is a question for you below.
+1. **Every visible person is already verified.** The badge is `verification_method` (`college_email` → "College verified", otherwise "ID verified"), and only `active` accounts with a visible profile can appear anywhere. So `all_students` equals "any eligible student" (ADR 0067). This is a question for you below.
 2. **`readCheck` is not the whole eligibility rule.** It covers active, college rule, blocks, bans and "already swiped". Mutual preferences and dealbreakers live in the deck's `discovery.candidateFilters` steps. To honour "reuse, do not duplicate", discovery gets one additive in-process method (for example `eligibleAmong(viewerId, ids)`) that runs the same filter steps and the same `readCheck` for a list of ids. The deck path is unchanged.
 3. **A wave cannot use `POST /v1/swipes` as it is**: it refuses a target that was not served in the deck (`NOT_SERVED`). ADR 0066 adds a `source` column and an in-process `waveLike` on matching.
 4. **`matches_only` visibility needs a published view** of active matches (`matching.active_matches_v`); none exists today.
@@ -26,6 +26,18 @@
 6. **The rate limiter throws** when a limit is exceeded; a ping that is "too soon" must instead return the current state. The ping gate therefore uses a Redis `SET NX PX` key, and the limiter is used for nearby and waves.
 7. **Safety `context` widening (`profile`, `chat`, `post`, `club`) is flagged by `contracts:diff` as an input change** (ADR 0041 avoided it with a separate route). I will check in Stage 1 whether adding `radar` is accepted; if not, the fallback is a separate additive route `POST /v1/reports/radar` with the same body. The database check constraint widens either way (expand-only).
 8. **Redis is not a problem**: about 0.9 KB per active user, at most about 18 MB at 20,000 people on Radar at once, against 256 MB and an alert at 179 MB (ADR 0065).
+
+## Owner decisions and changes (2026-12-06, with "Approved: start Phase 18")
+
+0. **Bug fixed in the design first: matched people.** The read check excludes everyone the viewer swiped on, so a matched pair could never appear and `matches_only` would always be empty. Matched pairs take a separate eligibility path (ADR 0067): block, ban, hidden, deleted, restriction, visibility and session rules still apply, "already swiped" does not. The card shows "Matched · Open chat" (opens the existing conversation), never Wave. Invariants added to Stage 6.
+1. **No default visibility.** The consent screen requires an explicit choice between `matches_only` and `all_students` (`nobody` stays available in Settings). `verified_students` is renamed `all_students` everywhere.
+2. People you passed or liked, who are not matched, stay excluded in v1.
+3. `PRIVACY_NOTICE_VERSION` is **not** bumped. Radar has its own versioned consent (the consent text version is stored with the consent record, ADR 0070). A privacy notice update is drafted for the lawyer. **`radar.v1` stays off in production, also in the Phase 15 beta launch, until the owner confirms legal review.**
+4. `expo-location` approved, **foreground only**. The app config must not request iOS "Always" or Android background location, and a CI check fails if any background location permission appears (Stage 5).
+5. If `contracts:diff` rejects widening the report `context`, use `POST /v1/reports/radar` without asking.
+6. No appeal in v1. Auto-restriction by reports is **weighted by `safety.reporter_standing`** (low-standing and coordinated reporters count as 0 or together as one), and every automatic restriction goes to an admin review queue with its reports attached (ADR 0069).
+7. Thresholds, all `RADAR_*`: 3 weighted reporters in 7 days; a ping faster than 30 m/s is **discarded**, and only 3 of them in 24 hours restrict; more than 8 distinct cells in an hour **freezes by hiding** the person for the rest of the hour and never restricts alone (hiding is safer than keeping a stale cell visible, ADR 0071); session 60 minutes by default, 120 at most.
+8. Order: Radar now; `radar.v1` ships OFF in the Phase 15 beta launch.
 
 ## What I will build
 
@@ -42,7 +54,7 @@
 - `POST/DELETE /v1/radar/session`, `POST /v1/radar/ping`, `GET/PUT /v1/me/radar-settings`, `GET/POST/DELETE /v1/me/radar/private-zones`.
 - `domain/cell.js` (geohash 7), snapping before anything else, accuracy refusal, ping gate, Redis GEO and expiry keys, the `radar.sweep` job (every minute), hide-me-now, session auto-off.
 - Redaction: pino paths, API Sentry `beforeSend`, no location in metrics or events; the sentinel-scan test.
-- Config: `RADAR_*` env vars (validated in `packages/contracts/src/env.js`): `RADAR_SESSION_MINUTES` (60), `RADAR_SESSION_MAX_MINUTES` (240), `RADAR_PING_MIN_SECONDS` (300), `RADAR_MAX_ACCURACY_M` (200), `RADAR_CROWD_MIN` (3), `RADAR_ZONES_MAX` (5), `RADAR_NEARBY_PER_MINUTE` (12), `RADAR_WAVES_PER_HOUR` (20), `RADAR_MAX_CELLS_PER_HOUR` (8), `RADAR_MAX_SPEED_MPS` (30), `RADAR_AUTORESTRICT_REPORTS` (3), `RADAR_AUTORESTRICT_DAYS` (7), and the two secrets `RADAR_ZONE_SECRET` and `RADAR_ANGLE_SECRET` (required when the flag is on in production; names only here).
+- Config: `RADAR_*` env vars (validated in `packages/contracts/src/env.js`): `RADAR_SESSION_MINUTES` (60), `RADAR_SESSION_MAX_MINUTES` (120), `RADAR_PING_MIN_SECONDS` (300), `RADAR_MAX_ACCURACY_M` (200), `RADAR_CROWD_MIN` (3), `RADAR_ZONES_MAX` (5), `RADAR_NEARBY_PER_MINUTE` (12), `RADAR_WAVES_PER_HOUR` (20), `RADAR_MAX_CELLS_PER_HOUR` (8), `RADAR_MAX_SPEED_MPS` (30), `RADAR_AUTORESTRICT_REPORTS` (3), `RADAR_AUTORESTRICT_DAYS` (7), and the two secrets `RADAR_ZONE_SECRET` and `RADAR_ANGLE_SECRET` (required when the flag is on in production; names only here).
 - Flag `radar.v1`: off by default, allowlist rollout, kill switch, delivered through `GET /v1/config`.
 
 **Stage 3: nearby** (ADR 0064, 0067, 0071)
@@ -86,13 +98,13 @@ Campus spot check-ins, Club Feed event check-ins, radar signals in recommendatio
 
 ## Decisions I need from you
 
-1. **Default visibility** (ADR 0067). With `matches_only`, people who are not matches cannot see each other, so no first wave can happen until someone picks `verified_students`. My recommendation: keep `matches_only` as you specified, show the choice on the consent screen so it is a knowing decision, and measure how many switch. Alternatives: default `verified_students`, or no default.
+1. **Default visibility** (ADR 0067). With `matches_only`, people who are not matches cannot see each other, so no first wave can happen until someone picks `all_students`. My recommendation: keep `matches_only` as you specified, show the choice on the consent screen so it is a knowing decision, and measure how many switch. Alternatives: default `all_students`, or no default.
 2. **Already-swiped people on Radar.** Anyone you passed or liked in the deck would not appear on your Radar (the read check excludes them). My recommendation: keep it for v1.
 3. **Privacy notice.** The notice **version is not bumped** (a bump makes every user accept the notice again at the next sign-in). The Radar consent is separate and carries its own wording; `radar.v1` stays off in production until your lawyer has reviewed the draft. Agree?
 4. **`expo-location`** approval (above).
 5. **Report context.** If `contracts:diff` rejects widening `context`, I use a separate route `POST /v1/reports/radar`. OK to decide that in Stage 1 without asking again?
 6. **No appeal for a Radar restriction in v1**: the user is told "Radar isn't available for your account right now" with a support contact, and an admin can lift it. Acceptable?
-7. **Thresholds** are env-configurable: auto-restrict at 3 distinct reporters in 7 days; implausible movement above 30 m/s (about 108 km/h); at most 8 distinct cells an hour; session 60 minutes by default, 240 at most. OK as defaults?
+7. **Thresholds** are env-configurable: auto-restrict at 3 distinct reporters in 7 days; implausible movement above 30 m/s (about 108 km/h); at most 8 distinct cells an hour; session 60 minutes by default, 120 at most. OK as defaults?
 8. **Ordering.** Phase 15's launch work (P15.6) is still open. Radar goes first, as 15A to 17 did. OK?
 
 ## How I will verify it

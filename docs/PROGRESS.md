@@ -25,15 +25,16 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md          |
 | 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md           |
 | 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md           |
-| 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Plan sent   | —                        | —                  | phases/phase-18-radar-start-plan.md |
+| 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | In progress | 2026-12-06               | —                  | phases/phase-18-radar-start-plan.md |
 
 ## Phase 18 run (owner, 2026-12-06)
 
-**Instruction:** "Phase 18 — Vouch Radar (v1)". Stage 0 only: housekeeping and the Start Plan, no feature code. Waiting for "Approved: start Phase 18".
+**Instruction:** "Phase 18 — Vouch Radar (v1)". Stage 0 (housekeeping, Start Plan), then "Approved: start Phase 18" (2026-12-06) with decisions 0 to 8 (see the plan). Stages 1 to 6 follow, a short report after each; no merge to `main`.
 
 ### Phase 18 stage log
 
 - **Stage 0, housekeeping:** PR #16 (Phase 17) is merged; remote `main` is `35803cd` and contains Phases 15B to 17. The branch `claude/lucid-rubin-foq2uj` was brought up to `main` by fast-forward (no force). The stale Phase 17 row is fixed (`50d7c1a`).
+- **Approved: start Phase 18** (owner, 2026-12-06). Decisions applied to the plan and the ADRs (all accepted).
 - **Stage 0, plan:** Start Plan `phases/phase-18-radar-start-plan.md`; ADRs 0064 to 0071 (proposed); Phase 18 added to `ROADMAP.md` at the owner's request.
 
 ## Phase 17 run (owner, 2026-12-05)

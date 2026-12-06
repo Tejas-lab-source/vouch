@@ -1,6 +1,6 @@
 # ADR 0064: Radar grid, distance bands and the crowd rule (Phase 18)
 
-Status: proposed (Phase 18 Start Plan). Becomes accepted on "Approved: start Phase 18".
+Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes listed under "Owner changes").
 
 ## Context
 
@@ -16,7 +16,7 @@ Radar shows people near you as three distance bands, never as numbers or places.
 - **Distance = between cell centres** (haversine), then a band: `very_close` < 250 m, `nearby` < 500 m, `around` < 1,000 m. Beyond 1,000 m the person is not returned. Two people in the same cell are `very_close` (centre distance 0). Because each position is moved by up to about 75 m per axis, a band edge is only accurate to about ±150 m. That fuzziness is intended.
 - **Crowd rule (very_close).** For each viewer, a target is shown as `very_close` only if at least `RADAR_CROWD_MIN` (3) eligible people are `very_close` to that viewer at the same moment. Otherwise those people are shown as `nearby`. A lone person is therefore never labelled "very close", which would otherwise let someone confirm that one particular person is within 250 m.
 - **Same idea for nearby, widening only.** After the very_close step, if exactly one person is left in `nearby` (counting those moved there), that person is shown as `around`. A single person in `around` is left as `around` (the widest band, nothing beyond it to widen into). Bands only ever widen, never narrow, so the rule can only hide information. Why `nearby` and not a count of 3: with a count of 3 at every level, Radar would show nobody in a quiet hostel, which is its main use; a count of 2 or more already stops "just that one person" from being isolated at 250 to 500 m, and the very_close step is where the real risk is.
-- **Eligible** means: passes the discovery read check, the mutual preferences, both visibility settings (ADR 0067), has an active session, and is not in a private zone (ADR 0068).
+- **Eligible** means: the person has an active session, is not in a private zone (ADR 0068), both visibility settings allow each other (ADR 0067), they are not restricted (ADR 0069), and either (a) they pass the discovery read check and the mutual preferences, or (b) they are an active match of the viewer and pass the read check **without** its "already swiped" rule (ADR 0067, matched pairs). Matched people count towards the crowd rule like anyone else.
 - **Angle.** The server returns `angle` (0 to 359 whole degrees) per card: the first 2 bytes of `HMAC-SHA256(RADAR_ANGLE_SECRET, viewerId | targetId | sessionId)`, modulo 360. It is stable for a (viewer, target, session) so refreshing does not move the dot, and unrelated to the true bearing, so it carries no information. A new session gives a new angle. The ring radius within a band is chosen by the client from the band only.
 - **No finer data in any response.** A card has: public id, name, age, photos, intent, verification badge, `band`, `angle`, `activity` (`now` if the person's last accepted ping was within 10 minutes, else `recently`). Never metres, cells, coordinates, bearings or timestamps.
 

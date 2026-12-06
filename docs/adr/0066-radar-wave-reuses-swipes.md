@@ -1,6 +1,6 @@
 # ADR 0066: A Radar wave is a like, with `source = 'radar'` (Phase 18)
 
-Status: proposed (Phase 18 Start Plan).
+Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes listed under "Owner changes").
 
 ## Context
 
@@ -13,9 +13,10 @@ A mutual wave must create an ordinary match, through the existing path (`match.c
 - **Contracts, additive:** `swipe.recorded.v1` gains an optional `source`. `POST /v1/radar/wave/{userId}` is the only new HTTP route; it is idempotent on the pair (a second wave returns the first answer) and rate limited (`RADAR_WAVES_PER_HOUR`, 20).
 - **Recommendations are not wired.** The discovery consumers (taste counters, interaction log) **ignore** a like with `source = 'radar'` in this phase. The source is stored, so a later phase can include or backfill it. This keeps "don't wire into recs" a code rule, not a promise.
 - **Blocked pairs reveal nothing:** same as a deck swipe, a blocked pair answers exactly like "no match".
-- **A waved person leaves your Radar** (the swipe is now in `matching.seen_v`, and the read check excludes seen people). If they wave back, you match.
+- **A waved person leaves your Radar** (the swipe is now in `matching.seen_v`, and the read check excludes seen people who are not matched). If they wave back, you match, and from then on they appear as a matched person ("Matched · Open chat", ADR 0067).
+- **A wave to a matched person is refused** (`CONFLICT`, "You are already matched"): matched cards have no Wave button, and `waveLike` checks the pair first.
 
 ## Consequences
 
-- Someone you already swiped on in the deck (pass or like) never appears on your Radar (ADR 0067 question 2).
+- Someone you already swiped on in the deck (pass or like) and who is not a match never appears on your Radar (owner decision, ADR 0067). Matches are the exception.
 - Tests: wave → match via the normal path, idempotent repeat, blocked pair indistinguishable, the deck's `NOT_SERVED` rule unchanged, recs consumers ignore `radar`.

@@ -1,33 +1,41 @@
-# ADR 0067: Radar visibility settings and what "verified" means (Phase 18)
+# ADR 0067: Radar visibility, matched people and what "verified" means (Phase 18)
 
-Status: proposed (Phase 18 Start Plan). Two points need the owner's decision (see "Questions").
+Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes listed under "Owner changes").
 
 ## Context
 
-The spec asks for a per-user visibility setting `nobody | matches_only | verified_students`, default `matches_only`, and says "verified must use the existing verification state".
+Radar needs a per-user visibility setting. "Verified" must use the existing verification state. The discovery read check excludes everyone the viewer has already swiped on, which would also hide people the viewer has **matched** with.
 
 ## What the existing verification state is (traced)
 
-- `identity.users.verification_method` is `college_email` (Path 1) or `id_card` (Path 2 and the ID-card fallback). The card badge is derived in `profiles/application/cards.js`: `college` if the method is `college_email`, otherwise `id`.
-- A person can appear to others only when `identity.users.status = 'active'` (published view `identity.active_users_v`) and their profile is `active` and not hidden (`profiles.candidates_v`). Path 2 users become active only after the face check and ID review; a Path 1 user whose face check was requested or whose graduation lapsed is hidden by `hidden_reasons`.
-- So **every person who can appear anywhere is already verified**, and there is no third "unverified but visible" group.
+- `identity.users.verification_method` is `college_email` (Path 1) or `id_card`. The card badge (`profiles/application/cards.js`) is `college` or `id`.
+- A person can appear to others only when `identity.users.status = 'active'` (view `identity.active_users_v`) and their profile is `active` and not hidden (`profiles.candidates_v`). Path 2 users become active only after the face check and ID review; hidden reasons remove the rest.
+- So **every visible person is already verified**: there is no "unverified but visible" group.
+
+## Owner changes (2026-12-06)
+
+1. **Bug to fix first: matched people.** The read check excludes everyone the viewer swiped on, so a matched pair could never see each other and `matches_only` would always be empty. Matched pairs get a **separate eligibility path**.
+2. **No default visibility.** The first-use screen requires an explicit choice between `matches_only` and `all_students`.
+3. **`verified_students` is renamed `all_students`** everywhere (contracts, database check, UI copy), because every visible user is already verified.
+4. **People you passed or liked, who are not matched, stay excluded** in v1.
 
 ## Decision
 
-- **Settings** in `radar.settings` (`user_id`, `visibility`, `session_minutes`, `updated_at`):
-  - `nobody`: Radar cannot be started (the session endpoint returns `RADAR_HIDDEN`), and the user sees nobody.
-  - `matches_only` (**the stored default**): only people you have an active match with can see you, and you can see only them.
-  - `verified_students`: any eligible, verified student (by the rule above) can see you, and you can see them.
-- **Symmetric, always.** A viewer sees a target only if the target's setting allows the viewer **and** the viewer's own setting allows the target. A person cannot browse Radar while invisible. This removes the "lurker" case.
-- **`verified_students` reuses exactly the badge logic**: eligible and `verification_method ∈ {college_email, id_card}` (a check on the same identity view the badge uses, not a new rule). Because every active account satisfies it, it means "any active student". A stricter tier (for example only people who passed a face check) does not exist in the data for Path 1 and is out of scope.
-- **`matches_only` needs a published view**, `matching.active_matches_v` (user_low, user_high, not unmatched, not anonymised), additive, readable by `vouch_views`.
-- **First use:** the consent screen shows the visibility choice, with `matches_only` selected, and plain words about what each choice means (ADR 0070).
-
-## Questions for the owner
-
-1. **With the default `matches_only`, strangers cannot see each other, so no wave between non-matches can happen until someone picks `verified_students`.** At launch almost nobody has matches yet, so Radar would look empty. Options: (a) keep the safe default and rely on the consent screen to explain the choice (recommended; the person decides knowingly), (b) default to `verified_students` (more useful, less private), (c) no default: the person must choose before Radar starts. I recommend (a) as in your spec, and measuring how many people switch.
-2. **Should people you already passed or liked in the deck appear on Radar?** The existing read check excludes anyone you have swiped on. Recommended for v1: keep excluding (no duplicate "waves", no re-showing someone you rejected). The cost: a person you liked earlier who is next to you will not show up.
+- **Settings** in `radar.settings` (`user_id`, `visibility`, `session_minutes`, `consent_text_version`, `updated_at`). `visibility` is `NULL` until the person chooses, and then one of:
+  - `matches_only`: only people you have an active match with can see you, and you can see only them.
+  - `all_students`: any eligible student can see you, and you can see them. (Same rule as the badge: eligible and verified by `verification_method`; because every visible account is verified, this means "any active student".)
+  - `nobody`: not offered on the consent screen; available later in Settings. Radar cannot be started (`RADAR_HIDDEN`) and the person sees nobody.
+- **Starting a session needs a chosen visibility other than `nobody`**, the Radar consent, a valid session and no restriction.
+- **Symmetric, always.** A viewer sees a target only if the target's setting allows the viewer **and** the viewer's own setting allows the target. A person cannot browse Radar while invisible.
+- **Two eligibility paths, one function.** The new discovery method `eligibleAmong(viewerId, ids, { matched })` serves both:
+  - **Strangers** (not matched): `readCheck` (active, college rule, blocks both ways, bans, **not already swiped**) plus the same candidate filters as the deck (mutual gender and age preferences, dealbreakers).
+  - **Matched people** (active match, from the new published view `matching.active_matches_v`): the **same `readCheck` with its "already swiped" rule switched off** (an additive option, `skipSeen`), so still: active and not hidden, not deleted, college rule, blocks both ways, bans. The mutual preference and dealbreaker filters are skipped because the two already chose each other and are in a conversation; the person's "only my college" choice is a privacy rule and still applies.
+  - For everyone, radar additionally enforces: the Redis block set (instant), the feature restriction (ADR 0069, through the view), both visibility settings, both active sessions and the private-zone rule.
+- **The card for a matched person** shows "Matched · Open chat" (opening the existing conversation) and **no Wave** and no Report change. The response carries `relation: "matched"` and the match id; a stranger card carries `relation: "none"` and Wave. A wave to a matched person is refused (ADR 0066). An unmatch removes the person from the matched path at once (and, now being swiped on, from the stranger path), so they disappear from Radar.
+- **`matches_only` needs a published view**, `matching.active_matches_v` (`user_low`, `user_high`; not unmatched, not anonymised), additive, readable by `vouch_views`.
 
 ## Consequences
 
-- Tests: all nine combinations of the two settings; a `nobody` viewer sees nothing; an unmatch removes a `matches_only` pair at once; `verified_students` never includes banned, hidden, blocked or restricted people.
+- **Radar is empty for new users who choose `matches_only`** (they have no matches yet). The consent screen explains this in plain words so the choice is a knowing one.
+- Invariants (Stage 6): a matched pair sees each other under `matches_only` and `all_students`; the matched path still excludes a block (both directions), a ban, a hidden profile, a deleted user, a restricted user, someone with Radar off, someone in a private zone and an unmatched pair; a non-matched person who was swiped on never appears; the card shows "Matched" and never offers Wave to a matched person.
+- All nine combinations of the two settings plus `nobody` are tested.

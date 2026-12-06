@@ -1,6 +1,6 @@
 # ADR 0068: Radar private zones are stored as keyed hashes of cells (Phase 18)
 
-Status: proposed (Phase 18 Start Plan).
+Status: accepted (owner, 2026-12-06, "Approved: start Phase 18" with the changes listed under "Owner changes").
 
 ## Context
 
