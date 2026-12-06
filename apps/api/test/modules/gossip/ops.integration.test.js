@@ -1,6 +1,6 @@
 // @ts-check
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
+import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { startBackend } from '../phase10/harness.js';
 import { GOSSIP_ENV, gossipHelpers } from './helpers.js';
 
@@ -299,6 +299,18 @@ describe('gossip operations (Phase 19)', () => {
       const denied = await g.post(author, 'a perfectly ordinary line about the gym');
       expect(denied.status).toBe(403);
       expect(denied.body.error.code).toBe('FEATURE_RESTRICTED');
+      // The restriction waits in the review queue, and the queue gauge (a Grafana alert) counts
+      // it: the safety SLA tick must run (it dead-lettered before the count moved stores).
+      await b.app.platform.jobs.add('safety.slaTick', {});
+      await eventually(async () => {
+        const metrics = await b.app.platform.metrics.registry.metrics();
+        const line = metrics
+          .split('\n')
+          .find((/** @type {string} */ l) =>
+            l.startsWith('vouch_radar_restrictions_review_pending'),
+          );
+        return line && Number(line.split(' ').at(-1)) >= 1 ? true : null;
+      }, 20_000);
     });
 
     it('identity blocks and support topics do not count towards the restriction', async () => {

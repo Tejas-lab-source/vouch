@@ -756,13 +756,13 @@ export const EnvSchema = z
       fail('GOSSIP_MIN_CHARS', 'must not exceed GOSSIP_MAX_CHARS');
     if (env.GOSSIP_MODERATION_HOLD_SCORE > env.GOSSIP_MODERATION_BLOCK_SCORE)
       fail('GOSSIP_MODERATION_HOLD_SCORE', 'must not exceed GOSSIP_MODERATION_BLOCK_SCORE');
-    for (const key of /** @type {const} */ ([
-      'GOSSIP_SUPPORT_SELF_HARM_JSON',
-      'GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON',
-      'GOSSIP_MODERATION_THRESHOLDS_JSON',
+    for (const [key, value] of /** @type {[string, string][]} */ ([
+      ['GOSSIP_SUPPORT_SELF_HARM_JSON', env.GOSSIP_SUPPORT_SELF_HARM_JSON],
+      ['GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON', env.GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON],
+      ['GOSSIP_MODERATION_THRESHOLDS_JSON', env.GOSSIP_MODERATION_THRESHOLDS_JSON],
     ])) {
       try {
-        const parsed = JSON.parse(env[key]);
+        const parsed = JSON.parse(value);
         if (typeof parsed !== 'object' || parsed === null) throw new Error('not an object');
       } catch {
         fail(key, 'must be valid JSON');
