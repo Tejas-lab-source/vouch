@@ -52,7 +52,7 @@ docker run --rm --network host --cpuset-cpus 2 -v "$PWD/load:/load:ro" -v "$PWD/
   grafana/k6:1.3.0 run --quiet --summary-export "/out/launch-$LABEL-summary.json" recs-20k.js | tail -30 || true
 sleep 10; kill $LAG $CPU 2>/dev/null || true
 {
-  echo "-- worker"; curl -fsS http://127.0.0.1:59465/metrics | grep -E '^(vouch_deck_build_seconds_(sum|count)|vouch_dead_letter_jobs\{queue="(fast|bulk)")' || true
+  echo "-- worker"; curl -fsS http://127.0.0.1:59465/metrics | grep -E '^(vouch_deck_build_seconds_(sum|count)|vouch_consumer_deferral_(max_seconds|seconds_(sum|count))|vouch_dead_letter_jobs\{queue="(fast|bulk)")' || true
   echo "-- top queries by total time (calls, total ms, mean ms, query)"
   psql_ -F' | ' -c "SELECT calls, round(total_exec_time::numeric), round(mean_exec_time::numeric,2), left(regexp_replace(query, '\\s+', ' ', 'g'), 110) FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 14"
   psql_ -c "SELECT 'unpublished outbox', count(*) FROM platform.outbox WHERE published_at IS NULL"

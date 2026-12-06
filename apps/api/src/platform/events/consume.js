@@ -30,6 +30,8 @@ export const DELETION_EVENT = 'user.deleted.v1';
  * finished in `platform.deletion_tasks` (Phase 10), so staff can see deletions a module has not
  * finished within 24 hours without every module writing that bookkeeping itself.
  *
+ * `beforeRun` (Phase 17 follow-up) lets a consumer hold back while the database is under pressure.
+ *
  * `slots` (Phase 10) bounds how many consumer transactions run at once across every consumer
  * queue, so a handler that reads through another module (a second pooled connection) always
  * finds a free connection: without it, enough concurrent consumers could hold the whole pool
@@ -40,16 +42,20 @@ export const DELETION_EVENT = 'user.deleted.v1';
  *   event: import('@vouch/contracts').EventDefinition,
  *   handler: EventHandler,
  *   slots?: { run: <T>(fn: () => Promise<T>) => Promise<T> },
+ *   beforeRun?: () => Promise<unknown>,
  * }} options
  * @returns {(job: { data: unknown }) => Promise<'processed' | 'duplicate'>}
  */
-export function createConsumer({ db, consumer, event, handler, slots }) {
+export function createConsumer({ db, consumer, event, handler, slots, beforeRun }) {
   return async (job) => {
     const envelope = /** @type {{ id: number, traceId: string | null, payload: any }} */ (
       event.envelope.parse(job.data)
     );
     /** @type {(() => Promise<unknown> | unknown)[]} */
     const afterCommit = [];
+    // Phase 17 follow-up (ADR 0063): a statistics-only consumer waits while Postgres is slow.
+    // The event is delayed (bounded), never dropped.
+    if (beforeRun) await beforeRun();
     return runWithContext({ traceId: envelope.traceId, module: consumer }, async () => {
       const transaction = (/** @type {(tx: any) => Promise<any>} */ fn) =>
         slots ? slots.run(() => db.transaction(consumer, fn)) : db.transaction(consumer, fn);
