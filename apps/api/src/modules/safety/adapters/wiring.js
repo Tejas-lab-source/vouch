@@ -189,7 +189,20 @@ export function buildSafetyHandlers(deps) {
     ...path2Flow,
     ...cases,
     // The 5-minute tick also retries grievance acknowledgements and counts overdue ones.
-    slaTick: async () => ({ ...(await cases.slaTick()), grievances: await grievances.tick() }),
+    slaTick: async () => {
+      const base = { ...(await cases.slaTick()), grievances: await grievances.tick() };
+      // Phase 18: the size of the Radar restriction review queue (Grafana alert).
+      const pending = await deps.read((/** @type {any} */ stores) =>
+        stores.restrictions.pendingReviewCount(),
+      );
+      /** @type {any} */ (deps).metrics?.setGauge(
+        'vouch_radar_restrictions_review_pending',
+        'Phase 18: automatic Radar restrictions waiting for a moderator to keep or lift them.',
+        {},
+        pending,
+      );
+      return base;
+    },
     submitGrievance: grievances.submitGrievance,
     reportContent: contentReports.reportContent,
     grievanceRetention: () =>

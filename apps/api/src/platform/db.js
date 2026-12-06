@@ -37,7 +37,7 @@ const DEFAULT_STATEMENT_TIMEOUT_MS = 5_000;
  * @property {import('postgres').Sql} sql  Raw client. Module code never uses it directly.
  * @property {<T>(module: string, fn: (tx: import('postgres').TransactionSql) => Promise<T>) => Promise<T>} transaction
  *   Runs `fn` in a read-write transaction as `vouch_<module>`.
- * @property {<T>(module: string, fn: (tx: import('postgres').TransactionSql) => Promise<T>, options?: { replica?: boolean }) => Promise<T>} read
+ * @property {<T>(module: string, fn: (tx: import('postgres').TransactionSql) => Promise<T>, options?: { replica?: boolean, snapshot?: boolean }) => Promise<T>} read
  *   Runs `fn` in a read-only transaction as `vouch_<module>`. With `{ replica: true }` it runs
  *   on the read replica when one is configured, and on the primary otherwise. Replica reads can
  *   lag, so only paths that tolerate slightly stale data use them (the deck builder).
@@ -78,14 +78,19 @@ export function createDatabase({
   /**
    * @param {string} module
    * @param {boolean} readOnly
+   * @param {boolean} [snapshot]  One snapshot for every statement (REPEATABLE READ).
    */
-  const preamble = (module, readOnly) => {
+  const preamble = (module, readOnly, snapshot = false) => {
     if (!allowed.has(module) || !/^[a-z]+$/.test(module)) {
       throw new Error(`unknown database module: ${module}`);
     }
     const timeout = Math.trunc(statementTimeoutMs);
     return [
-      readOnly ? 'SET TRANSACTION READ ONLY' : null,
+      readOnly
+        ? snapshot
+          ? 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY'
+          : 'SET TRANSACTION READ ONLY'
+        : null,
       `SET LOCAL ROLE vouch_${module}`,
       `SET LOCAL statement_timeout = ${timeout}`,
     ]
@@ -99,10 +104,11 @@ export function createDatabase({
    * @param {boolean} readOnly
    * @param {(tx: import('postgres').TransactionSql) => Promise<T>} fn
    * @param {import('postgres').Sql} [client]
+   * @param {boolean} [snapshot]
    * @returns {Promise<T>}
    */
-  const run = async (module, readOnly, fn, client = sql) => {
-    const statements = preamble(module, readOnly);
+  const run = async (module, readOnly, fn, client = sql, snapshot = false) => {
+    const statements = preamble(module, readOnly, snapshot);
     return /** @type {Promise<T>} */ (
       client.begin(async (tx) => {
         await tx.unsafe(statements);
@@ -114,7 +120,8 @@ export function createDatabase({
   return {
     sql,
     transaction: (module, fn) => run(module, false, fn),
-    read: (module, fn, options = {}) => run(module, true, fn, options.replica ? replica : sql),
+    read: (module, fn, options = {}) =>
+      run(module, true, fn, options.replica ? replica : sql, options.snapshot === true),
     end: async () => {
       await Promise.all([
         sql.end({ timeout: 5 }),

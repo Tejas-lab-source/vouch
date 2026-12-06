@@ -1255,7 +1255,7 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Plan and decisions.** `docs/phases/phase-18-radar-start-plan.md` and ADRs 0064 to 0071.
 
-**Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; waiting for "Approved: Phase 18". `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
+**Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; **Approved 2026-12-07** (PR #17 merged). `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
 
 ---
 

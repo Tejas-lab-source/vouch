@@ -30,7 +30,10 @@ export function buildProfilesDeps(ctx) {
   return {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('profiles', createProfilesStores),
-    read: (fn) => db.read('profiles', (/** @type {any} */ tx) => fn(createProfilesStores(tx))),
+    // `{ snapshot: true }`: every statement sees one snapshot, so a profile read together with its
+    // photos never mixes before and after a photo approval committed in between.
+    read: (fn, options) =>
+      db.read('profiles', (/** @type {any} */ tx) => fn(createProfilesStores(tx)), options),
     cards: createCardCache({ redis: redis.command, logger: logger.child({ module: 'profiles' }) }),
     identity: ctx.deps.identity,
     media: ctx.deps.media,
