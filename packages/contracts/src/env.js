@@ -528,6 +528,14 @@ export const EnvSchema = z
     MEDIA_LIMIT_CLUB_PROOF: z.coerce.number().int().min(1).max(10).default(3),
     // Phase 18, Vouch Radar (ADRs 0064 to 0071). Thresholds are env-tunable; the secrets only
     // live in the environment, never in the database.
+    SUPPORT_EMAIL: z
+      .email()
+      .default('support@vouch.example')
+      .describe(
+        'The address students are shown when they need to contact us (Phase 18). Served to the ' +
+          'web and mobile apps by GET /v1/config. The default is a placeholder: production must ' +
+          'set a real, monitored address before Radar is turned on.',
+      ),
     RADAR_ENABLED: z
       .stringbool()
       .default(false)
@@ -702,6 +710,11 @@ export const EnvSchema = z
     if (env.MODERATION_ENDPOINT) fail('MODERATION_ENDPOINT', 'the endpoint override is test-only');
     if (env.R2_ENDPOINT) fail('R2_ENDPOINT', 'the local S3 endpoint is development-only');
     if (!env.PII_ENCRYPTION_KEY) fail('PII_ENCRYPTION_KEY', 'required in production');
+    if (env.RADAR_ENABLED && env.SUPPORT_EMAIL.endsWith('.example'))
+      fail(
+        'SUPPORT_EMAIL',
+        'set a real, monitored address in production when RADAR_ENABLED is true',
+      );
     if (env.RADAR_ENABLED && !env.RADAR_ZONE_SECRET)
       fail('RADAR_ZONE_SECRET', 'required in production when RADAR_ENABLED is true');
     if (env.RADAR_ENABLED && !env.RADAR_ANGLE_SECRET)

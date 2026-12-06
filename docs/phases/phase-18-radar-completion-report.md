@@ -42,8 +42,8 @@ Worst case over five targets, candidate cells (a cell is about 137 m): 4 observa
 5. The e2e stack sets `RADAR_ENABLED=true` and `RADAR_PING_MIN_SECONDS=0`; the restricted-state e2e inserts the restriction directly in the database.
 6. The load test uses `RADAR_PING_MIN_SECONDS=0` with k6 spacing pings 5 minutes apart; it is a single-machine host-process arrangement.
 7. The admin flags list shows a virtual `radar.v1` row (off) when none is stored.
-8. The mobile support contact is a `mailto:support@vouch.app` placeholder (please confirm the real address); web links to `/safety/help`.
-9. `.env.example` keeps `RADAR_ENABLED=true` as a development default; `render.yaml` sets it to `false`.
+8. The support contact comes from the `SUPPORT_EMAIL` env var (default placeholder `support@vouch.example`), served by `GET /v1/config` and shown on the web `/safety/help` page and in the mobile Radar "restricted" state. Production refuses to start with Radar on and a placeholder address.
+9. `RADAR_ENABLED` is `false` by default everywhere (`.env.example`, `render.yaml`). Only local dev setup (documented), the test configs and the e2e stack turn it on.
 10. The privacy notice is a draft in `docs/legal`; `PRIVACY_NOTICE_VERSION` was not changed.
 
 ## Known limitations and residual risks
@@ -57,9 +57,9 @@ Worst case over five targets, candidate cells (a cell is about 137 m): 4 observa
 
 ## What you must do before turning `radar.v1` on
 
-1. Have a lawyer review `docs/legal/privacy-notice-radar-draft.md`, then publish it and bump `PRIVACY_NOTICE_VERSION` (I did not).
+1. Have a lawyer review `docs/legal/privacy-notice-radar-draft.md`, then publish it. Bump `PRIVACY_NOTICE_VERSION` only if the lawyer says a global re-acceptance is needed; otherwise rely on the separate Radar consent (bump `RADAR_CONSENT_VERSION` if the Radar text changes). I changed neither.
 2. Set the production secrets `RADAR_ANGLE_SECRET` and the other Radar secrets (see `docs/runbooks/radar.md`, "Rotating the Radar secrets").
-3. Confirm the support contact and the safety-help page.
+3. Set `SUPPORT_EMAIL` in Render to a real, monitored address and check the safety-help page shows it.
 4. Test on real iOS and Android devices (foreground permission prompt, denied and while-in-use cases).
 5. Turn `radar.v1` on for a **beta allowlist only**, watch `vouch_redis_memory_ratio`, nearby p95 and the restriction review queue, and keep the kill switch ready.
 6. Decide whether the 800 ms burst result needs a second API instance before wider rollout.

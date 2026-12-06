@@ -73,6 +73,7 @@ export function configRoute({ config, db, flags, apis, sections }) {
           minSupportedVersion: config.APP_MIN_SUPPORTED_VERSION,
           latestVersion: config.APP_LATEST_VERSION,
           privacyNoticeVersion: config.PRIVACY_NOTICE_VERSION,
+          supportEmail: config.SUPPORT_EMAIL,
           flags: await evaluated({
             ...(user
               ? { userId: user.id, publicId: user.publicId, collegeId: user.collegeId }

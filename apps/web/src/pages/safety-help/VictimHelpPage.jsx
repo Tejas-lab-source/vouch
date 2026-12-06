@@ -1,6 +1,6 @@
 // @ts-check
 import { VICTIM_HELP } from '@vouch/domain';
-import { useConversations, useSession } from '@vouch/features-core';
+import { useConfig, useConversations, useSession } from '@vouch/features-core';
 import { createTranslator } from '@vouch/i18n';
 import { Button } from '@vouch/ui-web';
 import { useState } from 'react';
@@ -21,6 +21,7 @@ export function VictimHelpPage() {
   const [locale, setLocale] = useState(/** @type {'en' | 'hi'} */ ('en'));
   const t = createTranslator(locale);
   const { signedIn } = useSession();
+  const supportEmail = useConfig().data?.supportEmail;
 
   return (
     <main className="w-page w-notice" lang={locale}>
@@ -51,6 +52,11 @@ export function VictimHelpPage() {
         <DownloadChat conversationId={conversationId} t={t} variant="primary" />
       ) : signedIn ? (
         <ChatPicker t={t} />
+      ) : null}
+      {supportEmail ? (
+        <p>
+          <a href={`mailto:${supportEmail}`}>{t('help.emailSupport', { email: supportEmail })}</a>
+        </p>
       ) : null}
       <p>
         <Link to="/grievance">{t('grievance.title')}</Link>

@@ -277,6 +277,7 @@ export const en = Object.freeze({
   'help.blockReport': 'Block and report them on Vouch. We disable intimate photos at once.',
   'help.call': 'Call the national cyber crime helpline: {helpline} (free, 24 hours).',
   'help.portal': 'Report online at {portal}.',
+  'help.emailSupport': 'Email support: {email}',
   'help.download': 'Download this chat',
   'help.downloadWith': 'Download the chat with {name}',
   'help.downloaded': 'The chat has been downloaded.',

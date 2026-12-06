@@ -1,6 +1,7 @@
 // @ts-check
 import { ServiceError, statusOf } from '@vouch/contracts';
 import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
+import { isRadarUrl, radarSafeError } from './radar-privacy.js';
 import { getContext } from './context.js';
 
 /** @typedef {import('@vouch/contracts').AppErrorCodeName} AppErrorCodeName */
@@ -173,12 +174,20 @@ export function normaliseError(error) {
  */
 export function createErrorHandler(report = () => {}) {
   return (error, request, reply) => {
-    const normalised = normaliseError(error);
+    const radar = isRadarUrl(request.url);
+    let normalised = normaliseError(error);
+    // Radar routes (Phase 18, ADR 0070): a validation error names no field and quotes no value.
+    if (radar && normalised instanceof AppError && normalised.code === 'VALIDATION_FAILED') {
+      // (Its message is fixed text; only `details` carries zod's field names and input.)
+      normalised = new AppError('VALIDATION_FAILED', { message: normalised.message });
+    }
     const requestId = getContext().requestId ?? request.id;
     const { status, body } = toErrorResponse(normalised, requestId);
     if (status >= 500) {
-      request.log.error({ err: error }, 'request failed');
-      report(error);
+      // On a Radar route the error's message is never logged or reported (it may quote the input).
+      const safe = radar ? radarSafeError(error) : error;
+      request.log.error({ err: safe }, 'request failed');
+      report(safe);
     } else {
       request.log.info({ code: body.error.code, status }, 'request rejected');
     }

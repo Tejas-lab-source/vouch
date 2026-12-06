@@ -32,6 +32,8 @@ in [`docs/PROGRESS.md`](docs/PROGRESS.md), and decisions are in [`docs/adr/`](do
    cp .env.example .env
    ```
 
+   Radar is off by default. To try it locally, set `RADAR_ENABLED=true` in your `.env` (the tests and the e2e stack set it themselves).
+
    Then create local token-signing keys (written into `.env`):
 
    ```bash

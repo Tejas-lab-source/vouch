@@ -15,6 +15,7 @@ export const hi = {
   'help.blockReport': 'Vouch पर उन्हें ब्लॉक और रिपोर्ट करें। निजी तस्वीरें हम तुरंत हटा देते हैं।',
   'help.call': 'राष्ट्रीय साइबर क्राइम हेल्पलाइन पर कॉल करें: {helpline} (मुफ़्त, 24 घंटे)।',
   'help.portal': '{portal} पर ऑनलाइन शिकायत करें।',
+  'help.emailSupport': 'सहायता को ईमेल करें: {email}',
   'help.download': 'यह चैट डाउनलोड करें',
   'help.downloadWith': '{name} के साथ की चैट डाउनलोड करें',
   'help.downloaded': 'चैट डाउनलोड हो गई है।',

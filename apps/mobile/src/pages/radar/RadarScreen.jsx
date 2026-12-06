@@ -5,6 +5,7 @@ import {
   radarErrorKind,
   radarViewState,
   useCountdown,
+  useConfig,
   useRadarEnabled,
   useRadarNearby,
   useRadarPing,
@@ -37,6 +38,7 @@ export function RadarScreen() {
   const { colors, space } = useTheme();
   const { width } = useWindowDimensions();
   const enabled = useRadarEnabled();
+  const supportEmail = useConfig().data?.supportEmail;
   const { prefs } = useServices();
   const settings = useRadarSettings({ enabled });
   const ready =
@@ -108,11 +110,13 @@ export function RadarScreen() {
         title={t('radar.state.restricted')}
         body={t('radar.state.restrictedBody')}
         action={
-          <Button
-            variant="secondary"
-            title={t('radar.state.restrictedContact')}
-            onPress={() => void Linking.openURL('mailto:support@vouch.app')}
-          />
+          supportEmail ? (
+            <Button
+              variant="secondary"
+              title={t('radar.state.restrictedContact')}
+              onPress={() => void Linking.openURL(`mailto:${supportEmail}`)}
+            />
+          ) : undefined
         }
       />
     );

@@ -50,6 +50,9 @@ export const ConfigResponse = z.strictObject({
   minSupportedVersion: SemVer.describe('Older builds must update (APP_VERSION_UNSUPPORTED).'),
   latestVersion: SemVer,
   privacyNoticeVersion: z.string().min(1).max(40),
+  supportEmail: z
+    .email()
+    .describe('Where students contact support (from SUPPORT_EMAIL); shown on the help pages.'),
   flags: z.record(FlagKey, z.boolean()).describe('Flags evaluated for this caller.'),
   college: z
     .strictObject({ id: CollegeId, name: z.string().min(1).max(200), clusterId: Uuidv7 })

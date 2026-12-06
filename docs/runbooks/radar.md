@@ -6,10 +6,12 @@ for the steps below; flag changes take effect within 30 s.
 
 ## Defaults
 
-| Environment       | `RADAR_ENABLED` (render.yaml)    | With no stored `radar.v1` flag |
-| ----------------- | -------------------------------- | ------------------------------ |
-| Development, test | `true` in tests, `false` default | Off unless set                 |
-| Production        | `false`                          | Off for everyone               |
+| Environment       | `RADAR_ENABLED` (render.yaml)                       | With no stored `radar.v1` flag |
+| ----------------- | --------------------------------------------------- | ------------------------------ |
+| Development, test | `false` default; tests and the e2e stack set `true` | Off unless set                 |
+| Production        | `false`                                             | Off for everyone               |
+
+To try Radar locally, set `RADAR_ENABLED=true` in your own `.env` (copied from `.env.example`, which keeps it `false`).
 
 Once a `radar.v1` flag is stored, it decides and `RADAR_ENABLED` is ignored. The flag appears in the admin console
 (Flags). When it is off, every Radar route answers `FEATURE_DISABLED` and the apps hide the Radar tab and the Radar
@@ -17,12 +19,14 @@ settings.
 
 ## Turning Radar on (beta allowlist first)
 
-1. Production secrets must exist: `RADAR_ZONE_SECRET` and `RADAR_ANGLE_SECRET` (random, at least 32 bytes, **never
+1. Set `SUPPORT_EMAIL` to a real, monitored address (shown to restricted students; the API refuses to start in production with Radar on and a placeholder).
+2. Privacy notice: bump `PRIVACY_NOTICE_VERSION` only if the lawyer says a global re-acceptance is needed; otherwise rely on the separate Radar consent (bump `RADAR_CONSENT_VERSION` if the Radar text changes).
+3. Production secrets must exist: `RADAR_ZONE_SECRET` and `RADAR_ANGLE_SECRET` (random, at least 32 bytes, **never
    reused for anything else**). The API refuses to start with `RADAR_ENABLED=true` in production without them.
-2. Admin console → **Flags** → `radar.v1` → enabled, with one rule
+4. Admin console → **Flags** → `radar.v1` → enabled, with one rule
    `{ "type": "users", "publicIds": ["<id1>", "<id2>"] }` (up to 500). Saving is audited.
-3. Watch Grafana (Radar panels, `vouch_radar_*`) and `vouch_redis_memory_ratio` while the allowlist uses it.
-4. Widen the rule (or remove it) only after the owner approves.
+5. Watch Grafana (Radar panels, `vouch_radar_*`) and `vouch_redis_memory_ratio` while the allowlist uses it.
+6. Widen the rule (or remove it) only after the owner approves.
 
 ## Kill switch
 

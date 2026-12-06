@@ -78,4 +78,4 @@ private places) and delete your account. Contact the grievance officer in the ma
    should be granular (visibility choice vs location).
 3. Whether Radar needs a data-protection impact assessment, and any notification duty for location data.
 4. Retention of safety restrictions and Radar reports; wording on automated restriction with human review.
-5. Whether `PRIVACY_NOTICE_VERSION` must be bumped before launch (it will force every user to accept again).
+5. Whether `PRIVACY_NOTICE_VERSION` must be bumped before launch (it will force every user to accept again). Bump `PRIVACY_NOTICE_VERSION` only if the lawyer says a global re-acceptance is needed; otherwise rely on the separate Radar consent (bump `RADAR_CONSENT_VERSION` if the Radar text changes).
