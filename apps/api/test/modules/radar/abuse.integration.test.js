@@ -22,6 +22,8 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
       RADAR_ENABLED: 'true',
       RADAR_PING_MIN_SECONDS: '0',
       RADAR_MAX_CELLS_PER_HOUR: '4',
+      RADAR_MAX_CELLS_PER_DAY: '6',
+      RADAR_OFFSET_M: '0',
       RADAR_NEARBY_PER_MINUTE: '5',
       RADAR_MAX_SPEED_MPS: '30',
       RADAR_ANOMALY_RESTRICT_COUNT: '3',
@@ -201,6 +203,45 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
     // The person's own answer is the generic hidden state with no cards.
     expect((await r.nearby(user)).body).toEqual({ state: 'hidden', cards: [] });
   }, 300_000);
+
+  it('a frozen person stays frozen after stopping and starting a new session (a restart does not reset the limits)', async () => {
+    const spot = 25;
+    const user = await r.radarUser();
+    await r.start(user);
+    for (const cells of [0, 2, 4, 6]) await r.ping(user, at(spot, cells, 200));
+    await r.ping(user, at(spot, 8, 200));
+    expect(await r.redis.pttl(`radar:freeze:${user.id}`)).toBeGreaterThan(0);
+    await b.call('DELETE', '/v1/radar/session', { token: user.token });
+    expect((await r.start(user)).status).toBe(200);
+    // The new session is not placed: pings are still ignored, so nobody can see the person.
+    await r.ping(user, at(spot, 6, 200));
+    expect((await sessionOf(user.id)).cell).toBeNull();
+    const watcher = await r.radarUser();
+    await r.onRadar(watcher, at(spot, 5));
+    expect(Object.keys((await r.seen(watcher)).bands)).not.toContain(user.publicId);
+  }, 180_000);
+
+  it('more than the daily limit of distinct cells freezes the person until the 24-hour window clears', async () => {
+    const spot = 26;
+    const user = await r.radarUser();
+    await r.start(user);
+    for (const cells of [0, 2, 4, 6]) await r.ping(user, at(spot, cells, 200));
+    // An hour passes (the hourly window expires); the daily one has not.
+    await r.redis.del(`radar:cells:${user.id}`);
+    for (const cells of [8, 10]) {
+      expect((await r.ping(user, at(spot, cells, 200))).status).toBe(200);
+    }
+    expect(await r.redis.pttl(`radar:freeze:${user.id}`)).toBeLessThan(0);
+    // The 7th distinct cell of the day (the limit here is 6) freezes, for much longer than an hour.
+    await r.ping(user, at(spot, 12, 200));
+    const left = await r.redis.pttl(`radar:freeze:${user.id}`);
+    expect(left).toBeGreaterThan(2 * 3_600_000);
+    expect(left).toBeLessThanOrEqual(24 * 3_600_000);
+    expect((await sessionOf(user.id)).cell).toBe(encodeCell(at(spot, 10).lat, at(spot, 10).lng));
+    expect(
+      await b.infra.admin`SELECT 1 FROM safety.feature_restrictions WHERE user_id = ${user.id}`,
+    ).toHaveLength(0);
+  }, 180_000);
 
   it('the per-user rate limit on nearby is enforced (and there is no band parameter)', async () => {
     const spot = 24;

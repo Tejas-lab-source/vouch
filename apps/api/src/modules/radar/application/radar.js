@@ -1,6 +1,14 @@
 // @ts-check
 import { radarAnomaly, ServiceError } from '@vouch/contracts';
-import { BAND_EDGES_M, bandOf, cellCentre, distanceM, encodeCell } from '../domain/cell.js';
+import {
+  BAND_EDGES_M,
+  bandOf,
+  cellCentre,
+  displace,
+  distanceM,
+  encodeCell,
+  isoWeek,
+} from '../domain/cell.js';
 import { applyCrowdRule, speedMps } from '../domain/crowd.js';
 
 /** Visibilities that put a person on Radar (`nobody` and "not chosen yet" do not). */
@@ -20,6 +28,8 @@ const ACTIVE_NOW_MS = 600_000;
  * @property {number} crowdMin  RADAR_CROWD_MIN
  * @property {number} nearbyPerMinute  RADAR_NEARBY_PER_MINUTE
  * @property {number} maxCellsPerHour  RADAR_MAX_CELLS_PER_HOUR
+ * @property {number} maxCellsPerDay  RADAR_MAX_CELLS_PER_DAY
+ * @property {number} offsetM  RADAR_OFFSET_M
  * @property {number} maxSpeedMps  RADAR_MAX_SPEED_MPS
  * @property {number} anomalyRestrictCount  RADAR_ANOMALY_RESTRICT_COUNT
  * @property {number} zoneKeyId  RADAR_ZONE_KEY_ID
@@ -235,9 +245,17 @@ export function makeRadar(deps) {
       }
       // Distinct cells in the hour: over the limit freezes (hides) the person for the rest of
       // that hour; it never restricts the account on its own.
-      const cells = await live.noteCell(user.id, crypto.cellTag(user.id, cell), HOUR_MS);
-      if (cells.count > settings.maxCellsPerHour) {
-        await live.freeze(user.id, session, cells.leftMs);
+      const tag = crypto.cellTag(user.id, cell);
+      const [hourly, daily] = await Promise.all([
+        live.noteCell(user.id, tag, HOUR_MS, 'hour'),
+        live.noteCell(user.id, tag, 24 * HOUR_MS, 'day'),
+      ]);
+      const frozenMs = Math.max(
+        hourly.count > settings.maxCellsPerHour ? hourly.leftMs : 0,
+        daily.count > settings.maxCellsPerDay ? daily.leftMs : 0,
+      );
+      if (frozenMs > 0) {
+        await live.freeze(user.id, session, frozenMs);
         count('frozen');
         return sessionView(user.id);
       }
@@ -265,14 +283,23 @@ export function makeRadar(deps) {
       return cached.items;
     }
     const here = cellCentre(/** @type {string} */ (session.cell));
-    const near = await live.around(session.cluster, here, BAND_EDGES_M.around + 100, 300);
+    const near = await live.around(
+      session.cluster,
+      here,
+      BAND_EDGES_M.around + settings.offsetM + 100,
+      300,
+    );
+    const week = isoWeek(clock.now());
     const others = near.filter((m) => m.userId !== viewerId);
     const sessions = await live.sessions(others.map((m) => m.userId));
     const now = clock.now().getTime();
     /** @type {{ id: string, band: 'very_close' | 'nearby' | 'around', now: boolean }[]} */
     const items = [];
     for (const m of others) {
-      const band = bandOf(distanceM(here, m));
+      // Where the person is SHOWN: their cell centre moved by a keyed offset that is the same for
+      // every viewer and session (ADR 0071). Their true cell is only read back from the centre.
+      const shift = crypto.offset(m.userId, encodeCell(m.lat, m.lng), week, settings.offsetM);
+      const band = bandOf(distanceM(here, displace(m, shift.east, shift.north)));
       const theirs = sessions.get(m.userId);
       if (!band || !theirs) continue;
       items.push({ id: m.userId, band, now: now - (theirs.pingedAt ?? 0) < ACTIVE_NOW_MS });

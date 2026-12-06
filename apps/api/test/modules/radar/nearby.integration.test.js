@@ -26,6 +26,8 @@ describe('radar nearby (Phase 18, Stage 3)', () => {
       RADAR_PING_MIN_SECONDS: '0',
       RADAR_NEARBY_PER_MINUTE: '600',
       RADAR_MAX_SPEED_MPS: '200',
+      // Bands are exact in these tests; the offset has its own tests.
+      RADAR_OFFSET_M: '0',
     });
     r = radarHelpers(b);
     admin = await (await b.createStaff('admin')).login();
@@ -319,9 +321,11 @@ describe('radar nearby (Phase 18, Stage 3)', () => {
       expect(Object.keys((await r.seen(a)).bands)).not.toContain(m.publicId);
     }, 300_000);
 
-    it('people already passed or liked (not matched) stay out; an unmatched pair is out; a match is in', async () => {
+    it('a person you passed or liked is excluded; a person who passed you is excluded; a person who liked you (that you have not swiped) is NOT, and a wave back matches', async () => {
       const spot = 11;
-      const [v, liked, passed, other] = await crowd(spot, [[0], [0], [0], [0]]);
+      const [v, liked, passed, other, likesMe, passedMe] = /** @type {any[]} */ (
+        await crowd(spot, [[0], [0], [0], [0], [0], [0]])
+      );
       const swipe = (
         /** @type {any} */ from,
         /** @type {any} */ to,
@@ -335,25 +339,37 @@ describe('radar nearby (Phase 18, Stage 3)', () => {
         );
       expect((await swipe(v, liked, 'like')).status).toBe(200);
       expect((await swipe(v, passed, 'pass')).status).toBe(200);
-      // A pass is written to the table by a batch job a few seconds later (a known short lag).
-      await eventually(
-        async () =>
-          (
-            await b.infra
-              .admin`SELECT 1 FROM matching.swipes WHERE swiper_id = ${v.id} AND target_id = ${passed.id}`
-          ).length === 1
-            ? true
-            : null,
-        WAIT_MS,
-      );
+      expect((await swipe(likesMe, v, 'like')).status).toBe(200);
+      expect((await swipe(passedMe, v, 'pass')).status).toBe(200);
+      // A pass reaches the table through a batch job a few seconds later (a known short lag).
+      for (const [from, to] of [
+        [v, passed],
+        [passedMe, v],
+      ]) {
+        await eventually(
+          async () =>
+            (
+              await b.infra
+                .admin`SELECT 1 FROM matching.swipes WHERE swiper_id = ${from.id} AND target_id = ${to.id}`
+            ).length === 1
+              ? true
+              : null,
+          WAIT_MS,
+        );
+      }
       // Re-ping so the snapshot is rebuilt with the new state of the world.
       await r.ping(v, at(spot, 0));
-      const got = await r.seen(/** @type {any} */ (v));
-      expect(Object.keys(got.bands)).toEqual([/** @type {any} */ (other).publicId]);
-      // The mutual rule: someone who swiped on me is not shown to me either.
-      expect(Object.keys((await r.seen(/** @type {any} */ (liked))).bands)).not.toContain(
-        /** @type {any} */ (v).publicId,
+      expect(Object.keys((await r.seen(v)).bands).sort()).toEqual(
+        [other.publicId, likesMe.publicId].sort(),
       );
+      // From the other side: the person v liked still sees v (v did not pass them); the one v
+      // passed does not; the one who passed v never sees v.
+      await r.ping(liked, at(spot, 0));
+      await r.ping(passed, at(spot, 0));
+      expect(Object.keys((await r.seen(liked)).bands)).toContain(v.publicId);
+      expect(Object.keys((await r.seen(passed)).bands)).not.toContain(v.publicId);
+      await r.ping(passedMe, at(spot, 0));
+      expect(Object.keys((await r.seen(passedMe)).bands)).not.toContain(v.publicId);
     }, 300_000);
   });
 

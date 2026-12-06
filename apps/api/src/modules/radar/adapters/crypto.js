@@ -58,6 +58,22 @@ export function createRadarCrypto(zoneSecret, angleSecret) {
       return { angle: digest.readUInt16BE(0) % 360, order: digest.readUInt32BE(2) };
     },
     /**
+     * The offset (metres east, north) at which a person is shown, within `maxM` of their cell
+     * centre (ADR 0071): `HMAC-SHA256(RADAR_ANGLE_SECRET, target | true cell | ISO week)`. It does
+     * not depend on the viewer or the session, so repeated looks cannot average it out; it changes
+     * only when the person's cell changes or the week rolls over. Uniform over the disc.
+     * @param {string} targetId @param {string} cell @param {string} week @param {number} maxM
+     */
+    offset: (targetId, cell, week, maxM) => {
+      if (maxM <= 0) return { east: 0, north: 0 };
+      const digest = createHmac('sha256', angleKey())
+        .update(`offset|${targetId}|${cell}|${week}`)
+        .digest();
+      const angle = (digest.readUInt16BE(0) / 65_536) * 2 * Math.PI;
+      const radius = maxM * Math.sqrt(digest.readUInt32BE(2) / 4_294_967_296);
+      return { east: radius * Math.cos(angle), north: radius * Math.sin(angle) };
+    },
+    /**
      * A keyed tag of a cell for counting distinct cells in an hour. It is a hash, not a cell,
      * and it is only ever counted (a HyperLogLog), never listed.
      * @param {string} userId @param {string} cell

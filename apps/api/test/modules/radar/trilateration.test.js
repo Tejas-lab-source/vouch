@@ -109,11 +109,131 @@ describe('trilateration against a stationary target (ADR 0071)', () => {
     expect(feasibleAfter(grid, 3)).toBeGreaterThanOrEqual(3);
   });
 
-  it('RESIDUAL RISK (ADR 0071): a perfectly adaptive attacker with faked positions pins the cell after 8 to 10 observations', () => {
-    // Recorded numbers (cells left): lone 68 / 17 / 4 / 1 after 4 / 6 / 8 / 10 observations;
-    // crowd of 3: 12 / 2 / 1 after 4 / 6 / 8. These are floors: the rules must not make it worse.
+  it('without the offset, a perfectly adaptive attacker pins the cell after 8 to 10 observations (the baseline that led to the offset)', () => {
     expect(adaptiveFeasible(4, 1)).toBeGreaterThanOrEqual(68);
     expect(adaptiveFeasible(4, 3)).toBeGreaterThanOrEqual(12);
     expect(adaptiveFeasible(6, 1)).toBeGreaterThanOrEqual(17);
   }, 120_000);
+});
+
+/**
+ * With the offset (Stage 3b). The attacker does not know the secret, so for every cell they
+ * consider every offset up to the radius (91 sampled offsets per cell) and keep the cells for
+ * which SOME offset fits all their observations. They pick each vantage point to split the
+ * remaining possibilities as evenly as possible (the strongest attacker the model allows).
+ * Because the offset is the same for every viewer, session and account, looking again or from
+ * a second account adds nothing but more vantage points; the budgets of observations are the
+ * ones the limits allow: 4 distinct cells an hour and 16 in 24 hours per account.
+ */
+describe('trilateration with the keyed offset (ADR 0071, Stage 3b)', () => {
+  const RADIUS = 150;
+  const KX = 111_320 * Math.cos((HOME.lat * Math.PI) / 180);
+  const KY = 110_574;
+  const planar = CELLS.map((c) => {
+    const p = /** @type {any} */ (CENTRE.get(c));
+    return { x: (p.lng - HOME.lng) * KX, y: (p.lat - HOME.lat) * KY };
+  });
+  /** @type {[number, number][]} */
+  const offsets = [[0, 0]];
+  for (let k = 1; k <= 5; k += 1) {
+    const n = 6 * k;
+    for (let a = 0; a < n; a += 1) {
+      offsets.push([
+        ((RADIUS * k) / 5) * Math.cos((a * 2 * Math.PI) / n),
+        ((RADIUS * k) / 5) * Math.sin((a * 2 * Math.PI) / n),
+      ]);
+    }
+  }
+  const hypotheses = planar.flatMap((c, cell) =>
+    offsets.map(([ox, oy]) => ({ cell, x: c.x + (ox ?? 0), y: c.y + (oy ?? 0) })),
+  );
+  const vantages = planar.filter((_, i) => i % 3 === 0);
+  /** What the attacker sees: 0 = nobody, otherwise the band (a lone person is only ever "around"). */
+  const see = (
+    /** @type {number} */ vx,
+    /** @type {number} */ vy,
+    /** @type {number} */ x,
+    /** @type {number} */ y,
+    /** @type {boolean} */ lone,
+  ) => {
+    const d = Math.hypot(vx - x, vy - y);
+    if (d >= 1000) return 0;
+    if (lone) return 1;
+    return d < 250 ? 3 : d < 500 ? 2 : 1;
+  };
+  /**
+   * Candidate cells after `steps` observations of a target in planar cell `at` shown at `shift`.
+   * @param {{ cell: number, east: number, north: number }} target @param {number[]} checkpoints @param {boolean} lone
+   */
+  function adaptive(target, checkpoints, lone) {
+    const tx = /** @type {any} */ (planar[target.cell]).x + target.east;
+    const ty = /** @type {any} */ (planar[target.cell]).y + target.north;
+    let alive = hypotheses;
+    /** @type {Record<number, number>} */
+    const result = new Map();
+    for (let step = 1; step <= Math.max(...checkpoints); step += 1) {
+      let best = vantages[0];
+      let bestWorst = Infinity;
+      for (const v of vantages) {
+        /** @type {Map<number, number>} */
+        const groups = new Map();
+        for (const h of alive) {
+          const o = see(v.x, v.y, h.x, h.y, lone);
+          groups.set(o, (groups.get(o) ?? 0) + 1);
+        }
+        const worst = Math.max(...groups.values());
+        if (worst < bestWorst) {
+          bestWorst = worst;
+          best = v;
+        }
+      }
+      const seen = see(/** @type {any} */ (best).x, /** @type {any} */ (best).y, tx, ty, lone);
+      alive = alive.filter(
+        (h) =>
+          see(/** @type {any} */ (best).x, /** @type {any} */ (best).y, h.x, h.y, lone) === seen,
+      );
+      if (checkpoints.includes(step)) result.set(step, new Set(alive.map((h) => h.cell)).size);
+    }
+    return result;
+  }
+  const cellAt = (/** @type {number} */ i, /** @type {number} */ j) =>
+    CELLS.indexOf(encodeCell(HOME.lat + i * STEP, HOME.lng + j * STEP));
+  // Five targets, in different places and with different offsets, so no number rests on luck.
+  const TARGETS = [
+    { cell: cellAt(2, -1), east: RADIUS * 0.66 * Math.cos(1), north: RADIUS * 0.66 * Math.sin(1) },
+    { cell: cellAt(-5, 4), east: RADIUS * Math.cos(3), north: RADIUS * Math.sin(3) },
+    { cell: cellAt(0, 0), east: RADIUS * 0.2 * Math.cos(5), north: RADIUS * 0.2 * Math.sin(5) },
+    {
+      cell: cellAt(7, -6),
+      east: RADIUS * 0.9 * Math.cos(0.3),
+      north: RADIUS * 0.9 * Math.sin(0.3),
+    },
+    { cell: cellAt(-3, -8), east: RADIUS * 0.5 * Math.cos(4), north: RADIUS * 0.5 * Math.sin(4) },
+  ];
+
+  it('limits the attacker to 4 observations an hour, 8 with two colluding accounts, 16 a day; the worst case of five targets', () => {
+    /** @type {Record<string, number>} */
+    const worst = new Map();
+    for (const lone of [true, false]) {
+      for (const target of TARGETS) {
+        const found = adaptive(target, [4, 8, 16], lone);
+        for (const [steps, cells] of found) {
+          const key = `${lone ? 'lone' : 'crowd'}:${steps}`;
+          worst.set(key, Math.min(worst.get(key) ?? Infinity, cells));
+        }
+      }
+    }
+    // Candidate cells left at the SMALLEST over the five targets (the attacker's best case).
+    //   one account, 1 hour (4 observations):          lone 54, crowd of 3: 17
+    //   two colluding accounts, 1 hour (8):            lone 8,  crowd of 3: 6
+    //   one account, 6 hours or 24 hours (16, the cap): lone 2,  crowd of 3: 3
+    //   two colluding accounts, 6 or 24 hours (32):    no better than 16 (the offset is fixed)
+    // Floors: a weaker rule would go below them and need an owner decision.
+    expect(worst.get('lone:4')).toBeGreaterThanOrEqual(54);
+    expect(worst.get('crowd:4')).toBeGreaterThanOrEqual(17);
+    expect(worst.get('lone:8')).toBeGreaterThanOrEqual(8);
+    expect(worst.get('crowd:8')).toBeGreaterThanOrEqual(6);
+    expect(worst.get('lone:16')).toBeGreaterThanOrEqual(2);
+    expect(worst.get('crowd:16')).toBeGreaterThanOrEqual(3);
+  }, 300_000);
 });

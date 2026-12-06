@@ -543,7 +543,18 @@ export const EnvSchema = z
     RADAR_ZONES_MAX: z.coerce.number().int().min(1).max(20).default(5),
     RADAR_NEARBY_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(12),
     RADAR_WAVES_PER_HOUR: z.coerce.number().int().min(1).max(500).default(20),
-    RADAR_MAX_CELLS_PER_HOUR: z.coerce.number().int().min(1).max(60).default(8),
+    RADAR_MAX_CELLS_PER_HOUR: z.coerce.number().int().min(1).max(60).default(4),
+    RADAR_MAX_CELLS_PER_DAY: z.coerce.number().int().min(1).max(240).default(16),
+    RADAR_OFFSET_M: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(500)
+      .default(150)
+      .describe(
+        'Phase 18 (ADR 0071): each person is shown up to this many metres away from their grid cell centre, ' +
+          'by a keyed offset that is the same for every viewer and session and changes only when their cell or the ISO week changes.',
+      ),
     RADAR_MAX_SPEED_MPS: z.coerce.number().int().min(5).max(200).default(30),
     RADAR_ANOMALY_RESTRICT_COUNT: z.coerce.number().int().min(1).max(50).default(3),
     RADAR_AUTORESTRICT_REPORTS: z.coerce.number().int().min(2).max(50).default(3),

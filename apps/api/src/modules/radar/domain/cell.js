@@ -150,3 +150,29 @@ export function bandOf(metres) {
   if (metres < BAND_EDGES_M.around) return 'around';
   return null;
 }
+
+/**
+ * Moves a point by a number of metres east and north (small distances only).
+ * @param {{ lat: number, lng: number }} point @param {number} eastM @param {number} northM
+ */
+export function displace(point, eastM, northM) {
+  const rad = Math.PI / 180;
+  return {
+    lat: point.lat + northM / 110_574,
+    lng: point.lng + eastM / (111_320 * Math.cos(point.lat * rad)),
+  };
+}
+
+/**
+ * The ISO 8601 week of a date, as `YYYY-Www` (UTC). The offset of a person's shown position
+ * changes when this changes (ADR 0071).
+ * @param {Date} date
+ */
+export function isoWeek(date) {
+  const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const weekday = day.getUTCDay() || 7;
+  day.setUTCDate(day.getUTCDate() + 4 - weekday);
+  const yearStart = Date.UTC(day.getUTCFullYear(), 0, 1);
+  const week = Math.ceil(((day.getTime() - yearStart) / 86_400_000 + 1) / 7);
+  return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+}

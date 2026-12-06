@@ -16,6 +16,7 @@ import { cellCentre } from '../../domain/cell.js';
  * - `radar:clusters` the clusters that ever held a member (a tiny set, for the sweeper)
  * - `radar:near:u`  the viewer's snapshot of who is around (ids and bands only), TTL = ping interval
  * - `radar:cells:u` a HyperLogLog of keyed cell tags seen in the hour (counts only, no cells), TTL 1 h
+ * - `radar:cells24:u` the same over 24 h (the daily limit)
  * - `radar:freeze:u` set while the hourly cell limit freezes the user, TTL = the rest of the hour
  * - `radar:anom:u`  a sorted set of discarded-ping times in the last 24 h (no positions)
  * @param {import('ioredis').Redis} redis
@@ -27,6 +28,7 @@ export function createLiveStore(redis) {
   const pingKey = (/** @type {string} */ u) => `radar:ping:${u}`;
   const nearKey = (/** @type {string} */ u) => `radar:near:${u}`;
   const cellsKey = (/** @type {string} */ u) => `radar:cells:${u}`;
+  const cellsDayKey = (/** @type {string} */ u) => `radar:cells24:${u}`;
   const freezeKey = (/** @type {string} */ u) => `radar:freeze:${u}`;
   const anomKey = (/** @type {string} */ u) => `radar:anom:${u}`;
   const CLUSTERS = 'radar:clusters';
@@ -124,16 +126,14 @@ export function createLiveStore(redis) {
     /**
      * Counts a cell tag in the viewer's hour and returns the distinct count so far and the time
      * left in the window. HyperLogLog: only a count can be read back, never a cell.
-     * @param {string} userId @param {string} tag @param {number} windowMs
+     * @param {string} userId @param {string} tag @param {number} windowMs @param {'hour' | 'day'} [scope]
      * @returns {Promise<{ count: number, leftMs: number }>}
      */
-    noteCell: async (userId, tag, windowMs) => {
-      await redis.pfadd(cellsKey(userId), tag);
-      await redis.pexpire(cellsKey(userId), windowMs, 'NX');
-      const [count, left] = await Promise.all([
-        redis.pfcount(cellsKey(userId)),
-        redis.pttl(cellsKey(userId)),
-      ]);
+    noteCell: async (userId, tag, windowMs, scope = 'hour') => {
+      const key = scope === 'day' ? cellsDayKey(userId) : cellsKey(userId);
+      await redis.pfadd(key, tag);
+      await redis.pexpire(key, windowMs, 'NX');
+      const [count, left] = await Promise.all([redis.pfcount(key), redis.pttl(key)]);
       return { count, leftMs: Math.max(1, left) };
     },
 
@@ -158,6 +158,7 @@ export function createLiveStore(redis) {
       await redis.del(
         nearKey(userId),
         cellsKey(userId),
+        cellsDayKey(userId),
         freezeKey(userId),
         anomKey(userId),
         pingKey(userId),
