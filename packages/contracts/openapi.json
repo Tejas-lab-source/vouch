@@ -23059,6 +23059,480 @@
         }
       }
     },
+    "/v1/radar/nearby": {
+      "get": {
+        "operationId": "getRadarNearby",
+        "summary": "Phase 18: the people around you, in all three bands at once.",
+        "description": "Eligibility is checked again on every call. The answer is computed from your last accepted position and stays the same until your next one, so polling gives no extra information. No totals are returned. When you are `off` or `hidden` the list is empty. Clients filter by band locally.",
+        "tags": [
+          "radar"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 18: the people around you, in all three bands at once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "off",
+                        "visible",
+                        "hidden"
+                      ]
+                    },
+                    "cards": {
+                      "maxItems": 200,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "card": {
+                            "type": "object",
+                            "properties": {
+                              "userId": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                                "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 50
+                              },
+                              "age": {
+                                "type": "integer",
+                                "minimum": 18,
+                                "maximum": 99
+                              },
+                              "gender": {
+                                "type": "number",
+                                "enum": [
+                                  0,
+                                  1,
+                                  2
+                                ],
+                                "description": "0 = woman, 1 = man, 2 = non-binary."
+                              },
+                              "collegeName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "bio": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "photos": {
+                                "minItems": 1,
+                                "maxItems": 6,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "w400": {
+                                      "type": "string",
+                                      "format": "uri",
+                                      "description": "400 px variant, used in decks."
+                                    },
+                                    "w1080": {
+                                      "type": "string",
+                                      "format": "uri",
+                                      "description": "1080 px variant, used in detail views."
+                                    }
+                                  },
+                                  "required": [
+                                    "w400",
+                                    "w1080"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "sections": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "type": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                                    },
+                                    "schemaVersion": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "position": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "data": {
+                                      "description": "Validated against the zod schema registered for `type`."
+                                    }
+                                  },
+                                  "required": [
+                                    "type",
+                                    "schemaVersion",
+                                    "position",
+                                    "data"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "verification": {
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "type": "string",
+                                "enum": [
+                                  "college",
+                                  "id"
+                                ]
+                              },
+                              "collegeShortName": {
+                                "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 40
+                              },
+                              "lookingFor": {
+                                "description": "Phase 16 (ADR 0049).",
+                                "type": "string",
+                                "enum": [
+                                  "long_term",
+                                  "short_term",
+                                  "figuring_out",
+                                  "new_friends"
+                                ]
+                              },
+                              "interests": {
+                                "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                                "maxItems": 10,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "prompts": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "promptId": {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    "answer": {
+                                      "type": "string",
+                                      "minLength": 10,
+                                      "maxLength": 200
+                                    }
+                                  },
+                                  "required": [
+                                    "promptId",
+                                    "answer"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "lifestyle": {
+                                "type": "object",
+                                "properties": {
+                                  "drinking": {
+                                    "type": "string",
+                                    "enum": [
+                                      "never",
+                                      "sometimes",
+                                      "often",
+                                      "prefer_not"
+                                    ]
+                                  },
+                                  "smoking": {
+                                    "type": "string",
+                                    "enum": [
+                                      "never",
+                                      "sometimes",
+                                      "often",
+                                      "prefer_not"
+                                    ]
+                                  },
+                                  "workout": {
+                                    "type": "string",
+                                    "enum": [
+                                      "never",
+                                      "sometimes",
+                                      "often"
+                                    ]
+                                  },
+                                  "diet": {
+                                    "type": "string",
+                                    "enum": [
+                                      "vegetarian",
+                                      "eggetarian",
+                                      "non_vegetarian",
+                                      "vegan",
+                                      "jain",
+                                      "prefer_not"
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": false
+                              },
+                              "languages": {
+                                "maxItems": 5,
+                                "type": "array",
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "homeState": {
+                                "type": "string",
+                                "enum": [
+                                  "IN-AP",
+                                  "IN-AR",
+                                  "IN-AS",
+                                  "IN-BR",
+                                  "IN-CG",
+                                  "IN-GA",
+                                  "IN-GJ",
+                                  "IN-HR",
+                                  "IN-HP",
+                                  "IN-JH",
+                                  "IN-KA",
+                                  "IN-KL",
+                                  "IN-MP",
+                                  "IN-MH",
+                                  "IN-MN",
+                                  "IN-ML",
+                                  "IN-MZ",
+                                  "IN-NL",
+                                  "IN-OD",
+                                  "IN-PB",
+                                  "IN-RJ",
+                                  "IN-SK",
+                                  "IN-TN",
+                                  "IN-TS",
+                                  "IN-TR",
+                                  "IN-UP",
+                                  "IN-UK",
+                                  "IN-WB",
+                                  "IN-AN",
+                                  "IN-CH",
+                                  "IN-DH",
+                                  "IN-DL",
+                                  "IN-JK",
+                                  "IN-LA",
+                                  "IN-LD",
+                                  "IN-PY"
+                                ]
+                              },
+                              "heightCm": {
+                                "type": "integer",
+                                "minimum": 130,
+                                "maximum": 220
+                              },
+                              "course": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "relationshipStyle": {
+                                "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                                "type": "string",
+                                "enum": [
+                                  "monogamy",
+                                  "ethical_non_monogamy",
+                                  "polyamory",
+                                  "relationship_anarchy",
+                                  "something_casual",
+                                  "not_sure",
+                                  "prefer_not_to_say"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "userId",
+                              "name",
+                              "age",
+                              "gender",
+                              "collegeName",
+                              "bio",
+                              "photos",
+                              "sections"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "band": {
+                            "type": "string",
+                            "enum": [
+                              "very_close",
+                              "nearby",
+                              "around"
+                            ]
+                          },
+                          "angle": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 359
+                          },
+                          "activity": {
+                            "type": "string",
+                            "enum": [
+                              "now",
+                              "recently"
+                            ],
+                            "description": "`now` = active in the last 10 minutes."
+                          },
+                          "relation": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "matched"
+                            ]
+                          },
+                          "matchId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "description": "Match id (UUIDv7)."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Set for a matched person (\"Matched · Open chat\")."
+                          }
+                        },
+                        "required": [
+                          "card",
+                          "band",
+                          "angle",
+                          "activity",
+                          "relation",
+                          "matchId"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "cards"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/radar/session": {
       "get": {
         "operationId": "getRadarSession",

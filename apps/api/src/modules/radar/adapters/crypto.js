@@ -31,15 +31,39 @@ export function inZone(secret, cell, hashes) {
 }
 
 /**
- * The keyed operations radar needs, bound to the zone secret (kept out of `application/`).
- * @param {string | undefined} zoneSecret
+ * The keyed operations radar needs, bound to the secrets (kept out of `application/`).
+ * @param {string | undefined} zoneSecret @param {string | undefined} [angleSecret]
  */
-export function createRadarCrypto(zoneSecret) {
+export function createRadarCrypto(zoneSecret, angleSecret) {
   const key = () => {
     if (!zoneSecret) throw new Error('RADAR_ZONE_SECRET is not set');
     return zoneSecret;
   };
+  const angleKey = () => {
+    if (!angleSecret) throw new Error('RADAR_ANGLE_SECRET is not set');
+    return angleSecret;
+  };
   return {
+    /**
+     * One keyed value per (viewer, target, session) that drives BOTH the angle shown on a card
+     * and the order of the cards (ADR 0064), so neither can say anything about distance:
+     * `HMAC-SHA256(RADAR_ANGLE_SECRET, viewer|target|session)`; the first 2 bytes give the angle
+     * (0 to 359) and the next 4 the sort key. It is stable within a session.
+     * @param {string} viewerId @param {string} targetId @param {string} sessionId
+     */
+    cardKey: (viewerId, targetId, sessionId) => {
+      const digest = createHmac('sha256', angleKey())
+        .update(`${viewerId}|${targetId}|${sessionId}`)
+        .digest();
+      return { angle: digest.readUInt16BE(0) % 360, order: digest.readUInt32BE(2) };
+    },
+    /**
+     * A keyed tag of a cell for counting distinct cells in an hour. It is a hash, not a cell,
+     * and it is only ever counted (a HyperLogLog), never listed.
+     * @param {string} userId @param {string} cell
+     */
+    cellTag: (userId, cell) =>
+      createHmac('sha256', angleKey()).update(`cell|${userId}|${cell}`).digest('hex'),
     /** @param {string} cell */
     zoneHashes: (cell) => zoneHashes(key(), cell),
     /** @param {string} cell @param {readonly Buffer[]} hashes */

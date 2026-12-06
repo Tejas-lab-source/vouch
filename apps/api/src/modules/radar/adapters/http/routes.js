@@ -2,6 +2,7 @@
 import {
   createPrivateZone,
   deletePrivateZone,
+  getRadarNearby,
   getRadarSession,
   getRadarSettings,
   listPrivateZones,
@@ -35,6 +36,9 @@ export function radarRoutes(handlers) {
       contractRoute(getRadarSession, async (request) =>
         handlers.getSession({}, contextOf(request)),
       ),
+    );
+    app.route(
+      contractRoute(getRadarNearby, async (request) => handlers.getNearby({}, contextOf(request))),
     );
     app.route(
       contractRoute(startRadarSession, async (request) =>

@@ -54,6 +54,11 @@ export default defineModule({
       const { onBiometricWithdrawn } = await handlersOf(ctx);
       return (/** @type {any} */ payload) => onBiometricWithdrawn(payload);
     },
+    // Phase 18 (ADR 0071): repeated implausible Radar positions restrict Radar (queued for review).
+    'radar.anomaly.v1': async (/** @type {any} */ ctx) => {
+      const { onRadarAnomaly } = await handlersOf(ctx);
+      return (/** @type {any} */ payload) => onRadarAnomaly(payload);
+    },
     // Phase 15A: a lifted ban (or a won appeal) deletes the face templates kept for it.
     'user.unbanned.v1': async (/** @type {any} */ ctx) => {
       const { onUnbanned } = await handlersOf(ctx);

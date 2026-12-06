@@ -23,6 +23,7 @@ import { makeExperiments } from '../application/experiments.js';
 import { cf as cfScorer } from '../application/scorers/cf.js';
 import { relevance as relevanceScorer } from '../application/scorers/learning.js';
 import { makeTaste } from '../application/taste.js';
+import { makeEligibility } from '../application/eligibility.js';
 import { makeNextCards } from '../application/next-cards.js';
 import { completeness } from '../application/scorers/completeness.js';
 import { exposureCap } from '../application/scorers/exposure-cap.js';
@@ -235,6 +236,7 @@ export function buildDiscoveryHandlers(deps) {
   const interactions = makeInteractions(deps);
   return {
     ...makeNextCards(deps),
+    eligibleAmong: makeEligibility(deps),
     buildDeck: makeBuildDeck(deps),
     consumers: makeDiscoveryConsumers(deps),
     interactions,

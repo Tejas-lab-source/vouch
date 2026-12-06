@@ -1,7 +1,8 @@
 // @ts-check
 import { z } from 'zod';
-import { RadarState, RadarVisibility } from '../common/radar.js';
-import { RadarZoneId, Timestamp } from '../common/ids.js';
+import { RadarBand, RadarState, RadarVisibility } from '../common/radar.js';
+import { ProfileCard } from '../common/entities.js';
+import { MatchId, RadarZoneId, Timestamp } from '../common/ids.js';
 import { defineEndpoint } from './endpoint.js';
 
 /**
@@ -170,7 +171,44 @@ export const deletePrivateZone = defineEndpoint({
   errors: ['FEATURE_DISABLED'],
 });
 
+/**
+ * One person on Radar. Nothing finer than a band is ever sent: no distance, cell, coordinate,
+ * bearing or timestamp. `angle` is a random-looking whole number of degrees, stable for this
+ * viewer, person and session, used only to place the dot on the ring; it says nothing about
+ * where the person is. Cards come in a stable pseudo-random order that does not follow distance.
+ */
+export const RadarCard = z.strictObject({
+  card: ProfileCard,
+  band: RadarBand,
+  angle: z.int().min(0).max(359),
+  activity: z.enum(['now', 'recently']).describe('`now` = active in the last 10 minutes.'),
+  relation: z.enum(['none', 'matched']),
+  matchId: MatchId.nullable().describe('Set for a matched person ("Matched · Open chat").'),
+});
+
+export const RadarNearby = z.strictObject({
+  state: RadarState,
+  cards: z.array(RadarCard).max(200),
+});
+
+export const getRadarNearby = defineEndpoint({
+  id: 'getRadarNearby',
+  module: 'radar',
+  method: 'GET',
+  path: '/v1/radar/nearby',
+  auth: 'user',
+  summary: 'Phase 18: the people around you, in all three bands at once.',
+  description:
+    'Eligibility is checked again on every call. The answer is computed from your last accepted ' +
+    'position and stays the same until your next one, so polling gives no extra information. ' +
+    'No totals are returned. When you are `off` or `hidden` the list is empty. Clients filter ' +
+    'by band locally.',
+  response: { status: 200, schema: RadarNearby },
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED'],
+});
+
 export const radarEndpoints = [
+  getRadarNearby,
   getRadarSession,
   startRadarSession,
   stopRadarSession,

@@ -236,6 +236,45 @@ export function createCandidateSource({ db }) {
       };
     },
 
+    // Phase 18 (Radar, ADRs 0063, 0067): the people in `ids` the viewer may be shown right now, with
+    // the data the preference filters need. The SQL is the read check of `readCheck` (active
+    // profile and account, college rule, blocks both ways, bans) and "not already swiped", except
+    // for `exempt` ids (active matches), which skip only the swiped rule. Radar is mutual, so
+    // "swiped" counts in both directions. One statement, primary.
+    eligibleAmong: async (viewer, ids, exempt, now) =>
+      ids.length === 0
+        ? []
+        : (
+            await db.read(
+              'discovery',
+              (tx) => tx`
+                SELECT c.user_id, u.public_id, c.college_id, c.gender, c.interested_in, a.age,
+                  c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
+                  c.only_my_college,
+                  c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
+                  c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
+                  c.dealbreakers, c.relationship_style
+                FROM profiles.candidates_v c
+                JOIN identity.active_users_v u ON u.id = c.user_id
+                CROSS JOIN LATERAL (
+                  SELECT date_part('year', age(${day(now)}::date, c.birth_date))::int AS age
+                ) a
+                WHERE c.user_id = ANY(${[...ids]}::uuid[]) AND c.user_id <> ${viewer.userId}
+                  AND c.cluster_id = ${viewer.clusterId}
+                  AND NOT (c.college_id <> ${viewer.collegeId}
+                    AND (c.only_my_college OR ${viewer.onlyMyCollege ?? false}::boolean))
+                  AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
+                    WHERE b.user_id = ${viewer.userId} AND b.other_id = c.user_id)
+                  AND NOT EXISTS (SELECT 1 FROM safety.active_bans_v n
+                    WHERE n.user_id = c.user_id AND (n.expires_at IS NULL OR n.expires_at > ${now}))
+                  AND (c.user_id = ANY(${[...exempt]}::uuid[])
+                    OR (NOT EXISTS (SELECT 1 FROM matching.seen_v s
+                        WHERE s.swiper_id = ${viewer.userId} AND s.target_id = c.user_id)
+                      AND NOT EXISTS (SELECT 1 FROM matching.seen_v s
+                        WHERE s.swiper_id = c.user_id AND s.target_id = ${viewer.userId})))`,
+            )
+          ).map((row) => ({ ...toCandidate(row), publicId: /** @type {string} */ (row.publicId) })),
+
     swipedAmong: async (viewerId, ids) =>
       ids.length === 0
         ? new Set()

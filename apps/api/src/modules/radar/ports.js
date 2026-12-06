@@ -11,6 +11,8 @@
  * @property {ReturnType<typeof import('./adapters/crypto.js').createRadarCrypto>} crypto  Keyed hashes (private zones).
  * @property {any} identity  identity's public API
  * @property {any} safety  safety's public API
+ * @property {any} discovery  discovery's public API (`eligibleAmong`)
+ * @property {any} profiles  profiles' public API (`getCards`)
  * @property {any} flags
  * @property {any} metrics
  * @property {any} rateLimiter

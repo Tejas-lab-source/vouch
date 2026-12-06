@@ -924,6 +924,15 @@ export const getProfileCatalogs = (client, input = {}) =>
   client.call(ENDPOINTS.getProfileCatalogs, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/radar/nearby — Phase 18: the people around you, in all three bands at once.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRadarNearby.response.schema>>}
+ */
+export const getRadarNearby = (client, input = {}) =>
+  client.call(ENDPOINTS.getRadarNearby, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/radar/session — Phase 18: whether your Radar session is on, and when it ends.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2182,6 +2191,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getProfileCatalogs',
     method: 'GET',
     path: '/v1/catalogs/profile',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getRadarNearby: {
+    id: 'getRadarNearby',
+    method: 'GET',
+    path: '/v1/radar/nearby',
     auth: 'user',
     idempotency: 'none',
   },

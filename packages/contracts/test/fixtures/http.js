@@ -1133,6 +1133,75 @@ export const httpFixtures = {
     valid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students' }],
     invalid: [{ state: 'hidden', endsAt: s.TS, visibility: 'all_students', cell: 'tdr1v9q' }],
   },
+  'getRadarNearby.response': {
+    valid: [
+      { state: 'off', cards: [] },
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'nearby',
+            angle: 123,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+          },
+          {
+            card: s.card,
+            band: 'very_close',
+            angle: 0,
+            activity: 'recently',
+            relation: 'matched',
+            matchId: s.ID,
+          },
+        ],
+      },
+    ],
+    invalid: [
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'near',
+            angle: 1,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+          },
+        ],
+      },
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'nearby',
+            angle: 360,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+          },
+        ],
+      },
+      {
+        state: 'visible',
+        cards: [
+          {
+            card: s.card,
+            band: 'nearby',
+            angle: 1,
+            activity: 'now',
+            relation: 'none',
+            matchId: null,
+            distanceM: 120,
+          },
+        ],
+      },
+      { state: 'visible', cards: [], total: 3 },
+    ],
+  },
   'getRadarSettings.response': {
     valid: [radarSettings, { ...radarSettings, visibility: null, consent: false }],
     invalid: [

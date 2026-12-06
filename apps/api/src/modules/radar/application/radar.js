@@ -1,10 +1,13 @@
 // @ts-check
-import { ServiceError } from '@vouch/contracts';
-import { encodeCell } from '../domain/cell.js';
+import { radarAnomaly, ServiceError } from '@vouch/contracts';
+import { BAND_EDGES_M, bandOf, cellCentre, distanceM, encodeCell } from '../domain/cell.js';
+import { applyCrowdRule, speedMps } from '../domain/crowd.js';
 
 /** Visibilities that put a person on Radar (`nobody` and "not chosen yet" do not). */
 const VISIBLE = new Set(['matches_only', 'all_students']);
 const HOUR_MS = 3_600_000;
+/** A person whose last accepted position is this recent is shown as active "now". */
+const ACTIVE_NOW_MS = 600_000;
 
 /**
  * @typedef {object} RadarSettings
@@ -14,6 +17,11 @@ const HOUR_MS = 3_600_000;
  * @property {number} pingMinSeconds  RADAR_PING_MIN_SECONDS
  * @property {number} maxAccuracyM  RADAR_MAX_ACCURACY_M
  * @property {number} zonesMax  RADAR_ZONES_MAX
+ * @property {number} crowdMin  RADAR_CROWD_MIN
+ * @property {number} nearbyPerMinute  RADAR_NEARBY_PER_MINUTE
+ * @property {number} maxCellsPerHour  RADAR_MAX_CELLS_PER_HOUR
+ * @property {number} maxSpeedMps  RADAR_MAX_SPEED_MPS
+ * @property {number} anomalyRestrictCount  RADAR_ANOMALY_RESTRICT_COUNT
  * @property {number} zoneKeyId  RADAR_ZONE_KEY_ID
  * @property {string | undefined} zoneSecret  RADAR_ZONE_SECRET
  * @property {string | undefined} angleSecret  RADAR_ANGLE_SECRET
@@ -35,6 +43,7 @@ const snap = (position, maxAccuracyM) =>
  */
 export function makeRadar(deps) {
   const { useCase, uow, read, live, identity, safety, flags, clock, newId, settings } = deps;
+  const { discovery, profiles } = deps;
   const { metrics, rateLimiter, storesFor, crypto } = deps;
 
   /** Whether the keyed parts can work (production without the secrets turns Radar off). */
@@ -138,23 +147,49 @@ export function makeRadar(deps) {
     return sessionView(user.id);
   });
 
+  /**
+   * A discarded implausible ping (ADR 0071): counted for 24 hours. At the limit the module emits
+   * `radar.anomaly.v1` (no position in it); safety restricts Radar and queues it for review.
+   * The person is told nothing: the ping is answered like any other.
+   * @param {string} userId @param {number} now
+   */
+  async function noteAnomaly(userId, now) {
+    const count = await live.noteAnomaly(userId, 24 * HOUR_MS);
+    metrics.count(
+      'vouch_radar_anomalies_total',
+      'Radar positions discarded as implausible.',
+      {},
+      1,
+    );
+    if (count >= settings.anomalyRestrictCount) {
+      await uow.run(({ emit }) =>
+        emit(radarAnomaly, {
+          userId,
+          kind: 'speed',
+          count,
+          windowHours: 24,
+          at: new Date(now).toISOString(),
+        }),
+      );
+    }
+  }
+
   const sendPosition = useCase(
     'radar.sendPosition',
     /** @param {{ lat: number, lng: number, accuracyM: number }} input */
     async (input, ctx) => {
       // Snap first: after this line the raw position is never read again.
       const cell = snap(input, settings.maxAccuracyM);
+      const accuracyM = Math.round(input.accuracyM);
       const user = await gate(ctx);
       await refuseIfRestricted(user.id);
       const session = await live.session(user.id);
       if (!session) throw new ServiceError('RADAR_NOT_ACTIVE');
+      /** @param {string} result */
+      const count = (result) =>
+        metrics.count('vouch_radar_pings_total', 'Radar positions received.', { result }, 1);
       if (cell === null) {
-        metrics.count(
-          'vouch_radar_pings_total',
-          'Radar positions received.',
-          { result: 'low_accuracy' },
-          1,
-        );
+        count('low_accuracy');
         throw new ServiceError('RADAR_ACCURACY_TOO_LOW');
       }
       const row = await read((/** @type {any} */ stores) => stores.settings.find(user.id));
@@ -164,36 +199,161 @@ export function makeRadar(deps) {
       }
       // A position sent too soon after the last is ignored; the answer is the current state.
       if (!(await live.gate(user.id, settings.pingMinSeconds * 1000))) {
-        metrics.count(
-          'vouch_radar_pings_total',
-          'Radar positions received.',
-          { result: 'too_soon' },
-          1,
-        );
+        count('too_soon');
+        return sessionView(user.id);
+      }
+      // Frozen by the hourly cell limit: new positions are ignored until the freeze ends, and the
+      // answer is the same as any other (the person is not told why).
+      if ((await live.frozenFor(user.id)) > 0) {
+        count('frozen');
         return sessionView(user.id);
       }
       const zones = await read((/** @type {any} */ stores) => stores.zones.list(user.id));
       const now = clock.now().getTime();
+      // A private place: out of the GEO index at once, and NO cell (this one or the last) is kept
+      // in the session or counted (owner decision, ADR 0068).
       if (zones.some((/** @type {any} */ z) => crypto.inZone(cell, z.cellHashes))) {
-        await live.hide(user.id, { ...session, cell, pingedAt: now });
-        metrics.count(
-          'vouch_radar_pings_total',
-          'Radar positions received.',
-          { result: 'hidden' },
-          1,
-        );
-      } else {
-        await live.place(user.id, { ...session, cell, pingedAt: now });
-        metrics.count(
-          'vouch_radar_pings_total',
-          'Radar positions received.',
-          { result: 'accepted' },
-          1,
-        );
+        await live.hide(user.id, { ...session, pingedAt: now });
+        count('hidden');
+        return sessionView(user.id);
       }
+      // Speed between two accepted pings (ADR 0071): above the limit the ping is discarded and
+      // the previous position stays.
+      if (session.cell && session.pingedAt) {
+        const metres = distanceM(cellCentre(session.cell), cellCentre(cell));
+        const speed = speedMps(
+          metres,
+          session.accuracyM ?? 0,
+          accuracyM,
+          (now - session.pingedAt) / 1000,
+        );
+        if (speed > settings.maxSpeedMps) {
+          count('discarded');
+          await noteAnomaly(user.id, now);
+          return sessionView(user.id);
+        }
+      }
+      // Distinct cells in the hour: over the limit freezes (hides) the person for the rest of
+      // that hour; it never restricts the account on its own.
+      const cells = await live.noteCell(user.id, crypto.cellTag(user.id, cell), HOUR_MS);
+      if (cells.count > settings.maxCellsPerHour) {
+        await live.freeze(user.id, session, cells.leftMs);
+        count('frozen');
+        return sessionView(user.id);
+      }
+      await live.place(user.id, { ...session, cell, accuracyM, pingedAt: now });
+      count('accepted');
       return sessionView(user.id);
     },
   );
+
+  // --- Nearby -------------------------------------------------------------------------------
+
+  /** Whether a person with this visibility lets the other see them (ADR 0067). @param {string | null | undefined} visibility @param {boolean} matched */
+  const allows = (visibility, matched) =>
+    visibility === 'all_students' || (visibility === 'matches_only' && matched);
+
+  /**
+   * Who is around the viewer at their last accepted position: ids and raw bands, nothing else.
+   * Kept until the viewer's next accepted position or a short time, so polling gives no extra
+   * signal (owner decision). Eligibility is NOT cached: it is checked again on every call.
+   * @param {string} viewerId @param {import('../adapters/redis/live.js').LiveSession} session
+   */
+  async function snapshotOf(viewerId, session) {
+    const cached = await live.snapshot(viewerId);
+    if (cached && cached.sessionId === session.sessionId && cached.pingedAt === session.pingedAt) {
+      return cached.items;
+    }
+    const here = cellCentre(/** @type {string} */ (session.cell));
+    const near = await live.around(session.cluster, here, BAND_EDGES_M.around + 100, 300);
+    const others = near.filter((m) => m.userId !== viewerId);
+    const sessions = await live.sessions(others.map((m) => m.userId));
+    const now = clock.now().getTime();
+    /** @type {{ id: string, band: 'very_close' | 'nearby' | 'around', now: boolean }[]} */
+    const items = [];
+    for (const m of others) {
+      const band = bandOf(distanceM(here, m));
+      const theirs = sessions.get(m.userId);
+      if (!band || !theirs) continue;
+      items.push({ id: m.userId, band, now: now - (theirs.pingedAt ?? 0) < ACTIVE_NOW_MS });
+    }
+    const ttl = Math.min(settings.pingMinSeconds * 1000, session.endsAt - now);
+    await live.saveSnapshot(
+      viewerId,
+      { sessionId: session.sessionId, pingedAt: session.pingedAt, items },
+      Math.max(30_000, ttl),
+    );
+    return items;
+  }
+
+  const getNearby = useCase('radar.getNearby', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await refuseIfRestricted(user.id);
+    await rateLimiter.hit([
+      { key: `radar:nearby:${user.id}`, max: settings.nearbyPerMinute, windowMs: 60_000 },
+    ]);
+    const session = await live.session(user.id);
+    if (!session) return { state: 'off', cards: [] };
+    // Hidden (a private place): the person sees nobody either (symmetry, ADR 0067).
+    if (session.hidden) return { state: 'hidden', cards: [] };
+    if (!session.cell) return { state: 'visible', cards: [] };
+    const mine = await read((/** @type {any} */ stores) => stores.settings.find(user.id));
+    if (!mine?.visibility || !VISIBLE.has(mine.visibility)) {
+      await live.end(user.id);
+      return { state: 'off', cards: [] };
+    }
+    const items = await snapshotOf(user.id, session);
+    const ids = items.map((i) => i.id);
+    if (ids.length === 0) return { state: 'visible', cards: [] };
+
+    // Read-time eligibility, every call (events may lag). Each rule is applied to the other
+    // person as it would be applied to the viewer.
+    const [theirSessions, restricted, visibilities, matches] = await Promise.all([
+      live.sessions(ids),
+      safety.restrictions.restrictedAmong(ids, 'radar'),
+      read((/** @type {any} */ stores) => stores.settings.visibilityOf(ids)),
+      read((/** @type {any} */ stores) => stores.matchesAmong(user.id, ids)),
+    ]);
+    const blocked = new Set(restricted);
+    const present = ids.filter((id) => {
+      const theirs = theirSessions.get(id);
+      const matched = matches.has(id);
+      return (
+        theirs &&
+        !theirs.hidden &&
+        !theirs.frozen &&
+        theirs.cell &&
+        theirs.cluster === session.cluster &&
+        !blocked.has(id) &&
+        allows(mine.visibility, matched) &&
+        allows(visibilities.get(id), matched)
+      );
+    });
+    const passed = await discovery.eligibleAmong(user.id, present, {
+      seenExempt: new Set(present.filter((id) => matches.has(id))),
+    });
+    const cards = await profiles.getCards([...passed.keys()]);
+    const byPublic = new Map(cards.map((/** @type {any} */ c) => [c.userId, c]));
+    const eligible = items
+      .filter((i) => passed.has(i.id) && byPublic.has(passed.get(i.id)))
+      .map((i) => ({ ...i, card: byPublic.get(/** @type {string} */ (passed.get(i.id))) }));
+
+    // The crowd rule counts only people eligible for THIS viewer; the counts never leave here.
+    const shown = applyCrowdRule(eligible, settings.crowdMin)
+      .map((p) => ({ p, key: crypto.cardKey(user.id, p.id, session.sessionId) }))
+      // Stable pseudo-random order from the same HMAC as the angle: never by distance.
+      .sort((a, b) => a.key.order - b.key.order || (a.p.id < b.p.id ? -1 : 1))
+      .map(({ p, key }) => ({
+        card: p.card,
+        band: p.band,
+        angle: key.angle,
+        activity: p.now ? 'now' : 'recently',
+        relation: matches.has(p.id) ? 'matched' : 'none',
+        matchId: matches.get(p.id) ?? null,
+      }));
+    metrics.count('vouch_radar_nearby_total', 'Radar lists served.', {}, 1);
+    return { state: 'visible', cards: shown };
+  });
 
   // --- Settings ---------------------------------------------------------------------------
 
@@ -337,6 +497,7 @@ export function makeRadar(deps) {
      */
     async onUserDeleted({ userId }, context) {
       await live.end(userId);
+      await live.purge(userId);
       const stores = scopeOf(context);
       await stores.settings.erase(userId);
       await stores.zones.erase(userId);
@@ -375,6 +536,7 @@ export function makeRadar(deps) {
     startSession,
     stopSession,
     sendPosition,
+    getNearby,
     getSettings,
     putSettings,
     listZones,

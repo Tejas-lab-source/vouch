@@ -207,6 +207,21 @@ export function buildSafetyHandlers(deps) {
     },
     exportFor: makeSafetyExport(deps),
     /**
+     * `radar.anomaly.v1` (Phase 18, ADR 0071): repeated implausible positions restrict Radar for
+     * the user automatically; the restriction waits in the admin review queue. Idempotent: a user
+     * who is already restricted is left alone.
+     * @param {{ userId: string, count: number }} payload
+     */
+    onRadarAnomaly: async ({ userId, count }) => {
+      await restrictions.autoRestrict({
+        userId,
+        feature: 'radar',
+        trigger: 'anomaly',
+        reason: 'Repeated implausible positions on Radar.',
+        anomalyCount: count,
+      });
+    },
+    /**
      * `user.deleted.v1`: erases the user's blocks, ID-card reviews and images, and offence
      * counts. Reports stay as moderation records (1 year after close); an active ban stays so
      * the account cannot come back.

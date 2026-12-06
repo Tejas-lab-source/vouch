@@ -1,6 +1,8 @@
 // @ts-check
 import { cellCentre } from '../../domain/cell.js';
 
+/** @typedef {{ sessionId: string, cluster: string, cell: string | null, accuracyM?: number, frozen?: boolean, endsAt: number, pingedAt: number | null, hidden: boolean }} LiveSession */
+
 /**
  * Live Radar state in Redis (Phase 18, ADR 0065). Positions exist here only as the centre of a
  * grid cell, for the length of a session. Every key either carries a TTL or is a set the
@@ -12,6 +14,10 @@ import { cellCentre } from '../../domain/cell.js';
  * - `radar:u:u`     JSON `{ sessionId, cluster, cell, endsAt, pingedAt, hidden }`, TTL = session + 60 s
  * - `radar:ping:u`  the ping gate (`SET NX PX`)
  * - `radar:clusters` the clusters that ever held a member (a tiny set, for the sweeper)
+ * - `radar:near:u`  the viewer's snapshot of who is around (ids and bands only), TTL = ping interval
+ * - `radar:cells:u` a HyperLogLog of keyed cell tags seen in the hour (counts only, no cells), TTL 1 h
+ * - `radar:freeze:u` set while the hourly cell limit freezes the user, TTL = the rest of the hour
+ * - `radar:anom:u`  a sorted set of discarded-ping times in the last 24 h (no positions)
  * @param {import('ioredis').Redis} redis
  */
 export function createLiveStore(redis) {
@@ -19,10 +25,12 @@ export function createLiveStore(redis) {
   const expKey = (/** @type {string} */ c) => `radar:exp:${c}`;
   const userKey = (/** @type {string} */ u) => `radar:u:${u}`;
   const pingKey = (/** @type {string} */ u) => `radar:ping:${u}`;
+  const nearKey = (/** @type {string} */ u) => `radar:near:${u}`;
+  const cellsKey = (/** @type {string} */ u) => `radar:cells:${u}`;
+  const freezeKey = (/** @type {string} */ u) => `radar:freeze:${u}`;
+  const anomKey = (/** @type {string} */ u) => `radar:anom:${u}`;
   const CLUSTERS = 'radar:clusters';
   const GRACE_MS = 60_000;
-
-  /** @typedef {{ sessionId: string, cluster: string, cell: string | null, endsAt: number, pingedAt: number | null, hidden: boolean }} LiveSession */
 
   /** @param {string} userId @returns {Promise<LiveSession | null>} */
   async function session(userId) {
@@ -74,7 +82,7 @@ export function createLiveStore(redis) {
         .geoadd(geoKey(value.cluster), lng, lat, userId)
         .zadd(expKey(value.cluster), value.endsAt, userId)
         .sadd(CLUSTERS, value.cluster)
-        .set(userKey(userId), JSON.stringify({ ...value, hidden: false }), 'PX', ttl)
+        .set(userKey(userId), JSON.stringify({ ...value, hidden: false, frozen: false }), 'PX', ttl)
         .exec();
     },
 
@@ -88,8 +96,110 @@ export function createLiveStore(redis) {
         .multi()
         .zrem(geoKey(value.cluster), userId)
         .zrem(expKey(value.cluster), userId)
+        .del(nearKey(userId))
         .exec();
-      await save(userId, { ...value, hidden: true });
+      // A private place keeps NO cell, current or previous, in the session (owner decision).
+      await save(userId, { ...value, cell: null, accuracyM: undefined, hidden: true });
+    },
+
+    /**
+     * The hourly cell limit froze the user: out of the GEO and expiry sets like `hide`, but the
+     * last accepted cell stays in the session so their own view is computed from it only.
+     * The freeze lasts until the cell-count key (one hour from its first cell) expires.
+     * @param {string} userId @param {LiveSession} value @param {number} ms
+     */
+    freeze: async (userId, value, ms) => {
+      await redis
+        .multi()
+        .zrem(geoKey(value.cluster), userId)
+        .zrem(expKey(value.cluster), userId)
+        .set(freezeKey(userId), '1', 'PX', Math.max(1, ms))
+        .exec();
+      await save(userId, { ...value, frozen: true });
+    },
+
+    /** Milliseconds of freeze left, 0 when not frozen. @param {string} userId */
+    frozenFor: async (userId) => Math.max(0, await redis.pttl(freezeKey(userId))),
+
+    /**
+     * Counts a cell tag in the viewer's hour and returns the distinct count so far and the time
+     * left in the window. HyperLogLog: only a count can be read back, never a cell.
+     * @param {string} userId @param {string} tag @param {number} windowMs
+     * @returns {Promise<{ count: number, leftMs: number }>}
+     */
+    noteCell: async (userId, tag, windowMs) => {
+      await redis.pfadd(cellsKey(userId), tag);
+      await redis.pexpire(cellsKey(userId), windowMs, 'NX');
+      const [count, left] = await Promise.all([
+        redis.pfcount(cellsKey(userId)),
+        redis.pttl(cellsKey(userId)),
+      ]);
+      return { count, leftMs: Math.max(1, left) };
+    },
+
+    /**
+     * Records a discarded implausible ping and returns how many fall in the last `windowMs`.
+     * @param {string} userId @param {number} windowMs
+     */
+    noteAnomaly: async (userId, windowMs) => {
+      const now = Date.now();
+      const results = await redis
+        .multi()
+        .zadd(anomKey(userId), now, `${now}:${Math.random().toString(36).slice(2, 8)}`)
+        .zremrangebyscore(anomKey(userId), '-inf', now - windowMs)
+        .zcard(anomKey(userId))
+        .pexpire(anomKey(userId), windowMs)
+        .exec();
+      return Number(results?.[2]?.[1] ?? 0);
+    },
+
+    /** Everything kept for a user, for account deletion. @param {string} userId */
+    purge: async (userId) => {
+      await redis.del(
+        nearKey(userId),
+        cellsKey(userId),
+        freezeKey(userId),
+        anomKey(userId),
+        pingKey(userId),
+      );
+    },
+
+    /**
+     * The viewer's snapshot of who was around at their last accepted ping (ids and bands).
+     * @param {string} viewerId
+     * @returns {Promise<{ sessionId: string, pingedAt: number, items: { id: string, band: 'very_close' | 'nearby' | 'around', now: boolean }[] } | null>}
+     */
+    snapshot: async (viewerId) => {
+      const raw = await redis.get(nearKey(viewerId));
+      return raw ? JSON.parse(raw) : null;
+    },
+
+    /**
+     * @param {string} viewerId @param {object} value @param {number} ttlMs
+     */
+    saveSnapshot: async (viewerId, value, ttlMs) => {
+      await redis.set(nearKey(viewerId), JSON.stringify(value), 'PX', Math.max(1, ttlMs));
+    },
+
+    /**
+     * The live sessions of many users, in one round trip (read-time eligibility). Missing or
+     * expired sessions are absent.
+     * @param {readonly string[]} userIds
+     * @returns {Promise<Map<string, LiveSession>>}
+     */
+    sessions: async (userIds) => {
+      const found = new Map();
+      if (userIds.length === 0) return found;
+      const raws = await redis.mget(userIds.map(userKey));
+      const now = Date.now();
+      for (const [i, id] of userIds.entries()) {
+        const raw = raws.at(i);
+        if (!raw) continue;
+        /** @type {LiveSession} */
+        const value = JSON.parse(raw);
+        if (value.endsAt > now) found.set(id, value);
+      }
+      return found;
     },
 
     /**
@@ -105,7 +215,7 @@ export function createLiveStore(redis) {
       if (live) clusters.add(JSON.parse(live).cluster);
       const multi = redis.multi();
       for (const c of clusters) multi.zrem(geoKey(c), userId).zrem(expKey(c), userId);
-      multi.del(userKey(userId), pingKey(userId));
+      multi.del(userKey(userId), pingKey(userId), nearKey(userId));
       await multi.exec();
     },
 

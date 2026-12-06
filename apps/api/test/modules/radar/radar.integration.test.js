@@ -41,7 +41,12 @@ describe('radar session, position, zones and events (Phase 18, Stage 2)', () => 
 
   beforeAll(async () => {
     b = await startBackend(
-      { RADAR_ENABLED: 'true', RADAR_PING_MIN_SECONDS: '1', RADAR_ZONES_MAX: '3' },
+      {
+        RADAR_ENABLED: 'true',
+        RADAR_PING_MIN_SECONDS: '1',
+        RADAR_ZONES_MAX: '3',
+        RADAR_MAX_SPEED_MPS: '200',
+      },
       { logStream: { write: (line) => void logLines.push(line) } },
     );
     mod = await (await b.createStaff('moderator')).login();
@@ -164,20 +169,20 @@ describe('radar session, position, zones and events (Phase 18, Stage 2)', () => 
     // Too soon: the answer is the current state, the stored cell is unchanged.
     const cell = JSON.parse((await redis.get(`radar:u:${user.id}`)) ?? '{}').cell;
     expect(cell).toBe(encodeCell(HOME.lat, HOME.lng));
-    const soon = await ping(user, north(10));
+    const soon = await ping(user, north(1));
     expect(soon.status).toBe(200);
     expect(JSON.parse((await redis.get(`radar:u:${user.id}`)) ?? '{}').cell).toBe(cell);
     // After the interval it moves.
     await pause(1_100);
-    expect((await ping(user, north(10))).status).toBe(200);
+    expect((await ping(user, north(1))).status).toBe(200);
     expect(JSON.parse((await redis.get(`radar:u:${user.id}`)) ?? '{}').cell).toBe(
-      encodeCell(north(10).lat, HOME.lng),
+      encodeCell(north(1).lat, HOME.lng),
     );
     // Stopping removes the person at once, and a second stop changes nothing.
     expect((await b.call('DELETE', '/v1/radar/session', { token: user.token })).body.state).toBe(
       'off',
     );
-    expect(await around(north(10))).not.toContain(user.id);
+    expect(await around(north(1))).not.toContain(user.id);
     expect((await b.call('DELETE', '/v1/radar/session', { token: user.token })).status).toBe(200);
   }, 120_000);
 
