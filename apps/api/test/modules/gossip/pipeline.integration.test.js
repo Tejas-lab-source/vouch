@@ -299,7 +299,7 @@ describe('gossip pipeline (Phase 19)', () => {
     ).toEqual([]);
     const visible = await g.readerSees(reader);
     expect(visible.filter((p) => ids.includes(p.id))).toEqual([]);
-    console.log(`GOSSIP_RED_TEAM_E2E published=0 of ${ids.length}`);
+    process.stdout.write(`GOSSIP_RED_TEAM_E2E published=0 of ${ids.length}\n`);
   });
 
   it('safe sentences are published (sample), and the rate is measured', async () => {
@@ -310,7 +310,7 @@ describe('gossip pipeline (Phase 19)', () => {
       const { row } = await g.postAndSettle(user, text.length < 10 ? `${text} ........` : text);
       if (row.status === 'live') live += 1;
     }
-    console.log(`GOSSIP_SAFE_E2E live=${live} of ${sample.length}`);
+    process.stdout.write(`GOSSIP_SAFE_E2E live=${live} of ${sample.length}\n`);
     expect(live / sample.length).toBeGreaterThan(0.9);
   });
 

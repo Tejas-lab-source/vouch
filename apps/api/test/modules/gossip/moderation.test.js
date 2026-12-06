@@ -93,8 +93,8 @@ describe('safe corpus (false positives)', () => {
     const blocked = SAFE.filter((text) => layer1(text) !== null);
     const rate = blocked.length / SAFE.length;
     // Printed so the completion report can quote it.
-    console.log(
-      `GOSSIP_SAFE_FALSE_POSITIVES ${blocked.length}/${SAFE.length} (${(rate * 100).toFixed(2)}%)`,
+    process.stdout.write(
+      `GOSSIP_SAFE_FALSE_POSITIVES ${blocked.length}/${SAFE.length} (${(rate * 100).toFixed(2)}%)\n`,
     );
     expect(rate).toBeLessThan(0.02);
   });
@@ -157,6 +157,7 @@ describe('normaliser', () => {
 /** @param {Partial<Record<string, number>>} [scores] @param {string[]} [flagged] */
 function modelAnswer(scores = {}, flagged = []) {
   const categories = Object.fromEntries(MODEL_CATEGORIES.map((c) => [c, flagged.includes(c)]));
+  // eslint-disable-next-line security/detect-object-injection -- fixed category names
   const category_scores = Object.fromEntries(MODEL_CATEGORIES.map((c) => [c, scores[c] ?? 0.001]));
   return { results: [{ flagged: flagged.length > 0, categories, category_scores }] };
 }
