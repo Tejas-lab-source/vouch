@@ -1,6 +1,6 @@
 # ADR 0077: Gossip in the club feed (Phase 19)
 
-Status: accepted — pending owner review (written under the Phase 19 single-run approval, 2026-12-06).
+Status: accepted — pending owner review (written under the Phase 19 single-run approval, 2026-12-06). **As built:** see the last section.
 
 ## Context
 
@@ -25,3 +25,10 @@ Approved Gossip posts should also appear in `GET /v1/feed`, but they must never 
 
 - Clubs depends on Gossip's public API (one direction; Gossip does not depend on clubs).
 - A feed test checks the label, the 1-hour delay, the per-page cap, the hide setting and both flags.
+
+## As built
+
+- The cap is `ceil(club items on the page / 3)`, never more than `GOSSIP_FEED_PER_PAGE` (default 2). When the page has no club items at all, up to `GOSSIP_FEED_PER_PAGE` Gossip items are shown. `GOSSIP_FEED_PER_PAGE=0` turns Gossip off in the feed.
+- The Gossip items come from `feedItems` in Gossip's public API, ranked by unique reactors (then newest). `feedItems` keeps a small in-memory per-college cache for `GOSSIP_FEED_CACHE_SECONDS` (default 30); the viewer's own hide setting, blocks and reports are applied after the cache read, so they are never stale.
+- The web feed places the first Gossip card after the second club post (or after all of them when there are fewer than two); the mobile feed keeps the club list as it was and the Gossip tab is the place to read Gossip on mobile.
+- The card carries the "☕ Gossip" label and its own style (`w-gossip-card--feed`); it never shows an author, and its reaction bar works in place.

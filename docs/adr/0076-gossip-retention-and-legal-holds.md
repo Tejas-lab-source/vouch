@@ -24,5 +24,5 @@ Anonymous posts are personal data of their author (we hold the author id). We sh
 
 ## Consequences
 
-- The nightly `gossip.tick` job (expiry, purge) is the only place deletes happen. It skips held rows and is idempotent.
+- Only the Gossip jobs delete (expiry, purge). They skip held rows and are idempotent. **As built:** `gossip.tick` runs every 10 minutes (expires posts past `GOSSIP_POST_TTL_HOURS` and sets their purge date `GOSSIP_PURGE_DAYS` ahead, holds posts stuck in `pending`, publishes the queue gauges); `gossip.nightly` runs at 03:17 UTC (purges what is due, never under a legal hold, and re-checks every nickname against the college's real names). A re-scan of live posts runs as `gossip.rescan` when the blocklist or the nicknames change.
 - The privacy notice draft lists these periods (DRAFT — pending lawyer review).

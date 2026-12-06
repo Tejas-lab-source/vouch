@@ -158,3 +158,12 @@ profile card plus a band chip and "Active recently". Strings are the `radar.*` k
 - Only fields that exist in our data are shown.
 - Report and Block are reachable on every profile and chat.
 - Radar shows rings only: never a map, a distance, a number of people or a direction.
+
+## Gossip (Phase 19)
+
+A text-only tab with the tab name from `GOSSIP_DISPLAY_NAME` (default "Gossip") and the cup icon (☕). The tab, the feed cards and the settings row appear only while `gossip.v1` is on.
+
+- **Cards** carry a nickname, an age ("3h"), the text and the five reactions (😂 🔥 😮 ☕ 👀) with counts; there is no avatar, no author and no comment box. The card in the club feed has its own tint and the label "☕ Gossip" so it never looks like a club post.
+- **Composer:** tappable nickname chips, a character counter, live hints that name the rule (never the word), and a "Checking your post…" state. Results say which rule to fix; self-harm and sexual-violence posts get a kind support screen with helplines from configuration.
+- **Consent** is a one-time screen with the exact line "Anonymous to students. Not anonymous to Vouch. Threats and illegal content will be acted on and may be shared with authorities." and a DRAFT marker until a lawyer approves it.
+- Targets are 44 px or more, reactions are real buttons with `aria-pressed` and counts in their names, and nothing relies on colour alone.

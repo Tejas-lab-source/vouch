@@ -1342,6 +1342,16 @@ It is the only place that touches a position, and only for a moment.
   only (a CI check keeps background location out).
 - **Switch.** Everything is behind the runtime flag `radar.v1` (off in production). Runbook: `docs/runbooks/radar.md`.
 
+## 15B. Gossip ☕ (Phase 19)
+
+Gossip (ADRs 0072 to 0078) is a module with the usual layers; it depends on `identity` and `safety`, and `clubs` and `admin` depend on its public API. It is off by default (`gossip.v1`).
+
+- **Write path.** `POST /v1/gossip/posts` creates a `pending` post and runs Layer 1 (identity filter) and Layer 1b (blocklist) in the request. A block ends there (the post is stored as `blocked` with only a category, for the repeat-offender count and legal retention). Otherwise `gossip.moderate` runs Layer 2 (the text-moderation adapter) in the worker with retries. Only a clean answer from all three layers sets `live`; a database CHECK refuses `live` unless `layer1_ok`, `layer1b_ok` and `layer2_ok` are all true or a moderator decided. Any failure holds the post for staff (fail closed).
+- **Anonymity.** `author_id` lives only in `gossip.posts`; no endpoint, socket, event, push, feed item or export of another person returns it. An admin can reveal it through one audited route (`platform.pii_access_log` plus the audit log). A test scans every user-facing response and the outbox for author ids.
+- **Reads.** `GET /v1/gossip` (own college, `live`, not hidden, not expired, minus blocked authors and posts the viewer reported) and the club feed through `feedItems` (clubs depends on Gossip's API, never the reverse). Real student names for the name filter come from the published view `profiles.gossip_names_v`; nicknames are a global list with a per-college switch.
+- **Background.** `gossip.tick` (every 10 minutes: expire, hold stale `pending`, gauges), `gossip.nightly` (purge, nickname check), `gossip.rescan` (blocklist or nickname change). Metrics `vouch_gossip_*`; Grafana dashboard and three alerts in `infra/grafana`.
+- **Privacy.** Gossip routes write no request logs, bodies or validation values; Sentry is scrubbed; only the post text goes to the moderation provider. Restrictions reuse the Phase 18 mechanism (`feature='gossip'`).
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions
