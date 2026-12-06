@@ -2,9 +2,10 @@
 import { CLUB_CATEGORIES as CATEGORIES, useClubFeedEnabled, useFeed } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Illustration, Skeleton } from '@vouch/ui-web';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
+import { GossipCard } from '../../widgets/gossip/GossipCard.jsx';
 
 /**
  * A row of toggle buttons for one filter.
@@ -40,6 +41,7 @@ export function FeedPage() {
     ...(category ? { category } : {}),
     scope,
   });
+  const gossip = /** @type {any[]} */ (feed.gossip ?? []);
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
 
   return (
@@ -97,7 +99,10 @@ export function FeedPage() {
           action={<Button onClick={() => void feed.refetch()}>{t('common.retry')}</Button>}
         />
       ) : null}
-      {feed.isSuccess && feed.pinned.length === 0 && feed.posts.length === 0 ? (
+      {feed.isSuccess &&
+      feed.pinned.length === 0 &&
+      feed.posts.length === 0 &&
+      gossip.length === 0 ? (
         <EmptyState
           art={<Illustration name="campus" className="w-empty-art" />}
           title={t('feed.empty.title')}
@@ -112,9 +117,16 @@ export function FeedPage() {
         </section>
       ) : null}
       <section className="w-stack" aria-label={t('feed.title')}>
-        {feed.posts.map((post) => (
-          <PostCard key={post.postId} post={post} />
+        {feed.posts.map((post, index) => (
+          <Fragment key={post.postId}>
+            <PostCard post={post} />
+            {/* Approved Gossip posts (a delayed, capped few) sit after the first club posts. */}
+            {index === 1 ? gossip.map((g) => <GossipCard key={g.id} post={g} compact />) : null}
+          </Fragment>
         ))}
+        {feed.posts.length < 2
+          ? gossip.map((g) => <GossipCard key={g.id} post={g} compact />)
+          : null}
       </section>
       {feed.hasNextPage ? (
         <Button

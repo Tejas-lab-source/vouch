@@ -1073,3 +1073,78 @@ h2.w-title {
     display: none;
   }
 }
+
+/* Phase 19: Gossip. Direction E tokens only; the feed card is visibly distinct from club posts. */
+.w-gossip-card {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+}
+.w-gossip-card--feed {
+  border-style: dashed;
+  background: var(--color-surface-alt, var(--color-surface));
+}
+.w-gossip-card__tag {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--text-sm, 0.875rem);
+}
+.w-gossip-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3, 0.75rem);
+}
+.w-gossip-card__body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.w-gossip-card__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+  align-items: center;
+}
+.w-gossip-react,
+.w-gossip-report,
+.w-chip-button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-3, 0.75rem);
+  border: 1px solid var(--color-border, currentColor);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.w-gossip-react--on,
+.w-chip-button--on {
+  background: var(--color-accent-soft, var(--color-surface-alt));
+  border-color: var(--color-accent, currentColor);
+}
+.w-gossip-report {
+  margin-inline-start: auto;
+  border-color: transparent;
+  text-decoration: underline;
+}
+.w-gossip-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 0.5rem);
+}
+.w-gossip-hints {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  color: var(--color-warning, inherit);
+}
+.w-gossip-consent {
+  font-weight: 600;
+}
+.w-gossip-status--live {
+  color: var(--color-success, inherit);
+}
+.w-gossip-status--not_published,
+.w-gossip-status--expired {
+  color: var(--color-muted, inherit);
+}

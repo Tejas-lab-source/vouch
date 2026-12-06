@@ -126,6 +126,8 @@ export function useFeed(filters = {}) {
   return {
     ...query,
     pinned: pages[0]?.pinned ?? [],
+    // Phase 19: approved Gossip posts, first page only, each shown as a distinct card.
+    gossip: /** @type {any[]} */ (/** @type {any} */ (pages[0])?.gossip ?? []),
     posts: pages.flatMap((page) => page.items),
   };
 }

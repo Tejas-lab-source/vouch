@@ -196,3 +196,26 @@ export {
   useUpdateRadarSettings,
   useWave,
 } from './radar/index.js';
+// Phase 19: Gossip.
+export {
+  GOSSIP_FLAG,
+  GOSSIP_REACTIONS,
+  GOSSIP_REPORT_REASONS,
+  gossipErrorKind,
+  gossipKeys,
+  useCreateGossipPost,
+  useDeleteGossipPost,
+  useGossipComposer,
+  useGossipConsent,
+  useGossipEnabled,
+  useGossipHints,
+  useGossipName,
+  useGossipNicknames,
+  useGossipPosts,
+  useGossipReaction,
+  useGossipSettings,
+  useGossipSupport,
+  useMyGossipPosts,
+  useReportGossipPost,
+  useUpdateGossipSettings,
+} from './gossip/index.js';
