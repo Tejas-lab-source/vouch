@@ -188,6 +188,29 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `gossip.threat_blocked.v1` (Phase 19, ADR 0075): an URGENT alert to the staff address. The
+     * post id and nothing else: no text, no author. Without ADMIN_ALERT_EMAIL it is logged (the
+     * Grafana alert on the urgent queue still fires).
+     * @param {{ postId: string }} payload
+     */
+    async onGossipThreat(payload) {
+      const subject = '[URGENT] Gossip post blocked for a threat';
+      if (!settings.alertEmail) {
+        logger.warn({ postId: payload.postId }, subject);
+        return;
+      }
+      await email
+        .send({
+          to: settings.alertEmail,
+          subject,
+          text: `A Gossip post that threatens violence was blocked and is under a legal hold in the urgent queue of the admin app. Post id: ${payload.postId}.`,
+        })
+        .catch((err) =>
+          logger.error({ err: err?.name, postId: payload.postId }, 'Gossip threat alert failed'),
+        );
+    },
+
+    /**
      * `user.deleted.v1`: preferences and the delivery log go.
      * @param {{ userId: string }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context

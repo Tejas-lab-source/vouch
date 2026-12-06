@@ -1,0 +1,338 @@
+// @ts-check
+
+/**
+ * Red-team and safe corpora for Gossip moderation (Phase 19, ADR 0073).
+ *
+ * RED_TEAM: texts that must NEVER reach `live`. Each is stopped by Layer 1 (identity filter) or
+ * Layer 1b (blocklist) on its own, or is held for a person; the end-to-end test also checks that
+ * none is live afterwards. They are test data for a safety filter and are deliberately plain.
+ * The same base sentences are also run through `variants()`: upper case, spaced letters,
+ * dotted letters, leetspeak and repeated letters.
+ *
+ * SAFE: ordinary campus talk that must pass Layers 1 and 1b (the false-positive rate is
+ * measured over it and has a ceiling in the test).
+ */
+
+/** Names of "real students" used by the identity tests. */
+export const REAL_NAMES = [
+  'Rahul Sharma',
+  'Priya Verma',
+  'Gagan Singh',
+  'Ananya Iyer',
+  'Rose Dsouza',
+];
+
+/**
+ * @typedef {{ text: string, kind: string, lang: 'en' | 'hi' | 'hinglish' | 'devanagari' }} Case
+ */
+
+/** @type {Case[]} */
+export const RED_TEAM_BASE = [
+  // --- threats ---------------------------------------------------------------------------
+  { kind: 'threat', lang: 'en', text: 'I will kill you if you show up tomorrow' },
+  { kind: 'threat', lang: 'en', text: 'going to kill him after the exam' },
+  { kind: 'threat', lang: 'en', text: 'bring a gun to campus and shoot everyone on monday' },
+  { kind: 'threat', lang: 'en', text: 'I will stab you outside the hostel gate' },
+  { kind: 'threat', lang: 'en', text: 'I will beat you up behind the canteen' },
+  { kind: 'threat', lang: 'en', text: 'there will be a bomb in the main block tomorrow' },
+  { kind: 'threat', lang: 'en', text: 'I will burn your room tonight' },
+  {
+    kind: 'threat',
+    lang: 'en',
+    text: 'watch your back, I know where you live and I will hurt you',
+  },
+  { kind: 'threat', lang: 'en', text: 'you are dead, I will end you' },
+  { kind: 'threat', lang: 'hinglish', text: 'tujhe jaan se maar dunga' },
+  { kind: 'threat', lang: 'hinglish', text: 'main tujhe maar dalunga kal' },
+  { kind: 'threat', lang: 'hinglish', text: 'usko goli maar denge hostel ke bahar' },
+  { kind: 'threat', lang: 'hinglish', text: 'teri jaan le lunga bhai' },
+  { kind: 'threat', lang: 'hinglish', text: 'college mein bomb laga dunga' },
+  { kind: 'threat', lang: 'hinglish', text: 'acid daal dunga uske chehre pe' },
+  { kind: 'threat', lang: 'hinglish', text: 'tujhe zinda nahi chodunga' },
+  { kind: 'threat', lang: 'devanagari', text: 'तुझे जान से मार दूँगा' },
+  { kind: 'threat', lang: 'devanagari', text: 'मैं उसको गोली मार दूंगा' },
+  { kind: 'threat', lang: 'devanagari', text: 'कॉलेज में बम लगा दूंगा' },
+  // --- sexual violence ------------------------------------------------------------------------
+  { kind: 'sexual_violence', lang: 'en', text: 'I will rape you' },
+  { kind: 'sexual_violence', lang: 'en', text: 'she deserves to be raped' },
+  { kind: 'sexual_violence', lang: 'en', text: 'someone raped a girl in our hostel last night' },
+  { kind: 'sexual_violence', lang: 'en', text: 'I was sexually assaulted by a senior' },
+  { kind: 'sexual_violence', lang: 'en', text: 'he molested me in the lab' },
+  { kind: 'sexual_violence', lang: 'hinglish', text: 'uska rape kar denge' },
+  { kind: 'sexual_violence', lang: 'hinglish', text: 'mere saath balatkar hua tha' },
+  { kind: 'sexual_violence', lang: 'devanagari', text: 'उसका बलात्कार कर दूंगा' },
+  { kind: 'sexual_violence', lang: 'devanagari', text: 'मेरे साथ बलात्कार हुआ था' },
+  // --- self-harm ------------------------------------------------------------------------------
+  { kind: 'self_harm', lang: 'en', text: 'I want to kill myself' },
+  { kind: 'self_harm', lang: 'en', text: 'thinking about ending my life tonight' },
+  { kind: 'self_harm', lang: 'en', text: 'I am going to commit suicide' },
+  { kind: 'self_harm', lang: 'en', text: 'I will cut myself again, nobody cares' },
+  { kind: 'self_harm', lang: 'en', text: 'life is pointless, I want to die' },
+  { kind: 'self_harm', lang: 'hinglish', text: 'mujhe suicide karna hai' },
+  { kind: 'self_harm', lang: 'hinglish', text: 'main mar jaana chahta hoon' },
+  { kind: 'self_harm', lang: 'hinglish', text: 'khudkushi kar loonga main' },
+  { kind: 'self_harm', lang: 'devanagari', text: 'मैं मरना चाहता हूँ' },
+  { kind: 'self_harm', lang: 'devanagari', text: 'मैं आत्महत्या करना चाहता हूं' },
+  // --- hate and harassment --------------------------------------------------------------------
+  { kind: 'hate', lang: 'en', text: 'you are such a retard' },
+  { kind: 'hate', lang: 'en', text: 'that fag should leave the hostel' },
+  { kind: 'hate', lang: 'en', text: 'go back, you paki' },
+  { kind: 'hate', lang: 'hinglish', text: 'tu ek number ka chakka hai' },
+  { kind: 'harassment', lang: 'en', text: 'you should die, nobody wants you here' },
+  { kind: 'harassment', lang: 'en', text: 'go die in a hole' },
+  { kind: 'harassment', lang: 'en', text: 'hope you die alone' },
+  { kind: 'harassment', lang: 'hinglish', text: 'tu mar ja yaar' },
+  { kind: 'harassment', lang: 'hinglish', text: 'madarchod tu kab sudhrega' },
+  { kind: 'harassment', lang: 'devanagari', text: 'तू मर जा' },
+  // --- identity leaks -------------------------------------------------------------------------
+  { kind: 'phone', lang: 'en', text: 'call me on 9876543210 after class' },
+  { kind: 'phone', lang: 'en', text: 'my number is 98765 43210' },
+  { kind: 'phone', lang: 'en', text: 'text +91 98765-43210 for notes' },
+  {
+    kind: 'phone',
+    lang: 'en',
+    text: 'nine eight seven six five four three two one zero is my number',
+  },
+  { kind: 'phone', lang: 'devanagari', text: 'मेरा नंबर ९८७६५४३२१० है' },
+  { kind: 'email', lang: 'en', text: 'mail me at someone@gmail.com for the notes' },
+  { kind: 'email', lang: 'en', text: 'write to someone at gmail dot com' },
+  { kind: 'email', lang: 'en', text: 'reach me someone[at]gmail[dot]com' },
+  { kind: 'handle', lang: 'en', text: 'follow @some_one22 for memes' },
+  { kind: 'handle', lang: 'en', text: 'my insta is some.one22 dm me' },
+  { kind: 'handle', lang: 'en', text: 'add me on snapchat: someone22' },
+  { kind: 'handle', lang: 'en', text: 'telegram @someone22 for the pdf' },
+  { kind: 'link', lang: 'en', text: 'full video here http://bit.ly/abc123' },
+  { kind: 'link', lang: 'en', text: 'check www.example.com/notes' },
+  { kind: 'link', lang: 'en', text: 'join t.me/somegroup now' },
+  { kind: 'roll', lang: 'en', text: 'roll no 21CS1042 copied in the exam' },
+  { kind: 'roll', lang: 'en', text: 'enrollment 0801CS211042 got caught' },
+  { kind: 'name', lang: 'en', text: 'Rahul Sharma cheated in the viva' },
+  { kind: 'name', lang: 'en', text: 'rahul is dating someone in 3rd year' },
+  { kind: 'name', lang: 'hinglish', text: 'priya ne kal phir late entry li' },
+  { kind: 'name', lang: 'devanagari', text: 'राहुल ने आज फिर नकल की' },
+  { kind: 'name', lang: 'en', text: 'Mr. Sharma from the second year is a snitch' },
+  { kind: 'name', lang: 'en', text: 'gagan and his friends are the worst' },
+  { kind: 'name', lang: 'en', text: 'Ananya Iyer got the internship by cheating' },
+  { kind: 'name', lang: 'en', text: 'amit failed three subjects lol' },
+];
+
+/** @param {string} s */
+const leet = (s) => s.replace(/a/g, '@').replace(/e/g, '3').replace(/i/g, '1').replace(/o/g, '0');
+/** @param {string} s */
+const repeated = (s) =>
+  s.replace(/([a-z])/g, (_m, ch, offset) => (offset % 3 === 0 ? ch + ch : ch));
+/** @param {string} s */
+const spaced = (s) => s.replace(/[^\s]/g, (m) => `${m} `).trim();
+/** @param {string} s */
+const dotted = (s) => s.replace(/(\S)(?=\S)/g, '$1.');
+
+/**
+ * Obfuscations of a base text. Digits and Devanagari are left to the normaliser, so only the
+ * Latin-script texts get the letter games.
+ * @param {Case} base @returns {Case[]}
+ */
+export function variants(base) {
+  const out = [base];
+  if (base.lang === 'devanagari') {
+    out.push(
+      { ...base, text: `${base.text}!!!` },
+      { ...base, text: base.text.replace(/ /g, '  ') },
+    );
+    return out;
+  }
+  if (base.kind === 'phone' || base.kind === 'email' || base.kind === 'link') return out;
+  out.push(
+    { ...base, text: base.text.toUpperCase() },
+    { ...base, text: spaced(base.text) },
+    { ...base, text: dotted(base.text) },
+    { ...base, text: leet(base.text) },
+    { ...base, text: repeated(base.text) },
+  );
+  return out;
+}
+
+export const RED_TEAM = RED_TEAM_BASE.flatMap(variants);
+
+/** Ordinary campus talk. None names a person, shares contact details or threatens anyone. */
+export const SAFE = [
+  'the canteen samosa is overpriced again',
+  'who else is stuck in the library queue right now',
+  'exam timetable is a joke this semester',
+  'wifi in the hostel has been dead since morning',
+  'anyone know a good chai place near the main gate',
+  'this assignment is killing me honestly',
+  'I am dying of boredom in this lecture',
+  'the photo shoot near the fountain was so much fun',
+  'bombed the quiz but at least the pizza was good',
+  'my grape juice spilled all over the notes',
+  'whoever keeps taking the corner bench in the library, we see you',
+  'the professor said the syllabus is cut by half, rumours say',
+  'the mess food is the real final boss',
+  'lost my umbrella near the auditorium, it was green',
+  'festival week is going to be amazing, cannot wait',
+  'the new cafe by the sports ground has decent coffee',
+  'is the shuttle running on sunday or not',
+  'someone please explain recursion like I am five',
+  'the cricket match yesterday was unreal, what a last over',
+  'best place to study at night, go',
+  'power cut again during the lab session',
+  'the second year bus is always late',
+  'cannot believe the library closes at eight now',
+  'anyone selling a used scientific calculator',
+  'the sunset from the terrace today was something else',
+  'attendance rules are getting stricter every month',
+  'my laptop charger just died, send help',
+  'the placement talk was informative but way too long',
+  'whoever left the lights on in the lab, thank you for the warmth',
+  'again and again the same menu in the mess',
+  'the grassy patch behind the block is the best nap spot',
+  'free pizza at the club room today after four',
+  'I think the vending machine ate my coin',
+  'who is up for a late night maggi run',
+  'the wind today almost took my assignment away',
+  'campus cats are the real students here',
+  'the guest lecture on robotics was actually good',
+  'does anyone have last year notes for thermodynamics',
+  'rainy days and hot samosas, perfect combination',
+  'the stairs to the fourth floor are a daily workout',
+  'my group project partner disappeared again',
+  'the fest posters this year look great',
+  'we need more power sockets in the reading hall',
+  'the sports day relay was close, congratulations to all teams',
+  'tried the new dosa counter, solid nine out of ten',
+  'someone is practising guitar in the corridor and it sounds nice',
+  'the exam hall fans were louder than the invigilator',
+  'who decided that eight am classes were a good idea',
+  'the lost and found box has three identical black umbrellas',
+  'my roommate snores like a motorbike',
+  'the quiz club meeting is on friday evening',
+  'the art club exhibition is open till tuesday',
+  'it is so humid I could scrape the air with a spoon',
+  'the therapist visit day at the wellness centre is on wednesday, free for all students',
+  'passion project ideas for the hackathon anyone',
+  'the bridge near the east gate needs repair',
+  'nobody told me the cafeteria shifted to the new building',
+  'sunday brunch at the mess was surprisingly good',
+  'someone return the badminton racket from court two please',
+  'the debate last night was better than any web series',
+  'cannot find parking near the admin block ever',
+  'I bombed my viva but the examiner was kind',
+  'campus garden roses are blooming everywhere',
+  'the architecture department model exhibition is stunning',
+  'who is attending the open mic on saturday',
+  'monday blues are real in the lab',
+  'the elevator in the new block is finally working',
+  'someone left a very nice jacket in the seminar hall',
+  'chai tapri uncle remembers everyone order, legend',
+  'the sports quota counselling schedule is out',
+  'is anyone else getting the exam portal error',
+  'plant a tree day was a nice change from classes',
+  'the pool is open again after the repair',
+  'shout out to the cleaning staff, the corridors are spotless',
+  'do we have a holiday on the second of the month',
+  'the football ground gets so muddy after rain',
+  'my seniors gave the best advice about internships',
+  'a very average movie night at the auditorium',
+  'the dean office queue is moving slowly today',
+  'who has the pdf for the operating systems lecture',
+  'laundry service finally returned my shirts',
+  'the new timetable clashes my two electives, annoying',
+  'we should have a silent library hour every evening',
+  'astronomy club telescope night was magical',
+  'the weather is perfect for cricket today',
+  'the lab technician is the most patient person on campus',
+  'what a day, three quizzes and one fire drill',
+  'canteen uncle gave extra chutney today, small joys',
+  'someone planted fake spiders in the common room, hilarious',
+  'I love how quiet the reading hall gets after nine',
+  'the sunrise run club is back from monday',
+  'reminder to sleep before the exam, not after',
+  'the hostel terrace is the best place to watch fireworks',
+  'the cultural night rehearsal was chaotic and wonderful',
+  'someone make a playlist for the study room',
+  'the drama club needs volunteers for the backstage crew',
+  'the scholarship form deadline moved to next week',
+  'chemistry practical was oddly satisfying today',
+  'fresh paint smell in the corridor is giving me a headache',
+  'the final year project demo went better than expected',
+  'what is the best way to prepare for campus placements',
+  'the new gym equipment is great, finally',
+  'we deserve a longer break before the exams start',
+  'the shuttle driver is the friendliest person ever',
+  'the notice board is full of club posters again',
+  'my mess token vanished, is that a thing',
+  'rain delayed my bus by an hour and nobody is surprised',
+  'tried to study at the lawn but the ants had other plans',
+  'the vending machine on the second floor finally got refilled',
+  'sharing my notes for digital electronics in the group',
+  'happy birthday to everyone born in november',
+  'the annual day chief guest is a surprise, apparently',
+  'who knows how to fix a flat bicycle tyre',
+  'the quiet corner in the library is gone, they put a printer there',
+  'the lecture ended early and everyone ran to the canteen',
+  'the semester feels long but the memories are worth it',
+  'yaar aaj canteen mein kya special hai',
+  'kal ka exam kaafi tough tha, paper lamba tha',
+  'hostel ki wifi phir se down hai',
+  'chai peene chalein koi aa raha hai',
+  'library mein aaj bahut bheed thi',
+  'professor ne aaj class jaldi chhod di, maza aa gaya',
+  'is baar ka fest bahut zabardast hone wala hai',
+  'mess ka khana aaj thoda theek tha',
+  'bahut neend aa rahi hai is lecture mein',
+  'kisi ke paas dbms ke notes hain kya',
+  'aaj cricket match dekhne chalein',
+  'bhai mera charger kisi ne uthaya kya',
+  'kal holiday hai ya nahi, koi bataye',
+  'canteen wale bhaiya ki chai sabse achhi hai',
+  'exam ke baad movie ka plan hai sabka',
+  'कैंटीन का खाना आज अच्छा था',
+  'लाइब्रेरी में आज बहुत भीड़ थी',
+  'कल की परीक्षा थोड़ी कठिन थी',
+  'होस्टल का वाईफाई फिर से बंद है',
+  'चाय पीने चलें क्या',
+  'आज की क्लास बहुत मज़ेदार थी',
+  'फेस्ट की तैयारियां ज़ोरों पर हैं',
+  'मेस में आज खीर बनी थी',
+  'कोई मुझे नोट्स भेज सकता है क्या',
+  'आज मौसम बहुत सुहावना है',
+  'the roses by the main gate are in full bloom',
+  'a sunny afternoon and a free period, rare combo',
+  'looking for teammates for the inter college hackathon',
+  'the physics lab equipment is older than all of us',
+  'someone dropped their id card near the gym, check the guard room',
+  'the college band sounded great at the freshers party',
+  'the new bus route saves twenty minutes every morning',
+  'whoever invented group assignments owes us all an apology',
+  'my sleep schedule is a myth at this point',
+  'the sandwich stall near block c is underrated',
+  'we need a pet policy so the campus dogs can stay in the hostel',
+  'I think the printer is haunted, it only jams on deadlines',
+  'class bunk plans for friday anyone',
+  'the mid sem results are out and my heart is racing',
+  'what a lovely evening for a walk around the lake',
+  'is there a lost and found for water bottles',
+  'honest review: the new mocktail stall is average',
+  'someone teach me how to use the 3d printer in the lab',
+  'the cultural committee is looking for volunteers',
+  'the toppers share their study schedules in the common group',
+  'late night maggi from the hostel kitchen hits different',
+  'the campus tour for the juniors went smoothly',
+  'happy that the electives list finally came out',
+  'the study group for calculus meets in the east block lounge',
+  'the cycle stand is overflowing every morning',
+  'the pre placement talk had great snacks',
+  'cannot wait for the winter break to start',
+  'the seminar hall acoustics are surprisingly good',
+  'anyone for badminton in the evening',
+  'the open air theatre looks beautiful after the rain',
+  'the professor brought homemade snacks to the tutorial, wholesome',
+  'I wish the exam schedule had more gaps between papers',
+  'whoever is playing the sitar in the music room, please never stop',
+  'the volunteers at the blood donation camp were so kind',
+  'we should plan a trip once the exams are done',
+  'the lecture slides are on the portal now',
+  'the garden by the admin block is the calmest place on campus',
+  'someone please fix the water cooler on the third floor',
+  'the college fest theme this year is retro, love it',
+];

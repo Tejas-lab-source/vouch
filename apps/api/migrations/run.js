@@ -23,6 +23,7 @@ const SOURCES = [
   '../src/modules/media/migrations/',
   '../src/modules/clubs/migrations/',
   '../src/modules/radar/migrations/',
+  '../src/modules/gossip/migrations/',
   '../src/modules/discovery/migrations/',
   '../src/modules/safety/migrations/',
   '../src/modules/matching/migrations/',

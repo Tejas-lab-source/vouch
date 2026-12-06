@@ -458,7 +458,7 @@ export const safetyPanels = [
   {
     id: 'safety.restrictions-review',
     module: 'safety',
-    title: 'Radar restrictions to review',
+    title: 'Restrictions to review (Radar and Gossip)',
     roles: ['moderator', 'admin'],
     list: {
       endpoint: 'adminListRestrictions',

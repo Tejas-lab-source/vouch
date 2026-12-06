@@ -55,6 +55,15 @@ services:
       # Phase 18: Radar is off in production until the owner confirms legal review of the
       # Radar consent text and privacy notice update (docs/legal/privacy-notice-radar-draft.md).
       - { key: RADAR_ENABLED, value: 'false' }
+      # Phase 19: Gossip is off in production until the owner completes the Gossip launch
+      # checklist (OpenAI key, lawyer review, helpline numbers, moderator coverage). With it on,
+      # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
+      - { key: GOSSIP_ENABLED, value: 'false' }
+      - { key: TEXT_MODERATION_PROVIDER, value: openai }
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: GOSSIP_SAFETY_HELP_URL, sync: false }
+      - { key: GOSSIP_SUPPORT_SELF_HARM_JSON, sync: false }
+      - { key: GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON, sync: false }
       # The address students are shown for support (a real, monitored one: the owner types it in).
       - { key: SUPPORT_EMAIL, sync: false }
       - { key: RADAR_ZONE_SECRET, sync: false }
@@ -131,6 +140,15 @@ services:
       # Phase 18: Radar is off in production until the owner confirms legal review of the
       # Radar consent text and privacy notice update (docs/legal/privacy-notice-radar-draft.md).
       - { key: RADAR_ENABLED, value: 'false' }
+      # Phase 19: Gossip is off in production until the owner completes the Gossip launch
+      # checklist (OpenAI key, lawyer review, helpline numbers, moderator coverage). With it on,
+      # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
+      - { key: GOSSIP_ENABLED, value: 'false' }
+      - { key: TEXT_MODERATION_PROVIDER, value: openai }
+      - { key: OPENAI_API_KEY, sync: false }
+      - { key: GOSSIP_SAFETY_HELP_URL, sync: false }
+      - { key: GOSSIP_SUPPORT_SELF_HARM_JSON, sync: false }
+      - { key: GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON, sync: false }
       - { key: RADAR_ZONE_SECRET, sync: false }
       - { key: RADAR_ANGLE_SECRET, sync: false }
       # Phase 16, owner decision D5: interaction tracking is off in production at launch, until

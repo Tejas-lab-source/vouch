@@ -36,6 +36,8 @@ const EXTRA_GRANTS = new Map([
   ['admin platform.pii_access_log', ['SELECT', 'INSERT']],
   // Phase 15B (ADR 0043): clubs logs staff views of a request's proof and coordinator.
   ['clubs platform.pii_access_log', ['INSERT']],
+  // Phase 19 (ADR 0073): an admin's reveal of a Gossip author is logged here.
+  ['gossip platform.pii_access_log', ['INSERT']],
 ]);
 
 /** Tables whose rows may be added and purged but never edited. */

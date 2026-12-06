@@ -12,6 +12,7 @@ import {
 import { makeModeration, REPORT_EVIDENCE } from '../application/moderation.js';
 import { makeRestrictions } from '../application/restrictions.js';
 import { makeRadarReports } from '../application/radar-reports.js';
+import { reporterWeight } from '../domain/radar-reports.js';
 import { makeCases } from '../application/cases.js';
 import { makeGrievances } from '../application/grievances.js';
 import { makePath2 } from '../application/path2.js';
@@ -225,6 +226,24 @@ export function buildSafetyHandlers(deps) {
     restrictions: {
       restrictedAmong: restrictions.restrictedAmong,
       autoRestrict: restrictions.autoRestrict,
+    },
+    /**
+     * Phase 19: how much each reporter's report counts (ADR 0078), from `reporter_standing`.
+     * Same weighting as Radar reports; the caller passes only ids (never post text).
+     * @param {readonly string[]} ids
+     * @returns {Promise<Map<string, number>>}
+     */
+    reporterWeights: async (ids) => {
+      /** @type {Map<string, number>} */
+      const out = new Map();
+      for (const id of new Set(ids)) {
+        const standing = await deps.read((/** @type {any} */ stores) => stores.cases.standing(id));
+        out.set(
+          id,
+          reporterWeight({ wrongfulReports: standing?.wrongfulReports ?? 0, eligible: true }),
+        );
+      }
+      return out;
     },
     exportFor: makeSafetyExport(deps),
     /**

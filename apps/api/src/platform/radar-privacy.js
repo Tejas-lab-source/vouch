@@ -7,8 +7,14 @@
  * or longitude looks like: the whole route is treated as sensitive.
  *
  * Radar routes: `/v1/radar/*`, `/v1/me/radar-settings` and `/v1/me/radar/*`.
+ *
+ * Phase 19 (ADR 0072): the same treatment for Gossip, where the request body is the post text
+ * and the account behind it is the secret: `/v1/gossip/*`, `/v1/me/gossip-settings`,
+ * `/v1/me/gossip/*` and the staff routes `/v1/admin/gossip/*`. No request log line, no body, no
+ * validation-error values, no error message in logs or Sentry. (The function names keep their
+ * Phase 18 spelling so every existing call site covers Gossip without change.)
  */
-const RADAR_URL = /^\/v1\/(?:me\/)?radar(?:[/?#-]|$)/;
+const RADAR_URL = /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip)(?:[/?#-]|$)/;
 
 /** @param {unknown} url @returns {boolean} */
 export function isRadarUrl(url) {

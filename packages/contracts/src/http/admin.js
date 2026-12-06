@@ -371,7 +371,7 @@ export const FeatureRestriction = z.strictObject({
   userId: PublicUserId,
   feature: RestrictableFeature,
   source: z.enum(['admin', 'auto']),
-  trigger: z.enum(['admin', 'reports', 'anomaly']),
+  trigger: z.enum(['admin', 'reports', 'anomaly', 'blocked_posts']),
   reason: z.string().min(1).max(500),
   createdAt: Timestamp,
   expiresAt: Timestamp.nullable(),
@@ -405,6 +405,9 @@ export const listRestrictions = defineEndpoint({
     ...PageQuery.shape,
     active: z.stringbool().default(true),
     review: z.enum(['pending', 'any']).default('any'),
+    feature: RestrictableFeature.optional().describe(
+      'Phase 19: only restrictions of this feature.',
+    ),
   }),
   response: { status: 200, schema: page(FeatureRestriction) },
 });
@@ -1364,7 +1367,15 @@ export const resolveGrievance = defineEndpoint({
 
 // --- Phase 15A, Stage 5: lawful requests (ADR 0036) -----------------------------------------
 
-const LawfulScope = z.enum(['account', 'contact', 'profile', 'activity', 'moderation', 'clubs']);
+const LawfulScope = z.enum([
+  'account',
+  'contact',
+  'profile',
+  'activity',
+  'moderation',
+  'clubs',
+  'gossip',
+]);
 const LawfulStatus = z.enum(['pending', 'approved', 'rejected', 'closed']);
 
 const LawfulRequest = z.strictObject({
@@ -1407,7 +1418,7 @@ export const createLawfulRequest = defineEndpoint({
     authority: z.string().trim().min(1).max(200),
     reference: z.string().trim().min(1).max(100),
     legalBasis: z.string().trim().min(1).max(500),
-    scope: z.array(LawfulScope).min(1).max(6),
+    scope: z.array(LawfulScope).min(1).max(7),
   }),
   response: { status: 201, schema: LawfulRequest },
   errors: ['NOT_FOUND', 'LAWFUL_APPROVERS_UNAVAILABLE'],

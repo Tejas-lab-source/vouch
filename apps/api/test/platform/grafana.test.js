@@ -27,6 +27,18 @@ const MODULE_GAUGES = new Map([
   ['vouch_radar_nearby_total', '../../src/modules/radar/application/radar.js'],
   ['vouch_radar_pings_total', '../../src/modules/radar/application/radar.js'],
   ['vouch_radar_anomalies_total', '../../src/modules/radar/application/radar.js'],
+  // Phase 19
+  ['vouch_gossip_posts_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_moderation_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_moderation_errors_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_reports_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_autohides_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_reactions_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_autorestrictions_total', '../../src/modules/gossip/application/posts.js'],
+  ['vouch_gossip_urgent_queue', '../../src/modules/gossip/application/lifecycle.js'],
+  ['vouch_gossip_review_queue', '../../src/modules/gossip/application/lifecycle.js'],
+  ['vouch_gossip_hidden_posts', '../../src/modules/gossip/application/lifecycle.js'],
+  ['vouch_gossip_oldest_held_seconds', '../../src/modules/gossip/application/lifecycle.js'],
   // Phase 17 (ADRs 0060–0062)
   ['vouch_taste_lag_seconds', '../../src/modules/discovery/application/taste.js'],
   ['vouch_taste_errors_total', '../../src/modules/discovery/application/taste.js'],
@@ -169,7 +181,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(13);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(14);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

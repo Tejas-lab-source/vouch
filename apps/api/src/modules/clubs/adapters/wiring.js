@@ -28,6 +28,8 @@ export function buildClubsDeps(ctx) {
     storesFor: createClubsStores,
     identity: ctx.deps.identity,
     media: ctx.deps.media,
+    // Phase 19 (ADR 0077): Gossip cards in the feed (gossip's in-process API; one direction).
+    gossip: ctx.deps.gossip,
     flags: ctx.flags,
     redis: ctx.redis?.command,
     rateLimiter: ctx.rateLimiter,

@@ -3,6 +3,7 @@ import { adminEndpoints } from './admin.js';
 import { chatEndpoints } from './chat.js';
 import { clubsEndpoints } from './clubs.js';
 import { discoveryEndpoints } from './discovery.js';
+import { gossipAdminEndpoints, gossipEndpoints } from './gossip.js';
 import { identityEndpoints } from './identity.js';
 import { mediaEndpoints } from './media.js';
 import { matchingEndpoints } from './matching.js';
@@ -25,6 +26,8 @@ export const ENDPOINTS = Object.freeze([
   ...notificationsEndpoints,
   ...clubsEndpoints,
   ...radarEndpoints,
+  ...gossipEndpoints,
+  ...gossipAdminEndpoints,
   ...adminEndpoints,
 ]);
 
@@ -41,6 +44,7 @@ export * from './chat.js';
 export * from './clubs.js';
 export * from './discovery.js';
 export * from './endpoint.js';
+export * from './gossip.js';
 export * from './identity.js';
 export * from './matching.js';
 export * from './media.js';

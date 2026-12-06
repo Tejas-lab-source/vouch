@@ -208,6 +208,7 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
       'chat',
       'clubs',
       'discovery',
+      'gossip',
       'matching',
       'media',
       'notifications',

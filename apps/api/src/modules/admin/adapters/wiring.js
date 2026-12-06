@@ -66,6 +66,8 @@ export function buildAdminDeps(ctx) {
     safety: ctx.deps.safety,
     // Phase 15B: club access, clubs and posts (the clubs module's staff API).
     clubs: ctx.deps.clubs,
+    // Phase 19: Gossip review, takedown, reveal, nicknames and blocklist (gossip's staff API).
+    gossip: ctx.deps.gossip,
     // Phase 17, Stage 4: experiments, metrics and fairness (discovery's staff API).
     discovery: ctx.deps.discovery,
     flags: ctx.flags,

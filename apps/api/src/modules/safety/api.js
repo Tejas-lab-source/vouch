@@ -21,6 +21,8 @@ export function createSafetyApi(handlers) {
     moderation: handlers.admin,
     // Phase 18: feature restrictions (`restrictedAmong(ids, 'radar')`, `autoRestrict(input)`).
     restrictions: handlers.restrictions,
+    // Phase 19: weights for Gossip report scoring (`reporterWeights(ids)` → Map id → weight).
+    reporterWeights: handlers.reporterWeights,
   };
 }
 

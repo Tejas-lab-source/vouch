@@ -128,5 +128,6 @@ export const config = {
     minAge: 18,
     maxAge: 99,
   },
+  gossipName: 'Gossip',
   sectionTypes: [],
 };

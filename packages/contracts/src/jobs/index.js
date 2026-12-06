@@ -221,6 +221,39 @@ export const JOBS = Object.freeze(
           'sets (cost follows the number of expired members, not the number of members).',
         payload: z.strictObject({}),
       }),
+      // Phase 19 (ADRs 0073, 0076)
+      defineJob({
+        name: 'gossip.moderate',
+        queue: 'external',
+        description:
+          'Layer 2 of Gossip moderation for one post: the text-moderation provider, then the ' +
+          'decision (live, held or blocked). Retried; after the last try the post is held.',
+        payload: z.strictObject({ postId: Uuidv7 }),
+      }),
+      defineJob({
+        name: 'gossip.rescan',
+        queue: 'bulk',
+        description:
+          'After a blocklist or nickname change: re-check live and pending posts against the ' +
+          'new version and hide the ones that now break a rule (pending review).',
+        payload: z.strictObject({ version: z.int().min(0) }),
+      }),
+      defineJob({
+        name: 'gossip.tick',
+        queue: 'bulk',
+        description:
+          'Every 10 minutes: expire live posts past their end and hold posts whose checks never ' +
+          'finished (fail closed). Publishes the Gossip queue gauges.',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'gossip.nightly',
+        queue: 'bulk',
+        description:
+          'Daily: purge deleted and expired posts and old blocked texts (never under a legal ' +
+          'hold), and check every nickname against real names at each college.',
+        payload: z.strictObject({}),
+      }),
       // Phase 15B (ADRs 0043–0045)
       defineJob({
         name: 'clubs.tick',

@@ -54,6 +54,11 @@ export function configRoute({ config, db, flags, apis, sections }) {
     'radar.v1': flags.isEnabledOr
       ? await flags.isEnabledOr('radar.v1', subject, config.RADAR_ENABLED ?? false)
       : false,
+    // Phase 19 (ADR 0072): Gossip is off unless a stored flag or GOSSIP_ENABLED turns it on; the
+    // kill switch is the same flag.
+    'gossip.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr('gossip.v1', subject, config.GOSSIP_ENABLED ?? false)
+      : false,
     // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
     'recs.tracking': flags.isEnabledOr
       ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)
@@ -84,6 +89,7 @@ export function configRoute({ config, db, flags, apis, sections }) {
               : {}),
           }),
           college: user ? await collegeOf(user.collegeId) : null,
+          gossipName: config.GOSSIP_DISPLAY_NAME ?? 'Gossip',
           limits: {
             minPhotos: profiles?.minApprovedPhotos ?? 2,
             maxPhotos: config.PHOTOS_MAX,

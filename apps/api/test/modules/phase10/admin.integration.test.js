@@ -109,6 +109,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       'clubs.posts',
       'safety.content-reports',
     ];
+    // Phase 19: the Gossip queues (moderators) and nickname and blocklist editors (admins).
+    const GOSSIP = ['gossip.urgent', 'gossip.review', 'gossip.reported'];
     expect(ids(forAdmin)).toEqual(
       [
         'admin.audit-log',
@@ -126,6 +128,9 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...CLUBS,
         'clubs.clubs',
         'clubs.club-posters',
+        ...GOSSIP,
+        'gossip.nicknames',
+        'gossip.blocklist',
         'discovery.experiments',
         'discovery.fairness',
         'discovery.metrics',
@@ -139,6 +144,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         'safety.verification-reviews',
         ...STAGE_4,
         ...CLUBS,
+        ...GOSSIP,
       ].sort(),
     );
   });

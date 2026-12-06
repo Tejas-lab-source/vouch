@@ -721,6 +721,44 @@ export const jobFixtures = {
     valid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
     invalid: [envelope('user.radar_consent_withdrawn.v1', 1, { userId: s.ID })],
   },
+  'event.user.gossip_consent_withdrawn.v1': {
+    valid: [envelope('user.gossip_consent_withdrawn.v1', 1, { userId: s.ID, withdrawnAt: s.TS })],
+    invalid: [envelope('user.gossip_consent_withdrawn.v1', 1, { userId: s.ID })],
+  },
+  'event.gossip.post_live.v1': {
+    valid: [envelope('gossip.post_live.v1', 1, { postId: s.ID, collegeId: s.ID2, at: s.TS })],
+    invalid: [
+      envelope('gossip.post_live.v1', 1, {
+        postId: s.ID,
+        collegeId: s.ID2,
+        at: s.TS,
+        authorId: s.ID,
+      }),
+    ],
+  },
+  'event.gossip.post_held.v1': {
+    valid: [envelope('gossip.post_held.v1', 1, { postId: s.ID, category: 'held', at: s.TS })],
+    invalid: [envelope('gossip.post_held.v1', 1, { postId: s.ID, at: s.TS })],
+  },
+  'event.gossip.post_blocked.v1': {
+    valid: [envelope('gossip.post_blocked.v1', 1, { postId: s.ID, category: 'hate', at: s.TS })],
+    invalid: [
+      envelope('gossip.post_blocked.v1', 1, {
+        postId: s.ID,
+        category: 'hate',
+        userId: s.ID,
+        at: s.TS,
+      }),
+    ],
+  },
+  'event.gossip.threat_blocked.v1': {
+    valid: [envelope('gossip.threat_blocked.v1', 1, { postId: s.ID, at: s.TS })],
+    invalid: [envelope('gossip.threat_blocked.v1', 1, { at: s.TS })],
+  },
+  'event.gossip.post_hidden.v1': {
+    valid: [envelope('gossip.post_hidden.v1', 1, { postId: s.ID, reason: 'reports', at: s.TS })],
+    invalid: [envelope('gossip.post_hidden.v1', 1, { postId: s.ID, reason: 'because', at: s.TS })],
+  },
   'event.radar.anomaly.v1': {
     valid: [
       envelope('radar.anomaly.v1', 1, {
@@ -778,6 +816,10 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.gossip.moderate': { valid: [{ postId: s.ID }], invalid: [{ postId: 'x' }, {}] },
+  'job.gossip.rescan': { valid: [{ version: 3 }], invalid: [{ version: -1 }, {}] },
+  'job.gossip.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.gossip.nightly': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.radar.sweep': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.tasteSnapshot': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.discovery.metricsDaily': { valid: [{}], invalid: [{ limit: 5 }] },

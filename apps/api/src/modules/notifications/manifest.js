@@ -45,6 +45,8 @@ export default defineModule({
     'user.warned.v1': consumer((c) => c.onUserWarned),
     'verification.requested.v1': consumer((c) => c.onVerificationRequested),
     'report.sla_alert.v1': consumer((c) => c.onReportSlaAlert),
+    // Phase 19 (ADR 0075): an urgent staff email for a blocked threat (post id only).
+    'gossip.threat_blocked.v1': consumer((c) => c.onGossipThreat),
     // Phase 15B: the student's own club access and post outcomes.
     'club.access_decided.v1': consumer(
       (c) => (/** @type {any} */ p, /** @type {any} */ ctx) =>

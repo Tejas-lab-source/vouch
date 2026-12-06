@@ -474,6 +474,39 @@ export const withdrawRadarConsent = defineEndpoint({
   errors: ['UNAUTHENTICATED'],
 });
 
+export const giveGossipConsent = defineEndpoint({
+  id: 'giveGossipConsent',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/me/consents/gossip',
+  auth: 'user',
+  summary: 'Phase 19: agree to Gossip (anonymous to students, not anonymous to Vouch).',
+  description:
+    'A separate, recorded consent (ADR 0072). `textVersion` must be the current Gossip consent ' +
+    'text (VALIDATION_FAILED otherwise). Giving it again changes nothing. The privacy notice ' +
+    'version is not changed by it.',
+  body: z.strictObject({ textVersion: z.string().min(1).max(40) }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ gossipConsent: z.literal(true), textVersion: z.string().max(40) }),
+  },
+  errors: ['VALIDATION_FAILED'],
+});
+
+export const withdrawGossipConsent = defineEndpoint({
+  id: 'withdrawGossipConsent',
+  module: 'identity',
+  method: 'DELETE',
+  path: '/v1/me/consents/gossip',
+  auth: 'user',
+  summary: 'Phase 19: withdraw the Gossip consent.',
+  description:
+    'Your Gossip posts, reactions and settings are deleted (posts under a legal hold are kept ' +
+    'as the law requires). Idempotent.',
+  response: { status: 200, schema: z.strictObject({ gossipConsent: z.literal(false) }) },
+  errors: ['UNAUTHENTICATED'],
+});
+
 /** Phase 15B (owner decision D10): whether I agreed to the current privacy notice. */
 const NoticeConsent = z.strictObject({
   current: z.string().max(40).describe('The current privacy notice version.'),
@@ -512,6 +545,8 @@ export const identityEndpoints = [
   giveBiometricConsent,
   giveRadarConsent,
   withdrawRadarConsent,
+  giveGossipConsent,
+  withdrawGossipConsent,
   requestPhoneOtp,
   verifyPhone,
   setGradYear,

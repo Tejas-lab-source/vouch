@@ -1,6 +1,7 @@
 // @ts-check
 import { makeBiometricConsent } from '../application/biometric.js';
 import { makeRadarConsent } from '../application/radar-consent.js';
+import { makeGossipConsent } from '../application/gossip-consent.js';
 import { makeAccountUseCases } from '../application/account.js';
 import { makeDeviceUseCases } from '../application/devices.js';
 import { makeRefresh } from '../application/refresh.js';
@@ -165,6 +166,7 @@ export function buildIdentityHandlers(deps) {
     ...makePhoneVerification(deps),
     ...makeBiometricConsent(deps),
     ...makeRadarConsent(deps),
+    ...makeGossipConsent(deps),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
     queries: makeUserQueries(deps),
