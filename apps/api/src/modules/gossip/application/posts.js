@@ -344,7 +344,9 @@ export function makeGossip(deps) {
       const minAge = settings.minAccountAgeDays * DAY_MS;
       if (now.getTime() - new Date(user.createdAt).getTime() < minAge)
         throw new ServiceError('GOSSIP_ACCOUNT_TOO_NEW');
-      await rateLimiter.hit([{ key: `gossip:post:${user.id}`, max: 10, windowMs: 60_000 }]);
+      await rateLimiter.hit([
+        { key: `gossip:post:${user.id}`, max: settings.postPerMinute, windowMs: 60_000 },
+      ]);
       const body = input.body.trim();
       const length = chars(body);
       if (length < settings.minChars || length > settings.maxChars) {

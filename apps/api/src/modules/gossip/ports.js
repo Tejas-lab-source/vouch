@@ -16,7 +16,7 @@
  * @property {number} purgeDays @property {number} blockedRetentionDays @property {number} legalRetentionDays
  * @property {number} feedDelayMinutes @property {number} feedPerPage @property {number} feedCacheSeconds
  * @property {number} autorestrictBlocked @property {number} reportsHideWeight
- * @property {number} readPerMinute @property {number} precheckPerMinute @property {number} reactPerMinute @property {number} reportsPerHour
+ * @property {number} postPerMinute @property {number} readPerMinute @property {number} precheckPerMinute @property {number} reactPerMinute @property {number} reportsPerHour
  * @property {number} moderationAttempts @property {number} moderationDailyQuota
  * @property {number} blockScore @property {number} holdScore @property {Record<string, number>} thresholds
  * @property {number} namesCacheSeconds @property {string | undefined} rollRegex

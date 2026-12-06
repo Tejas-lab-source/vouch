@@ -122,7 +122,7 @@ export function createGossipStores(tx) {
       /** @param {string} id @param {boolean} hold */
       setLegalHold: async (id, hold) => {
         await tx`UPDATE gossip.posts SET legal_hold = ${hold},
-            purge_after = CASE WHEN ${hold} THEN NULL ELSE purge_after END WHERE id = ${id}`;
+            purge_after = CASE WHEN ${hold}::boolean THEN NULL ELSE purge_after END WHERE id = ${id}`;
       },
       /**
        * The author deletes their own post. A post that was reported is kept for the legal period
@@ -134,7 +134,7 @@ export function createGossipStores(tx) {
             hidden = false, hidden_reason = NULL,
             purge_after = CASE WHEN legal_hold THEN NULL
               WHEN EXISTS (SELECT 1 FROM gossip.reports r WHERE r.post_id = gossip.posts.id)
-                THEN ${reportedPurgeAfter} ELSE ${purgeAfter} END
+                THEN ${reportedPurgeAfter}::timestamptz ELSE ${purgeAfter}::timestamptz END
           WHERE id = ${id} AND status NOT IN ('deleted', 'removed')`;
       },
       /** Serialises one author's posting (daily cap and cooldown). @param {string} authorId */
@@ -245,7 +245,7 @@ export function createGossipStores(tx) {
           await tx`UPDATE gossip.posts SET status = 'expired', hidden = false, hidden_reason = NULL,
               purge_after = CASE WHEN legal_hold THEN NULL
                 WHEN EXISTS (SELECT 1 FROM gossip.reports r WHERE r.post_id = gossip.posts.id)
-                  THEN ${reportedPurgeAfter} ELSE ${purgeAfter} END
+                  THEN ${reportedPurgeAfter}::timestamptz ELSE ${purgeAfter}::timestamptz END
             WHERE status = 'live' AND expires_at <= ${now}`
         ).count,
       /** @param {Date} before @param {number} limit */

@@ -646,6 +646,7 @@ export const EnvSchema = z
     GOSSIP_FEED_CACHE_SECONDS: z.coerce.number().int().min(0).max(600).default(30),
     GOSSIP_AUTORESTRICT_BLOCKED: z.coerce.number().int().min(2).max(50).default(3),
     GOSSIP_REPORTS_HIDE_WEIGHT: z.coerce.number().min(1).max(50).default(3),
+    GOSSIP_POST_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(10),
     GOSSIP_READ_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(60),
     GOSSIP_PRECHECK_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
     GOSSIP_REACT_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(60),

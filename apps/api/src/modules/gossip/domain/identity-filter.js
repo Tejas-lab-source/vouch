@@ -68,6 +68,38 @@ const NAME_STOPWORDS = new Set([
   'has',
 ]);
 
+const HONORIFICS = new Set(['mr', 'mrs', 'ms', 'mister', 'dr', 'prof', 'professor']);
+/** Words that follow a title without naming anyone ("Dr. is late"). */
+const TITLE_FOLLOWERS = new Set([
+  'the',
+  'and',
+  'was',
+  'has',
+  'had',
+  'who',
+  'said',
+  'will',
+  'from',
+  'for',
+  'not',
+  'but',
+  'are',
+  'ne',
+  'ka',
+  'ki',
+  'ke',
+  'se',
+  'ko',
+  'hai',
+  'tha',
+  'nahi',
+  'bhi',
+  'jo',
+  'wala',
+  'wale',
+  'bahut',
+]);
+
 /** Everyday Hinglish words that collide with common first names once letters are collapsed. */
 const FUNCTION_WORDS = new Set([
   'mera',
@@ -191,7 +223,7 @@ const LINK = new RegExp(
   `(?:\\bt\\.me\\b|\\bwa\\.me\\b|https?:\\/\\/|www\\s*\\.|\\b[a-z0-9-]{2,}\\s*(?:\\.|\\(\\s*dot\\s*\\)|\\sdot\\s)\\s*(?:${TLDS})\\b)`,
 );
 const ROLL_DEFAULT =
-  /\b\d{2}[a-z]{2,6}\d{2,6}\b|\b(?:roll|enrol(?:l)?ment|reg(?:istration)?)\s*(?:no|number|num|#)?\s*[:\-=]?\s*[a-z0-9]{5,}\b/;
+  /\b\d{2,4}[a-z]{2,6}\d{2,8}\b|\b(?:roll|enrol(?:l)?ment|reg(?:istration)?)\s*(?:no|number|num|#)?\s*[:\-=]?\s*[a-z0-9]{5,}\b/;
 const ROOM =
   /\b(?:room|rm|hostel|block|bh|gh)\b\s*(?:no\.?|number|#)?\s*-?\s*\d{1,4}\b|\b[a-z]{1,2}\s?-?\s?\d{3}\b/;
 const DESCRIPTOR =
@@ -252,6 +284,14 @@ export function checkIdentity(text, data) {
     if (LINK.test(withoutEmails)) add('link', 'block');
     if (ROLL_DEFAULT.test(view) || (data.roll && data.roll.test(view))) add('roll', 'block');
     if (ROOM.test(view) && DESCRIPTOR.test(view)) add('room', 'hold');
+  }
+
+  // "Mr. Sharma", "Dr Rao": a title and a word names a person even when we do not know them.
+  for (const [i, token] of tokens.entries()) {
+    const next = tokens[i + 1];
+    if (HONORIFICS.has(token) && next && next.length >= 3 && !TITLE_FOLLOWERS.has(next)) {
+      add('name', 'hold');
+    }
   }
 
   for (const token of tokens) {

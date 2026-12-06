@@ -83,6 +83,7 @@ export function buildGossipDeps(ctx) {
       feedCacheSeconds: config.GOSSIP_FEED_CACHE_SECONDS ?? 30,
       autorestrictBlocked: config.GOSSIP_AUTORESTRICT_BLOCKED ?? 3,
       reportsHideWeight: config.GOSSIP_REPORTS_HIDE_WEIGHT ?? 3,
+      postPerMinute: config.GOSSIP_POST_PER_MINUTE ?? 10,
       readPerMinute: config.GOSSIP_READ_PER_MINUTE ?? 60,
       precheckPerMinute: config.GOSSIP_PRECHECK_PER_MINUTE ?? 30,
       reactPerMinute: config.GOSSIP_REACT_PER_MINUTE ?? 60,
