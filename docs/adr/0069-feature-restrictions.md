@@ -23,3 +23,13 @@ Today a moderator can only ban a whole account (`safety.bans`) or hide a profile
 
 - The check happens in two places: `session` start and every `nearby` and `wave` call (through the view, not a cache), so a restriction takes effect within one request, and the consumer removes the live entry within a second.
 - Contracts are additive. Tests: restrict → session refused and live entry gone; lift → allowed again; expiry; auto-restrict by reports needs distinct, established reporters; admin actions leave an audit row in the same transaction.
+
+## As built (Stage 6)
+
+Status: accepted; where the built code differs from the text above.
+
+- **Restrictions:** `safety.feature_restrictions` (one open row per person and feature); trigger `admin`, `reports` or `anomaly`; `review` is `not_needed`, `pending`, `kept` or `lifted`.
+- **Roles:** moderators can list, read, review (keep) and lift; **only admins can create**. HTTP role-matrix tests cover each route.
+- **Weighted radar reports** (`safety.reporter_standing`): a reporter with one wrongful report counts 0.5, two or more count 0, a limited or ineligible reporter counts 0, and one person counts once. When the weighted sum reaches `RADAR_AUTORESTRICT_REPORTS` (3) inside `RADAR_AUTORESTRICT_DAYS` (7), safety creates an automatic restriction and queues it for review. A burst detector (accounts made together) never restricts. The restriction does not hide the profile.
+- **Admin console:** panels _Radar restrictions to review_ (moderator and admin; the weighted reports and the discarded-ping count are in the detail view, **staff only**) and _Feature restrictions_ (admin). Radar reports appear in the normal report queue with context `radar`. `radar.v1` is listed in the Flags panel even before it is stored (off).
+- **What the person sees:** one generic `FEATURE_RESTRICTED` message with a support contact, on every Radar route, the same for an admin and an automatic restriction.

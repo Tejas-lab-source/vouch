@@ -138,6 +138,17 @@ that must be read. The illustrations are placeholders (`packages/ui-web/assets/`
 `apps/mobile/assets/illustrations/`) until final art arrives: replace the SVG files, keep the
 names.
 
+## Radar (Phase 18)
+
+Rings, not a map. The Radar screen draws three concentric rings labelled **Very close**, **Nearby** and
+**Around** in `--color-border-subtle`, with a person as a dot in the primary red (#D62828) at the angle the server
+gives, inside the ring of their band. A slow sweep animates behind the rings and is **removed** when the person
+asks for reduced motion (`prefers-reduced-motion` on the web, the system setting on mobile). Dots are buttons of at
+least 44 px with a full label ("name, age, band"); a **List view** shows the same people for screen readers and
+anyone who prefers it. Copy never shows a number of metres or kilometres, a count of people, an arrow or a map.
+Headings use Poppins, body text Inter. The Radar tab uses the shield icon; the card in the sheet is the normal
+profile card plus a band chip and "Active recently". Strings are the `radar.*` keys in `packages/i18n`.
+
 ## Product rules the design does not change
 
 - Sign-in is college email only (no "Continue with Google").
@@ -146,3 +157,4 @@ names.
 - Read receipts are off by default.
 - Only fields that exist in our data are shown.
 - Report and Block are reachable on every profile and chat.
+- Radar shows rings only: never a map, a distance, a number of people or a direction.

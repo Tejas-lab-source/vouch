@@ -43,3 +43,12 @@ Radar is the first feature that handles a person's position. Today Vouch holds n
 
 - The consent screen, the notice draft and the flag gate make Radar launchable only after legal review.
 - Open point for the lawyer: DPDP treats location as personal data; precision of about 150 m for the length of a session, with consent and deletion at session end.
+
+## As built (Stage 6)
+
+Status: accepted; where the built code differs from the text above.
+
+- **Settings columns:** only `visibility`; there is no `session_minutes` or `consent_text_version` column on `radar.settings`. The consent text version is on `identity.consents` (the Radar consent, `purposes = ['radar']`), the session length default is a client preference.
+- **Logging:** the pino redaction paths, the API Sentry `beforeSend` and the client monitoring scrub (`@vouch/features-core`, now also removing latitude/longitude pairs from messages and request data) are all in place. The position bodies are sent by direct client calls, never through a mutation, query cache or analytics event. The sentinel scan (`radar.integration.test.js`, `invariants.integration.test.js`) checks responses, logs, Redis, Postgres, outbox, audit log and a Sentry event.
+- **Privacy notice:** the draft is `docs/legal/privacy-notice-radar-draft.md`, marked "DRAFT — pending lawyer review". `PRIVACY_NOTICE_VERSION` is **not** changed. `radar.v1` stays off in `render.yaml`.
+- **Foreground only on mobile:** `expo-location` with the "while using" permission only; `pnpm --filter @vouch/mobile check:location` (run in CI) fails if any always/background location permission or `UIBackgroundModes` location appears in the app config or a native manifest.

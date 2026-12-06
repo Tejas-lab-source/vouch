@@ -24,3 +24,13 @@ A mutual wave must create an ordinary match, through the existing path (`match.c
 
 - Someone you already swiped on in the deck (pass or like) and who is not a match never appears on your Radar; someone who passed you never does either.
 - Tests (`test/modules/radar/wave.integration.test.js`): identical answers for every kind of target; a one-sided wave is silent; a mutual wave matches, with the push text checked; a wave at a person who liked you in the deck matches; limits (day cap through HTTP, hour/day budgets and the weekly guard in the live store); the radar rows carry `source = 'radar'`. The discovery interaction log has no row for a wave.
+
+## As built (Stage 6)
+
+Status: accepted; where the built code differs from the text above.
+
+- **As decided and built:** `matching.waveLike` (a like with `source = 'radar'`), the non-oracle `POST /v1/radar/waves` (always `200 { "ok": true }`, the same work on every path), silent one-sided waves, hourly (20) and daily (30) budgets, one wave per person per 7 days, `source` on `swipe.recorded.v1` and `match.created.v1`.
+- **Push on a Radar match goes to the first liker only** (owner decision, Stage 4). The second person, who waved last, sees the match on screen at once. The template `match.radar` reads "You matched on Radar" and says nothing about a place.
+- **A deck like-back can match a radar wave** (owner decision, Stage 4): if A waved at B on Radar and B later likes A in the deck, it is an ordinary match.
+- **Discovery ignores radar likes** in the interaction log and taste counters (`source = 'radar'`), so the recommendations are unchanged by Radar.
+- **Tests:** `wave.integration.test.js`, plus `invariants.integration.test.js` (a wave at a person in view, not on Radar, `matches_only`, blocked and unknown give one identical answer, and only the person in view leaves a row).

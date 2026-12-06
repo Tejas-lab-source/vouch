@@ -39,3 +39,13 @@ Radar needs a per-user visibility setting. "Verified" must use the existing veri
 - **Radar is empty for new users who choose `matches_only`** (they have no matches yet). The consent screen explains this in plain words so the choice is a knowing one.
 - Invariants (Stage 6): a matched pair sees each other under `matches_only` and `all_students`; the matched path still excludes a block (both directions), a ban, a hidden profile, a deleted user, a restricted user, someone with Radar off, someone in a private zone and an unmatched pair; a non-matched person who was swiped on never appears; the card shows "Matched" and never offers Wave to a matched person.
 - All nine combinations of the two settings plus `nobody` are tested.
+
+## As built (Stage 6)
+
+Status: accepted; where the built code differs from the text above.
+
+- **Matched pairs keep the preference filters.** The text above says the matched path skips the mutual gender/age and dealbreaker filters. As built, a match is exempt **only** from the "already swiped" rule (`seenExempt`); the same preference and dealbreaker checks as for strangers still apply, because the match had to pass them to exist and a later change of preference should be respected. Everything else in the matched path is as written (active, college rule, blocks both ways, bans, restriction, both sessions, both visibility settings, private zone).
+- **`matches_only` and `all_students`** are both honoured for matched pairs; a match does not override someone who chose `nobody`.
+- **Swipe rule (Stage 3b):** a person is excluded if the viewer swiped on them in either direction, or if they passed the viewer. A person who only liked or waved at the viewer stays visible, so waving back matches at once.
+- **Pass lag:** a pass is buffered for about 5 seconds before it is written, so a person the viewer just passed can stay on their Radar for a few seconds.
+- **Settings table:** `radar.settings` has `user_id`, `visibility` (null until chosen), `created_at` and `updated_at`. The session length is not a server setting: the default session length is a client preference (60 minutes, up to the 120-minute server maximum).

@@ -63,3 +63,21 @@ Stage 3b extends it with the offset: an adaptive greedy attacker (91 sampled off
 
 - Config under `RADAR_*` env vars, all validated in `packages/contracts/src/env.js`.
 - The runbook (`docs/runbooks/radar.md`) says how admins review the anomaly queue and when to lift a restriction.
+
+## As built (Stage 6)
+
+Status: accepted; final numbers.
+
+- The final configuration is `RADAR_OFFSET_M` 150, 4 distinct cells per hour and 12 per 24 hours (fixed windows from the first cell, keyed per person, not reset by a restart). Worst case over five targets, error left to an attacker after combining all observations (metres):
+
+  | Observations | Lone viewer (no crowd) | With the crowd rule |
+  | ------------ | ---------------------- | ------------------- |
+  | 4            | at least 54            | at least 17         |
+  | 8            | at least 8             | at least 6          |
+  | 12           | at least 6             | at least 3          |
+  | 16           | at least 2             | at least 3          |
+  | 24           | at least 2             | at least 3          |
+
+  The residual is about a 300 m disc after a day, which the owner accepted for v1: it is the resolution the `very_close` band already gives any legitimate nearby user.
+
+- Shadow freeze, anomaly restriction, wave non-oracle, the swipe rule and weighted reports behave as written; `invariants.integration.test.js` runs them together with the default settings.

@@ -15,3 +15,11 @@
 - `RADAR_MAX_CELLS_PER_HOUR` (4) and `RADAR_MAX_CELLS_PER_DAY` (12): fixed windows from the first cell, keyed by person, so a session restart does not reset them. Exceeding either triggers a shadow freeze (hidden from others; own view stays on the last accepted cell, state `visible`).
 - Swipe rule in `discovery.eligibleAmong`: excluded if the viewer swiped on the target (either way) or the target passed the viewer; a target who only liked the viewer stays visible (a wave back matches).
 - **Client requirement (Stage 5):** after the visibility choice the consent flow offers a skippable "Mark where you live as a private zone".
+
+## Stages 5 and 6 (clients, tests, load)
+
+- **Clients:** hooks and the ping loop in `packages/features-core/src/radar`; web `apps/web/src/{pages,features,widgets}/radar`; mobile `apps/mobile/src/{pages,features,widgets}/radar`; strings in `packages/i18n` (`radar.*`, no numbers or maps).
+- **Hidden is generic.** Position and session answers carry `state: off | visible | hidden` and nothing else; a private place, the shadow freeze and any other reason all read `hidden`.
+- **Tests:** `test/modules/radar/*` (unit, integration, `invariants.integration.test.js` for Stages 1 to 4 together), `apps/web/e2e/radar.spec.js` (full flow with mocked geolocation), `apps/mobile/test/radar.test.js`, `packages/features-core/test/radar.test.js`.
+- **Load:** `load/run-radar.sh` and `load/k6/radar-20k.js`; results in `docs/phases/phase-18-radar-completion-report.md`.
+- **Runbook:** `docs/runbooks/radar.md` (kill switch, stalking reports, restrictions, Redis alert, sweeper, secret rotation).

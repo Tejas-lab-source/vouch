@@ -20,3 +20,12 @@ A person may not want to be on Radar at home or in their hostel. The server must
 
 - Cost of hiding: at most one extra read per ping; zones are cached in Redis for the session (`radar:u` carries a zones-checked flag; invalidated on change).
 - Tests: a ping inside a zone and inside each of the 8 neighbours is invisible; a ping 2 cells away is visible; no coordinate, cell id or place text exists in `radar.private_zones` (a column scan); the zone survives restart but vanishes on delete and on consent withdrawal.
+
+## As built (Stage 6)
+
+Status: accepted; where the built code differs from the text above.
+
+- **Generic hidden state.** A ping from inside a private place answers `state: "hidden"`, the same as every other reason (ADR 0065). The app shows one message for all reasons: "You are not being shown right now". It never says "private place", "limit" or "restricted".
+- **Zones as built:** the cell and its 8 neighbours, 9 keyed hashes per zone, at most `RADAR_ZONES_MAX` (5), a `key_id` per row and `zonesNeedRefresh` in the settings after a rotation. Creating a zone through the app uses the person's current position once (no address is asked for or stored).
+- **Rotation** is described in `docs/runbooks/radar.md`: rotating the zone secret makes people visible at their private places until they mark them again, so it is done with Radar off.
+- **Tests:** the 3 by 3 block is invisible, two cells away is visible, nothing but hashes is in the table, the web e2e shows the generic message after marking a zone.

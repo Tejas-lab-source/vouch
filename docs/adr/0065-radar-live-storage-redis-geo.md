@@ -42,3 +42,12 @@ Phase 17 measured 47.8 MB with 20,000 taste summaries and 3,000 decks, so even t
 - Positions exist only as cell centres in Redis, for at most the session length plus the sweep interval.
 - A new job `radar.sweep` and keys under `radar:*`; the Redis memory gauge already covers them.
 - Tests: expiry (the member vanishes from results at the TTL even without the sweeper; the sweeper then removes it), hide-me-now removes at once, Redis down fails closed, every `radar:*` key has a TTL or is a swept set.
+
+## As built (Stage 6)
+
+Status: accepted; where the built code differs from the text above.
+
+- **The ping does not report why a person is hidden.** The text above has the ping answer `hidden_private_zone`. As built, the position and session answers carry only `state: "off" | "visible" | "hidden"`. A person in a private place, a person frozen by the cell caps and a person who is simply not eligible for anything all read `hidden`; the client shows one generic message. A frozen person's **own** view stays `visible` (so they cannot learn that the cap was hit).
+- **Extra keys (all with a TTL):** `radar:freeze:{userId}` and `radar:cells:{userId}` (hourly cell cap), the 24-hour cell window key, `radar:wh:{userId}` / `radar:wd:{userId}` (wave attempt budgets, hour and day) and `radar:w:{userId}:{targetId}` (one wave per person per 7 days).
+- **Query and sweep** as written. Redis down: `nearby` and the ping fail closed.
+- **Measured capacity** (Stage 6, `load/run-radar.sh`, 20,000 students seeded in 20 campus clusters; see `docs/phases/phase-18-radar-completion-report.md` for the full table): Radar memory per active student, p95 for ping, nearby and wave, and the Redis total against the 256 MB plan and the 70% alert (179 MB) are recorded there. The estimate of about 0.9 KB per active student above was checked against that run.
