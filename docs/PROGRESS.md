@@ -24,7 +24,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 15A | Trust & Verification (inserted before launch)                           | Approved    | 2026-11-28               | 2026-11-30         | phases/PHASE-15A-REPORT.md |
 | 15B | Club Feed (inserted before launch)                                      | Approved    | 2026-11-30               | 2026-12-01         | phases/PHASE-15B-REPORT.md |
 | 16  | Profile v2 and interaction tracking (recommendations R1 + R2)           | Approved    | 2026-12-05               | 2026-12-05         | phases/PHASE-16-REPORT.md  |
-| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Report sent | 2026-12-05 (no gate)     | —                  | phases/PHASE-17-REPORT.md  |
+| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md  |
 
 ## Phase 17 run (owner, 2026-12-05)
 
