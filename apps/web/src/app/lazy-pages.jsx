@@ -95,3 +95,6 @@ export const ClubGuidelinesPage = page(
 
 /** What the idle prefetch loads right after the first render (owner decision D5). */
 export const PREFETCH_ON_IDLE = [ChatsPage, ChatPage, OnboardingPage];
+
+// Phase 18: Radar (its own chunk; the tab shows only while `radar.v1` is on).
+export const RadarPage = page(() => import('../pages/radar/RadarPage.jsx'), 'RadarPage');
