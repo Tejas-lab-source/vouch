@@ -99,6 +99,52 @@ export function makeProfileConsumers(deps) {
       }
       await applyChange(scope, profile, ['photos'], clock.now());
       scope.afterCommit(() => cards.invalidate(payload.userId));
+      // Phase 20: a new photo of a private profile must be stored privately; keep the cover true.
+      scope.afterCommit(() => deps.enqueueReconcile?.(payload.userId));
+    },
+
+    /**
+     * `swipe.recorded.v1` (Phase 20): swipe rates by the TARGET's mode, as a counter with only
+     * fixed words as labels.
+     * @param {{ targetId: string, direction: 'like' | 'pass' }} payload
+     * @param {Scope} scope
+     */
+    async onSwipeRecorded({ targetId, direction }, scope) {
+      const target = await scope.stores.profiles.find(targetId);
+      deps.metrics?.count(
+        'vouch_profile_privacy_swipes_total',
+        'Swipes by the visibility mode of the person swiped on.',
+        { mode: target?.visibilityMode ?? 'unchosen', direction },
+      );
+    },
+
+    /**
+     * `match.created.v1` (Phase 20): matches by the mode of each person in the pair.
+     * @param {{ userLow: string, userHigh: string }} payload
+     * @param {Scope} scope
+     */
+    async onMatchCreated({ userLow, userHigh }, scope) {
+      for (const id of [userLow, userHigh]) {
+        const profile = await scope.stores.profiles.find(id);
+        deps.metrics?.count(
+          'vouch_profile_privacy_matches_total',
+          'Matches by the visibility mode of each person in the pair.',
+          { mode: profile?.visibilityMode ?? 'unchosen' },
+        );
+      }
+    },
+
+    /**
+     * `profile.privacy_changed.v1` (Phase 20, ADR 0084): the reliable path that makes the move
+     * job run. The caches were cleared by the writer; clear again in case a build raced it.
+     * @param {{ userId: string }} payload
+     * @param {Scope} scope
+     */
+    async onPrivacyChanged({ userId }, scope) {
+      scope.afterCommit(async () => {
+        await cards.invalidate(userId);
+        deps.enqueueReconcile?.(userId);
+      });
     },
 
     /**

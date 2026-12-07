@@ -1,4 +1,5 @@
 // @ts-check
+import { coverFaceStep } from '../application/cover-face.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { makeSafetyExport } from '../application/export.js';
 import { PIPELINES } from '@vouch/contracts';
@@ -215,6 +216,7 @@ export function buildSafetyHandlers(deps) {
     ...blocks,
     bans: makeBans(deps),
     contentStep: imageModerationStep(deps),
+    coverStep: coverFaceStep(deps),
     ...withRestrictions(
       withContentReports(
         withGrievances(withCases(withImages(moderation, path2Flow), cases), grievances),

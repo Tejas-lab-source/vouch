@@ -31,7 +31,7 @@ export function makeConversationExport({ useCase, read, profiles, clock }) {
         if (page.length < PAGE) break;
         after = /** @type {number} */ (page.at(-1)?.seq);
       }
-      const [card] = await profiles.getCards([other]);
+      const [card] = await profiles.getCardsFor(me, [other]);
       return {
         conversationId: conversation.id,
         exportedAt: clock.now().toISOString(),

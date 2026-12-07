@@ -410,6 +410,7 @@ export async function startBackend(env = {}, options = {}) {
 
   return {
     sms,
+    face,
     faceCompares,
     storage,
     infra,

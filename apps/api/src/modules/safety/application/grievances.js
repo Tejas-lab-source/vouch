@@ -119,7 +119,7 @@ export function makeGrievances(deps) {
           photosAreMine: input.kind === 'impersonation',
           note: `Public form ${row.reference}`,
           evidence: {
-            card: await profiles.getCard(target.id),
+            card: await profiles.getStaffCard(target.id),
             messages: [],
             note: `Public form ${row.reference}`,
           },

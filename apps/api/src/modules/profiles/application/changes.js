@@ -3,7 +3,7 @@ import { profileUpdated } from '@vouch/contracts';
 import { missingRequirements, nextStatus } from '../domain/profile.js';
 
 /**
- * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege' | 'lookingFor' | 'relationshipStyle' | 'interests' | 'lifestyle' | 'languages' | 'homeState' | 'heightCm' | 'course' | 'dealbreakers' | 'onboarding'} ChangedField
+ * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege' | 'lookingFor' | 'relationshipStyle' | 'interests' | 'lifestyle' | 'languages' | 'homeState' | 'heightCm' | 'course' | 'dealbreakers' | 'onboarding' | 'privacy'} ChangedField
  */
 
 /** The type of the prompts section (ADR 0050). */

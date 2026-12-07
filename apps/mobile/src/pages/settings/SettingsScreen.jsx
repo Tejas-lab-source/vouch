@@ -18,6 +18,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
+import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
@@ -73,6 +74,10 @@ export function SettingsScreen() {
       <Card>
         <Heading icon={Bell} text={t('settings.notifications.title')} />
         <NotificationSettings />
+      </Card>
+      <Card>
+        <Heading icon={Lock} text={t('privacy.title')} />
+        <ProfilePrivacySettings />
       </Card>
       <Card>
         <Heading icon={Lock} text={t('settings.privacy.chat.title')} />

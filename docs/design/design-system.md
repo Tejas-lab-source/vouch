@@ -167,3 +167,13 @@ A text-only tab with the tab name from `GOSSIP_DISPLAY_NAME` (default "Gossip") 
 - **Composer:** tappable nickname chips, a character counter, live hints that name the rule (never the word), and a "Checking your post…" state. Results say which rule to fix; self-harm and sexual-violence posts get a kind support screen with helplines from configuration.
 - **Consent** is a one-time screen with the exact line "Anonymous to students. Not anonymous to Vouch. Threats and illegal content will be acted on and may be shared with authorities." and a DRAFT marker until a lawyer approves it.
 - Targets are 44 px or more, reactions are real buttons with `aria-pressed` and counts in their names, and nothing relies on colour alone.
+
+## Private / public profiles (Phase 20)
+
+Direction E tokens only (no new colours). **Choice screen:** two full-width option cards (Public, Private), none
+preselected, each with a one-line example ("What others see"); Private shows a lock and, when unavailable, the reason
+and how to fix it under the cards. **Preview card:** the normal card with one cover photo, the name, age, college and
+badge, and a muted note "🔒 N more photos and details unlock when you match" (no field names). **Settings → Privacy:**
+the two options, a checklist of preview details, a cover picker that offers only eligible photos, and "See as others
+see you", which renders the server's own preview. Radios and checkboxes have visible labels, 44 px targets and
+`aria` state; the teaser is a `note` role. Strings are `privacy.*`, `card.locked.*` in `packages/i18n` (English and Hindi).

@@ -10,6 +10,7 @@ import { Button, EmptyState, Skeleton, Text, useTheme, Wordmark } from '@vouch/u
 import { useRouter } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { OnboardingPrivacyChoice } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
 import {
   AgeRangeForm,
@@ -152,6 +153,7 @@ export function OnboardingScreen() {
         {step === 'dealbreakers' ? <DealbreakersForm profile={profile} onSaved={onSaved} /> : null}
         {step === 'summary' ? (
           <View style={{ gap: space[3] }}>
+            <OnboardingPrivacyChoice />
             <Text>{t('onboarding.summary.body')}</Text>
             {incomplete ? (
               <>

@@ -11,7 +11,7 @@ export const PREFETCH_AT = 3;
 const REMEMBER = 200;
 
 /**
- * @typedef {{ userId: string, name: string, age: number, gender: 0 | 1 | 2, collegeName: string, bio: string | null, photos: import('../profile/index.js').PhotoUrls[], sections: unknown[], verification?: 'college' | 'id', collegeShortName?: string, lookingFor?: string, interests?: number[], prompts?: Array<{ promptId: number, answer: string }>, lifestyle?: { drinking?: string, smoking?: string, workout?: string, diet?: string }, languages?: number[], homeState?: string, heightCm?: number, course?: number, relationshipStyle?: string, why?: Array<{ kind: string, [key: string]: any }> }} ProfileCard
+ * @typedef {{ userId: string, name: string, age: number, gender: 0 | 1 | 2, collegeName: string, bio: string | null, photos: import('../profile/index.js').PhotoUrls[], sections: unknown[], verification?: 'college' | 'id', collegeShortName?: string, lookingFor?: string, interests?: number[], prompts?: Array<{ promptId: number, answer: string }>, lifestyle?: { drinking?: string, smoking?: string, workout?: string, diet?: string }, languages?: number[], homeState?: string, heightCm?: number, course?: number, relationshipStyle?: string, why?: Array<{ kind: string, [key: string]: any }>, view?: 'preview' | 'full', lockedPhotos?: number, lockedDetails?: boolean }} ProfileCard
  *   The `ProfileCard` contract.
  * @typedef {{ cards: ProfileCard[], removed: string[], exhausted: boolean }} DeckState
  *   `exhausted`: the last fetch brought nothing new; cleared by the next swipe or refetch.

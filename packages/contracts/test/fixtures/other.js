@@ -166,6 +166,40 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.profile.privacy_changed.v1': {
+    valid: [
+      envelope('profile.privacy_changed.v1', 1, {
+        userId: s.ID,
+        mode: 'private',
+        previousMode: 'public',
+        change: ['mode', 'cover'],
+        changedAt: s.TS,
+      }),
+      envelope('profile.privacy_changed.v1', 1, {
+        userId: s.ID,
+        mode: 'private',
+        previousMode: null,
+        change: ['cover_missing'],
+        changedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('profile.privacy_changed.v1', 1, {
+        userId: s.ID,
+        mode: 'private',
+        previousMode: null,
+        change: [],
+        changedAt: s.TS,
+      }),
+      envelope('profile.privacy_changed.v1', 1, {
+        userId: s.ID,
+        mode: 'hidden',
+        previousMode: null,
+        change: ['mode'],
+        changedAt: s.TS,
+      }),
+    ],
+  },
   'event.profile.onboarded.v1': {
     valid: [envelope('profile.onboarded.v1', 1, { userId: s.ID, completedAt: s.TS })],
     invalid: [envelope('profile.onboarded.v1', 1, { userId: s.ID })],
@@ -816,6 +850,9 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.profiles.photoVisibility': { valid: [{ userId: s.ID }], invalid: [{ userId: 'x' }, {}] },
+  'job.profiles.privacyTick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.profiles.privacyNightly': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.gossip.moderate': { valid: [{ postId: s.ID }], invalid: [{ postId: 'x' }, {}] },
   'job.gossip.rescan': { valid: [{ version: 3 }], invalid: [{ version: -1 }, {}] },
   'job.gossip.tick': { valid: [{}], invalid: [{ limit: 5 }] },
@@ -897,6 +934,14 @@ export const pipelineFixtures = {
       { allow: false, code: 'MESSAGE_REJECTED' },
     ],
     invalid: [{ allow: false, code: 'NOPE' }],
+  },
+  'pipeline.profiles.coverFaceCheck.input': {
+    valid: [{ userId: s.ID, photoKey: 'photos/k/p_1080.webp' }],
+    invalid: [{ userId: s.ID }, { userId: s.ID, photoKey: '' }],
+  },
+  'pipeline.profiles.coverFaceCheck.output': {
+    valid: [{ result: 'match' }, { result: 'no_template' }],
+    invalid: [{ result: 'maybe' }, { match: true }],
   },
   'pipeline.safety.contentChecks.input': {
     valid: [{ userId: s.ID, kind: 'photo', objectKey: 'uploads/raw/x', contentType: 'image/webp' }],

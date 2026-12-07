@@ -302,6 +302,15 @@ export const AdminUserView = z.strictObject({
   userId: PublicUserId,
   status: z.enum(['pending', 'pending_review', 'active', 'banned', 'deleted']),
   profileStatus: z.enum(['pending', 'active', 'hidden']).nullable(),
+  profileVisibility: z
+    .strictObject({
+      mode: z.enum(['public', 'private']).nullable(),
+      visibleFields: z.array(z.string().max(40)).max(20),
+      coverChosen: z.boolean(),
+    })
+    .nullable()
+    .optional()
+    .describe('Phase 20: the profile’s mode and preview fields (staff always see everything).'),
   collegeName: z.string().min(1).max(200),
   createdAt: Timestamp,
   reportsReceived: z.int().min(0),

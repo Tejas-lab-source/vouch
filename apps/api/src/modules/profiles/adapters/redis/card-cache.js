@@ -4,7 +4,7 @@
 export const CARD_TTL_SECONDS = 3600;
 
 /** @param {string} userId */
-export const cardKey = (userId) => `profiles:card:${userId}`;
+export const cardKey = (userId) => `profiles:card:v2:${userId}`;
 
 /**
  * `CardCache` on Redis. Fails open: if Redis is unavailable, cards are built from Postgres.

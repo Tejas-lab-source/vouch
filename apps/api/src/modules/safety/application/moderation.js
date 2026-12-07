@@ -88,7 +88,7 @@ export function makeModeration(deps) {
 
   /** Evidence for a new report. @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat' | 'radar', conversationId: string | null }} input */
   async function evidenceFor(input) {
-    const card = await profiles.getCard(input.targetId);
+    const card = await profiles.getStaffCard(input.targetId);
     if (input.context !== 'chat') return { card, messages: [] };
     const results = await pipelines.collect(REPORT_EVIDENCE, input);
     // Fail closed: a chat report needs its messages (chat contributes the step).

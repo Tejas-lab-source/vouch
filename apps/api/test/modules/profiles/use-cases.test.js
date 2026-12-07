@@ -50,6 +50,7 @@ function setup() {
           onboardingStep: step,
           onboardingCompletedAt: completedAt,
         }),
+      setPrivacy: async () => {},
       findActiveMany: async () => [],
       remove: async () => {
         state.profile = null;
@@ -57,7 +58,9 @@ function setup() {
         return 1;
       },
     },
+    access: { viewsFor: async () => new Map() },
     photos: {
+      modeCounts: async () => ({}),
       listForUser: async () => [...state.photos.values()].sort((a, b) => a.position - b.position),
       findForUpdate: async (id) => state.photos.get(id) ?? null,
       listForUserForUpdate: async (userId) =>
@@ -73,6 +76,11 @@ function setup() {
           key400: keys?.w400 ?? null,
         }),
       approvedForUsers: async () => [],
+      setFaceMatch: async () => {},
+      setTargetLocation: async () => 0,
+      setLocation: async () => {},
+      pendingMoves: async () => [],
+      publicHiddenCount: async () => 0,
       setDisabled: async () => 0,
     },
     sections: {

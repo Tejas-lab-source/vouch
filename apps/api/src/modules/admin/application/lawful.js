@@ -160,7 +160,7 @@ export function makeLawful(deps, helpers) {
         await identity.contactsForLawfulRequest(userId, { staffId, reference: row.id }),
       );
     }
-    if (scope.has('profile')) pkg.profile = part(await profiles.getCard(userId));
+    if (scope.has('profile')) pkg.profile = part(await profiles.getStaffCard(userId));
     if (scope.has('activity')) {
       const all = /** @type {any} */ (await identity.personalDataOf(userId));
       // Phase 16 (ADR 0056): of the interaction log a lawful request gets counts by kind, never

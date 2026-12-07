@@ -14,6 +14,13 @@ async function handlersOf(ctx) {
   return byContext.get(ctx);
 }
 
+/** @param {any} ctx @param {'photoVisibility' | 'tick' | 'nightly'} name */
+async function jobOf(ctx, name) {
+  const jobs = (await handlersOf(ctx)).jobs;
+  const run = new Map(Object.entries(jobs)).get(name);
+  return (/** @type {any} */ queued) => run(queued.data, queued);
+}
+
 /** @param {any} ctx @param {string} event */
 async function handlerFor(ctx, event) {
   const { profileEventHandlers } = await import('./adapters/events/consumers.js');
@@ -32,6 +39,19 @@ export default defineModule({
   sections: {
     prompts: async () => (await import('./application/prompts.js')).promptsSection(),
   },
+  // Phase 20 (ADR 0082): photo moves, the safety net and the nightly consistency check.
+  jobs: {
+    queue: 'bulk',
+    handlers: {
+      'profiles.photoVisibility': (/** @type {any} */ ctx) => jobOf(ctx, 'photoVisibility'),
+      'profiles.privacyTick': (/** @type {any} */ ctx) => jobOf(ctx, 'tick'),
+      'profiles.privacyNightly': (/** @type {any} */ ctx) => jobOf(ctx, 'nightly'),
+    },
+  },
+  schedules: [
+    { id: 'profiles.privacyTick', cron: '*/5 * * * *', job: 'profiles.privacyTick' },
+    { id: 'profiles.privacyNightly', cron: '41 3 * * *', job: 'profiles.privacyNightly' },
+  ],
   contribute: {
     'profiles.cardFields': async () => (await import('./application/prompts.js')).promptsCardStep(),
   },
@@ -52,6 +72,10 @@ export default defineModule({
       handlerFor(ctx, 'verification.decided.v1'),
     'user.erasure_deferred.v1': (/** @type {any} */ ctx) =>
       handlerFor(ctx, 'user.erasure_deferred.v1'),
+    'profile.privacy_changed.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'profile.privacy_changed.v1'),
+    'swipe.recorded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'swipe.recorded.v1'),
+    'match.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.created.v1'),
     'photo.uploaded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.uploaded.v1'),
     'photo.approved.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.approved.v1'),
     'photo.rejected.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.rejected.v1'),

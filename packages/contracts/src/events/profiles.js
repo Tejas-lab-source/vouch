@@ -33,10 +33,31 @@ export const profileUpdated = defineEvent({
           'course',
           'dealbreakers',
           'onboarding',
+          // Phase 20 (additive): visibility mode, preview fields or cover photo changed.
+          'privacy',
         ]),
       )
       .min(1),
     updatedAt: Timestamp,
+  }),
+});
+
+export const profilePrivacyChanged = defineEvent({
+  name: 'profile.privacy_changed.v1',
+  producer: 'profiles',
+  description:
+    'Phase 20 (ADR 0080): a profile’s visibility mode, preview fields or cover photo changed. ' +
+    'Consumers refresh caches, discovery and radar; the move job relocates photos. Never ' +
+    'carries field names or photo keys.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    mode: z.enum(['public', 'private']),
+    previousMode: z.enum(['public', 'private']).nullable(),
+    change: z
+      .array(z.enum(['mode', 'fields', 'cover', 'cover_missing']))
+      .min(1)
+      .describe('`cover_missing`: a private profile has no eligible cover and is hidden.'),
+    changedAt: Timestamp,
   }),
 });
 
@@ -67,4 +88,9 @@ export const profileTextFlagged = defineEvent({
   }),
 });
 
-export const profilesEvents = [profileUpdated, profileOnboarded, profileTextFlagged];
+export const profilesEvents = [
+  profileUpdated,
+  profileOnboarded,
+  profileTextFlagged,
+  profilePrivacyChanged,
+];

@@ -1,4 +1,5 @@
 // @ts-check
+import { PrivacyPrompt } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { useScreenshotProtection } from '../../shared/lib/screen-capture.js';
 import { ScreenshotWarning } from '../../shared/ui/ScreenshotWarning.jsx';
@@ -14,6 +15,7 @@ export function DiscoverScreen() {
     <>
       <ScreenshotWarning {...screenshot} />
       <SafetyNotices />
+      <PrivacyPrompt />
       <DeckWidget />
     </>
   );

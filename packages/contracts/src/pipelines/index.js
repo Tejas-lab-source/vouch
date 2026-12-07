@@ -108,6 +108,24 @@ export const PIPELINES = Object.freeze(
         ]),
       },
       {
+        name: 'profiles.coverFaceCheck',
+        owner: 'profiles',
+        failClosed: true,
+        stepTimeoutMs: 8000,
+        input: z.strictObject({
+          userId: Uuidv7,
+          photoKey: z.string().min(1).max(300),
+        }),
+        output: z.strictObject({
+          result: z
+            .enum(['match', 'no_match', 'no_template'])
+            .describe(
+              'Phase 20 (ADR 0081): the photo shows the account’s own verified face, shows ' +
+                'another face or no clear face, or the account has no verified face yet.',
+            ),
+        }),
+      },
+      {
         name: 'safety.contentChecks',
         owner: 'safety',
         failClosed: true,

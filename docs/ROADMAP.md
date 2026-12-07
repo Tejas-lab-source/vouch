@@ -1257,6 +1257,20 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; **Approved 2026-12-07** (PR #17 merged). `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
 
+### Phase 20 — Private / Public Profiles (added by the owner, 2026-12-07)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** Let a person keep their profile private until a mutual match: a preview card before it, the full profile after it, hidden photos stored under a private prefix and served by signed URLs, enforced server-side through one access function on every surface.
+
+**Depends on.** Phases 6, 7, 8, 9, 15A, 17, 18 and 19.
+
+**Out of scope.** Requesting more photos, screenshot protection, per-field visibility for public profiles.
+
+**Plan and decisions.** `docs/phases/PHASE-20.md` and ADRs 0080 to 0086 (accepted, pending owner review).
+
+**Status (2026-12-07).** Report sent: `docs/phases/phase-20-profile-privacy-completion-report.md`. `profile.privacy.v1` is off in production. Awaiting the owner's "Approved: Phase 20 complete".
+
 ### Phase 19 — Gossip ☕ (anonymous campus posts) (added by the owner, 2026-12-06)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

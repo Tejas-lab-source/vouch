@@ -59,6 +59,14 @@ export function configRoute({ config, db, flags, apis, sections }) {
     'gossip.v1': flags.isEnabledOr
       ? await flags.isEnabledOr('gossip.v1', subject, config.GOSSIP_ENABLED ?? false)
       : false,
+    // Phase 20 (ADR 0080): choosing and changing profile privacy; enforcement is not gated.
+    'profile.privacy.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr(
+          'profile.privacy.v1',
+          subject,
+          config.PROFILE_PRIVACY_ENABLED ?? false,
+        )
+      : (config.PROFILE_PRIVACY_ENABLED ?? false),
     // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
     'recs.tracking': flags.isEnabledOr
       ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)

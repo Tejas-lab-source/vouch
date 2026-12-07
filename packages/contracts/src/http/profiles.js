@@ -19,7 +19,7 @@ import {
   StyleVisibility,
   Workout,
 } from '../catalogs/profile.js';
-import { OnboardingState, OwnProfile, SectionEntry } from '../common/entities.js';
+import { OnboardingState, OwnProfile, ProfileCard, SectionEntry } from '../common/entities.js';
 import { SectionType } from '../sections/index.js';
 import { defineEndpoint } from './endpoint.js';
 
@@ -192,6 +192,105 @@ export const reorderMyPhotos = defineEndpoint({
   response: { status: 200, schema: OwnProfile },
 });
 
+/**
+ * The fields an owner may show on the preview card (Phase 20, ADR 0080). The first name, age,
+ * verified badge, college and one cover photo are always shown and are not in this list.
+ */
+export const PREVIEW_FIELDS = Object.freeze([
+  'bio',
+  'lookingFor',
+  'interests',
+  'heightCm',
+  'course',
+  'homeState',
+  'languages',
+  'drinking',
+  'smoking',
+  'workout',
+  'diet',
+  'prompts',
+]);
+export const PreviewField = z.enum(/** @type {[string, ...string[]]} */ ([...PREVIEW_FIELDS]));
+
+export const ProfilePrivacy = z.strictObject({
+  enabled: z
+    .boolean()
+    .describe(
+      'False while the `profile.privacy.v1` flag is off: the person cannot change privacy.',
+    ),
+  mode: z.enum(['public', 'private']).nullable().describe('Null until the person has chosen.'),
+  chosenAt: Timestamp.nullable(),
+  promptDue: z.boolean().describe('Show the one-time prompt (existing users, not yet chosen).'),
+  visibleFields: z.array(PreviewField).max(PREVIEW_FIELDS.length),
+  coverPhotoId: PhotoId.nullable(),
+  eligiblePhotoIds: z
+    .array(PhotoId)
+    .max(6)
+    .describe('Approved photos that may be the cover (a clear photo of your verified face).'),
+  privateAvailable: z.boolean(),
+  unavailableReason: z
+    .enum(['no_photo', 'no_face_verification', 'no_matching_photo'])
+    .nullable()
+    .describe('Why private mode is unavailable, so the app can say how to fix it.'),
+  movePending: z
+    .boolean()
+    .describe('Photos are still being moved; they stay hidden until the move finishes.'),
+});
+
+export const getProfilePrivacy = defineEndpoint({
+  id: 'getProfilePrivacy',
+  module: 'profiles',
+  method: 'GET',
+  path: '/v1/me/profile-privacy',
+  auth: 'user',
+  summary: 'Read your profile privacy settings (Phase 20, ADR 0080).',
+  description:
+    'Checks which photos can be the cover (compares approved photos with your verified face ' +
+    'the first time, then remembers the answer).',
+  response: { status: 200, schema: ProfilePrivacy },
+});
+
+export const putProfilePrivacy = defineEndpoint({
+  id: 'putProfilePrivacy',
+  module: 'profiles',
+  method: 'PUT',
+  path: '/v1/me/profile-privacy',
+  auth: 'user',
+  summary: 'Choose public or private, the fields the preview shows, and the cover photo.',
+  description:
+    'Send any of the three. Private needs an eligible cover photo (`PROFILE_PRIVACY_NO_COVER`). ' +
+    'Switching to private hides other photos from non-matches at once; the files move in the ' +
+    'background. Switching to public shows everything at once. Repeating a request is safe. ' +
+    'Refused with `PROFILE_PRIVACY_UNAVAILABLE` while the flag is off.',
+  body: z.strictObject({
+    mode: z.enum(['public', 'private']).optional(),
+    visibleFields: z.array(PreviewField).max(PREVIEW_FIELDS.length).optional(),
+    coverPhotoId: PhotoId.optional(),
+  }),
+  response: { status: 200, schema: ProfilePrivacy },
+  errors: ['PROFILE_PRIVACY_NO_COVER', 'PROFILE_PRIVACY_UNAVAILABLE'],
+});
+
+export const snoozeProfilePrivacyPrompt = defineEndpoint({
+  id: 'snoozeProfilePrivacyPrompt',
+  module: 'profiles',
+  method: 'POST',
+  path: '/v1/me/profile-privacy/prompt-dismissed',
+  auth: 'user',
+  summary: 'Dismiss the one-time privacy prompt for now (it asks again later).',
+  response: { status: 200, schema: ProfilePrivacy },
+});
+
+export const getProfilePreview = defineEndpoint({
+  id: 'getProfilePreview',
+  module: 'profiles',
+  method: 'GET',
+  path: '/v1/me/profile/preview',
+  auth: 'user',
+  summary: '"See as others see you": your card as a stranger sees it.',
+  response: { status: 200, schema: z.strictObject({ card: ProfileCard }) },
+});
+
 export const profilesEndpoints = [
   getMyProfile,
   updateMyProfile,
@@ -202,4 +301,8 @@ export const profilesEndpoints = [
   completeOnboarding,
   deleteMyPhoto,
   reorderMyPhotos,
+  getProfilePrivacy,
+  putProfilePrivacy,
+  snoozeProfilePrivacyPrompt,
+  getProfilePreview,
 ];

@@ -270,7 +270,7 @@ describe('the read path fails closed (Phase 17, Stage 5)', () => {
           blockPolicy: { blockedAmong: overrides.blocked ?? (async () => new Set(['b'])) },
         },
         profiles: {
-          getCards: async (/** @type {string[]} */ allowed) =>
+          getCardsFor: async (/** @type {string} */ _viewer, /** @type {string[]} */ allowed) =>
             allowed.map((userId) => ({ userId })),
         },
         builds: { enqueueBuild: async () => {} },

@@ -107,6 +107,8 @@ export const JOBS = Object.freeze(
             'club.access_decided',
             'club.grant_expiring',
             'club.post_moderated',
+            // Phase 20: a private profile lost its cover photo and is hidden.
+            'profile.cover_missing',
           ]),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),
@@ -252,6 +254,32 @@ export const JOBS = Object.freeze(
         description:
           'Daily: purge deleted and expired posts and old blocked texts (never under a legal ' +
           'hold), and check every nickname against real names at each college.',
+        payload: z.strictObject({}),
+      }),
+      // Phase 20 (ADR 0082)
+      defineJob({
+        name: 'profiles.photoVisibility',
+        queue: 'bulk',
+        description:
+          'Moves one person’s photos between public and private storage to match their profile ' +
+          'mode: copy to a new key, update the row, delete the old object, purge the CDN. ' +
+          'Idempotent; retried with backoff; a dead letter raises an alert.',
+        payload: z.strictObject({ userId: Uuidv7 }),
+      }),
+      defineJob({
+        name: 'profiles.privacyTick',
+        queue: 'bulk',
+        description:
+          'Every 5 minutes: pick up photos whose move is still pending (a safety net for lost ' +
+          'jobs) and publish the move-lag gauges.',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'profiles.privacyNightly',
+        queue: 'bulk',
+        description:
+          'Daily: check that no hidden photo of a private profile is stored under the public ' +
+          'prefix, and that profiles whose cover is gone are hidden. Raises an alert if not.',
         payload: z.strictObject({}),
       }),
       // Phase 15B (ADRs 0043–0045)

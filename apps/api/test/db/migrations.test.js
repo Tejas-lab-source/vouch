@@ -82,6 +82,7 @@ const EXPECTED_MIGRATIONS = [
   '20261214100200_platform_gossip_grants',
   '20261214100300_profiles_gossip_names_v',
   '20261214100400_safety_gossip_restriction',
+  '20261220100000_profiles_privacy',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

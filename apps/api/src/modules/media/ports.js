@@ -79,6 +79,8 @@
  * @property {number} uploadMaxBytes
  * @property {number} uploadUrlTtlSeconds
  * @property {string} cdnBaseUrl
+ * @property {number} [privatePhotoUrlTtlSeconds]  Phase 20: signed URL lifetime of hidden photos.
+ * @property {{ url: string, token: string } | null} [cdnPurge]  Phase 20: Cloudflare purge endpoint.
  */
 
 /**

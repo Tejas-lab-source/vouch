@@ -100,6 +100,14 @@ export function UserLookup({ client, role }) {
           </p>
           <p>{t('admin.users.status', { status: user.status })}</p>
           <p>{t('admin.users.profile', { status: user.profileStatus ?? '—' })}</p>
+          {user.profileVisibility ? (
+            <p>
+              {t('admin.privacy.mode')}: {user.profileVisibility.mode ?? t('admin.privacy.none')}
+              {user.profileVisibility.mode === 'private'
+                ? ` · ${t('admin.privacy.visibleFields')}: ${user.profileVisibility.visibleFields.join(', ') || '—'}`
+                : ''}
+            </p>
+          ) : null}
           <p>{t('admin.users.reports', { count: user.reportsReceived })}</p>
           {user.activeBan ? (
             <p>

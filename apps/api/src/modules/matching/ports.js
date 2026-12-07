@@ -54,7 +54,7 @@
  * @property {{ enqueueWrite: (passes: readonly { swiperId: string, targetId: string, swipedAt: string }[]) => Promise<void>, enqueueFlush: () => Promise<void> }} queue
  * @property {(tx: import('postgres').TransactionSql, a: string, b: string) => Promise<void>} lockPair
  * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]> }} identity
- * @property {{ isActive: (userId: string) => Promise<boolean>, getCards: (ids: readonly string[]) => Promise<any[]> }} profiles
+ * @property {{ isActive: (userId: string) => Promise<boolean>, getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]> }} profiles
  * @property {{ wasServed: (viewerId: string, targetId: string) => Promise<boolean> }} discovery
  * @property {{ blockPolicy: { isBlocked: (a: string, b: string, options?: { tx?: import('postgres').TransactionSql }) => Promise<boolean> } }} safety
  * @property {{ now: () => Date }} clock

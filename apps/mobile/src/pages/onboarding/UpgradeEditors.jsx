@@ -21,6 +21,7 @@ const LABELS = new Map([
   ['bio', 'onboarding.step.bio'],
   ['interests', 'onboarding.step.interests'],
   ['prompts', 'onboarding.step.prompts'],
+  ['privacy', 'onboarding.privacy.title'],
 ]);
 
 /** What an active profile still needs, as a plain list. @param {{ profile: import('@vouch/features-core').OwnProfile }} props */

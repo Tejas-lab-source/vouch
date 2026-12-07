@@ -88,12 +88,19 @@ export const UPLOAD_ROW_RETENTION_MS = 7 * 24 * 3600 * 1000;
 /** Only these prefixes may be deleted through the public API. */
 export const DELETABLE_PREFIXES = Object.freeze([
   'photos/',
+  'private-photos/',
   'posts/',
   'clubs/',
   'uploads/',
   'review/',
   'verification/',
 ]);
+
+/**
+ * Phase 20 (ADR 0082): the hidden photos of private profiles. Never served by the CDN (its rule
+ * is `photos/*`, `posts/*`, `clubs/*`), only through short-lived signed URLs.
+ */
+export const PRIVATE_PHOTO_PREFIX = 'private-photos/';
 
 /** Private ID-card images (Phase 10): never public, never under the CDN's `photos/`. */
 export const VERIFICATION_PREFIX = 'verification/';

@@ -1,5 +1,5 @@
 // @ts-check
-import { collegeChip, useCardSignals, verificationKey } from '@vouch/features-core';
+import { collegeChip, lockTeaser, useCardSignals, verificationKey } from '@vouch/features-core';
 import { enumLabel, t, whyTexts } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, Icon, StatusBadge } from '@vouch/ui-web';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +11,7 @@ import { CardDetails } from './CardDetails.jsx';
  * cached by the browser. Only fields we have are shown (name, age, college, bio, photos).
  * `track` is set only for the deck: it reports how long the full profile was open (a bucket) and
  * whether 3 or more photos were looked at (ADR 0055), when the server has tracking on.
- * @param {{ card: import('@vouch/features-core').ProfileCard, badges?: import('react').ReactNode, actions?: import('react').ReactNode, headingLevel?: 2 | 3, track?: boolean }} props
+ * @param {{ card: import('@vouch/features-core').ProfileCard, badges?: import('react').ReactNode, actions?: import('react').ReactNode, headingLevel?: 2 | 3, track?: boolean, onPhotoError?: () => void }} props
  */
 export function ProfileCard({
   card,
@@ -19,6 +19,7 @@ export function ProfileCard({
   actions = null,
   headingLevel = 2,
   track = false,
+  onPhotoError,
 }) {
   const [open, setOpen] = useState(false);
   const signals = useCardSignals(card, track);
@@ -45,6 +46,7 @@ export function ProfileCard({
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const label = t('deck.card.label', { name: card.name, age: card.age });
   const main = card.photos.at(0);
+  const teaser = lockTeaser(card);
   return (
     <article className="w-card" aria-label={label}>
       <div className="w-card__media">
@@ -57,6 +59,7 @@ export function ProfileCard({
             height={500}
             loading="lazy"
             decoding="async"
+            onError={onPhotoError}
           />
         ) : (
           <div className="w-card__photo" />
@@ -78,6 +81,11 @@ export function ProfileCard({
           <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>
           {badges}
         </div>
+        {teaser ? (
+          <p className="w-card__lock" role="note">
+            {t(teaser.key, { count: teaser.count })}
+          </p>
+        ) : null}
         {card.bio && !open ? <p className="w-card__bio">{card.bio}</p> : null}
         {!open && card.lookingFor ? (
           <p className="w-card__looking">{enumLabel('lookingFor', card.lookingFor)}</p>
@@ -101,6 +109,7 @@ export function ProfileCard({
                 height={1350}
                 loading="lazy"
                 decoding="async"
+                onError={onPhotoError}
               />
             ))}
           </div>

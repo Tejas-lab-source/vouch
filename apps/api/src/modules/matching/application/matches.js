@@ -51,7 +51,7 @@ export function makeMatches(deps) {
       const pageRows = rows.slice(0, input.limit);
       const others = pageRows.map((m) => otherUser(m, me));
       const [cards, users] = await Promise.all([
-        profiles.getCards(others),
+        profiles.getCardsFor(me, others),
         identity.getUsersByIds(others),
       ]);
       const publicIds = new Map(users.map((u) => [u.id, u.publicId]));

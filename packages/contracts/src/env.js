@@ -585,6 +585,50 @@ export const EnvSchema = z
     RADAR_ANGLE_SECRET: secret
       .optional()
       .describe('HMAC key for the per-session card angle (ADR 0064). Dedicated.'),
+    // Phase 20, private / public profiles (ADRs 0080 to 0086).
+    PROFILE_PRIVACY_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'The default of the `profile.privacy.v1` flag when none is stored. Production keeps it ' +
+          'false until the owner completes the profile-privacy launch checklist.',
+      ),
+    PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(3600)
+      .default(600)
+      .describe('How long a signed URL of a privately stored photo works (ADR 0082).'),
+    PROFILE_PRIVACY_MOVE_BATCH: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .default(50)
+      .describe('Photos the move job relocates per run.'),
+    PROFILE_PRIVACY_COVER_RECHECK_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(86_400)
+      .default(3600)
+      .describe('A cover check that failed is repeated after this long (ADR 0081).'),
+    PROFILE_PRIVACY_PROMPT_SNOOZE_DAYS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(90)
+      .default(7)
+      .describe('A dismissed one-time privacy prompt asks again after this many days.'),
+    CDN_PURGE_URL: z
+      .url()
+      .optional()
+      .describe(
+        'Phase 20 (ADR 0082): the Cloudflare purge endpoint (`.../zones/{id}/purge_cache`). ' +
+          'Unset = purge is logged only (development).',
+      ),
+    CDN_PURGE_TOKEN: z.string().min(10).optional().describe('Bearer token for the purge call.'),
     // Phase 19, Gossip (ADRs 0072 to 0078). Every number is tunable; none is a secret.
     GOSSIP_ENABLED: z
       .stringbool()

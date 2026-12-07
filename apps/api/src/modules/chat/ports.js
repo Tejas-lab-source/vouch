@@ -81,7 +81,7 @@
  * @property {{ hit: (limits: { key: string, max: number, windowMs: number }[], options?: { failClosed?: boolean }) => Promise<void> }} rateLimiter
  * @property {{ run: (name: string, input: unknown) => Promise<unknown>, collect: (name: string, input: unknown) => Promise<{ id: string, value: any }[]> }} pipelines
  * @property {{ getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]> }} identity
- * @property {{ getCards: (ids: readonly string[]) => Promise<any[]> }} profiles
+ * @property {{ getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]> }} profiles
  * @property {{ blockPolicy: { isBlocked: (a: string, b: string) => Promise<boolean> }, bannedAmong: (ids: readonly string[]) => Promise<Set<string>>, blockersBetween: (a: string, b: string) => Promise<string[]> }} safety
  * @property {{ getMatch: (id: string) => Promise<{ id: string, userLow: string, userHigh: string, unmatchedAt: Date | null, anonymisedAt: Date | null } | null> }} matching
  * @property {{ messagesPerMinute: number, maxLinksPerMessage: number, linksAfterMessages: number, chatScan?: boolean }} settings

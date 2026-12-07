@@ -131,3 +131,11 @@ The web app `PUT`s photos straight to the presigned URL, so the bucket needs one
 - `image/sharp.js`: `ImageProcessor`. `content-check/pipeline.js`: `ContentCheck` through
   `safety.contentChecks` (Phase 7): the strictest verdict wins; no verdict throws.
 - `pg/stores.js`, `http/routes.js`, `events/consumers.js`, `jobs/process-image.js`.
+
+## Phase 20: private photo prefix
+
+`private-photos/` holds the non-cover photos of Private profiles. It is **not** served by the CDN (check:
+`node scripts/check-cdn-rules.js --cdn <url>` must see 403 for it, `backups/`, `id-cards/` and `uploads/`). The API
+reaches it only through `signedPhotoUrl(key)` (presigned GET, `PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS`, 600 s
+by default), `copyPhoto`, `photoExists`, `purgeCdn` and `readPhoto`. The profiles module decides who gets a
+signed URL; media only signs.

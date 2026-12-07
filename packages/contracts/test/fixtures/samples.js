@@ -34,6 +34,19 @@ export const message = {
   createdAt: TS,
 };
 
+export const profilePrivacy = {
+  enabled: true,
+  mode: 'private',
+  chosenAt: TS,
+  promptDue: false,
+  visibleFields: ['bio', 'interests'],
+  coverPhotoId: ID,
+  eligiblePhotoIds: [ID],
+  privateAvailable: true,
+  unavailableReason: null,
+  movePending: false,
+};
+
 export const ownProfile = {
   userId: PUBLIC_ID,
   status: 'pending',

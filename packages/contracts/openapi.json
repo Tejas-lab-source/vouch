@@ -4351,6 +4351,7 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "privacy",
                           "name",
                           "gender",
                           "interestedIn",
@@ -4604,6 +4605,35 @@
                       "required": [
                         "step",
                         "completedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "privacy": {
+                      "description": "Phase 20 (ADR 0080): the short privacy state; details are `GET /v1/me/profile-privacy`.",
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "private"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "promptDue": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"who can see your profile\" prompt."
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "promptDue"
                       ],
                       "additionalProperties": false
                     }
@@ -5255,6 +5285,7 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "privacy",
                           "name",
                           "gender",
                           "interestedIn",
@@ -5508,6 +5539,35 @@
                       "required": [
                         "step",
                         "completedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "privacy": {
+                      "description": "Phase 20 (ADR 0080): the short privacy state; details are `GET /v1/me/profile-privacy`.",
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "private"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "promptDue": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"who can see your profile\" prompt."
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "promptDue"
                       ],
                       "additionalProperties": false
                     }
@@ -6085,6 +6145,7 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "privacy",
                           "name",
                           "gender",
                           "interestedIn",
@@ -6338,6 +6399,35 @@
                       "required": [
                         "step",
                         "completedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "privacy": {
+                      "description": "Phase 20 (ADR 0080): the short privacy state; details are `GET /v1/me/profile-privacy`.",
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "private"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "promptDue": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"who can see your profile\" prompt."
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "promptDue"
                       ],
                       "additionalProperties": false
                     }
@@ -7321,6 +7411,7 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "privacy",
                           "name",
                           "gender",
                           "interestedIn",
@@ -7574,6 +7665,35 @@
                       "required": [
                         "step",
                         "completedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "privacy": {
+                      "description": "Phase 20 (ADR 0080): the short privacy state; details are `GET /v1/me/profile-privacy`.",
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "private"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "promptDue": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"who can see your profile\" prompt."
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "promptDue"
                       ],
                       "additionalProperties": false
                     }
@@ -7975,6 +8095,7 @@
                       "items": {
                         "type": "string",
                         "enum": [
+                          "privacy",
                           "name",
                           "gender",
                           "interestedIn",
@@ -8230,6 +8351,35 @@
                         "completedAt"
                       ],
                       "additionalProperties": false
+                    },
+                    "privacy": {
+                      "description": "Phase 20 (ADR 0080): the short privacy state; details are `GET /v1/me/profile-privacy`.",
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "public",
+                                "private"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "promptDue": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"who can see your profile\" prompt."
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "promptDue"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -8245,6 +8395,1176 @@
                     "photos",
                     "sections",
                     "missing"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile-privacy": {
+      "get": {
+        "operationId": "getProfilePrivacy",
+        "summary": "Read your profile privacy settings (Phase 20, ADR 0080).",
+        "description": "Checks which photos can be the cover (compares approved photos with your verified face the first time, then remembers the answer).",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read your profile privacy settings (Phase 20, ADR 0080).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "False while the `profile.privacy.v1` flag is off: the person cannot change privacy."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "private"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null until the person has chosen."
+                    },
+                    "chosenAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "promptDue": {
+                      "type": "boolean",
+                      "description": "Show the one-time prompt (existing users, not yet chosen)."
+                    },
+                    "visibleFields": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "bio",
+                          "lookingFor",
+                          "interests",
+                          "heightCm",
+                          "course",
+                          "homeState",
+                          "languages",
+                          "drinking",
+                          "smoking",
+                          "workout",
+                          "diet",
+                          "prompts"
+                        ]
+                      }
+                    },
+                    "coverPhotoId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "description": "Photo id (UUIDv7)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "eligiblePhotoIds": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "description": "Photo id (UUIDv7)."
+                      },
+                      "description": "Approved photos that may be the cover (a clear photo of your verified face)."
+                    },
+                    "privateAvailable": {
+                      "type": "boolean"
+                    },
+                    "unavailableReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no_photo",
+                            "no_face_verification",
+                            "no_matching_photo"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why private mode is unavailable, so the app can say how to fix it."
+                    },
+                    "movePending": {
+                      "type": "boolean",
+                      "description": "Photos are still being moved; they stay hidden until the move finishes."
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "mode",
+                    "chosenAt",
+                    "promptDue",
+                    "visibleFields",
+                    "coverPhotoId",
+                    "eligiblePhotoIds",
+                    "privateAvailable",
+                    "unavailableReason",
+                    "movePending"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putProfilePrivacy",
+        "summary": "Choose public or private, the fields the preview shows, and the cover photo.",
+        "description": "Send any of the three. Private needs an eligible cover photo (`PROFILE_PRIVACY_NO_COVER`). Switching to private hides other photos from non-matches at once; the files move in the background. Switching to public shows everything at once. Repeating a request is safe. Refused with `PROFILE_PRIVACY_UNAVAILABLE` while the flag is off.",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "PROFILE_PRIVACY_UNAVAILABLE",
+          "PROFILE_PRIVACY_NO_COVER",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ]
+                  },
+                  "visibleFields": {
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "bio",
+                        "lookingFor",
+                        "interests",
+                        "heightCm",
+                        "course",
+                        "homeState",
+                        "languages",
+                        "drinking",
+                        "smoking",
+                        "workout",
+                        "diet",
+                        "prompts"
+                      ]
+                    }
+                  },
+                  "coverPhotoId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "description": "Photo id (UUIDv7)."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Choose public or private, the fields the preview shows, and the cover photo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "False while the `profile.privacy.v1` flag is off: the person cannot change privacy."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "private"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null until the person has chosen."
+                    },
+                    "chosenAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "promptDue": {
+                      "type": "boolean",
+                      "description": "Show the one-time prompt (existing users, not yet chosen)."
+                    },
+                    "visibleFields": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "bio",
+                          "lookingFor",
+                          "interests",
+                          "heightCm",
+                          "course",
+                          "homeState",
+                          "languages",
+                          "drinking",
+                          "smoking",
+                          "workout",
+                          "diet",
+                          "prompts"
+                        ]
+                      }
+                    },
+                    "coverPhotoId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "description": "Photo id (UUIDv7)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "eligiblePhotoIds": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "description": "Photo id (UUIDv7)."
+                      },
+                      "description": "Approved photos that may be the cover (a clear photo of your verified face)."
+                    },
+                    "privateAvailable": {
+                      "type": "boolean"
+                    },
+                    "unavailableReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no_photo",
+                            "no_face_verification",
+                            "no_matching_photo"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why private mode is unavailable, so the app can say how to fix it."
+                    },
+                    "movePending": {
+                      "type": "boolean",
+                      "description": "Photos are still being moved; they stay hidden until the move finishes."
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "mode",
+                    "chosenAt",
+                    "promptDue",
+                    "visibleFields",
+                    "coverPhotoId",
+                    "eligiblePhotoIds",
+                    "privateAvailable",
+                    "unavailableReason",
+                    "movePending"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, PROFILE_PRIVACY_UNAVAILABLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error codes: PROFILE_PRIVACY_NO_COVER.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile-privacy/prompt-dismissed": {
+      "post": {
+        "operationId": "snoozeProfilePrivacyPrompt",
+        "summary": "Dismiss the one-time privacy prompt for now (it asks again later).",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dismiss the one-time privacy prompt for now (it asks again later).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "enabled": {
+                      "type": "boolean",
+                      "description": "False while the `profile.privacy.v1` flag is off: the person cannot change privacy."
+                    },
+                    "mode": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "private"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null until the person has chosen."
+                    },
+                    "chosenAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "promptDue": {
+                      "type": "boolean",
+                      "description": "Show the one-time prompt (existing users, not yet chosen)."
+                    },
+                    "visibleFields": {
+                      "maxItems": 12,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "bio",
+                          "lookingFor",
+                          "interests",
+                          "heightCm",
+                          "course",
+                          "homeState",
+                          "languages",
+                          "drinking",
+                          "smoking",
+                          "workout",
+                          "diet",
+                          "prompts"
+                        ]
+                      }
+                    },
+                    "coverPhotoId": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "description": "Photo id (UUIDv7)."
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "eligiblePhotoIds": {
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "description": "Photo id (UUIDv7)."
+                      },
+                      "description": "Approved photos that may be the cover (a clear photo of your verified face)."
+                    },
+                    "privateAvailable": {
+                      "type": "boolean"
+                    },
+                    "unavailableReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "no_photo",
+                            "no_face_verification",
+                            "no_matching_photo"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why private mode is unavailable, so the app can say how to fix it."
+                    },
+                    "movePending": {
+                      "type": "boolean",
+                      "description": "Photos are still being moved; they stay hidden until the move finishes."
+                    }
+                  },
+                  "required": [
+                    "enabled",
+                    "mode",
+                    "chosenAt",
+                    "promptDue",
+                    "visibleFields",
+                    "coverPhotoId",
+                    "eligiblePhotoIds",
+                    "privateAvailable",
+                    "unavailableReason",
+                    "movePending"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/preview": {
+      "get": {
+        "operationId": "getProfilePreview",
+        "summary": "\"See as others see you\": your card as a stranger sees it.",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "\"See as others see you\": your card as a stranger sees it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "card": {
+                      "type": "object",
+                      "properties": {
+                        "userId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                          "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 50
+                        },
+                        "age": {
+                          "type": "integer",
+                          "minimum": 18,
+                          "maximum": 99
+                        },
+                        "gender": {
+                          "type": "number",
+                          "enum": [
+                            0,
+                            1,
+                            2
+                          ],
+                          "description": "0 = woman, 1 = man, 2 = non-binary."
+                        },
+                        "collegeName": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "bio": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "photos": {
+                          "minItems": 1,
+                          "maxItems": 6,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "w400": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "400 px variant, used in decks."
+                              },
+                              "w1080": {
+                                "type": "string",
+                                "format": "uri",
+                                "description": "1080 px variant, used in detail views."
+                              }
+                            },
+                            "required": [
+                              "w400",
+                              "w1080"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "sections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                              },
+                              "schemaVersion": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 9007199254740991
+                              },
+                              "position": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "data": {
+                                "description": "Validated against the zod schema registered for `type`."
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "schemaVersion",
+                              "position",
+                              "data"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "verification": {
+                          "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                          "type": "string",
+                          "enum": [
+                            "college",
+                            "id"
+                          ]
+                        },
+                        "collegeShortName": {
+                          "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "lookingFor": {
+                          "description": "Phase 16 (ADR 0049).",
+                          "type": "string",
+                          "enum": [
+                            "long_term",
+                            "short_term",
+                            "figuring_out",
+                            "new_friends"
+                          ]
+                        },
+                        "interests": {
+                          "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                          "maxItems": 10,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "prompts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "promptId": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              "answer": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "promptId",
+                              "answer"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "lifestyle": {
+                          "type": "object",
+                          "properties": {
+                            "drinking": {
+                              "type": "string",
+                              "enum": [
+                                "never",
+                                "sometimes",
+                                "often",
+                                "prefer_not"
+                              ]
+                            },
+                            "smoking": {
+                              "type": "string",
+                              "enum": [
+                                "never",
+                                "sometimes",
+                                "often",
+                                "prefer_not"
+                              ]
+                            },
+                            "workout": {
+                              "type": "string",
+                              "enum": [
+                                "never",
+                                "sometimes",
+                                "often"
+                              ]
+                            },
+                            "diet": {
+                              "type": "string",
+                              "enum": [
+                                "vegetarian",
+                                "eggetarian",
+                                "non_vegetarian",
+                                "vegan",
+                                "jain",
+                                "prefer_not"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "languages": {
+                          "maxItems": 5,
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "homeState": {
+                          "type": "string",
+                          "enum": [
+                            "IN-AP",
+                            "IN-AR",
+                            "IN-AS",
+                            "IN-BR",
+                            "IN-CG",
+                            "IN-GA",
+                            "IN-GJ",
+                            "IN-HR",
+                            "IN-HP",
+                            "IN-JH",
+                            "IN-KA",
+                            "IN-KL",
+                            "IN-MP",
+                            "IN-MH",
+                            "IN-MN",
+                            "IN-ML",
+                            "IN-MZ",
+                            "IN-NL",
+                            "IN-OD",
+                            "IN-PB",
+                            "IN-RJ",
+                            "IN-SK",
+                            "IN-TN",
+                            "IN-TS",
+                            "IN-TR",
+                            "IN-UP",
+                            "IN-UK",
+                            "IN-WB",
+                            "IN-AN",
+                            "IN-CH",
+                            "IN-DH",
+                            "IN-DL",
+                            "IN-JK",
+                            "IN-LA",
+                            "IN-LD",
+                            "IN-PY"
+                          ]
+                        },
+                        "heightCm": {
+                          "type": "integer",
+                          "minimum": 130,
+                          "maximum": 220
+                        },
+                        "course": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "relationshipStyle": {
+                          "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                          "type": "string",
+                          "enum": [
+                            "monogamy",
+                            "ethical_non_monogamy",
+                            "polyamory",
+                            "relationship_anarchy",
+                            "something_casual",
+                            "not_sure",
+                            "prefer_not_to_say"
+                          ]
+                        },
+                        "view": {
+                          "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                          "type": "string",
+                          "enum": [
+                            "preview",
+                            "full"
+                          ]
+                        },
+                        "lockedPhotos": {
+                          "description": "Phase 20: how many photos unlock on a match (preview only).",
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5
+                        },
+                        "lockedDetails": {
+                          "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "userId",
+                        "name",
+                        "age",
+                        "gender",
+                        "collegeName",
+                        "bio",
+                        "photos",
+                        "sections"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "card"
                   ],
                   "additionalProperties": false
                 }
@@ -9039,6 +10359,24 @@
                               "not_sure",
                               "prefer_not_to_say"
                             ]
+                          },
+                          "view": {
+                            "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                            "type": "string",
+                            "enum": [
+                              "preview",
+                              "full"
+                            ]
+                          },
+                          "lockedPhotos": {
+                            "description": "Phase 20: how many photos unlock on a match (preview only).",
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 5
+                          },
+                          "lockedDetails": {
+                            "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                            "type": "boolean"
                           },
                           "why": {
                             "maxItems": 2,
@@ -10412,6 +11750,24 @@
                                   "not_sure",
                                   "prefer_not_to_say"
                                 ]
+                              },
+                              "view": {
+                                "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                                "type": "string",
+                                "enum": [
+                                  "preview",
+                                  "full"
+                                ]
+                              },
+                              "lockedPhotos": {
+                                "description": "Phase 20: how many photos unlock on a match (preview only).",
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 5
+                              },
+                              "lockedDetails": {
+                                "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -11163,6 +12519,24 @@
                                   "not_sure",
                                   "prefer_not_to_say"
                                 ]
+                              },
+                              "view": {
+                                "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                                "type": "string",
+                                "enum": [
+                                  "preview",
+                                  "full"
+                                ]
+                              },
+                              "lockedPhotos": {
+                                "description": "Phase 20: how many photos unlock on a match (preview only).",
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 5
+                              },
+                              "lockedDetails": {
+                                "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -23933,6 +25307,24 @@
                                   "not_sure",
                                   "prefer_not_to_say"
                                 ]
+                              },
+                              "view": {
+                                "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                                "type": "string",
+                                "enum": [
+                                  "preview",
+                                  "full"
+                                ]
+                              },
+                              "lockedPhotos": {
+                                "description": "Phase 20: how many photos unlock on a match (preview only).",
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 5
+                              },
+                              "lockedDetails": {
+                                "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                                "type": "boolean"
                               }
                             },
                             "required": [
@@ -45904,6 +47296,24 @@
                                     "not_sure",
                                     "prefer_not_to_say"
                                   ]
+                                },
+                                "view": {
+                                  "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                                  "type": "string",
+                                  "enum": [
+                                    "preview",
+                                    "full"
+                                  ]
+                                },
+                                "lockedPhotos": {
+                                  "description": "Phase 20: how many photos unlock on a match (preview only).",
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "lockedDetails": {
+                                  "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -46620,6 +48030,24 @@
                                     "not_sure",
                                     "prefer_not_to_say"
                                   ]
+                                },
+                                "view": {
+                                  "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                                  "type": "string",
+                                  "enum": [
+                                    "preview",
+                                    "full"
+                                  ]
+                                },
+                                "lockedPhotos": {
+                                  "description": "Phase 20: how many photos unlock on a match (preview only).",
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 5
+                                },
+                                "lockedDetails": {
+                                  "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                                  "type": "boolean"
                                 }
                               },
                               "required": [
@@ -48134,6 +49562,50 @@
                             "active",
                             "hidden"
                           ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "profileVisibility": {
+                      "description": "Phase 20: the profile’s mode and preview fields (staff always see everything).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "mode": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "public",
+                                    "private"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "visibleFields": {
+                              "maxItems": 20,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 40
+                              }
+                            },
+                            "coverChosen": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "mode",
+                            "visibleFields",
+                            "coverChosen"
+                          ],
+                          "additionalProperties": false
                         },
                         {
                           "type": "null"
@@ -52795,6 +54267,8 @@
                   "GOSSIP_ACCOUNT_TOO_NEW",
                   "GOSSIP_COOLDOWN",
                   "GOSSIP_DAILY_LIMIT",
+                  "PROFILE_PRIVACY_NO_COVER",
+                  "PROFILE_PRIVACY_UNAVAILABLE",
                   "MFA_REQUIRED",
                   "IP_NOT_ALLOWED"
                 ]

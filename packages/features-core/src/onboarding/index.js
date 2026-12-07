@@ -43,6 +43,8 @@ const STEP_OF_REQUIREMENT = new Map([
   ['bio', 6],
   ['interests', 7],
   ['prompts', 8],
+  // Phase 20: the visibility choice is part of the last screen.
+  ['privacy', 12],
 ]);
 
 /**

@@ -112,7 +112,10 @@ export function makeBuildDeck({
     // request path, so opening the deck is one safety statement and a cache read (ADR 0063).
     // Best effort: a failure here only means the first open builds the cards itself.
     await (async () =>
-      profiles?.getCards(deck.slice(0, DECK.page * 2).map((r) => r.userId)))().catch(() => {});
+      profiles?.getCardsFor(
+        userId,
+        deck.slice(0, DECK.page * 2).map((r) => r.userId),
+      ))().catch(() => {});
     metrics?.observe(
       'vouch_deck_build_seconds',
       'Time to build one deck (candidates to Redis), by experiment variant.',
