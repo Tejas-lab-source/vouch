@@ -28,7 +28,16 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07                 | phases/phase-18-radar-completion-report.md           |
 | 19  | Gossip: anonymous campus posts (flag off)                               | Report sent | 2026-12-06 (single run)  | —                          | phases/phase-19-gossip-completion-report.md          |
 | 20  | Private / Public Profiles (flag off)                                    | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
-| 21  | People Search (flags off) + Phase 20 follow-ups                         | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-21-search-completion-report.md          |
+| 21  | People Search (flags off) + Phase 20 follow-ups                         | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
+| 22  | Chat Games (flags off)                                                  | In progress | 2026-12-07 (single run)  | —                          | phases/phase-22-chat-games-completion-report.md      |
+
+## Phase 22 run (owner, 2026-12-07)
+
+**Instruction:** "PHASE 22 — CHAT GAMES", one continuous run: the message approves the start plan and the ADRs; the safer or more private choice wins and is recorded as an assumption; stop only when everything is built, tested, pushed with CI green and the pull request "Phase 22: Chat Games (flags off)" is open (not merged), or at the usage limit with `docs/phases/PHASE-22-HANDOFF.md`. PR #22 (Search) is merged; the branch starts from `6012b91`.
+
+### Phase 22 stage log
+
+- **Stage 0:** Start Plan `phases/PHASE-22.md`; ADRs 0095 to 0102 (accepted — pending owner review); roadmap and progress rows.
 
 ## Phase 21 run (owner, 2026-12-07)
 
