@@ -22,6 +22,15 @@ export {
   useSendMessage,
 } from './chat/index.js';
 export {
+  lockTeaser,
+  PREVIEW_FIELDS,
+  unavailableKey,
+  useProfilePreview,
+  useProfilePrivacy,
+  useSetProfilePrivacy,
+  useSnoozePrivacyPrompt,
+} from './privacy/index.js';
+export {
   CLUB_CATEGORIES,
   CLUB_FEED_FLAG,
   clubKeys,
@@ -151,6 +160,8 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./onboarding/index.js').Prefs} Prefs
  * @typedef {import('./onboarding/index.js').OnboardingStep} OnboardingStep
  * @typedef {import('./deck/index.js').ProfileCard} ProfileCard
+ * @typedef {import('./privacy/index.js').ProfilePrivacy} ProfilePrivacy
+ * @typedef {import('./privacy/index.js').PreviewField} PreviewField
  * @typedef {import('./matches/index.js').MatchSummary} MatchSummary
  * @typedef {import('./profile/index.js').OwnProfile} OwnProfile
  * @typedef {import('./analytics/index.js').Analytics} Analytics

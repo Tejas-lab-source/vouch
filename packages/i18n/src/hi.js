@@ -1,6 +1,7 @@
 // @ts-check
 
 import { hiGossip } from './hi-gossip.js';
+import { hiPrivacy } from './hi-privacy.js';
 
 /**
  * Hindi (Phase 15A): the victim help screen only, for now. NEEDS REVIEW by a native speaker
@@ -24,4 +25,5 @@ export const hi = {
   'help.hindi': 'हिन्दी में पढ़ें',
   'help.english': 'Read in English',
   ...hiGossip,
+  ...hiPrivacy,
 };

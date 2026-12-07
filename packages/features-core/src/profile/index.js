@@ -48,9 +48,10 @@ import { useServices } from '../react.jsx';
  *   onboarding?: { step: number, completedAt: string | null },
  *   onlyMyCollege?: boolean,
  *   graduation?: Graduation,
+ *   privacy?: { mode: 'public' | 'private' | null, promptDue: boolean },
  * }} OwnProfile
  * @typedef {{ version: number, limits: Record<string, number>, lookingFor: string[], relationshipStyles: string[], styleVisibility: string[], drinking: string[], smoking: string[], workout: string[], diet: string[], dealbreakerFields: string[], interestGroups: Array<{ id: number, key: string, interests: Array<{ id: number, retired?: boolean }> }>, promptIds: number[], courseGroups: Array<{ key: string, courses: number[] }>, languageIds: number[], states: string[] }} ProfileCatalog
- * @typedef {'name' | 'gender' | 'interestedIn' | 'photos' | 'lookingFor' | 'bio' | 'interests' | 'prompts'} Requirement
+ * @typedef {'name' | 'gender' | 'interestedIn' | 'photos' | 'lookingFor' | 'bio' | 'interests' | 'prompts' | 'privacy'} Requirement
  * @typedef {{ gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed' | 'needs_grad_year' | 'not_applicable', dueAt: string | null }} Graduation
  *   Phase 15A (ADR 0038).
  */

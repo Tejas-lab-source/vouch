@@ -9,6 +9,7 @@ import { t } from '@vouch/i18n';
 import { Button, EmptyState, Illustration, Skeleton, Wordmark } from '@vouch/ui-web';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
+import { OnboardingPrivacyChoice } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
 import {
   AgeRangeForm,
@@ -147,6 +148,7 @@ export function OnboardingPage() {
       {step === 'dealbreakers' ? <DealbreakersForm profile={profile} onSaved={onSaved} /> : null}
       {step === 'summary' ? (
         <>
+          {profile.missingRequirements?.includes('privacy') ? <OnboardingPrivacyChoice /> : null}
           <p>{t('onboarding.summary.body')}</p>
           {(profile.missingRequirements?.length ?? 0) > 0 ? (
             <>

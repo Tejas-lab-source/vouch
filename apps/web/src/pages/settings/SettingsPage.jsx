@@ -7,6 +7,7 @@ import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
+import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
 
@@ -21,6 +22,13 @@ export function SettingsPage() {
           {t('settings.notifications.title')}
         </h2>
         <NotificationSettings />
+      </Card>
+      <Card as="section" aria-labelledby="s-profile-privacy">
+        <h2 id="s-profile-privacy" className="w-subtitle w-subtitle--icon">
+          <Icon icon={Lock} />
+          {t('privacy.title')}
+        </h2>
+        <ProfilePrivacySettings />
       </Card>
       <Card as="section" aria-labelledby="s-chat-privacy">
         <h2 id="s-chat-privacy" className="w-subtitle w-subtitle--icon">
