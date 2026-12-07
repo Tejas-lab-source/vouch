@@ -98,6 +98,7 @@ const EXPECTED_MIGRATIONS = [
   '20261223100100_safety_events_targets',
   '20261223100200_platform_events_grants',
   '20261223100300_events_schema',
+  '20261223100400_platform_events_consistency',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
