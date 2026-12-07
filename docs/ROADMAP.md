@@ -1269,7 +1269,7 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Plan and decisions.** `docs/phases/PHASE-20.md` and ADRs 0080 to 0086 (accepted, pending owner review).
 
-**Status (2026-12-07).** In progress; `profile.privacy.v1` is off in production.
+**Status (2026-12-07).** Report sent: `docs/phases/phase-20-profile-privacy-completion-report.md`. `profile.privacy.v1` is off in production. Awaiting the owner's "Approved: Phase 20 complete".
 
 ### Phase 19 — Gossip ☕ (anonymous campus posts) (added by the owner, 2026-12-06)
 

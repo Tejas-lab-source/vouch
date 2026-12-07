@@ -15,3 +15,7 @@ Hidden data must not appear in logs, Sentry, metric labels, push payloads, socke
 ## Consequences
 
 See `docs/phases/PHASE-20.md` and the completion report for assumptions and residual risks.
+
+## As built (Phase 20 completion)
+
+As built, reasons are computed at deck-build time from both people's data and filtered when served: a preview card keeps only `same_college`, `new_here` and `same_campus`.

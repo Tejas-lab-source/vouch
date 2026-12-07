@@ -27,7 +27,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)            | Approved    | 2026-12-05 (no gate)     | 2026-12-06         | phases/PHASE-17-REPORT.md                            |
 | 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07         | phases/phase-18-radar-completion-report.md           |
 | 19  | Gossip: anonymous campus posts (flag off)                               | Report sent | 2026-12-06 (single run)  | —                  | phases/phase-19-gossip-completion-report.md          |
-| 20  | Private / Public Profiles (flag off)                                    | In progress | 2026-12-07 (single run)  | —                  | phases/phase-20-profile-privacy-completion-report.md |
+| 20  | Private / Public Profiles (flag off)                                    | Report sent | 2026-12-07 (single run)  | —                  | phases/phase-20-profile-privacy-completion-report.md |
 
 ## Phase 20 run (owner, 2026-12-07)
 
@@ -36,6 +36,10 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 ### Phase 20 stage log
 
 - **Stage 0:** Start Plan `phases/PHASE-20.md`; ADRs 0080 to 0086 (accepted — pending owner review); roadmap and progress rows.
+- **Stages 1 to 3:** migration, access function, preview cards, privacy API, cover face check, private photo storage and move job, every surface through `getCardsFor`, bypass test, access matrix and leak invariant tests.
+- **Stage 4:** shared hooks, Hindi and English strings, web and mobile onboarding choice, Settings → Privacy, preview card teaser, one-time prompt, admin user view.
+- **Stage 5:** metrics, Grafana dashboard and alerts, `scripts/check-cdn-rules.js`, runbook, privacy notice draft, light latency run, Playwright spec, completion report.
+- **Report sent:** `phases/phase-20-profile-privacy-completion-report.md`. `profile.privacy.v1` is off in `render.yaml` and in production; `PRIVACY_NOTICE_VERSION` unchanged.
 
 ## Phase 19 run (owner, 2026-12-06)
 

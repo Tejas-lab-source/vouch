@@ -148,7 +148,7 @@ export function OnboardingPage() {
       {step === 'dealbreakers' ? <DealbreakersForm profile={profile} onSaved={onSaved} /> : null}
       {step === 'summary' ? (
         <>
-          {profile.missingRequirements?.includes('privacy') ? <OnboardingPrivacyChoice /> : null}
+          <OnboardingPrivacyChoice />
           <p>{t('onboarding.summary.body')}</p>
           {(profile.missingRequirements?.length ?? 0) > 0 ? (
             <>

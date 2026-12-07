@@ -64,3 +64,25 @@ Typed matching columns, the `prompts` section, the stricter requirements (lookin
 (`PUT /v1/me/onboarding/step`, `POST /v1/me/onboarding/complete` emitting `profile.onboarded.v1`)
 and `GET /v1/catalogs/profile`. See ADRs 0049–0052 and 0053. Links and phone numbers in text are
 refused; a scan-rule hit saves the text and opens a safety review (`profile.text_flagged.v1`).
+
+## Phase 20: private / public profiles
+
+Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0080 to 0086, runbook
+`docs/runbooks/profile-privacy.md`.
+
+- **One access function.** `profileViewFor(viewerId, targetId)` and the batch `viewsFor` return
+  `full`, `preview` or `none` from the profile row, `matching.active_matches_v`, `safety.block_pairs_v` and
+  `safety.active_bans_v` (the published view `profiles.visibility_v` exists for other modules). Every
+  surface asks `getCardsFor(viewerId, ids)`; `getStaffCards` is for staff paths only. A test
+  (`test/modules/privacy/no-bypass.test.js`) fails if any other module reads cards or the photo table.
+- **Cards.** The Redis entry `profiles:card:v2:{userId}` holds `{mode, full, preview, cover}`, never viewer data or
+  signed URLs (photos are `sign:` markers resolved per request). Invalidated on mode, field, cover, photo
+  changes, finished moves and deletion. Match, unmatch, block and ban need no invalidation.
+- **Cover.** `profiles.coverFaceCheck` is a pipeline owned here and contributed by safety (face match against the
+  user's verified template, fail closed). If no eligible cover is left, the profile is hidden (`no_cover`) and the
+  owner is notified (push `profile.cover_missing`, no photo data).
+- **Photos.** Hidden photos move to `private-photos/` under new keys by `profiles.photoVisibility`; they count as
+  hidden from the moment their `target_location` is private. `profiles.privacyTick` (5 min) and
+  `profiles.privacyNightly` are the safety nets and publish `vouch_profile_privacy_*` gauges.
+- **API.** `GET/PUT /v1/me/profile-privacy`, `POST /v1/me/profile-privacy/prompt-dismissed`,
+  `GET /v1/me/profile/preview`. Event `profile.privacy_changed.v1`.

@@ -1352,6 +1352,16 @@ Gossip (ADRs 0072 to 0079) is a module with the usual layers; it depends on `ide
 - **Background.** `gossip.tick` (every 10 minutes: expire, hold stale `pending`, gauges), `gossip.nightly` (purge, nickname check), `gossip.rescan` (blocklist or nickname change). Metrics `vouch_gossip_*`; Grafana dashboard and three alerts in `infra/grafana`.
 - **Privacy.** Gossip routes write no request logs, bodies or validation values; Sentry is scrubbed; only the post text goes to the moderation provider. Restrictions reuse the Phase 18 mechanism (`feature='gossip'`).
 
+## 15C. Private / public profiles (Phase 20)
+
+Every person is `public` or `private` (a flag-off sign-up is public; with the flag on the person must choose). A
+private profile shows a **preview card** (first name, age, badge, college, one cover photo, plus owner-chosen details)
+until a mutual match. One function, `profileViewFor`, decides `full | preview | none` from the profile, the active
+matches view, blocks and bans; the profiles module is the only code that reads photos or builds cards, and a test
+fails if another module bypasses it. Hidden photos live under `private-photos/` (not on the CDN) and are shown only
+through short-lived presigned URLs; mode changes move files by an idempotent background job and purge the CDN.
+Details: ADRs 0080 to 0086, `docs/runbooks/profile-privacy.md`.
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions

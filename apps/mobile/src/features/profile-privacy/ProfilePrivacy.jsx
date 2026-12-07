@@ -80,6 +80,8 @@ export function OnboardingPrivacyChoice({ onDone }) {
   const save = useSetProfilePrivacy();
   if (!privacy.data) return <Skeleton height={120} />;
   const data = privacy.data;
+  // Flag off: no choice to make.
+  if (!data.enabled) return null;
   return (
     <View style={{ gap: space[3] }}>
       <Text variant="h2">{t('onboarding.privacy.title')}</Text>

@@ -21,3 +21,7 @@ Phase 20 lets a person keep their profile private until a mutual match. The spec
 ## Consequences
 
 See `docs/phases/PHASE-20.md` and the completion report for assumptions and residual risks.
+
+## As built (Phase 20 completion)
+
+The move job (`profiles.photoVisibility`), `privacyTick` and `privacyNightly`, signed URLs (`media.signedPhotoUrl`, default 600 s), keys derived by `sha256(oldKey>target)` and `scripts/check-cdn-rules.js` are as designed. Hidden-photo counting uses `target_location`, so a photo is hidden from the moment the owner chooses Private, before its bytes move.

@@ -15,3 +15,7 @@ The feature ships with `profile.privacy.v1` off in `render.yaml` and production.
 ## Consequences
 
 See `docs/phases/PHASE-20.md` and the completion report for assumptions and residual risks.
+
+## As built (Phase 20 completion)
+
+Existing users were backfilled to `public` by the migration (`privacy_chosen_at` stays NULL), so `promptDue` is true for them while the flag is on and the prompt is not snoozed (7 days). Seeded and dev users are public.

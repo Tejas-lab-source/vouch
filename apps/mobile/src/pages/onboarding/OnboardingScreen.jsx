@@ -153,7 +153,7 @@ export function OnboardingScreen() {
         {step === 'dealbreakers' ? <DealbreakersForm profile={profile} onSaved={onSaved} /> : null}
         {step === 'summary' ? (
           <View style={{ gap: space[3] }}>
-            {profile.missingRequirements?.includes('privacy') ? <OnboardingPrivacyChoice /> : null}
+            <OnboardingPrivacyChoice />
             <Text>{t('onboarding.summary.body')}</Text>
             {incomplete ? (
               <>

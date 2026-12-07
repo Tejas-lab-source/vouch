@@ -23,3 +23,7 @@ Phase 20 lets a person keep their profile private until a mutual match. The spec
 ## Consequences
 
 See `docs/phases/PHASE-20.md` and the completion report for assumptions and residual risks.
+
+## As built (Phase 20 completion)
+
+Built as `viewsFor`/`profileViewFor` in the profiles module (`access.viewsFor` store: one statement over the profile row and the published views). The published view `profiles.visibility_v` is for other modules but is not needed by the surfaces, which all call `getCardsFor`. Bypass test: `test/modules/privacy/no-bypass.test.js`. Reasons on preview cards are filtered to generic kinds at serve time (ADR 0085).

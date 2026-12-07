@@ -66,6 +66,8 @@ export function OnboardingPrivacyChoice({ onDone }) {
   const save = useSetProfilePrivacy();
   if (!privacy.data) return <Skeleton height={120} />;
   const data = privacy.data;
+  // Flag off: no choice to make.
+  if (!data.enabled) return null;
   return (
     <div>
       <h2 className="w-subtitle">{t('onboarding.privacy.title')}</h2>
