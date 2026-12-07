@@ -1,4 +1,5 @@
 // @ts-check
+/* eslint-disable security/detect-object-injection -- fixed test tables, not user input */
 import { SEARCH_LIMITS as CONTRACT_LIMITS } from '@vouch/contracts';
 import { describe, expect, it } from 'vitest';
 import { createSearchCrypto } from '../../../src/modules/search/adapters/crypto.js';

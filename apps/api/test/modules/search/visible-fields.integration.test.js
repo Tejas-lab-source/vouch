@@ -1,4 +1,5 @@
 // @ts-check
+/* eslint-disable security/detect-object-injection -- fixed test tables, not user input */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startPrivacyBackend } from '../privacy/helpers.js';
 import { SEARCH_ENV, searchHelpers } from './helpers.js';
