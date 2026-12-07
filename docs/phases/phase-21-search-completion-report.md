@@ -6,7 +6,7 @@ Status: **Report sent.** Branch `claude/phase-21-search`. Not merged. `search.v1
 
 1. **"Verify your face to go Private"** button when Private is unavailable for `no_face_verification` (web and mobile, en + hi), returning to Privacy settings afterwards.
 2. **Presigned photo URL TTL** default is now 300 s (env default, `.env.example`, ADR 0082, runbook).
-3. **"passes are buffered…" matching test** is deterministic (no timing dependence). **It also flaked on main:** the old version failed 1 run in 5 on the same machine; the new version passed 6 of 6.
+3. **"passes are buffered…" matching test** is deterministic (no timing dependence). **It also flaked on main:** the old version failed 1 run in 5 on the same machine; the new version passed 10 of 10 locally; one CI run then showed it still raced the deck-build queue (a queued build with the same job id is dropped while an earlier one is finishing), so the deck builds are now run through the job handler and the test no longer depends on the queue.
 
 ## What was built (Part B)
 

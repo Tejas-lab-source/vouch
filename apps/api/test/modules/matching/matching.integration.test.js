@@ -225,27 +225,26 @@ describe('matching (ROLE=all, the 2,000-user seed)', () => {
 
   it(
     'a pass still in the buffer is excluded from a deck built before the flush',
-    // Two deck builds go through the workers; the per-test limit covers both waits.
     { timeout: 2 * WAIT_MS + 5_000 },
     async () => {
       const viewer = fresh();
-      // Build the viewer's deck and take a real candidate from it.
-      await app.http.inject({ url: '/v1/deck', headers: await auth(viewer) });
-      await eventually(
-        async () => (await redis.exists(`discovery:deck:${viewer.id}`)) === 1,
-        WAIT_MS,
-      );
+      // Deck builds are run through the job handler, not the queue: a queued build with the
+      // same job id is dropped while an earlier one is still finishing, which made this test
+      // depend on timing.
+      const build = async () =>
+        app.boot.jobs
+          .find((/** @type {any} */ j) => j.name === 'discovery.buildDeck')
+          .handler({ data: { userId: viewer.id, reason: 'initial' } });
+      await build();
       const [targetId] = await redis.lrange(`discovery:deck:${viewer.id}`, 0, 0);
+      expect(targetId).toBeDefined();
       const [target] =
         await infra.admin`SELECT id, public_id FROM identity.users WHERE id = ${targetId}`;
       // A pass that is still only in the buffer (pending set), not yet in Postgres:
       await redis.sadd(`matching:passes:pending:${viewer.id}`, target.id);
       await redis.del(`discovery:deck:${viewer.id}`);
-      await app.http.inject({ url: '/v1/deck', headers: await auth(viewer) });
-      await eventually(
-        async () => (await redis.exists(`discovery:deck:${viewer.id}`)) === 1,
-        WAIT_MS,
-      );
+      await build();
+      expect(await redis.exists(`discovery:deck:${viewer.id}`)).toBe(1);
       expect(await redis.lrange(`discovery:deck:${viewer.id}`, 0, -1)).not.toContain(target.id);
       await redis.srem(`matching:passes:pending:${viewer.id}`, target.id);
     },
