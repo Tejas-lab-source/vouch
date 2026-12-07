@@ -21,6 +21,7 @@ import {
   FeedPage,
   GossipPage,
   RadarPage,
+  EventsPage,
   SearchPage,
   PostPage,
   SavedPage,
@@ -196,6 +197,10 @@ export function createRouter(services) {
                 ...(tabs.some((tab) => tab.id === 'search')
                   ? []
                   : [{ path: '/search', element: <SearchPage /> }]),
+                // Phase 23: Events (flag-gated: the page says "not available" while events.v1 is off).
+                ...(tabs.some((tab) => tab.id === 'events')
+                  ? []
+                  : [{ path: '/events', element: <EventsPage /> }]),
                 { path: '/feed/saved', element: <SavedPage /> },
                 { path: '/feed/posts/:postId', element: <PostPage /> },
                 { path: '/clubs/:clubId', element: <ClubPage /> },

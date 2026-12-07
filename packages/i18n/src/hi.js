@@ -3,6 +3,7 @@
 import { hiGames } from './hi-games.js';
 import { hiGossip } from './hi-gossip.js';
 import { hiPrivacy } from './hi-privacy.js';
+import { hiEvents } from './hi-events.js';
 import { hiSearch } from './hi-search.js';
 
 /**
@@ -30,4 +31,5 @@ export const hi = {
   ...hiPrivacy,
   ...hiSearch,
   ...hiGames,
+  ...hiEvents,
 };

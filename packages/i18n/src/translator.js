@@ -36,3 +36,12 @@ export function createTranslator(locale = 'en') {
 
 /** The default (English) translator. */
 export const t = createTranslator('en');
+
+/**
+ * Like `t`, for a key built at run time (for example `events.rate.tag.${code}`). An unknown key
+ * still throws, so a missing string is caught by tests.
+ * @param {string} key
+ * @param {Record<string, string | number>} [params]
+ * @returns {string}
+ */
+export const tx = (key, params) => t(/** @type {MessageKey} */ (key), params);

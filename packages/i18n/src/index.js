@@ -1,5 +1,5 @@
 // @ts-check
-export { LOCALES, createTranslator, t } from './translator.js';
+export { LOCALES, createTranslator, t, tx } from './translator.js';
 export { en } from './en.js';
 export { hi } from './hi.js';
 
