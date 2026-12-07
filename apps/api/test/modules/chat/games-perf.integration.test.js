@@ -91,6 +91,7 @@ describe('chat games: latency (Phase 22)', () => {
     };
     process.stdout.write(`chat games latency: ${JSON.stringify(summary)}\n`);
     if (process.env.GAMES_PERF_OUT)
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- an operator-set output path
       await writeFile(process.env.GAMES_PERF_OUT, JSON.stringify(summary));
     expect(failures).toBe(0);
     expect(times.length).toBeGreaterThan(PAIRS * GAMES_PER_PAIR * 10);
