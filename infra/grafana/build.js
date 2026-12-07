@@ -377,6 +377,103 @@ export function radarDashboard() {
   ]);
 }
 
+/** Gossip routes (Phase 19): no request logs, so these metrics are the record. */
+const GOSSIP_ROUTES = 'route=~"/v1/gossip.*|/v1/me/gossip.*"';
+
+/**
+ * Phase 19 (ADRs 0072 to 0078): "Gossip". What was submitted, blocked, held and published, by
+ * category; the text-moderation provider's errors and timeouts; the review and urgent queues and
+ * how long the oldest post has waited. No post, text or person appears in any label.
+ */
+export function gossipDashboard() {
+  return dashboard('vouch-gossip', 'Vouch — Gossip', [
+    {
+      title: 'Posts submitted per second, by first outcome and category',
+      exprs: [
+        [
+          `sum by (outcome, category) (rate(vouch_gossip_posts_total{${J}}[5m]))`,
+          '{{outcome}} {{category}}',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Layer 2 outcomes per second (live, held, blocked)',
+      exprs: [
+        [
+          `sum by (outcome, reason) (rate(vouch_gossip_moderation_total{${J}}[5m]))`,
+          '{{outcome}} {{reason}}',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Moderation provider errors per second, by kind (timeouts, 429, quota, malformed)',
+      exprs: [[`sum by (kind) (rate(vouch_gossip_moderation_errors_total{${J}}[5m]))`, '{{kind}}']],
+      unit: 'ops',
+    },
+    {
+      title: 'Moderation provider error share (alert above 5%)',
+      exprs: [
+        [
+          `sum(rate(vouch_gossip_moderation_errors_total{${J}}[15m])) / clamp_min(sum(rate(vouch_gossip_moderation_total{${J}}[15m])) + sum(rate(vouch_gossip_moderation_errors_total{${J}}[15m])), 1e-9)`,
+          'error share',
+        ],
+      ],
+      unit: 'percentunit',
+      thresholds: [0.02, 0.05],
+    },
+    {
+      title: 'URGENT queue (alert: above 0 for 15 minutes)',
+      exprs: [[`max(vouch_gossip_urgent_queue{${J}})`, 'urgent posts waiting']],
+      thresholds: [1, 1],
+    },
+    {
+      title: 'Review queue (alert: above 20 for 1 hour) and hidden live posts',
+      exprs: [
+        [`max(vouch_gossip_review_queue{${J}})`, 'held for review'],
+        [`max(vouch_gossip_hidden_posts{${J}})`, 'hidden live posts'],
+      ],
+      thresholds: [10, 20],
+    },
+    {
+      title: 'Time the oldest held post has waited',
+      exprs: [[`max(vouch_gossip_oldest_held_seconds{${J}})`, 'oldest held']],
+      unit: 's',
+    },
+    {
+      title: 'Reports, automatic hides, reactions and automatic restrictions per second',
+      exprs: [
+        [`sum(rate(vouch_gossip_reports_total{${J}}[5m]))`, 'reports'],
+        [`sum(rate(vouch_gossip_autohides_total{${J}}[5m]))`, 'auto-hides'],
+        [`sum(rate(vouch_gossip_reactions_total{${J}}[5m]))`, 'reactions'],
+        [`sum(rate(vouch_gossip_autorestrictions_total{${J}}[5m]))`, 'auto-restrictions'],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Gossip requests per second by status code',
+      exprs: [
+        [
+          `sum by (status_code) (rate(http_request_duration_seconds_count{${J},${GOSSIP_ROUTES}}[5m]))`,
+          '{{status_code}}',
+        ],
+      ],
+      unit: 'reqps',
+    },
+    {
+      title: 'Gossip p95 latency by route',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{${J},${GOSSIP_ROUTES}}[5m])))`,
+          '{{route}}',
+        ],
+      ],
+      unit: 's',
+    },
+  ]);
+}
+
 /**
  * Phase 16 (ADRs 0054, 0055): "Recommendations — ingestion". How many interaction rows are
  * written, how many client signals are refused and why, how far behind the consumer is, and how
@@ -674,6 +771,39 @@ export const ALERTS = [
     summary:
       'Automatic Radar restrictions are waiting for a moderator (Admin: Restrictions to review).',
   },
+  // Phase 19 (ADRs 0073, 0075): Gossip queues and the text-moderation provider.
+  {
+    uid: 'vouch-gossip-urgent',
+    title: 'Gossip URGENT queue not empty for 15 minutes',
+    expr: `max(vouch_gossip_urgent_queue{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '15m',
+    severity: 'critical',
+    summary:
+      'A Gossip post that threatens violence is waiting for staff (docs/runbooks/gossip.md, threat handling).',
+  },
+  {
+    uid: 'vouch-gossip-review-queue',
+    title: 'Gossip review queue above 20 for 1 hour',
+    expr: `max(vouch_gossip_review_queue{${P}})`,
+    op: 'gt',
+    threshold: 20,
+    for: '1h',
+    severity: 'warning',
+    summary: 'More than 20 Gossip posts have waited for a moderator for an hour.',
+  },
+  {
+    uid: 'vouch-gossip-moderation-errors',
+    title: 'Gossip moderation provider errors above 5%',
+    expr: `sum(rate(vouch_gossip_moderation_errors_total{${P}}[15m])) / clamp_min(sum(rate(vouch_gossip_moderation_total{${P}}[15m])) + sum(rate(vouch_gossip_moderation_errors_total{${P}}[15m])), 1e-9)`,
+    op: 'gt',
+    threshold: 0.05,
+    for: '15m',
+    severity: 'critical',
+    summary:
+      'More than 5% of text-moderation calls failed. Posts are being held, not published (docs/runbooks/gossip.md, OpenAI outage).',
+  },
   // Phase 15A (ADR 0033): an intimate-image case past its 2-hour deadline, or not disabled.
   {
     uid: 'vouch-ncii-overdue',
@@ -786,6 +916,7 @@ export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
     ['radar.json', radarDashboard()],
+    ['gossip.json', gossipDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
     ['recommendations.json', recommendationsDashboard()],
     ...MODULES.map(

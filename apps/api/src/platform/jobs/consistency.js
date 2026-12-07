@@ -27,6 +27,11 @@ export const USER_DATA = Object.freeze([
   // Phase 18 (ADR 0070)
   ['radar.settings', 'user_id'],
   ['radar.private_zones', 'user_id'],
+  // Phase 19 (ADR 0076). `gossip.posts` is not listed: a post under a legal hold outlives a
+  // deleted account by design.
+  ['gossip.reactions', 'user_id'],
+  ['gossip.settings', 'user_id'],
+  ['gossip.reports', 'reporter_id'],
   ['safety.reporter_standing', 'user_id'],
   ['safety.verification_requests', 'user_id'],
   ['matching.swipes', 'swiper_id'],

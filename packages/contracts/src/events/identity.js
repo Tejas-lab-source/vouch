@@ -80,6 +80,15 @@ export const userRadarConsentWithdrawn = defineEvent({
   payload: z.strictObject({ userId: Uuidv7, withdrawnAt: Timestamp }),
 });
 
+export const userGossipConsentWithdrawn = defineEvent({
+  name: 'user.gossip_consent_withdrawn.v1',
+  producer: 'identity',
+  description:
+    'Phase 19 (ADR 0072): the student withdrew the Gossip consent. Gossip hides and deletes ' +
+    'their posts (except posts under a legal hold) and reactions.',
+  payload: z.strictObject({ userId: Uuidv7, withdrawnAt: Timestamp }),
+});
+
 export const userErasureDeferred = defineEvent({
   name: 'user.erasure_deferred.v1',
   producer: 'identity',
@@ -96,5 +105,6 @@ export const identityEvents = [
   userGraduationChanged,
   userBiometricWithdrawn,
   userRadarConsentWithdrawn,
+  userGossipConsentWithdrawn,
   userErasureDeferred,
 ];

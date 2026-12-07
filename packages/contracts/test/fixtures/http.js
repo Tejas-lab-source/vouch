@@ -16,6 +16,79 @@ const restriction = {
   reviewedAt: null,
 };
 
+const GOSSIP_COUNTS = { laugh: 1, fire: 0, wow: 0, coffee: 2, eyes: 0 };
+const GOSSIP_POST = {
+  id: s.ID,
+  nickname: 'Mr. Maggi',
+  body: 'The canteen samosa line is the real campus event today.',
+  postedAt: s.TS,
+  reactions: GOSSIP_COUNTS,
+  myReaction: null,
+  mine: false,
+};
+const MY_GOSSIP_POST = {
+  id: s.ID,
+  nickname: 'Night Owl',
+  body: 'Library lights are on again at 3am. Who is up?',
+  status: 'checking',
+  notice: { kind: 'checking', rule: null },
+  createdAt: s.TS,
+  expiresAt: null,
+  reactions: GOSSIP_COUNTS,
+};
+const GOSSIP_SUPPORT = {
+  kind: 'self_harm',
+  resources: [{ label: 'A helpline', phone: '000', url: null, email: null }],
+  safetyHelpUrl: null,
+  supportEmail: 'support@example.com',
+};
+const GOSSIP_SETTINGS = {
+  hideFromFeed: false,
+  consent: true,
+  consentVersion: '2026-12-gossip-draft-1',
+  minChars: 10,
+  maxChars: 500,
+  postsPerDay: 3,
+  cooldownMinutes: 10,
+  postTtlHours: 168,
+};
+const ADMIN_GOSSIP_POST = {
+  id: s.ID,
+  collegeId: s.ID2,
+  nickname: 'Mr. Maggi',
+  body: 'Some held text',
+  status: 'held',
+  category: 'held',
+  detail: null,
+  urgent: false,
+  hidden: false,
+  hiddenReason: null,
+  legalHold: false,
+  reportCount: 0,
+  reportWeight: 0,
+  reviewNote: null,
+  createdAt: s.TS,
+  liveAt: null,
+  decidedAt: null,
+};
+const GOSSIP_NICKNAME = {
+  id: s.ID,
+  text: 'Mr. Maggi',
+  enabled: true,
+  collisions: 0,
+  disabledColleges: [],
+};
+const GOSSIP_TERM = {
+  id: s.ID,
+  term: 'example',
+  severity: 'hold',
+  category: 'drugs',
+  lang: 'any',
+  wholeWord: false,
+  addedVersion: 1,
+  createdAt: s.TS,
+};
+
 const radarSettings = {
   visibility: 'matches_only',
   consent: true,
@@ -1057,8 +1130,8 @@ export const httpFixtures = {
   'adminCreateBan.response': { valid: [s.ban], invalid: [{ ...s.ban, banId: 'x' }] },
   // Phase 18: feature restrictions and the Radar consent
   'adminListRestrictions.query': {
-    valid: [{ review: 'pending' }, { active: 'false' }, {}],
-    invalid: [{ review: 'done' }, { active: 'sometimes' }],
+    valid: [{ review: 'pending' }, { active: 'false' }, { feature: 'gossip' }, {}],
+    invalid: [{ review: 'done' }, { active: 'sometimes' }, { feature: 'chat' }],
   },
   'adminListRestrictions.response': {
     valid: [{ items: [restriction], nextCursor: null }],
@@ -1259,6 +1332,186 @@ export const httpFixtures = {
   'withdrawRadarConsent.response': {
     valid: [{ radarConsent: false }],
     invalid: [{ radarConsent: true }],
+  },
+  'listGossip.query': { valid: [{}, { limit: 10 }], invalid: [{ limit: 0 }, { scope: 'all' }] },
+  'listGossip.response': {
+    valid: [{ items: [GOSSIP_POST], nextCursor: null }],
+    invalid: [
+      { items: [{ ...GOSSIP_POST, authorId: s.ID }], nextCursor: null },
+      { items: [{ ...GOSSIP_POST, author: { userId: s.PUBLIC_ID } }], nextCursor: null },
+    ],
+  },
+  'createGossipPost.body': {
+    valid: [{ postId: s.ID, nickname: 'Mr. Maggi', body: 'A harmless post about chai.' }],
+    invalid: [
+      { postId: 'x', nickname: 'Mr. Maggi', body: 'hello there everyone' },
+      { postId: s.ID, nickname: '', body: 'hello there everyone' },
+      { postId: s.ID, nickname: 'Mr. Maggi', body: 'hello there everyone', imageId: s.ID },
+    ],
+  },
+  'createGossipPost.response': {
+    valid: [
+      { post: MY_GOSSIP_POST, support: null },
+      { post: MY_GOSSIP_POST, support: GOSSIP_SUPPORT },
+    ],
+    invalid: [
+      { post: { ...MY_GOSSIP_POST, authorId: s.ID }, support: null },
+      { post: MY_GOSSIP_POST },
+    ],
+  },
+  'deleteGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'deleteGossipPost.response': { valid: [{ deleted: true }], invalid: [{ deleted: false }] },
+  'listMyGossipPosts.query': { valid: [{}, { limit: 5 }], invalid: [{ limit: 99 }] },
+  'listMyGossipPosts.response': {
+    valid: [{ items: [MY_GOSSIP_POST], nextCursor: null }],
+    invalid: [{ items: [{ ...MY_GOSSIP_POST, status: 'maybe' }], nextCursor: null }],
+  },
+  'putGossipReaction.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'putGossipReaction.body': {
+    valid: [{ reaction: 'fire' }, { reaction: 'coffee' }],
+    invalid: [{ reaction: 'angry' }, {}],
+  },
+  'putGossipReaction.response': {
+    valid: [{ ...GOSSIP_POST, myReaction: 'fire' }],
+    invalid: [{ ...GOSSIP_POST, myReaction: 'angry' }],
+  },
+  'deleteGossipReaction.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'deleteGossipReaction.response': { valid: [GOSSIP_POST], invalid: [{ id: s.ID }] },
+  'reportGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'reportGossipPost.body': {
+    valid: [{ reason: 'names_someone' }, { reason: 'other' }],
+    invalid: [{ reason: 'spam' }, { reason: 'other', note: 'free text' }],
+  },
+  'reportGossipPost.response': { valid: [{ reported: true }], invalid: [{ reported: false }] },
+  'listGossipNicknames.response': {
+    valid: [{ items: ['Mr. Maggi', 'Night Owl'] }, { items: [] }],
+    invalid: [{ items: [''] }],
+  },
+  'precheckGossip.body': { valid: [{ body: 'hello' }, { body: '' }], invalid: [{}] },
+  'precheckGossip.response': {
+    valid: [{ issues: [] }, { issues: [{ rule: 'phone', hold: false }] }],
+    invalid: [
+      { issues: [{ rule: 'phone', hold: false, word: '98' }] },
+      { issues: [{ rule: 'x', hold: true }] },
+    ],
+  },
+  'getGossipSupport.response': {
+    valid: [
+      { selfHarm: GOSSIP_SUPPORT, sexualViolence: { ...GOSSIP_SUPPORT, kind: 'sexual_violence' } },
+    ],
+    invalid: [{ selfHarm: GOSSIP_SUPPORT }],
+  },
+  'getGossipSettings.response': { valid: [GOSSIP_SETTINGS], invalid: [{ hideFromFeed: false }] },
+  'putGossipSettings.body': {
+    valid: [{ hideFromFeed: true }],
+    invalid: [{}, { hideFromFeed: 'yes' }],
+  },
+  'putGossipSettings.response': {
+    valid: [GOSSIP_SETTINGS, { ...GOSSIP_SETTINGS, hideFromFeed: true }],
+    invalid: [{ ...GOSSIP_SETTINGS, extra: 1 }],
+  },
+  'giveGossipConsent.body': {
+    valid: [{ textVersion: '2026-12-gossip-draft-1' }],
+    invalid: [{ textVersion: '' }, {}],
+  },
+  'giveGossipConsent.response': {
+    valid: [{ gossipConsent: true, textVersion: '2026-12-gossip-draft-1' }],
+    invalid: [{ gossipConsent: false, textVersion: 'x' }],
+  },
+  'withdrawGossipConsent.response': {
+    valid: [{ gossipConsent: false }],
+    invalid: [{ gossipConsent: true }],
+  },
+  'adminListGossipPosts.query': {
+    valid: [{}, { queue: 'urgent' }, { queue: 'reported', limit: 5 }],
+    invalid: [{ queue: 'all' }],
+  },
+  'adminListGossipPosts.response': {
+    valid: [{ items: [ADMIN_GOSSIP_POST], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_GOSSIP_POST, authorId: s.ID }], nextCursor: null }],
+  },
+  'adminDecideGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminDecideGossipPost.body': {
+    valid: [
+      { decision: 'approve', reason: 'Reads fine.' },
+      { decision: 'reject', reason: 'No' },
+    ],
+    invalid: [
+      { decision: 'hold', reason: 'x' },
+      { decision: 'approve', reason: '' },
+    ],
+  },
+  'adminDecideGossipPost.response': { valid: [ADMIN_GOSSIP_POST], invalid: [{ id: s.ID }] },
+  'adminRemoveGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminRemoveGossipPost.body': {
+    valid: [{ reason: 'Names a person.' }],
+    invalid: [{ reason: '' }],
+  },
+  'adminRemoveGossipPost.response': { valid: [ADMIN_GOSSIP_POST], invalid: [{ id: s.ID }] },
+  'adminHoldGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminHoldGossipPost.body': {
+    valid: [{ hold: true, reason: 'Threat; evidence.' }],
+    invalid: [{ hold: 'yes', reason: 'x' }],
+  },
+  'adminHoldGossipPost.response': { valid: [ADMIN_GOSSIP_POST], invalid: [{ id: s.ID }] },
+  'adminRevealGossipAuthor.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminRevealGossipAuthor.body': {
+    valid: [{ reason: 'Lawful request 2026-14, threat.' }],
+    invalid: [{ reason: 'no' }, {}],
+  },
+  'adminRevealGossipAuthor.response': {
+    valid: [{ userId: s.PUBLIC_ID }],
+    invalid: [{ userId: 'x' }],
+  },
+  'adminRestrictGossipAuthor.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminRestrictGossipAuthor.body': {
+    valid: [{ reason: 'Repeated rule breaks.' }, { reason: 'x', expiresAt: s.TS }],
+    invalid: [{ reason: '' }, { reason: 'x', expiresAt: 'soon' }],
+  },
+  'adminRestrictGossipAuthor.response': {
+    valid: [{ restricted: true }],
+    invalid: [{ restricted: false }],
+  },
+  'adminListGossipNicknames.response': {
+    valid: [{ items: [GOSSIP_NICKNAME] }],
+    invalid: [{ items: [{ ...GOSSIP_NICKNAME, collisions: -1 }] }],
+  },
+  'adminCreateGossipNickname.body': {
+    valid: [{ id: s.ID, text: 'Chai Don' }],
+    invalid: [{ id: s.ID, text: 'x' }, { text: 'Chai Don' }],
+  },
+  'adminCreateGossipNickname.response': { valid: [GOSSIP_NICKNAME], invalid: [{ id: s.ID }] },
+  'adminUpdateGossipNickname.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminUpdateGossipNickname.body': {
+    valid: [{ enabled: false }, { text: 'Chai Don' }, { collegeId: s.ID2, collegeEnabled: false }],
+    invalid: [{ collegeId: s.ID2 }, { enabled: 'no' }],
+  },
+  'adminUpdateGossipNickname.response': { valid: [GOSSIP_NICKNAME], invalid: [{ id: s.ID }] },
+  'adminDeleteGossipNickname.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminDeleteGossipNickname.response': {
+    valid: [{ deleted: true }],
+    invalid: [{ deleted: false }],
+  },
+  'adminListGossipBlocklist.query': {
+    valid: [{}, { category: 'threat', limit: 100 }],
+    invalid: [{ category: 'spam' }, { limit: 500 }],
+  },
+  'adminListGossipBlocklist.response': {
+    valid: [{ version: 1, total: 1, items: [GOSSIP_TERM], nextCursor: null }],
+    invalid: [{ version: 1, items: [GOSSIP_TERM], nextCursor: null }],
+  },
+  'adminAddGossipBlocklistTerm.body': {
+    valid: [{ id: s.ID, term: 'example', severity: 'block', category: 'threat' }],
+    invalid: [
+      { id: s.ID, term: '', severity: 'block', category: 'threat' },
+      { id: s.ID, term: 'x', severity: 'maybe', category: 'threat' },
+    ],
+  },
+  'adminAddGossipBlocklistTerm.response': { valid: [GOSSIP_TERM], invalid: [{ id: s.ID }] },
+  'adminRemoveGossipBlocklistTerm.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminRemoveGossipBlocklistTerm.response': {
+    valid: [{ removed: true }],
+    invalid: [{ removed: false }],
   },
   'adminLogout.body': { valid: [{}], invalid: [{ everywhere: true }] },
   'adminLogout.response': { valid: [{ loggedOut: true }], invalid: [{ loggedOut: false }] },

@@ -1,5 +1,6 @@
 // @ts-check
 import { makeRadarConsentQuery } from './application/radar-consent.js';
+import { makeGossipConsentQuery } from './application/gossip-consent.js';
 import { makeSessionGuard, publicRevokeReason } from './application/sessions.js';
 import { makeUserQueries } from './application/users.js';
 import { makeGraduation } from './application/graduation.js';
@@ -90,6 +91,8 @@ export function createIdentityApi(deps) {
       ),
     // Phase 18 (ADR 0070): `radarConsentOf(userId)`.
     ...makeRadarConsentQuery(deps),
+    // Phase 19 (ADR 0072): `gossipConsentOf(userId)`.
+    ...makeGossipConsentQuery(deps),
     /** Graduation state for the user's own profile (ADR 0038). @param {string} userId */
     graduationOf: (userId) => graduation.graduationFor(userId),
     /** @param {string} userId */

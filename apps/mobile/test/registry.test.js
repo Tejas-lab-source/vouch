@@ -11,6 +11,8 @@ describe('mobile routes', () => {
       'chats.jsx',
       // Phase 15B: the club feed tab (shown while the club.feed flag is on).
       'feed.jsx',
+      // Phase 19: Gossip (shown while the gossip.v1 flag is on).
+      'gossip.jsx',
       'index.jsx',
       'matches.jsx',
       'profile.jsx',

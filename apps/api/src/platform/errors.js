@@ -23,6 +23,9 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   CONSENT_REQUIRED: 'Agree to this first to continue.',
   RADAR_HIDDEN: 'You are hidden on Radar right now.',
   RADAR_VISIBILITY_REQUIRED: 'Choose who can see you on Radar, then turn Radar on.',
+  GOSSIP_ACCOUNT_TOO_NEW: 'Your account is too new to post on Gossip. Try again in a few days.',
+  GOSSIP_COOLDOWN: 'Please wait a few minutes before posting again.',
+  GOSSIP_DAILY_LIMIT: 'You have reached the posting limit for today. Try again tomorrow.',
   RADAR_NOT_ACTIVE: 'Radar is off. Turn it on to continue.',
   RADAR_ACCURACY_TOO_LOW:
     'Your phone could not find your location accurately enough. Move to an open area and try again.',

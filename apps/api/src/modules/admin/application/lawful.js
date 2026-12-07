@@ -177,6 +177,9 @@ export function makeLawful(deps, helpers) {
     // Phase 15B (ADR 0044): what the account did as a club poster, with every post version.
     if (scope.has('clubs'))
       pkg.clubs = part(await /** @type {any} */ (deps).clubs.lawfulExport(userId));
+    // Phase 19 (ADR 0072): the author of anonymous Gossip posts is in scope of a lawful request.
+    if (scope.has('gossip'))
+      pkg.gossip = part(await /** @type {any} */ (deps).gossip.lawfulExport(userId));
     return pkg;
   }
 

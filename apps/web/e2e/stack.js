@@ -94,6 +94,15 @@ export async function startStack() {
     // Phase 18: Radar is on for the e2e stack (it is off in production); no wait between pings.
     RADAR_ENABLED: 'true',
     RADAR_PING_MIN_SECONDS: '0',
+    // Phase 19: Gossip is on for the e2e stack with the fake text-moderation adapter (never in
+    // production: the API refuses to start that way). New accounts may post at once.
+    GOSSIP_ENABLED: 'true',
+    TEXT_MODERATION_PROVIDER: 'fake',
+    GOSSIP_MIN_ACCOUNT_AGE_DAYS: '0',
+    GOSSIP_COOLDOWN_MINUTES: '0',
+    GOSSIP_FEED_DELAY_MINUTES: '0',
+    GOSSIP_FEED_CACHE_SECONDS: '0',
+    GOSSIP_NAMES_CACHE_SECONDS: '0',
     // The 1,000-message chat test sends quickly from one user.
     RATE_LIMIT_MESSAGES_MINUTE: '5000',
     ...keyEnv,

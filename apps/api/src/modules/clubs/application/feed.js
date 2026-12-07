@@ -121,7 +121,7 @@ export function makeFeed(deps, common, posts) {
         input.category ?? '',
         input.scope,
       ]);
-      return cached(me.id, key, async () => {
+      const clubPage = await cached(me.id, key, async () => {
         const now = clock.now();
         const cursor = decodeFeedCursor(input.cursor);
         if (input.cursor && !cursor) throw new ServiceError('VALIDATION_FAILED');
@@ -196,6 +196,21 @@ export function makeFeed(deps, common, posts) {
           nextCursor: next ? encodeFeedCursor(next) : null,
         };
       });
+      // Phase 19 (ADR 0077): Gossip cards come from Gossip after the club cache is read, so a
+      // hide, removal or expiry never waits for it. First page only, never when the viewer
+      // filters to one kind or category, and at most one for every three club items.
+      if (input.cursor || input.kind || input.category || !deps.gossip) return clubPage;
+      const clubItems = clubPage.items.length + clubPage.pinned.length;
+      const room = clubItems === 0 ? 10 : Math.ceil(clubItems / 3);
+      const gossip = await deps.gossip
+        .feedItems({ userId: me.id, collegeId: me.collegeId }, room)
+        .catch((/** @type {any} */ err) => {
+          logger.warn({ err: err?.name }, 'gossip feed items unavailable');
+          return [];
+        });
+      return gossip.length > 0
+        ? { ...clubPage, gossip: gossip.map((/** @type {any} */ g) => ({ kind: 'gossip', ...g })) }
+        : clubPage;
     },
   );
 

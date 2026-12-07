@@ -585,6 +585,92 @@ export const EnvSchema = z
     RADAR_ANGLE_SECRET: secret
       .optional()
       .describe('HMAC key for the per-session card angle (ADR 0064). Dedicated.'),
+    // Phase 19, Gossip (ADRs 0072 to 0078). Every number is tunable; none is a secret.
+    GOSSIP_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'The default of the `gossip.v1` flag when none is stored. Production keeps it false ' +
+          'until the owner completes the Gossip launch checklist.',
+      ),
+    GOSSIP_DISPLAY_NAME: z
+      .string()
+      .trim()
+      .min(1)
+      .max(30)
+      .default('Gossip')
+      .describe('The name of the feature in the apps (config route). The product name may change.'),
+    TEXT_MODERATION_PROVIDER: z
+      .enum(['openai', 'fake'])
+      .default('fake')
+      .describe(
+        'Gossip Layer 2 (ADR 0073). `fake` is for development, tests and CI. With Gossip on in ' +
+          'production the API refuses to start unless this is `openai` and a key is set.',
+      ),
+    OPENAI_API_KEY: z
+      .string()
+      .min(8)
+      .optional()
+      .describe('Secret. Sent only to the OpenAI moderation endpoint; the post text only.'),
+    OPENAI_MODERATION_MODEL: z.string().min(1).max(80).default('omni-moderation-latest'),
+    OPENAI_MODERATION_ENDPOINT: z
+      .url()
+      .optional()
+      .describe('Test-only override of the moderation endpoint (refused in production).'),
+    OPENAI_MODERATION_TIMEOUT_MS: z.coerce.number().int().min(500).max(30_000).default(5000),
+    GOSSIP_MODERATION_DAILY_QUOTA: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(10_000_000)
+      .default(20_000)
+      .describe('Moderation calls a day; past it posts are held, never published.'),
+    GOSSIP_MODERATION_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),
+    GOSSIP_MODERATION_BLOCK_SCORE: z.coerce.number().min(0.01).max(1).default(0.5),
+    GOSSIP_MODERATION_HOLD_SCORE: z.coerce.number().min(0).max(1).default(0.15),
+    GOSSIP_MODERATION_THRESHOLDS_JSON: z
+      .string()
+      .max(2000)
+      .default('{}')
+      .describe('Per-category block thresholds, e.g. {"violence":0.4,"self-harm":0.3}.'),
+    GOSSIP_MIN_ACCOUNT_AGE_DAYS: z.coerce.number().int().min(0).max(365).default(7),
+    GOSSIP_POSTS_PER_DAY: z.coerce.number().int().min(1).max(50).default(3),
+    GOSSIP_COOLDOWN_MINUTES: z.coerce.number().int().min(0).max(1440).default(10),
+    GOSSIP_MIN_CHARS: z.coerce.number().int().min(1).max(500).default(10),
+    GOSSIP_MAX_CHARS: z.coerce.number().int().min(10).max(2000).default(500),
+    GOSSIP_POST_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+    GOSSIP_PURGE_DAYS: z.coerce.number().int().min(0).max(365).default(30),
+    GOSSIP_BLOCKED_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    GOSSIP_FEED_DELAY_MINUTES: z.coerce.number().int().min(0).max(1440).default(60),
+    GOSSIP_FEED_PER_PAGE: z.coerce.number().int().min(0).max(10).default(2),
+    GOSSIP_FEED_CACHE_SECONDS: z.coerce.number().int().min(0).max(600).default(30),
+    GOSSIP_AUTORESTRICT_BLOCKED: z.coerce.number().int().min(2).max(50).default(3),
+    GOSSIP_REPORTS_HIDE_WEIGHT: z.coerce.number().min(1).max(50).default(3),
+    GOSSIP_POST_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(10),
+    GOSSIP_READ_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(60),
+    GOSSIP_PRECHECK_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(30),
+    GOSSIP_REACT_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(60),
+    GOSSIP_REPORTS_PER_HOUR: z.coerce.number().int().min(1).max(200).default(10),
+    GOSSIP_NAMES_CACHE_SECONDS: z.coerce.number().int().min(0).max(3600).default(300),
+    GOSSIP_ROLL_REGEX: z
+      .string()
+      .max(200)
+      .optional()
+      .describe('Default roll or enrolment number pattern when a college has none of its own.'),
+    GOSSIP_SAFETY_HELP_URL: z.url().optional().describe('The Vouch safety help page.'),
+    GOSSIP_SUPPORT_SELF_HARM_JSON: z
+      .string()
+      .max(4000)
+      .default('[]')
+      .describe('Helplines shown after a self-harm post: [{"label","phone","url","email"}].'),
+    GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON: z
+      .string()
+      .max(4000)
+      .default('[]')
+      .describe(
+        'Support shown after a sexual-violence post (committee, women helplines): ' +
+          '[{"label","phone","url","email"}].',
+      ),
     CLUB_MAX_POSTERS: z.coerce.number().int().min(1).max(20).default(3),
     CLUB_GRANT_MONTHS: z.coerce.number().int().min(1).max(24).default(12),
     CLUB_GRANT_REMINDER_DAYS: z.coerce.number().int().min(1).max(90).default(30),
@@ -666,6 +752,22 @@ export const EnvSchema = z
     /** @param {string} path @param {string} message */
     const fail = (path, message) => ctx.addIssue({ code: 'custom', path: [path], message });
 
+    if (env.GOSSIP_MIN_CHARS > env.GOSSIP_MAX_CHARS)
+      fail('GOSSIP_MIN_CHARS', 'must not exceed GOSSIP_MAX_CHARS');
+    if (env.GOSSIP_MODERATION_HOLD_SCORE > env.GOSSIP_MODERATION_BLOCK_SCORE)
+      fail('GOSSIP_MODERATION_HOLD_SCORE', 'must not exceed GOSSIP_MODERATION_BLOCK_SCORE');
+    for (const [key, value] of /** @type {[string, string][]} */ ([
+      ['GOSSIP_SUPPORT_SELF_HARM_JSON', env.GOSSIP_SUPPORT_SELF_HARM_JSON],
+      ['GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON', env.GOSSIP_SUPPORT_SEXUAL_VIOLENCE_JSON],
+      ['GOSSIP_MODERATION_THRESHOLDS_JSON', env.GOSSIP_MODERATION_THRESHOLDS_JSON],
+    ])) {
+      try {
+        const parsed = JSON.parse(value);
+        if (typeof parsed !== 'object' || parsed === null) throw new Error('not an object');
+      } catch {
+        fail(key, 'must be valid JSON');
+      }
+    }
     if (env.RADAR_SESSION_MINUTES > env.RADAR_SESSION_MAX_MINUTES)
       fail('RADAR_SESSION_MINUTES', 'must not exceed RADAR_SESSION_MAX_MINUTES');
     if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
@@ -719,6 +821,20 @@ export const EnvSchema = z
       fail('RADAR_ZONE_SECRET', 'required in production when RADAR_ENABLED is true');
     if (env.RADAR_ENABLED && !env.RADAR_ANGLE_SECRET)
       fail('RADAR_ANGLE_SECRET', 'required in production when RADAR_ENABLED is true');
+    if (env.GOSSIP_ENABLED && env.TEXT_MODERATION_PROVIDER === 'fake')
+      fail(
+        'TEXT_MODERATION_PROVIDER',
+        'fake is development-only; Gossip needs openai in production',
+      );
+    if (env.GOSSIP_ENABLED && !env.OPENAI_API_KEY)
+      fail('OPENAI_API_KEY', 'required in production when GOSSIP_ENABLED is true');
+    if (env.OPENAI_MODERATION_ENDPOINT)
+      fail('OPENAI_MODERATION_ENDPOINT', 'the endpoint override is test-only');
+    if (env.GOSSIP_ENABLED && env.SUPPORT_EMAIL.endsWith('.example'))
+      fail(
+        'SUPPORT_EMAIL',
+        'set a real, monitored address in production when GOSSIP_ENABLED is true',
+      );
     if (!env.PHONE_HMAC_SECRET) fail('PHONE_HMAC_SECRET', 'required in production');
     if (!env.WEB_APP_URL) fail('WEB_APP_URL', 'required in production (links in emails)');
     if (env.SMS_PROVIDER === 'dev') fail('SMS_PROVIDER', 'dev is development-only');

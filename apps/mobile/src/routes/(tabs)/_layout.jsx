@@ -1,7 +1,8 @@
 // @ts-check
-import { useOnboarding, useSession, useSlotItems } from '@vouch/features-core';
+import { useGossipName, useOnboarding, useSession, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
+  Coffee,
   font,
   Heart,
   MessageCircle,
@@ -32,6 +33,7 @@ const TAB_ICONS = new Map([
   ['index', Heart],
   ['feed', Newspaper],
   ['radar', ShieldCheck],
+  ['gossip', Coffee],
   ['matches', Users],
   ['chats', MessageCircle],
   ['profile', UserRound],
@@ -40,6 +42,7 @@ const TAB_ICONS = new Map([
 function OnboardedTabs() {
   const onboarding = useOnboarding();
   const tabs = useSlotItems('home.tabs');
+  const gossipName = useGossipName();
   const { colors, icon, shadow } = useTheme();
   if (onboarding.isLoading || (!onboarding.step && !onboarding.isError))
     return <Skeleton height={32} />;
@@ -70,7 +73,7 @@ function OnboardedTabs() {
           headerShown: false,
         }}
       >
-        {['index', 'feed', 'radar', 'matches', 'chats', 'profile'].map((name) => {
+        {['index', 'feed', 'radar', 'gossip', 'matches', 'chats', 'profile'].map((name) => {
           const tab = tabs.find((item) => item.id === name);
           const Glyph = TAB_ICONS.get(name) ?? Heart;
           return (
@@ -78,7 +81,11 @@ function OnboardedTabs() {
               key={name}
               name={name}
               options={{
-                title: tab ? t(/** @type {any} */ (tab.props?.labelKey)) : name,
+                title: tab
+                  ? name === 'gossip'
+                    ? gossipName
+                    : t(/** @type {any} */ (tab.props?.labelKey))
+                  : name,
                 href: visible.has(name) ? undefined : null,
                 tabBarIcon: ({ color }) => (
                   <Glyph size={24} color={color} strokeWidth={icon.strokeWidth} />

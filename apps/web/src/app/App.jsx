@@ -19,6 +19,7 @@ import {
   ClubPage,
   ClubPostingPage,
   FeedPage,
+  GossipPage,
   RadarPage,
   PostPage,
   SavedPage,
@@ -186,6 +187,10 @@ export function createRouter(services) {
                 ...(tabs.some((tab) => tab.id === 'radar')
                   ? []
                   : [{ path: '/radar', element: <RadarPage /> }]),
+                // Phase 19: Gossip (flag-gated: the page says "not available" while gossip.v1 is off).
+                ...(tabs.some((tab) => tab.id === 'gossip')
+                  ? []
+                  : [{ path: '/gossip', element: <GossipPage /> }]),
                 { path: '/feed/saved', element: <SavedPage /> },
                 { path: '/feed/posts/:postId', element: <PostPage /> },
                 { path: '/clubs/:clubId', element: <ClubPage /> },

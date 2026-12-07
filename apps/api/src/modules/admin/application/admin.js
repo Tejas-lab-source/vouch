@@ -491,6 +491,87 @@ export function makeAdmin(deps) {
     async (input, staff, trail) => clubsAdmin().createStaffPost(input, staff.id, trail),
   );
 
+  // Phase 19 (ADRs 0072 to 0076): Gossip review queues, takedown, the audited author reveal,
+  // nicknames and the blocklist. Moderators never see authors; revealing is admin-only.
+  const gossipAdmin = () => /** @type {any} */ (deps).gossip.admin;
+  const listGossipPosts = reader(
+    'listGossipPosts',
+    'moderator',
+    /** @param {any} q */ (q) => gossipAdmin().listPosts(q),
+  );
+  const decideGossipPost = action(
+    'decideGossipPost',
+    'moderator',
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason: string }} input */
+    async ({ id, ...body }, staff, trail) =>
+      gossipAdmin().decide({ id, ...body, staffId: staff.id, trail }),
+  );
+  const removeGossipPost = action(
+    'removeGossipPost',
+    'moderator',
+    /** @param {{ id: string, reason: string }} input */
+    async ({ id, reason }, staff, trail) =>
+      gossipAdmin().remove({ id, reason, staffId: staff.id, trail }),
+  );
+  const holdGossipPost = action(
+    'holdGossipPost',
+    'admin',
+    /** @param {{ id: string, hold: boolean, reason: string }} input */
+    async (input, _staff, trail) => gossipAdmin().legalHold({ ...input, trail }),
+  );
+  const revealGossipAuthor = action(
+    'revealGossipAuthor',
+    'admin',
+    /** @param {{ id: string, reason: string }} input */
+    async ({ id, reason }, staff, trail) =>
+      gossipAdmin().revealAuthor({ id, reason, staffId: staff.id, trail }),
+  );
+  const restrictGossipAuthor = action(
+    'restrictGossipAuthor',
+    'moderator',
+    /** @param {{ id: string, reason: string, expiresAt?: string }} input */
+    async ({ id, ...body }, staff, trail) =>
+      gossipAdmin().restrictAuthor({ id, ...body, staffId: staff.id, trail }),
+  );
+  const listGossipNicknames = reader('listGossipNicknames', 'admin', () =>
+    gossipAdmin().listNicknames(),
+  );
+  const createGossipNickname = action(
+    'createGossipNickname',
+    'admin',
+    /** @param {{ id: string, text: string }} input */
+    async (input, _staff, trail) => gossipAdmin().createNickname({ ...input, trail }),
+  );
+  const updateGossipNickname = action(
+    'updateGossipNickname',
+    'admin',
+    /** @param {any} input */
+    async (input, _staff, trail) => gossipAdmin().updateNickname({ ...input, trail }),
+  );
+  const deleteGossipNickname = action(
+    'deleteGossipNickname',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, _staff, trail) => gossipAdmin().deleteNickname({ id, trail }),
+  );
+  const listGossipBlocklist = reader(
+    'listGossipBlocklist',
+    'admin',
+    /** @param {any} q */ (q) => gossipAdmin().listBlocklist(q),
+  );
+  const addGossipBlocklistTerm = action(
+    'addGossipBlocklistTerm',
+    'admin',
+    /** @param {any} input */
+    async (input, staff, trail) => gossipAdmin().addTerm({ ...input, staffId: staff.id, trail }),
+  );
+  const removeGossipBlocklistTerm = action(
+    'removeGossipBlocklistTerm',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => gossipAdmin().removeTerm({ id, staffId: staff.id, trail }),
+  );
+
   // Owner fix (ADR 0035): a Path 1 face check is passed or failed by a moderator, by eye.
   const getVerificationRequestImage = action(
     'getVerificationRequestImage',
@@ -556,20 +637,30 @@ export function makeAdmin(deps) {
   );
 
   // Phase 18 (ADR 0069): feature restrictions and their review queue.
+  // A Gossip restriction names a person who wrote anonymous posts, so only admins see those
+  // rows (ADR 0072): a moderator's list is always Radar's.
   const listRestrictions = reader(
     'listRestrictions',
     'moderator',
-    /** @param {any} q */ (q) => moderation.listRestrictions(q),
+    /** @param {any} q */ (q, staff) => {
+      if (staff.role === 'admin') return moderation.listRestrictions(q);
+      if (q.feature === 'gossip') throw new ServiceError('FORBIDDEN');
+      return moderation.listRestrictions({ ...q, feature: 'radar' });
+    },
   );
   const getRestriction = reader(
     'getRestriction',
     'moderator',
-    /** @param {{ id: string }} input */ ({ id }) => moderation.getRestriction(id),
+    /** @param {{ id: string }} input */ async ({ id }, staff) => {
+      const found = await moderation.getRestriction(id);
+      if (found.feature === 'gossip' && staff.role !== 'admin') throw new ServiceError('NOT_FOUND');
+      return found;
+    },
   );
   const createRestriction = action(
     'createRestriction',
     'admin',
-    /** @param {{ userId: string, feature: 'radar', reason: string, expiresAt?: string }} input */
+    /** @param {{ userId: string, feature: 'radar' | 'gossip', reason: string, expiresAt?: string }} input */
     async ({ userId, feature, reason, expiresAt }, staff, trail) => {
       const user = await userIdOf(userId);
       if (user.status === 'deleted') throw new ServiceError('NOT_FOUND');
@@ -669,7 +760,7 @@ export function makeAdmin(deps) {
    * Flags the apps know about that may have no stored row yet; they are listed (off, no rules)
    * so staff can find and turn them on. Phase 18: `radar.v1` stays off until the owner says.
    */
-  const KNOWN_FLAGS = ['radar.v1'];
+  const KNOWN_FLAGS = ['radar.v1', 'gossip.v1'];
   const listFlags = reader('listFlags', 'admin', async () => {
     const stored = (await read((stores) => stores.flags.list())).map(flagView);
     const have = new Set(stored.map((/** @type {{ key: string }} */ f) => f.key));
@@ -765,6 +856,19 @@ export function makeAdmin(deps) {
     pinAdminPost,
     unpinAdminPost,
     createAdminPost,
+    listGossipPosts,
+    decideGossipPost,
+    removeGossipPost,
+    holdGossipPost,
+    revealGossipAuthor,
+    restrictGossipAuthor,
+    listGossipNicknames,
+    createGossipNickname,
+    updateGossipNickname,
+    deleteGossipNickname,
+    listGossipBlocklist,
+    addGossipBlocklistTerm,
+    removeGossipBlocklistTerm,
     listBans,
     createBan,
     liftBan,

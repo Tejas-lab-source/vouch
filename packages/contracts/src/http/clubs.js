@@ -5,6 +5,7 @@ import { PhotoUrls } from '../common/entities.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
+import { GossipPost } from './gossip.js';
 
 /**
  * Phase 15B — the club feed (ADRs 0043–0046). Club and post responses describe the club only:
@@ -395,6 +396,12 @@ export const FeedPost = z.strictObject({
   ended: z.boolean().describe('An event that has ended (club page "Past").'),
 });
 
+/**
+ * Phase 19 (ADR 0077): an approved Gossip post shown in the feed, with a distinct label. It has
+ * the fields of a Gossip post and nothing about its author.
+ */
+export const FeedGossipItem = z.strictObject({ kind: z.literal('gossip'), ...GossipPost.shape });
+
 export const getFeed = defineEndpoint({
   id: 'getFeed',
   module: 'clubs',
@@ -417,6 +424,14 @@ export const getFeed = defineEndpoint({
       pinned: z.array(FeedPost).max(6),
       items: z.array(FeedPost).max(100),
       nextCursor: z.string().nullable(),
+      gossip: z
+        .array(FeedGossipItem)
+        .max(10)
+        .optional()
+        .describe(
+          'Phase 19: Gossip posts for the first page, when `gossip.v1` is on and I did not hide ' +
+            'them. Clients show them after the first club items with the "Gossip" label.',
+        ),
     }),
   },
   errors: ['FEATURE_DISABLED'],

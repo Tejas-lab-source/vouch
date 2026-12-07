@@ -42,6 +42,15 @@ export const adminActOnReport = (client, input) =>
   client.call(ENDPOINTS.adminActOnReport, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/gossip/blocklist — Phase 19: add a term; the list version goes up and live posts are re-checked (admin).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').addAdminGossipBlocklistTerm.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').addAdminGossipBlocklistTerm.response.schema>>}
+ */
+export const adminAddGossipBlocklistTerm = (client, input) =>
+  client.call(ENDPOINTS.adminAddGossipBlocklistTerm, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/chat-rules — Phase 15A: each chat-scanning rule and how often moderators confirmed it.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -67,6 +76,15 @@ export const adminCloseLawfulRequest = (client, input) =>
  */
 export const adminCreateBan = (client, input) =>
   client.call(ENDPOINTS.adminCreateBan, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/gossip/nicknames — Phase 19: add a nickname (checked for role titles and real names; admin).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createAdminGossipNickname.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createAdminGossipNickname.response.schema>>}
+ */
+export const adminCreateGossipNickname = (client, input) =>
+  client.call(ENDPOINTS.adminCreateGossipNickname, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/lawful-requests — Phase 15A: record a lawful request about one account (admin only).
@@ -123,6 +141,15 @@ export const adminDecideClubRequest = (client, input) =>
   client.call(ENDPOINTS.adminDecideClubRequest, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/gossip/posts/{id}/decision — Phase 19: approve or reject a held or reported Gossip post (moderators).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideAdminGossipPost.params>, body: import('zod').input<typeof import('@vouch/contracts').decideAdminGossipPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideAdminGossipPost.response.schema>>}
+ */
+export const adminDecideGossipPost = (client, input) =>
+  client.call(ENDPOINTS.adminDecideGossipPost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/lawful-requests/{id}/decision — Phase 15A: approve or reject a lawful request (not its requester).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideLawfulRequest.params>, body: import('zod').input<typeof import('@vouch/contracts').decideLawfulRequest.body>, signal?: AbortSignal }} input
@@ -166,6 +193,15 @@ export const adminDecideVerification = (client, input) =>
  */
 export const adminDecideVerificationRequest = (client, input) =>
   client.call(ENDPOINTS.adminDecideVerificationRequest, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/admin/gossip/nicknames/{id} — Phase 19: delete a nickname (admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deleteAdminGossipNickname.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deleteAdminGossipNickname.response.schema>>}
+ */
+export const adminDeleteGossipNickname = (client, input) =>
+  client.call(ENDPOINTS.adminDeleteGossipNickname, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/club-requests/{id}/evidence — Phase 15B: the faculty coordinator and proof of a request, decrypted. Logged.
@@ -276,6 +312,15 @@ export const adminHidePost = (client, input) =>
   client.call(ENDPOINTS.adminHidePost, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/gossip/posts/{id}/legal-hold — Phase 19: place or release a legal hold on a Gossip post (admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').holdAdminGossipPost.params>, body: import('zod').input<typeof import('@vouch/contracts').holdAdminGossipPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').holdAdminGossipPost.response.schema>>}
+ */
+export const adminHoldGossipPost = (client, input) =>
+  client.call(ENDPOINTS.adminHoldGossipPost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/bans/{id}/lift — Lift a ban. Idempotent on the ban id.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').liftBan.params>, body: import('zod').input<typeof import('@vouch/contracts').liftBan.body>, signal?: AbortSignal }} input
@@ -382,6 +427,33 @@ export const adminListExperiments = (client, input = {}) =>
  */
 export const adminListFlags = (client, input = {}) =>
   client.call(ENDPOINTS.adminListFlags, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/gossip/blocklist — Phase 19: the versioned blocklist (admin).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminGossipBlocklist.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminGossipBlocklist.response.schema>>}
+ */
+export const adminListGossipBlocklist = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListGossipBlocklist, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/gossip/nicknames — Phase 19: the nickname list with per-college switches (admin).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminGossipNicknames.response.schema>>}
+ */
+export const adminListGossipNicknames = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListGossipNicknames, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/gossip/posts — Phase 19: Gossip posts for staff: held posts, the urgent queue, or reported posts.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminGossipPosts.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminGossipPosts.response.schema>>}
+ */
+export const adminListGossipPosts = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListGossipPosts, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/grievances — Phase 15A: grievances and takedown requests, earliest deadline first.
@@ -519,6 +591,24 @@ export const adminPutFlag = (client, input) =>
   client.call(ENDPOINTS.adminPutFlag, /** @type {CallInput} */ (input));
 
 /**
+ * DELETE /v1/admin/gossip/blocklist/{id} — Phase 19: remove a term (the version goes up; admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').removeAdminGossipBlocklistTerm.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').removeAdminGossipBlocklistTerm.response.schema>>}
+ */
+export const adminRemoveGossipBlocklistTerm = (client, input) =>
+  client.call(ENDPOINTS.adminRemoveGossipBlocklistTerm, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/gossip/posts/{id}/removal — Phase 19: take down a live Gossip post (moderators). It is kept as evidence.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').removeAdminGossipPost.params>, body: import('zod').input<typeof import('@vouch/contracts').removeAdminGossipPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').removeAdminGossipPost.response.schema>>}
+ */
+export const adminRemoveGossipPost = (client, input) =>
+  client.call(ENDPOINTS.adminRemoveGossipPost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/posts/{id}/removal — Phase 15B: remove a post (admin), with a reason the poster sees.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').removeAdminPost.params>, body: import('zod').input<typeof import('@vouch/contracts').removeAdminPost.body>, signal?: AbortSignal }} input
@@ -535,6 +625,24 @@ export const adminRemovePost = (client, input) =>
  */
 export const adminResolveGrievance = (client, input) =>
   client.call(ENDPOINTS.adminResolveGrievance, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/gossip/posts/{id}/restriction — Phase 19: restrict the author of a post from Gossip, without seeing who it is.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').restrictAdminGossipAuthor.params>, body: import('zod').input<typeof import('@vouch/contracts').restrictAdminGossipAuthor.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').restrictAdminGossipAuthor.response.schema>>}
+ */
+export const adminRestrictGossipAuthor = (client, input) =>
+  client.call(ENDPOINTS.adminRestrictGossipAuthor, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/gossip/posts/{id}/author — Phase 19: who wrote a post (admin only, with a reason; always logged).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').revealAdminGossipAuthor.params>, body: import('zod').input<typeof import('@vouch/contracts').revealAdminGossipAuthor.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').revealAdminGossipAuthor.response.schema>>}
+ */
+export const adminRevealGossipAuthor = (client, input) =>
+  client.call(ENDPOINTS.adminRevealGossipAuthor, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/restrictions/{id}/review — Phase 18: keep an automatic restriction after review (lifting uses the lift route).
@@ -598,6 +706,15 @@ export const adminUnpinPost = (client, input) =>
  */
 export const adminUpdateClub = (client, input) =>
   client.call(ENDPOINTS.adminUpdateClub, /** @type {CallInput} */ (input));
+
+/**
+ * PATCH /v1/admin/gossip/nicknames/{id} — Phase 19: rename, switch on or off, or switch a college on or off (admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateAdminGossipNickname.params>, body: import('zod').input<typeof import('@vouch/contracts').updateAdminGossipNickname.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateAdminGossipNickname.response.schema>>}
+ */
+export const adminUpdateGossipNickname = (client, input) =>
+  client.call(ENDPOINTS.adminUpdateGossipNickname, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/blocks — Block a user. Both users disappear from each other’s decks, matches and chats.
@@ -681,6 +798,15 @@ export const createFaceCheckWebLink = (client, input) =>
   client.call(ENDPOINTS.createFaceCheckWebLink, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/gossip/posts — Phase 19: post anonymously. It is checked before anyone can see it.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createGossipPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createGossipPost.response.schema>>}
+ */
+export const createGossipPost = (client, input) =>
+  client.call(ENDPOINTS.createGossipPost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/id-card/uploads — Presigned URLs for a student ID photo and a selfie (ID-card sign-up only).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createIdCardUploads.body>, signal?: AbortSignal }} input
@@ -742,6 +868,24 @@ export const deleteAccount = (client, input = {}) =>
  */
 export const deleteClubPost = (client, input) =>
   client.call(ENDPOINTS.deleteClubPost, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/gossip/posts/{id} — Phase 19: delete your own post (hidden at once).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deleteGossipPost.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deleteGossipPost.response.schema>>}
+ */
+export const deleteGossipPost = (client, input) =>
+  client.call(ENDPOINTS.deleteGossipPost, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/gossip/posts/{id}/reaction — Phase 19: remove your reaction.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deleteGossipReaction.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deleteGossipReaction.response.schema>>}
+ */
+export const deleteGossipReaction = (client, input) =>
+  client.call(ENDPOINTS.deleteGossipReaction, /** @type {CallInput} */ (input));
 
 /**
  * DELETE /v1/me/photos/{id} — Remove one of your photos (pending, approved or rejected) and its stored files.
@@ -850,6 +994,24 @@ export const getFeed = (client, input = {}) =>
  */
 export const getFeedPost = (client, input) =>
   client.call(ENDPOINTS.getFeedPost, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/gossip-settings — Phase 19: your Gossip choices, the consent state and the posting limits.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getGossipSettings.response.schema>>}
+ */
+export const getGossipSettings = (client, input = {}) =>
+  client.call(ENDPOINTS.getGossipSettings, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/gossip/support — Phase 19: the support resources (helplines, committees) set by Vouch.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getGossipSupport.response.schema>>}
+ */
+export const getGossipSupport = (client, input = {}) =>
+  client.call(ENDPOINTS.getGossipSupport, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/likes/count — How many people liked you and are still waiting for your swipe.
@@ -969,6 +1131,15 @@ export const giveBiometricConsent = (client, input) =>
   client.call(ENDPOINTS.giveBiometricConsent, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/me/consents/gossip — Phase 19: agree to Gossip (anonymous to students, not anonymous to Vouch).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').giveGossipConsent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').giveGossipConsent.response.schema>>}
+ */
+export const giveGossipConsent = (client, input) =>
+  client.call(ENDPOINTS.giveGossipConsent, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/consents/radar — Phase 18: agree to Vouch Radar (location while Radar is on).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').giveRadarConsent.body>, signal?: AbortSignal }} input
@@ -1014,6 +1185,24 @@ export const listDevices = (client, input = {}) =>
   client.call(ENDPOINTS.listDevices, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/gossip — Phase 19: live anonymous posts of your college, newest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listGossip.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listGossip.response.schema>>}
+ */
+export const listGossip = (client, input = {}) =>
+  client.call(ENDPOINTS.listGossip, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/gossip/nicknames — Phase 19: the nicknames you can post under at your college.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listGossipNicknames.response.schema>>}
+ */
+export const listGossipNicknames = (client, input = {}) =>
+  client.call(ENDPOINTS.listGossipNicknames, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/matches — List the caller’s active matches, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listMatches.query>, signal?: AbortSignal }} [input]
@@ -1057,6 +1246,15 @@ export const listMyBlocks = (client, input = {}) =>
  */
 export const listMyClubPosts = (client, input = {}) =>
   client.call(ENDPOINTS.listMyClubPosts, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/gossip/posts — Phase 19: your own posts with their state (live, under review, not published, expired).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listMyGossipPosts.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listMyGossipPosts.response.schema>>}
+ */
+export const listMyGossipPosts = (client, input = {}) =>
+  client.call(ENDPOINTS.listMyGossipPosts, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/warnings — Phase 15A: warnings from the moderators, newest first.
@@ -1122,6 +1320,15 @@ export const postDiscoverySignals = (client, input) =>
   client.call(ENDPOINTS.postDiscoverySignals, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/gossip/precheck — Phase 19: the instant identity checks only, for live hints while typing.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').precheckGossip.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').precheckGossip.response.schema>>}
+ */
+export const precheckGossip = (client, input) =>
+  client.call(ENDPOINTS.precheckGossip, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/chat-settings — Replace your chat privacy settings.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putChatSettings.body>, signal?: AbortSignal }} input
@@ -1129,6 +1336,24 @@ export const postDiscoverySignals = (client, input) =>
  */
 export const putChatSettings = (client, input) =>
   client.call(ENDPOINTS.putChatSettings, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/gossip/posts/{id}/reaction — Phase 19: react to a post (one reaction; sending another replaces it).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putGossipReaction.params>, body: import('zod').input<typeof import('@vouch/contracts').putGossipReaction.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putGossipReaction.response.schema>>}
+ */
+export const putGossipReaction = (client, input) =>
+  client.call(ENDPOINTS.putGossipReaction, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/gossip-settings — Phase 19: hide Gossip from your feed (or show it again).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putGossipSettings.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putGossipSettings.response.schema>>}
+ */
+export const putGossipSettings = (client, input) =>
+  client.call(ENDPOINTS.putGossipSettings, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/me/notification-prefs — Replace push preferences and quiet hours.
@@ -1210,6 +1435,15 @@ export const reorderMyPhotos = (client, input) =>
  */
 export const reportContent = (client, input) =>
   client.call(ENDPOINTS.reportContent, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/gossip/posts/{id}/report — Phase 19: report a post. Reports are weighted by the reporter’s standing.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').reportGossipPost.params>, body: import('zod').input<typeof import('@vouch/contracts').reportGossipPost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').reportGossipPost.response.schema>>}
+ */
+export const reportGossipPost = (client, input) =>
+  client.call(ENDPOINTS.reportGossipPost, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/reports — Report a user. An evidence snapshot is taken at report time.
@@ -1491,6 +1725,15 @@ export const withdrawBiometricConsent = (client, input = {}) =>
   client.call(ENDPOINTS.withdrawBiometricConsent, /** @type {CallInput} */ (input));
 
 /**
+ * DELETE /v1/me/consents/gossip — Phase 19: withdraw the Gossip consent.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').withdrawGossipConsent.response.schema>>}
+ */
+export const withdrawGossipConsent = (client, input = {}) =>
+  client.call(ENDPOINTS.withdrawGossipConsent, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/me/consents/radar — Phase 18: withdraw the Radar consent.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1529,6 +1772,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminAddGossipBlocklistTerm: {
+    id: 'adminAddGossipBlocklistTerm',
+    method: 'POST',
+    path: '/v1/admin/gossip/blocklist',
+    auth: 'admin',
+    idempotency: 'body',
+  },
   adminChatRulePrecision: {
     id: 'adminChatRulePrecision',
     method: 'GET',
@@ -1549,6 +1799,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/bans',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminCreateGossipNickname: {
+    id: 'adminCreateGossipNickname',
+    method: 'POST',
+    path: '/v1/admin/gossip/nicknames',
+    auth: 'admin',
+    idempotency: 'body',
   },
   adminCreateLawfulRequest: {
     id: 'adminCreateLawfulRequest',
@@ -1592,6 +1849,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminDecideGossipPost: {
+    id: 'adminDecideGossipPost',
+    method: 'POST',
+    path: '/v1/admin/gossip/posts/{id}/decision',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminDecideLawfulRequest: {
     id: 'adminDecideLawfulRequest',
     method: 'POST',
@@ -1626,6 +1890,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/verification-requests/{id}/decision',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminDeleteGossipNickname: {
+    id: 'adminDeleteGossipNickname',
+    method: 'DELETE',
+    path: '/v1/admin/gossip/nicknames/{id}',
+    auth: 'admin',
+    idempotency: 'none',
   },
   adminGetClubRequestEvidence: {
     id: 'adminGetClubRequestEvidence',
@@ -1711,6 +1982,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminHoldGossipPost: {
+    id: 'adminHoldGossipPost',
+    method: 'POST',
+    path: '/v1/admin/gossip/posts/{id}/legal-hold',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminLiftBan: {
     id: 'adminLiftBan',
     method: 'POST',
@@ -1792,6 +2070,27 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListFlags',
     method: 'GET',
     path: '/v1/admin/flags',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListGossipBlocklist: {
+    id: 'adminListGossipBlocklist',
+    method: 'GET',
+    path: '/v1/admin/gossip/blocklist',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListGossipNicknames: {
+    id: 'adminListGossipNicknames',
+    method: 'GET',
+    path: '/v1/admin/gossip/nicknames',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListGossipPosts: {
+    id: 'adminListGossipPosts',
+    method: 'GET',
+    path: '/v1/admin/gossip/posts',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -1900,6 +2199,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminRemoveGossipBlocklistTerm: {
+    id: 'adminRemoveGossipBlocklistTerm',
+    method: 'DELETE',
+    path: '/v1/admin/gossip/blocklist/{id}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminRemoveGossipPost: {
+    id: 'adminRemoveGossipPost',
+    method: 'POST',
+    path: '/v1/admin/gossip/posts/{id}/removal',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminRemovePost: {
     id: 'adminRemovePost',
     method: 'POST',
@@ -1911,6 +2224,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminResolveGrievance',
     method: 'POST',
     path: '/v1/admin/grievances/{id}/resolution',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminRestrictGossipAuthor: {
+    id: 'adminRestrictGossipAuthor',
+    method: 'POST',
+    path: '/v1/admin/gossip/posts/{id}/restriction',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminRevealGossipAuthor: {
+    id: 'adminRevealGossipAuthor',
+    method: 'POST',
+    path: '/v1/admin/gossip/posts/{id}/author',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -1960,6 +2287,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminUpdateClub',
     method: 'PATCH',
     path: '/v1/admin/clubs/{id}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminUpdateGossipNickname: {
+    id: 'adminUpdateGossipNickname',
+    method: 'PATCH',
+    path: '/v1/admin/gossip/nicknames/{id}',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -2026,6 +2360,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  createGossipPost: {
+    id: 'createGossipPost',
+    method: 'POST',
+    path: '/v1/gossip/posts',
+    auth: 'user',
+    idempotency: 'body',
+  },
   createIdCardUploads: {
     id: 'createIdCardUploads',
     method: 'POST',
@@ -2072,6 +2413,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'deleteClubPost',
     method: 'DELETE',
     path: '/v1/clubs/{id}/posts/{postId}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  deleteGossipPost: {
+    id: 'deleteGossipPost',
+    method: 'DELETE',
+    path: '/v1/gossip/posts/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  deleteGossipReaction: {
+    id: 'deleteGossipReaction',
+    method: 'DELETE',
+    path: '/v1/gossip/posts/{id}/reaction',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2144,6 +2499,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'getFeedPost',
     method: 'GET',
     path: '/v1/feed/posts/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getGossipSettings: {
+    id: 'getGossipSettings',
+    method: 'GET',
+    path: '/v1/me/gossip-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getGossipSupport: {
+    id: 'getGossipSupport',
+    method: 'GET',
+    path: '/v1/gossip/support',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2238,6 +2607,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  giveGossipConsent: {
+    id: 'giveGossipConsent',
+    method: 'POST',
+    path: '/v1/me/consents/gossip',
+    auth: 'user',
+    idempotency: 'header',
+  },
   giveRadarConsent: {
     id: 'giveRadarConsent',
     method: 'POST',
@@ -2273,6 +2649,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listGossip: {
+    id: 'listGossip',
+    method: 'GET',
+    path: '/v1/gossip',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  listGossipNicknames: {
+    id: 'listGossipNicknames',
+    method: 'GET',
+    path: '/v1/gossip/nicknames',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listMatches: {
     id: 'listMatches',
     method: 'GET',
@@ -2305,6 +2695,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'listMyClubPosts',
     method: 'GET',
     path: '/v1/me/club-posts',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  listMyGossipPosts: {
+    id: 'listMyGossipPosts',
+    method: 'GET',
+    path: '/v1/me/gossip/posts',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2357,10 +2754,31 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  precheckGossip: {
+    id: 'precheckGossip',
+    method: 'PUT',
+    path: '/v1/gossip/precheck',
+    auth: 'user',
+    idempotency: 'none',
+  },
   putChatSettings: {
     id: 'putChatSettings',
     method: 'PUT',
     path: '/v1/me/chat-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putGossipReaction: {
+    id: 'putGossipReaction',
+    method: 'PUT',
+    path: '/v1/gossip/posts/{id}/reaction',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putGossipSettings: {
+    id: 'putGossipSettings',
+    method: 'PUT',
+    path: '/v1/me/gossip-settings',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2426,6 +2844,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/reports/content',
     auth: 'user',
     idempotency: 'header',
+  },
+  reportGossipPost: {
+    id: 'reportGossipPost',
+    method: 'POST',
+    path: '/v1/gossip/posts/{id}/report',
+    auth: 'user',
+    idempotency: 'path',
   },
   reportUser: {
     id: 'reportUser',
@@ -2635,6 +3060,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'withdrawBiometricConsent',
     method: 'DELETE',
     path: '/v1/me/consents/biometric',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  withdrawGossipConsent: {
+    id: 'withdrawGossipConsent',
+    method: 'DELETE',
+    path: '/v1/me/consents/gossip',
     auth: 'user',
     idempotency: 'none',
   },

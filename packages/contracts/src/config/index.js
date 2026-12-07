@@ -59,6 +59,12 @@ export const ConfigResponse = z.strictObject({
     .nullable()
     .describe('The signed-in user’s college; null when signed out.'),
   limits: ClientLimits,
+  gossipName: z
+    .string()
+    .min(1)
+    .max(30)
+    .optional()
+    .describe('Phase 19: what the apps call Gossip (GOSSIP_DISPLAY_NAME). The name may change.'),
   sectionTypes: z.array(z.string()).describe('Registered profile section types (empty in v1).'),
   colleges: z
     .array(

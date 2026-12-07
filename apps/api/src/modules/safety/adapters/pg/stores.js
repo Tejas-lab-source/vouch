@@ -68,13 +68,6 @@ export function createSafetyStores(tx) {
               AND (${before?.at ?? null}::timestamptz IS NULL OR (created_at, id) < (${before?.at ?? null}::timestamptz, ${before?.id ?? null}::uuid))
             ORDER BY created_at DESC, id DESC LIMIT ${limit}`
         ),
-      pendingReviewCount: async () =>
-        Number(
-          (
-            await tx`SELECT count(*)::int AS n FROM safety.feature_restrictions
-              WHERE review = 'pending' AND lifted_at IS NULL`
-          )[0]?.n ?? 0,
-        ),
       expired: async (now, limit) =>
         /** @type {any} */ (
           await tx`SELECT id, user_id FROM safety.bans
@@ -89,6 +82,13 @@ export function createSafetyStores(tx) {
     },
     // Phase 18 (ADR 0069): feature restrictions.
     restrictions: {
+      pendingReviewCount: async () =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.feature_restrictions
+              WHERE review = 'pending' AND lifted_at IS NULL`
+          )[0]?.n ?? 0,
+        ),
       insert: async (r) =>
         (
           await tx`INSERT INTO safety.feature_restrictions (id, user_id, feature, source, trigger, reason,
@@ -141,11 +141,12 @@ export function createSafetyStores(tx) {
             FROM safety.feature_restriction_reports fr JOIN safety.reports r ON r.id = fr.report_id
             WHERE fr.restriction_id = ${restrictionId} ORDER BY r.created_at LIMIT 50`
         ),
-      list: async ({ active, review, before, limit, now }) =>
+      list: async ({ active, review, feature = null, before, limit, now }) =>
         /** @type {any} */ (
           await tx`SELECT * FROM safety.feature_restrictions
             WHERE (${active}::boolean IS FALSE OR (lifted_at IS NULL AND (expires_at IS NULL OR expires_at > ${now})))
               AND (${review}::text <> 'pending' OR review = 'pending')
+              AND (${feature}::text IS NULL OR feature = ${feature})
               AND (${before?.at ?? null}::timestamptz IS NULL OR (created_at, id) < (${before?.at ?? null}::timestamptz, ${before?.id ?? null}::uuid))
             ORDER BY created_at DESC, id DESC LIMIT ${limit}`
         ),

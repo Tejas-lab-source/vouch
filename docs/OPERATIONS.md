@@ -86,6 +86,24 @@ Remove it with `--clear-test-alert`.
 
 Each alert links here. All fire for production only.
 
+<a id="vouch-gossip-urgent"></a>
+
+### Gossip: urgent queue waiting
+
+A post that threatens violence (or the most serious sexual content) has waited 15 minutes. It is hidden and under a legal hold. Open the admin console, panel `gossip.urgent`, and follow `docs/runbooks/gossip.md` (threat handling).
+
+<a id="vouch-gossip-review-queue"></a>
+
+### Gossip: review queue above 20
+
+Held posts have waited an hour with more than 20 in the queue. Add moderator cover, or switch `gossip.v1` off until the queue is back to normal (`docs/runbooks/gossip.md`).
+
+<a id="vouch-gossip-moderation-errors"></a>
+
+### Gossip: moderation provider errors above 5%
+
+The text-moderation provider is failing. Nothing unsafe is published (failed checks are held), but the review queue will grow. See "OpenAI moderation outage or quota" in `docs/runbooks/gossip.md`.
+
 <a id="vouch-api-down"></a>
 
 ### API not scraped

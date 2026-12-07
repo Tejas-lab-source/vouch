@@ -6,7 +6,8 @@ import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
 import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
 import { RadarSettings } from '../features/radar/RadarSettings.jsx';
-import { ChatsPage, FeedPage, RadarPage } from './lazy-pages.jsx';
+import { GossipSettings } from '../features/gossip/GossipSettings.jsx';
+import { ChatsPage, FeedPage, GossipPage, RadarPage } from './lazy-pages.jsx';
 
 /**
  * The web app's client features, each registering its home tab; chat also registers the `text`
@@ -57,6 +58,22 @@ export function createWebRegistry() {
           },
         ],
         'settings.rows': [{ id: 'radar', component: RadarSettings }],
+      },
+    }),
+    // Phase 19: Gossip, while the `gossip.v1` flag is on (off by default and in production).
+    defineClientFeature({
+      id: 'gossip',
+      flag: 'gossip.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'gossip',
+            order: 18,
+            component: GossipPage,
+            props: { path: '/gossip', labelKey: 'home.tabs.gossip' },
+          },
+        ],
+        'settings.rows': [{ id: 'gossip', component: GossipSettings }],
       },
     }),
     defineClientFeature({

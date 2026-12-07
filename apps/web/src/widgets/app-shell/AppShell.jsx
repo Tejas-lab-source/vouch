@@ -1,5 +1,5 @@
 // @ts-check
-import { useServices, useSession, useSlotItems } from '@vouch/features-core';
+import { useGossipName, useServices, useSession, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Heart,
@@ -35,6 +35,7 @@ const TAB_ICONS = new Map([
  */
 export function AppShell() {
   const tabs = useSlotItems('home.tabs');
+  const gossipName = useGossipName();
   const { signOut } = useSession();
   const online = useOnline();
   return (
@@ -74,7 +75,9 @@ export function AppShell() {
               className={({ isActive }) => `w-tab${isActive ? ' w-tab--active' : ''}`}
             >
               {glyph ? <Icon icon={glyph} /> : null}
-              <span>{t(/** @type {any} */ (tab.props?.labelKey))}</span>
+              <span>
+                {tab.id === 'gossip' ? gossipName : t(/** @type {any} */ (tab.props?.labelKey))}
+              </span>
             </NavLink>
           );
         })}
