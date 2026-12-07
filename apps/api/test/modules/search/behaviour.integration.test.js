@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { startBackend } from '../phase10/harness.js';
+import { normaliseName } from '../../../src/modules/search/domain/name.js';
 import { SEARCH_ENV, searchHelpers } from './helpers.js';
 
 /**
@@ -191,6 +192,63 @@ describe('people search: behaviour (Phase 21)', () => {
           ];
           expect(ids, `${q} should find ${stored}`).toContain(t.publicId);
         }
+      }
+    });
+    it('the JavaScript name key equals the SQL function profiles.search_norm on a corpus', async () => {
+      const corpus = [
+        'Sneha',
+        'Snehaa',
+        'Sneeha',
+        'Priya',
+        'Preeya',
+        'Rohit',
+        'Rohith',
+        'Shreya',
+        'Sreya',
+        'Vikram',
+        'Wikram',
+        'Deepak',
+        'Dipak',
+        'Bhavna',
+        'Bavna',
+        'Khushi',
+        'Kushi',
+        'Pooja',
+        'Puja',
+        'Gaurav',
+        'Zoë Kulkarni',
+        'ÁNJALI',
+        '  Meera  Joshi ',
+        'Aaradhya',
+        'Jhanvi',
+        'Dhruv',
+        'Phalguni',
+        'Anna',
+        'Ana',
+        'Mohammad',
+        'Mohammed',
+        'Chaitanya',
+        'Thara',
+        'Noor',
+        'Nuur',
+        'Siiya',
+        'Muukesh',
+        'Aman',
+        'Anam',
+        'Li',
+        'Zhang Wei',
+        "O'Neil",
+        'Ana-Maria',
+        'José',
+        'Çağla',
+        'Ørjan',
+        '12345',
+        '',
+      ];
+      const rows = await sql()`SELECT t.input, profiles.search_norm(t.input) AS key
+        FROM unnest(${corpus}::text[]) AS t(input)`;
+      for (const row of rows) {
+        expect(normaliseName(row.input), `key of ${JSON.stringify(row.input)}`).toBe(row.key ?? '');
       }
     });
     it('does not find an unrelated name', async () => {

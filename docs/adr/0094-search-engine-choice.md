@@ -13,3 +13,9 @@ Status: accepted — pending owner review (written under the Phase 21 single-run
 **Limits.** Edit-distance matching is not index-assisted; at beta scale (tens of thousands of profiles, always narrowed by cluster and college) a query stays within milliseconds. If it ever does not, add a first-letter prefilter or a precomputed phonetic key.
 
 **Year.** The graduation year is compared only for public profiles (ADR 0089); a private profile can never be found by it.
+
+## As built (Phase 21 completion)
+
+- The extensions (`pg_trgm`, `unaccent`, `fuzzystrmatch`) are created by the platform migration `20261221100000_platform_search_role.sql`; the trigram GIN index is `profiles_search_name_trgm` on `profiles.search_norm(name)` for active profiles. Rebuild with `REINDEX INDEX CONCURRENTLY` (runbook).
+- Index sync is by construction: nothing is copied. A name change, privacy change, hide or deletion is visible to the next search (tested). The corpus test that compares `profiles.search_norm` with `domain/name.js` is in `behaviour.integration.test.js`.
+- **Owner action before `search.v1` is on in production:** confirm the three extensions are available on the production Postgres (the migration will fail loudly if not), and run the k6 script `load/k6/search.js` against a staging database with real volume; the in-process p95 in the completion report is on a small data set.

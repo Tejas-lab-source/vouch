@@ -12,3 +12,10 @@ Search is **opt-in for the person being found**. A new per-user setting `search.
 - The flag gates choosing and searching, not enforcement: with `search.v1` OFF nobody can search, so nobody can be found, whatever their setting.
 
 Consequences: until people choose, search finds nobody. That is intended (opt-in), and the beta runbook says so.
+
+## As built (Phase 21 completion)
+
+- `search.settings` holds `discoverability` (NULL until chosen; NULL reads as `nobody`), `chosen_at` and `prompt_snoozed_until`. Existing people have no row. `GET /v1/me/search-settings` returns `enabled`, `discoverability`, `promptDue` (existing people who have not chosen and are not snoozed) and `crossCollegeAvailable`.
+- **The onboarding choice is enforced by the clients, not the server.** It sits on the last onboarding screen (next to the Phase 20 choice, so the step count is unchanged); the Finish button stays disabled until a radio is chosen, nothing preselected (web, mobile, and the e2e helper). The profiles module is not made to depend on search, so a client that skips the choice still finishes onboarding; such a person is `nobody`, which is the safe reading. The first visit to the Search tab shows the same choice before anything else, and Settings → Privacy shows it with the one-time prompt ("Not now" snoozes it).
+- Changing it emits `search.discoverability_changed.v1` and counts `vouch_search_discoverability_changes_total`; the search query reads the row itself, so the change is effective at once.
+- The admin user panel shows the person's choice (`searchDiscoverability`), additive on `AdminUserView`.

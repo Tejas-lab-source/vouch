@@ -38,6 +38,9 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 
 - **Part A:** presigned URL TTL 300 s; deterministic pass-buffer test; "Verify your face to go Private" button (web and mobile, en + hi).
 - **Stage 0:** Start Plan `phases/PHASE-21.md`; ADRs 0087 to 0094 (accepted — pending owner review); roadmap and progress rows.
+- **Stages 1 to 3:** contracts, migrations, search module (settings, filters, search, like, abuse detection, admin queue, retention), matching `searchLike`, safety auto-restriction; eligibility, visible-fields, behaviour, abuse and latency tests.
+- **Stage 4:** shared hooks, en + hi strings, web and mobile Search tab, onboarding and Settings choice, admin user panel; client tests and Playwright spec.
+- **Stage 5:** metrics, Grafana dashboard and two alerts, k6 script, runbook, privacy notice draft, ADR as-built notes, ARCHITECTURE and design-system sections, completion report.
 
 ## Phase 20 run (owner, 2026-12-07)
 

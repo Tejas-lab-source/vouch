@@ -177,3 +177,18 @@ badge, and a muted note "🔒 N more photos and details unlock when you match" (
 the two options, a checklist of preview details, a cover picker that offers only eligible photos, and "See as others
 see you", which renders the server's own preview. Radios and checkboxes have visible labels, 44 px targets and
 `aria` state; the teaser is a `note` role. Strings are `privacy.*`, `card.locked.*` in `packages/i18n` (English and Hindi).
+
+## People Search (Phase 21)
+
+Direction E tokens only (no new colours). **Search tab:** a search field labelled "First name" (hint: at least 3
+letters) and a "Filters" button that opens a panel (college, graduation year, course, age from and to, home state,
+interests as toggle chips, at most five). Chosen filters appear as removable chips ("Remove …" in the accessible name)
+with "Clear filters". Under the minimum the field shows the hint "Enter at least 3 letters of a first name, or choose
+at least 2 filters." before any request. **Results** are the normal card (a private profile shows its preview card with
+the lock teaser) with one action: **Like**, which becomes **Liked** at once, or **Matched · Open chat** for a match; no
+count, rank, reason or "why" anywhere. Public results may carry a "Batch of 2027" chip. **States:** empty ("No one
+found", identical whatever the reason), limit reached, restricted ("not available for you right now", a support link),
+offline, error with retry. **Choice** (onboarding last screen, Settings → Privacy and the first visit to the tab): three
+radios, Nobody / My college / All colleges, none preselected, each with a one-line explanation; the one-time prompt for
+existing people has "Not now". Radios and chips are real controls with `aria` state, 44 px targets and visible labels.
+Strings are `search.*`, `onboarding.search.*` in `packages/i18n` (English and Hindi).

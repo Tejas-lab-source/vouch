@@ -12,3 +12,9 @@ Anti-browsing rules, all server-side (zod, then the use case):
 - "No results" is the same response whether nobody matched or everyone was hidden by safety rules.
 
 All numbers are `SEARCH_*` env values (validated in `env.js`, documented in `.env.example`).
+
+## As built (Phase 21 completion)
+
+- The numbers live in `@vouch/contracts` (`SEARCH_LIMITS`) and, because the domain may not import contracts (`domain-pure` rule), are duplicated in `domain/query.js` with a test that keeps them equal. The web and mobile clients have a third copy (`SEARCH_CLIENT_LIMITS`) with the same kind of test.
+- Letters are counted in any script (`\p{L}`), so a name in Devanagari counts; combining vowel signs are not letters.
+- The env values are bounded (`SEARCH_PER_DAY` ≤ 1000, `SEARCH_PER_MINUTE` ≤ 120); production defaults are 30 and 6. The page-2 request is a normal search and counts against the same limits.
