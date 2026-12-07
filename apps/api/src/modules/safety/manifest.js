@@ -61,6 +61,11 @@ export default defineModule({
       const { onRadarAnomaly } = await handlersOf(ctx);
       return (/** @type {any} */ payload) => onRadarAnomaly(payload);
     },
+    // Phase 21 (ADR 0092): repeated Search anomalies restrict Search (queued for review).
+    'search.anomaly.v1': async (/** @type {any} */ ctx) => {
+      const { onSearchAnomaly } = await handlersOf(ctx);
+      return (/** @type {any} */ payload) => onSearchAnomaly(payload);
+    },
     // Phase 15A: a lifted ban (or a won appeal) deletes the face templates kept for it.
     'user.unbanned.v1': async (/** @type {any} */ ctx) => {
       const { onUnbanned } = await handlersOf(ctx);

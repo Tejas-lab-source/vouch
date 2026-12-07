@@ -11,6 +11,7 @@ import notifications from './notifications/manifest.js';
 import profiles from './profiles/manifest.js';
 import radar from './radar/manifest.js';
 import safety from './safety/manifest.js';
+import search from './search/manifest.js';
 
 /**
  * The explicit, ordered list of production modules (ARCHITECTURE.md 6.2). A new module is
@@ -27,6 +28,7 @@ export default [
   gossip,
   discovery,
   matching,
+  search,
   chat,
   notifications,
   admin,

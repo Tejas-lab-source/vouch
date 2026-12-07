@@ -13,10 +13,17 @@ export function createMatchingStores(tx) {
 
   return {
     swipes: {
+      // A like from Search may change an earlier pass into a like (ADR 0093: "passed targets can
+      // be liked"); every other source keeps the first answer.
       insertLike: async (swiperId, targetId, at, source = 'deck') =>
-        (
-          await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at, source)
-            VALUES (${swiperId}, ${targetId}, 1, ${at}, ${source}) ON CONFLICT DO NOTHING`
+        (source === 'search'
+          ? await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at, source)
+              VALUES (${swiperId}, ${targetId}, 1, ${at}, ${source})
+              ON CONFLICT (swiper_id, target_id)
+              DO UPDATE SET direction = 1, created_at = EXCLUDED.created_at, source = 'search'
+              WHERE matching.swipes.direction = 0`
+          : await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at, source)
+              VALUES (${swiperId}, ${targetId}, 1, ${at}, ${source}) ON CONFLICT DO NOTHING`
         ).count === 1,
       // One round trip under the pair lock: the like back, and whether the pair ever unmatched.
       pairState: async (me, targetId, userLow, userHigh) => {

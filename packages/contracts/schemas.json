@@ -21672,7 +21672,7 @@
             "interests": {
               "description": "Up to 5 interest ids, comma-separated.",
               "type": "string",
-              "pattern": "^\\d{1,5}(,\\d{1,5}){0,4}$"
+              "maxLength": 35
             },
             "homeState": {
               "type": "string",
@@ -41711,6 +41711,14 @@
       }
     },
     "search.purgeActivity": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "search.tick": {
       "queue": "bulk",
       "payload": {
         "type": "object",

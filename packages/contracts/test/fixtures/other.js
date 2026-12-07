@@ -903,6 +903,7 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.search.tick': { valid: [{}], invalid: [{ x: 1 }] },
   'job.search.purgeActivity': { valid: [{}], invalid: [{ x: 1 }] },
   'job.profiles.photoVisibility': { valid: [{ userId: s.ID }], invalid: [{ userId: 'x' }, {}] },
   'job.profiles.privacyTick': { valid: [{}], invalid: [{ limit: 5 }] },

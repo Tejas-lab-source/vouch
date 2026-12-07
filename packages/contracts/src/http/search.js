@@ -102,7 +102,16 @@ export const SearchPeopleQuery = z.strictObject({
   ageMax: intText(99).optional(),
   interests: z
     .string()
-    .regex(/^\d{1,5}(,\d{1,5}){0,4}$/)
+    .max(35)
+    .refine(
+      (value) => {
+        const parts = value.split(',');
+        return (
+          parts.length <= SEARCH_LIMITS.interestsMax && parts.every((p) => /^\d{1,5}$/.test(p))
+        );
+      },
+      { message: 'interests must be comma-separated ids' },
+    )
     .optional()
     .describe(`Up to ${SEARCH_LIMITS.interestsMax} interest ids, comma-separated.`),
   homeState: HomeState.optional(),

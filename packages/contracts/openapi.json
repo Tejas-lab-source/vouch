@@ -33398,7 +33398,7 @@
             "description": "Up to 5 interest ids, comma-separated.",
             "schema": {
               "type": "string",
-              "pattern": "^\\d{1,5}(,\\d{1,5}){0,4}$"
+              "maxLength": 35
             }
           },
           {

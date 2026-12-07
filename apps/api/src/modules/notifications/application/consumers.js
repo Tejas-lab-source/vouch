@@ -12,7 +12,7 @@ export function makeNotificationConsumers(deps) {
     /**
      * `match.created.v1`: one push to the user who liked first (the other just saw the match
      * on screen).
-     * @param {{ matchId: string, firstLikerId: string, userLow: string, userHigh: string, source?: 'deck' | 'radar' }} payload
+     * @param {{ matchId: string, firstLikerId: string, userLow: string, userHigh: string, source?: 'deck' | 'radar' | 'search' }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context
      */
     async onMatchCreated(payload, { tx }) {

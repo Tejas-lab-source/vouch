@@ -59,6 +59,18 @@ export function configRoute({ config, db, flags, apis, sections }) {
     'gossip.v1': flags.isEnabledOr
       ? await flags.isEnabledOr('gossip.v1', subject, config.GOSSIP_ENABLED ?? false)
       : false,
+    // Phase 21 (ADR 0087): People Search and its cross-college widening are off unless a stored
+    // flag (allowlist rollout) or the env default turns them on; the kill switches are the flags.
+    'search.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr('search.v1', subject, config.SEARCH_ENABLED ?? false)
+      : false,
+    'search.cross_college': flags.isEnabledOr
+      ? await flags.isEnabledOr(
+          'search.cross_college',
+          subject,
+          config.SEARCH_CROSS_COLLEGE_ENABLED ?? false,
+        )
+      : false,
     // Phase 20 (ADR 0080): choosing and changing profile privacy; enforcement is not gated.
     'profile.privacy.v1': flags.isEnabledOr
       ? await flags.isEnabledOr(

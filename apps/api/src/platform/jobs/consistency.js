@@ -32,6 +32,10 @@ export const USER_DATA = Object.freeze([
   ['gossip.reactions', 'user_id'],
   ['gossip.settings', 'user_id'],
   ['gossip.reports', 'reporter_id'],
+  // Phase 21 (ADR 0092)
+  ['search.settings', 'user_id'],
+  ['search.activity', 'user_id'],
+  ['search.anomalies', 'user_id'],
   ['safety.reporter_standing', 'user_id'],
   ['safety.verification_requests', 'user_id'],
   ['matching.swipes', 'swiper_id'],

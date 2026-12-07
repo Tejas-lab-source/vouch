@@ -535,6 +535,27 @@ export function makeAdmin(deps) {
     async ({ id, ...body }, staff, trail) =>
       gossipAdmin().restrictAuthor({ id, ...body, staffId: staff.id, trail }),
   );
+  // Phase 21 (ADR 0092): the Search anomaly queue. The detail view is an action: it is audited
+  // and written to the personal-data access log.
+  const searchAdmin = () => /** @type {any} */ (deps).search.admin;
+  const listSearchAnomalies = reader(
+    'listSearchAnomalies',
+    'moderator',
+    /** @param {any} q */ (q) => searchAdmin().listAnomalies(q),
+  );
+  const getSearchAnomaly = action(
+    'getSearchAnomaly',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => searchAdmin().getAnomaly({ id, staffId: staff.id, trail }),
+  );
+  const reviewSearchAnomaly = action(
+    'reviewSearchAnomaly',
+    'moderator',
+    /** @param {{ id: string, note: string }} input */
+    async ({ id, note }, staff, trail) =>
+      searchAdmin().reviewAnomaly({ id, note, staffId: staff.id, trail }),
+  );
   const listGossipNicknames = reader('listGossipNicknames', 'admin', () =>
     gossipAdmin().listNicknames(),
   );
@@ -875,6 +896,9 @@ export function makeAdmin(deps) {
     unpinAdminPost,
     createAdminPost,
     listGossipPosts,
+    listSearchAnomalies,
+    getSearchAnomaly,
+    reviewSearchAnomaly,
     decideGossipPost,
     removeGossipPost,
     holdGossipPost,
