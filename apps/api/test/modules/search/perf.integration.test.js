@@ -22,16 +22,22 @@ describe('people search: latency (Phase 21)', () => {
   let b;
   /** @type {ReturnType<typeof searchHelpers>} */
   let s;
-  /** @type {any} */
-  let me;
+  /** @type {any[]} */
+  const seekers = [];
   /** @type {string[]} */
   const names = [];
   const NAMES = ['Aarav', 'Diya', 'Kabir', 'Meera', 'Rohan', 'Sneha', 'Tanvi', 'Vivaan'];
 
   beforeAll(async () => {
-    b = await startBackend({ ...SEARCH_ENV, SEARCH_PER_MINUTE: '120' });
+    b = await startBackend({
+      ...SEARCH_ENV,
+      SEARCH_PER_MINUTE: '120',
+      SEARCH_PER_DAY: '1000',
+    });
     s = searchHelpers(b);
-    me = await s.searchUser({ name: 'Seeker' });
+    // One searcher per worker: each stays under the per-minute limit, like real people.
+    for (let k = 0; k < CONCURRENCY; k += 1)
+      seekers.push(await s.searchUser({ name: `Seeker${k}` }));
     for (let i = 0; i < PEOPLE; i += 1) {
       const name = `${NAMES[i % NAMES.length]}${'abcdefgh'[Math.floor(i / NAMES.length)] ?? ''}`;
       names.push(name);
@@ -61,13 +67,14 @@ describe('people search: latency (Phase 21)', () => {
     let next = 0;
     let failures = 0;
     await Promise.all(
-      Array.from({ length: CONCURRENCY }, async () => {
+      Array.from({ length: CONCURRENCY }, async (_, worker) => {
         while (next < REQUESTS) {
           const i = next;
           next += 1;
           const query = /** @type {any} */ (queries[i % queries.length])(i);
           const started = performance.now();
-          const res = await s.search(me, query);
+          // eslint-disable-next-line security/detect-object-injection -- a worker index, not user input
+          const res = await s.search(seekers[worker], query);
           times.push(performance.now() - started);
           if (res.status !== 200) failures += 1;
         }

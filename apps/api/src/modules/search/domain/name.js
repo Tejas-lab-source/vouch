@@ -25,13 +25,31 @@ const FOLDS = Object.freeze(
   ]),
 );
 
+const LETTER_FOLDS = new Map([
+  ['ø', 'o'],
+  ['Ø', 'O'],
+  ['æ', 'ae'],
+  ['Æ', 'AE'],
+  ['œ', 'oe'],
+  ['Œ', 'OE'],
+  ['ß', 'ss'],
+  ['đ', 'd'],
+  ['Đ', 'D'],
+  ['ł', 'l'],
+  ['Ł', 'L'],
+  ['ı', 'i'],
+  ['İ', 'I'],
+]);
+
 /**
  * @param {string} input
  * @returns {string}  The key; '' when the text has no Latin letters.
  */
 export function normaliseName(input) {
+  // Letters that do not decompose, folded like the database's unaccent.
+  const letters = input.replace(/[øØæÆœŒßđĐłŁıİ]/gu, (c) => LETTER_FOLDS.get(c) ?? c);
   const first =
-    input.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().split(' ')[0] ?? '';
+    letters.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().split(' ')[0] ?? '';
   let key = first.replace(/[^a-z]/g, '');
   for (const [from, to] of FOLDS) key = key.replaceAll(from, to);
   return key.replace(/(.)\1+/g, '$1');

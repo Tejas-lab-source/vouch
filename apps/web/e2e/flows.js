@@ -153,6 +153,7 @@ export async function onboard(
   // 12. Summary: the server checks every requirement and completes onboarding.
   await expect(page.getByRole('heading', { name: 'You are in' })).toBeVisible();
   // Phase 21: with search.v1 on, who can find me is required (nothing is preselected).
+  // eslint-disable-next-line security/detect-non-literal-regexp -- a fixed test option, not user input
   const choice = page.getByRole('radio', { name: new RegExp(`^${discoverability}`) });
   // The choice loads after the screen; when the flag is off it never appears.
   await choice.waitFor({ timeout: 8_000 }).catch(() => {});
