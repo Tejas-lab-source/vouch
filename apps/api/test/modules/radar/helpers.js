@@ -1,6 +1,41 @@
 // @ts-check
 import { RADAR_CONSENT_VERSION } from '@vouch/contracts';
+import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
+import { createRadarCrypto } from '../../../src/modules/radar/adapters/crypto.js';
+import { encodeCell } from '../../../src/modules/radar/domain/cell.js';
+
+/**
+ * Fixed Radar secrets for tests that count distinct cells. The hourly and daily cell limits count a
+ * keyed tag per cell in a HyperLogLog (ADR 0071); the test needs to know the tags, so it sets the
+ * secrets itself instead of using the development defaults.
+ */
+export const RADAR_TEST_SECRETS = {
+  RADAR_ZONE_SECRET: 'test-radar-zone-secret-0000000000000000000',
+  RADAR_ANGLE_SECRET: 'test-radar-angle-secret-000000000000000000',
+};
+
+/**
+ * Whether the cell limits' HyperLogLog counts exactly these cells for this user: the keyed tags
+ * are computed as the app computes them and counted in a scratch key. False when two tags share a
+ * register (the count would be one short).
+ * @param {import('ioredis').Redis} redis @param {string} userId @param {number} spot @param {number[]} cells
+ */
+export async function cellsCountedExactly(redis, userId, spot, cells) {
+  const crypto = createRadarCrypto(
+    RADAR_TEST_SECRETS.RADAR_ZONE_SECRET,
+    RADAR_TEST_SECRETS.RADAR_ANGLE_SECRET,
+  );
+  const scratch = `radar:test:hll:${randomUUID()}`;
+  const tags = cells.map((c) => {
+    const p = at(spot, c);
+    return crypto.cellTag(userId, encodeCell(p.lat, p.lng));
+  });
+  await redis.pfadd(scratch, ...tags);
+  const counted = await redis.pfcount(scratch);
+  await redis.del(scratch);
+  return counted === cells.length;
+}
 
 /** About one grid cell (137 m) in degrees of latitude. */
 export const CELL = 0.00137;
@@ -46,6 +81,26 @@ export function radarHelpers(b) {
     });
     expect(set.status).toBe(200);
     return user;
+  }
+  /**
+   * A Radar user whose first `cells.length` cells are counted exactly by the cell limits.
+   *
+   * The limits count a keyed tag per cell in a Redis HyperLogLog, which is exact for a handful of
+   * tags except when two of them land in the same one of its 16384 registers (about 1 in 1600 for
+   * five tags): the count is then one short and the limit trips one position late. That is fine
+   * for the product (an approximate count is the point of the design) but it made the tests that
+   * walk exactly to the limit fail about once in two thousand runs. Tags depend on the user id and
+   * the secrets, so the test computes them (same code as the app) and asks a scratch HyperLogLog;
+   * a user whose tags collide is skipped before anything is sent.
+   * @param {number} spot @param {number[]} cells Offsets (in cells) the test will visit, with `at`.
+   * @param {Parameters<typeof radarUser>[0]} [opts]
+   */
+  async function radarUserWithExactCells(spot, cells, opts) {
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      const user = await radarUser(opts);
+      if (await cellsCountedExactly(redis, user.id, spot, cells)) return user;
+    }
+    throw new Error('no user with collision-free cell tags in 25 tries');
   }
   /** @param {{ token: string }} user @param {Record<string, unknown>} [body] */
   const start = (user, body = {}) =>
@@ -96,5 +151,16 @@ export function radarHelpers(b) {
     }
     return text;
   }
-  return { redis, radarUser, start, ping, onRadar, nearby, seen, sessionRaw, dumpRedis };
+  return {
+    redis,
+    radarUser,
+    radarUserWithExactCells,
+    start,
+    ping,
+    onRadar,
+    nearby,
+    seen,
+    sessionRaw,
+    dumpRedis,
+  };
 }

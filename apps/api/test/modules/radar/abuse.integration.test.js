@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodeCell } from '../../../src/modules/radar/domain/cell.js';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { startBackend, WAIT_MS } from '../phase10/harness.js';
-import { at, radarHelpers } from './helpers.js';
+import { at, cellsCountedExactly, radarHelpers, RADAR_TEST_SECRETS } from './helpers.js';
 
 /**
  * Radar abuse limits (Phase 18, Stage 3, ADR 0071): the speed check, the hourly cell limit, the
@@ -19,6 +19,7 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
 
   beforeAll(async () => {
     b = await startBackend({
+      ...RADAR_TEST_SECRETS,
       RADAR_ENABLED: 'true',
       RADAR_PING_MIN_SECONDS: '0',
       RADAR_MAX_CELLS_PER_HOUR: '4',
@@ -112,7 +113,8 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
     };
     const frozenSide = [await make(6), await make(6)];
     const farSide = [await make(11), await make(11)];
-    const user = await r.radarUser();
+    // The five cells of the walk below are counted exactly (see `radarUserWithExactCells`).
+    const user = await r.radarUserWithExactCells(spot, [0, 2, 4, 6, 8]);
     await r.start(user);
     // Hops of 2 cells with poor accuracy: no speed anomaly. Cells 0, 2, 4, 6 are four distinct
     // cells (the limit here), then the fifth freezes.
@@ -206,7 +208,7 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
 
   it('a frozen person stays frozen after stopping and starting a new session (a restart does not reset the limits)', async () => {
     const spot = 25;
-    const user = await r.radarUser();
+    const user = await r.radarUserWithExactCells(spot, [0, 2, 4, 6, 8]);
     await r.start(user);
     for (const cells of [0, 2, 4, 6]) await r.ping(user, at(spot, cells, 200));
     await r.ping(user, at(spot, 8, 200));
@@ -223,7 +225,7 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
 
   it('more than the daily limit of distinct cells freezes the person until the 24-hour window clears', async () => {
     const spot = 26;
-    const user = await r.radarUser();
+    const user = await r.radarUserWithExactCells(spot, [0, 2, 4, 6, 8, 10, 12]);
     await r.start(user);
     for (const cells of [0, 2, 4, 6]) await r.ping(user, at(spot, cells, 200));
     // An hour passes (the hourly window expires); the daily one has not.
@@ -242,6 +244,26 @@ describe('radar abuse limits (Phase 18, Stage 3)', () => {
       await b.infra.admin`SELECT 1 FROM safety.feature_restrictions WHERE user_id = ${user.id}`,
     ).toHaveLength(0);
   }, 180_000);
+
+  it('root cause of the old flake: the cell counter is a HyperLogLog, and two tags in one register count one short', async () => {
+    // Walking to the limit needs five distinct cells counted as five. With five random tags, two
+    // share a register about once in 1600 times; the count is then four and the freeze comes one
+    // position late. Ids are fixed (not random), so the same one is found on every run.
+    const walk = [0, 2, 4, 6, 8];
+    let colliding = null;
+    for (let n = 0; n < 50_000 && !colliding; n += 1) {
+      const id = `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+      if (!(await cellsCountedExactly(r.redis, id, 30, walk))) colliding = id;
+    }
+    expect(colliding, 'no colliding id in 50000 tries').not.toBeNull();
+    // The helper that the limit tests use refuses such a user, and accepts one that counts exactly.
+    expect(await cellsCountedExactly(r.redis, /** @type {string} */ (colliding), 30, walk)).toBe(
+      false,
+    );
+    expect(
+      await cellsCountedExactly(r.redis, '00000000-0000-4000-8000-ffffffffffff', 30, [0]),
+    ).toBe(true);
+  }, 120_000);
 
   it('the per-user rate limit on nearby is enforced (and there is no band parameter)', async () => {
     const spot = 24;

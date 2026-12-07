@@ -81,3 +81,7 @@ Status: accepted; final numbers.
   The residual is about a 300 m disc after a day, which the owner accepted for v1: it is the resolution the `very_close` band already gives any legitimate nearby user.
 
 - Shadow freeze, anomaly restriction, wave non-oracle, the swipe rule and weighted reports behave as written; `invariants.integration.test.js` runs them together with the default settings.
+
+## Note (test determinism)
+
+The hourly and daily cell counts are HyperLogLogs. For a handful of tags they are exact, except when two tags fall in the same one of 16384 registers (about 1 in 1600 for five tags): the count is then one short and a freeze comes one position late. That is acceptable for the product (the limit is approximate by design) but a test that walks exactly to the limit must not depend on it. `apps/api/test/modules/radar/helpers.js` (`radarUserWithExactCells`, `cellsCountedExactly`) computes the keyed tags with the same code as the app, using fixed test secrets, and picks a user whose tags count exactly. This replaced a flake seen once in CI (`abuse.integration.test.js`, "freezes the person").
