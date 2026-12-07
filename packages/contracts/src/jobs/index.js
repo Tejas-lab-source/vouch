@@ -49,6 +49,20 @@ export const JOBS = Object.freeze(
         }),
       }),
       defineJob({
+        name: 'chat.gamesSweep',
+        queue: 'bulk',
+        description:
+          'Phase 22, every 5 minutes: lapse unanswered game invites and end idle games (hidden state purged).',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
+        name: 'chat.gameNudges',
+        queue: 'bulk',
+        description:
+          'Phase 22, hourly, behind `chat.games.nudges`: at most one game suggestion card per quiet conversation per week.',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
         name: 'chat.retentionTick',
         queue: 'bulk',
         description: 'Nightly: delete messages of conversations closed more than 30 days ago.',

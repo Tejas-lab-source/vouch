@@ -7,6 +7,8 @@ import { makeChatExport } from '../application/export.js';
 import { makeConversationExport } from '../application/conversation-export.js';
 import { MESSAGE_FILTERS, messageFilterSteps } from '../application/filters.js';
 import { makeChatRetention } from '../application/retention.js';
+import { makeGames } from '../application/games.js';
+import { makeGameDecks } from '../application/game-decks.js';
 import { makeSend } from '../application/send.js';
 import { makeSync } from '../application/sync.js';
 import { createChatStores } from './pg/stores.js';
@@ -43,8 +45,26 @@ export function buildChatDeps(ctx) {
       chatScan: config.CHAT_SCAN ?? true,
     },
     clock,
+    metrics: ctx.metrics,
     newId: ctx.newId,
     logger: logger.child({ module: 'chat' }),
+    games: {
+      // Phase 22 (ADR 0095): off unless a stored flag (allowlist rollout) or the env default turns it on.
+      enabled: (userId) =>
+        ctx.flags
+          .isEnabledOr('chat.games.v1', { userId }, config.CHAT_GAMES_ENABLED ?? false)
+          .catch(() => false),
+      nudgesEnabled: () =>
+        ctx.flags
+          .isEnabledOr('chat.games.nudges', {}, config.CHAT_GAMES_NUDGES_ENABLED ?? false)
+          .catch(() => false),
+      inviteTtlHours: config.CHAT_GAMES_INVITE_TTL_HOURS ?? 24,
+      invitesPerDay: config.CHAT_GAMES_INVITES_PER_DAY ?? 6,
+      idleHours: config.CHAT_GAMES_IDLE_HOURS ?? 72,
+      inactiveDays: config.CHAT_GAMES_INACTIVE_DAYS ?? 5,
+      nudgesPerUserPerDay: config.CHAT_GAMES_NUDGES_PER_USER_PER_DAY ?? 2,
+      actionsPerMinute: config.CHAT_GAMES_ACTIONS_PER_MINUTE ?? 60,
+    },
   };
   if (!definedOn.has(pipelines)) {
     const definition = new Map(Object.entries(PIPELINES)).get(MESSAGE_FILTERS);
@@ -77,10 +97,21 @@ export function buildChatDeps(ctx) {
 
 /** @param {import('../ports.js').ChatDeps} deps */
 export function buildChatHandlers(deps) {
-  const conversations = makeConversations(deps);
+  /** @type {{ fn?: (...a: any[]) => Promise<unknown> }} */
+  const hook = {};
+  const conversations = makeConversations({
+    ...deps,
+    onConversationClosed: async (...a) => void (await hook.fn?.(...a)),
+  });
   const helpers = { ...deps, ...conversations };
+  const games = makeGames(helpers);
+  hook.fn = async (stores, id, afterCommit, emit) =>
+    void (await games.endForClosedConversation(stores, id, afterCommit, emit));
+  const decks = makeGameDecks(helpers);
   return {
     ...conversations,
+    ...games,
+    ...decks,
     ...makeSend(helpers),
     ...makeSync(helpers),
     consumers: makeChatConsumers(helpers),

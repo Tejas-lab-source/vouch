@@ -132,6 +132,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         'gossip.nicknames',
         'gossip.blocklist',
         'search.anomalies',
+        'chat.game-decks',
         'discovery.experiments',
         'discovery.fairness',
         'discovery.metrics',

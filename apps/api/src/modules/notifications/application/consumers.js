@@ -55,6 +55,26 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `chat.game_nudge.v1` (Phase 22, ADR 0101): one push for the one suggestion card, if the
+     * person is not in the app. Preferences and quiet hours apply in `queue`; the id of the
+     * conversation is all it carries.
+     * @param {{ conversationId: string, recipientId: string, at: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onGameNudge(payload, { tx }) {
+      if (await chat.isActiveRecently(payload.recipientId)) return;
+      await queue(
+        {
+          userId: payload.recipientId,
+          template: 'game.nudge',
+          params: { conversationId: payload.conversationId },
+          dedupeKey: `game-nudge:${payload.conversationId}:${payload.at}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
      * `user.blocked.v1`: nothing still queued may reach either person from the other.
      * @param {{ blockerId: string, blockedId: string }} payload
      */

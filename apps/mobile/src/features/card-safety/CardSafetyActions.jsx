@@ -4,7 +4,7 @@ import { useBlock, useReport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Ban, Button, Flag, IconButton, Input, Sheet, Text, useTheme } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { DownloadChat } from '../../entities/conversation-export/DownloadChat.jsx';
 import { Choice } from '../../shared/ui/Choice.jsx';
@@ -19,7 +19,7 @@ import { Choice } from '../../shared/ui/Choice.jsx';
  * chat the last messages from them. The worst categories then offer the victim help screen.
  * In a chat, "Download this chat" (evidence) is in the header before any report, and in the
  * report sheet (decision 30).
- * @param {{ user: { userId: string, name: string, photos?: unknown[] }, onBlocked?: () => void, compact?: boolean, context?: 'profile' | 'chat' | 'radar', conversationId?: string, recentSeqs?: number[] }} props
+ * @param {{ user: { userId: string, name: string, photos?: unknown[] }, onBlocked?: () => void, compact?: boolean, context?: 'profile' | 'chat' | 'radar', conversationId?: string, recentSeqs?: number[], openRequest?: { seq: number } | null }} props
  */
 export function CardSafetyActions({
   user,
@@ -28,10 +28,15 @@ export function CardSafetyActions({
   context = 'profile',
   conversationId,
   recentSeqs = [],
+  openRequest = null,
 }) {
   const { colors, space } = useTheme();
   const router = useRouter();
   const [dialog, setDialog] = useState(/** @type {null | 'report' | 'block'} */ (null));
+  // Phase 22: a game card's Report opens this dialog from outside.
+  useEffect(() => {
+    if (openRequest) setDialog('report');
+  }, [openRequest]);
   const [reason, setReason] = useState(/** @type {string | null} */ (null));
   const [note, setNote] = useState('');
   const [photos, setPhotos] = useState(/** @type {number[]} */ ([]));

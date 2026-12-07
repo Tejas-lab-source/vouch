@@ -5,14 +5,14 @@ import { createPublicIds } from './views.js';
  * Consumers (inbox transaction as `vouch_chat`; socket events go out after commit).
  * @param {import('../ports.js').ChatDeps & {
  *   openConversation: (matchId: string) => Promise<import('../ports.js').ConversationRecord | null>,
- *   closeConversation: (stores: import('../ports.js').ChatStores, id: string, afterCommit: (fn: () => unknown) => void) => Promise<boolean>,
+ *   closeConversation: (stores: import('../ports.js').ChatStores, id: string, afterCommit: (fn: () => unknown) => void, emit?: (e: any, p: unknown) => Promise<unknown>) => Promise<boolean>,
  * }} deps
  */
 export function makeChatConsumers(deps) {
   const { identity, profiles, sockets, openConversation, closeConversation, newId } = deps;
   const publicIdsOf = createPublicIds(identity);
 
-  /** @typedef {{ stores: import('../ports.js').ChatStores, afterCommit: (fn: () => unknown) => void }} Scope */
+  /** @typedef {{ stores: import('../ports.js').ChatStores, afterCommit: (fn: () => unknown) => void, emit: (e: any, p: unknown) => Promise<unknown> }} Scope */
 
   return {
     /**
@@ -54,7 +54,7 @@ export function makeChatConsumers(deps) {
     onMatchUnmatched: async (
       /** @type {{ matchId: string }} */ { matchId },
       /** @type {Scope} */ scope,
-    ) => void (await closeConversation(scope.stores, matchId, scope.afterCommit)),
+    ) => void (await closeConversation(scope.stores, matchId, scope.afterCommit, scope.emit)),
 
     /**
      * `user.blocked.v1`: close the pair's conversation at once (matching's unmatch event may
@@ -65,7 +65,7 @@ export function makeChatConsumers(deps) {
     async onUserBlocked({ blockerId, blockedId }, scope) {
       for (const c of await scope.stores.conversations.openForUser(blockerId)) {
         if (c.userLow === blockedId || c.userHigh === blockedId) {
-          await closeConversation(scope.stores, c.id, scope.afterCommit);
+          await closeConversation(scope.stores, c.id, scope.afterCommit, scope.emit);
         }
       }
     },
@@ -78,9 +78,13 @@ export function makeChatConsumers(deps) {
      */
     async onUserDeleted({ userId }, scope) {
       for (const c of await scope.stores.conversations.openForUser(userId)) {
-        await closeConversation(scope.stores, c.id, scope.afterCommit);
+        await closeConversation(scope.stores, c.id, scope.afterCommit, scope.emit);
       }
       await scope.stores.messages.removeBySender(userId);
+      // Phase 22: the games they were in (and the hidden state in them), their settings, their nudges.
+      await scope.stores.games.removeForUser(userId);
+      await scope.stores.gameSettings.remove(userId);
+      await scope.stores.gameNudges.removeForUser(userId);
       await scope.stores.cursors.removeForUser(userId);
       await scope.stores.settings.remove(userId);
       // The deleted member's id becomes a random tombstone, as matching does for the match

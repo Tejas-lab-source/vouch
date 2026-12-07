@@ -65,6 +65,10 @@ services:
       # refuses to start without them when Search is on. See docs/runbooks/search.md.
       - { key: SEARCH_ENABLED, value: 'false' }
       - { key: SEARCH_CROSS_COLLEGE_ENABLED, value: 'false' }
+      # Phase 22 (ADRs 0095-0102): chat games and their nudges. Both flags stay false until the owner completes
+      # the games launch checklist (docs/runbooks/chat-games.md); the flags are the kill switches.
+      - { key: CHAT_GAMES_ENABLED, value: 'false' }
+      - { key: CHAT_GAMES_NUDGES_ENABLED, value: 'false' }
       - { key: SEARCH_RANK_SECRET, sync: false }
       - { key: SEARCH_LOG_SECRET, sync: false }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }
@@ -158,6 +162,10 @@ services:
       # refuses to start without them when Search is on. See docs/runbooks/search.md.
       - { key: SEARCH_ENABLED, value: 'false' }
       - { key: SEARCH_CROSS_COLLEGE_ENABLED, value: 'false' }
+      # Phase 22 (ADRs 0095-0102): chat games and their nudges. Both flags stay false until the owner completes
+      # the games launch checklist (docs/runbooks/chat-games.md); the flags are the kill switches.
+      - { key: CHAT_GAMES_ENABLED, value: 'false' }
+      - { key: CHAT_GAMES_NUDGES_ENABLED, value: 'false' }
       - { key: SEARCH_RANK_SECRET, sync: false }
       - { key: SEARCH_LOG_SECRET, sync: false }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }

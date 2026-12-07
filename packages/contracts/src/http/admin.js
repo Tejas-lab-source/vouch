@@ -637,6 +637,10 @@ const PanelFormField = z.strictObject({
     .optional()
     .describe('For a row form: the row field that fills this field first.'),
   default: z.union([z.string().max(200), z.boolean()]).optional(),
+  list: z
+    .literal('|')
+    .optional()
+    .describe('A text field holding a list: it is sent as the items split at "|" (trimmed).'),
 });
 
 /**

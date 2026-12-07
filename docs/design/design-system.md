@@ -192,3 +192,14 @@ offline, error with retry. **Choice** (onboarding last screen, Settings → Priv
 radios, Nobody / My college / All colleges, none preselected, each with a one-line explanation; the one-time prompt for
 existing people has "Not now". Radios and chips are real controls with `aria` state, 44 px targets and visible labels.
 Strings are `search.*`, `onboarding.search.*` in `packages/i18n` (English and Hindi).
+
+## Chat games (Phase 22)
+
+Direction E tokens only (no new colours). A **Games** button in the conversation composer opens a picker (nine games, a
+Campus Edition tab for people at the same college, a "Flirty" level shown only when both people turned it on). Everything
+else is a **game card** in the thread: invite (Accept / "Maybe later"), prompt (Skip, End game), reveal, ended (a neutral
+"Game ended", never "you lost", "expired" or a score). A **game bar** under the header shows the open game with an
+**End game** button. Every card has **Report**, which opens the chat report dialog. Choices are real radio or button
+controls with `aria` state, 44 px targets and visible labels; focus moves to the new card; motion (card reveal, emoji
+bounce) is off under `prefers-reduced-motion`. Settings has **Flirty games** and **Game suggestions** switches. Strings
+are `games.*` in `packages/i18n` (English; Hindi in `hi-games.js`, flagged for native-speaker review).

@@ -14,7 +14,11 @@ export function makeChatRetention({ uow, clock }) {
     const olderThan = new Date(clock.now().getTime() - CLOSED_RETENTION_MS);
     let deleted = 0;
     for (;;) {
-      const n = await uow.run(({ stores }) => stores.messages.purgeClosed(olderThan, BATCH));
+      const n = await uow.run(async ({ stores }) => {
+        // Phase 22: games of closed conversations follow the messages' retention.
+        await stores.games.purgeClosed(olderThan, BATCH);
+        return stores.messages.purgeClosed(olderThan, BATCH);
+      });
       deleted += n;
       if (n < BATCH) return { deleted };
     }

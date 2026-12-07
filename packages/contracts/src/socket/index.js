@@ -1,9 +1,10 @@
 // @ts-check
 import { z } from 'zod';
-import { MESSAGE_BODY, MessageKind } from '../common/codes.js';
+import { MESSAGE_BODY } from '../common/codes.js';
 import { Message, ProfileCard } from '../common/entities.js';
 import { ErrorBody } from '../common/errors.js';
-import { ClientMsgId, ConversationId, MatchId, Seq, Timestamp } from '../common/ids.js';
+import { ClientMsgId, ConversationId, MatchId, Seq, Timestamp, Uuidv7 } from '../common/ids.js';
+import { GameAction, GameDeck, GameId, GameIntensity, GameLang, GameView } from '../http/games.js';
 
 /**
  * Socket.IO contracts (WebSocket transport only). Sockets authenticate with the access JWT in
@@ -35,7 +36,7 @@ export const CLIENT_EVENTS = Object.freeze({
     payload: z.strictObject({
       conversationId: ConversationId,
       clientMsgId: ClientMsgId,
-      kind: MessageKind,
+      kind: z.literal('text').describe('Games post `game` messages themselves; clients send text.'),
       body: z.string().min(MESSAGE_BODY.MIN).max(MESSAGE_BODY.MAX),
     }),
     ack: ack({ clientMsgId: ClientMsgId, seq: Seq, createdAt: Timestamp }),
@@ -60,6 +61,59 @@ export const CLIENT_EVENTS = Object.freeze({
         .max(200),
     }),
     ack: ack({ messages: z.array(Message).max(500), truncated: z.boolean() }),
+  },
+  'game.invite': {
+    description:
+      'Phase 22: invite the other person to a game. Needs the `chat.games.v1` flag, an open ' +
+      'conversation and no open game. Flirty needs both people’s setting; Campus needs the same college.',
+    payload: z.strictObject({
+      conversationId: ConversationId,
+      game: GameId,
+      intensity: GameIntensity.default('chill'),
+      deck: GameDeck.default('general'),
+      lang: GameLang.default('en'),
+    }),
+    ack: ack({ game: GameView }),
+  },
+  'game.accept': {
+    description: 'Phase 22: accept the open invite (only the invited person).',
+    payload: z.strictObject({ conversationId: ConversationId, gameId: Uuidv7 }),
+    ack: ack({ game: GameView }),
+  },
+  'game.decline': {
+    description: 'Phase 22: decline the invite. The other person sees only "Maybe later".',
+    payload: z.strictObject({ conversationId: ConversationId, gameId: Uuidv7 }),
+    ack: ack({ game: GameView }),
+  },
+  'game.turn': {
+    description:
+      'Phase 22: a turn that is not an answer (choose truth or dare, set a secret, ask).',
+    payload: z.strictObject({
+      conversationId: ConversationId,
+      gameId: Uuidv7,
+      action: GameAction.extend({ type: z.enum(['choose', 'set', 'ask']) }),
+    }),
+    ack: ack({ game: GameView }),
+  },
+  'game.answer': {
+    description:
+      'Phase 22: an answer or a guess. Hidden picks stay on the server until the reveal.',
+    payload: z.strictObject({
+      conversationId: ConversationId,
+      gameId: Uuidv7,
+      action: GameAction.extend({ type: z.enum(['answer', 'guess']) }),
+    }),
+    ack: ack({ game: GameView }),
+  },
+  'game.skip': {
+    description: 'Phase 22: skip the current prompt or turn. Never penalised.',
+    payload: z.strictObject({ conversationId: ConversationId, gameId: Uuidv7 }),
+    ack: ack({ game: GameView }),
+  },
+  'game.end': {
+    description: 'Phase 22: end the game at any time. No score, no penalty.',
+    payload: z.strictObject({ conversationId: ConversationId, gameId: Uuidv7 }),
+    ack: ack({ game: GameView }),
   },
   'auth.refresh': {
     description:
@@ -102,6 +156,32 @@ export const SERVER_EVENTS = Object.freeze({
     payload: z.strictObject({
       conversationId: ConversationId,
       reason: z.enum(['unmatched', 'blocked', 'banned', 'deleted']),
+    }),
+  },
+  'game.update': {
+    description:
+      'Phase 22: the game changed. Your own view (never the other player’s hidden state); ' +
+      'sent to both players, each their own.',
+    payload: z.strictObject({ game: GameView }),
+  },
+  'game.reveal': {
+    description:
+      'Phase 22: a round or the game was revealed (both answers, the lie, the secret). The same ' +
+      'card is also in the chat as a `game` message.',
+    payload: z.strictObject({
+      conversationId: ConversationId,
+      gameId: Uuidv7,
+      card: z.record(z.string(), z.unknown()),
+    }),
+  },
+  'game.tip': {
+    description:
+      'Phase 22: a gentle reminder for the person who received a pushy message in a game: ' +
+      'they can always skip or end.',
+    payload: z.strictObject({
+      conversationId: ConversationId,
+      gameId: Uuidv7,
+      tip: z.literal('skip_or_end'),
     }),
   },
   'auth.expired': {

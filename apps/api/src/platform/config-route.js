@@ -71,6 +71,18 @@ export function configRoute({ config, db, flags, apis, sections }) {
           config.SEARCH_CROSS_COLLEGE_ENABLED ?? false,
         )
       : false,
+    // Phase 22 (ADR 0095): chat games and their nudges are off unless a stored flag (allowlist
+    // rollout) or the env default turns them on; the kill switches are the flags.
+    'chat.games.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr('chat.games.v1', subject, config.CHAT_GAMES_ENABLED ?? false)
+      : false,
+    'chat.games.nudges': flags.isEnabledOr
+      ? await flags.isEnabledOr(
+          'chat.games.nudges',
+          subject,
+          config.CHAT_GAMES_NUDGES_ENABLED ?? false,
+        )
+      : false,
     // Phase 20 (ADR 0080): choosing and changing profile privacy; enforcement is not gated.
     'profile.privacy.v1': flags.isEnabledOr
       ? await flags.isEnabledOr(

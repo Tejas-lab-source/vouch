@@ -9,6 +9,7 @@ export const SLOTS = Object.freeze([
   'profile.sections',
   'profile.editor',
   'chat.composerActions',
+  'chat.gameBar',
   'chat.messageRenderers',
   'deck.cardBadges',
   'settings.rows',

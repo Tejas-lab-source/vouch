@@ -210,6 +210,23 @@ export {
   useUpdateRadarSettings,
   useWave,
 } from './radar/index.js';
+// Phase 22: chat games.
+export {
+  GAME_KEY,
+  GAME_ORDER,
+  GAMES_FLAG,
+  gameControls,
+  gameErrorKind,
+  gameKeys,
+  parseGameCard,
+  useConversationGame,
+  useGameActions,
+  useGameCatalog,
+  useGameSettings,
+  useGamesEnabled,
+  useGameTip,
+  useUpdateGameSettings,
+} from './games/index.js';
 // Phase 21: People Search.
 export {
   DISCOVERABILITY_OPTIONS,

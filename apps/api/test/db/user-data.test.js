@@ -5,7 +5,7 @@ import { DB_HOOK_TIMEOUT_MS, startDatabase } from './helpers.js';
 
 /** Columns that hold a user's internal id, by name. */
 const USER_COLUMN =
-  /^(user_id|sender_id|blocker_id|blocked_id|swiper_id|target_id|user_low|user_high|reporter_id|liker_id)$/;
+  /^(user_id|sender_id|blocker_id|blocked_id|swiper_id|target_id|user_low|user_high|reporter_id|liker_id|inviter_id|invitee_id)$/;
 
 /**
  * Columns that name a user but are not the user's own data, so they are erased differently or

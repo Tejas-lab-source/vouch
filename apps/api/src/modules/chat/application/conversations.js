@@ -40,11 +40,14 @@ export function makeConversations(deps) {
    * @param {import('../ports.js').ChatStores} stores  The caller's transaction (consumer).
    * @param {string} conversationId
    * @param {(fn: () => unknown) => void} afterCommit
+   * @param {((e: any, p: unknown) => Promise<unknown>) | undefined} [emit]  The consumer's outbox writer.
    */
-  async function closeConversation(stores, conversationId, afterCommit) {
+  async function closeConversation(stores, conversationId, afterCommit, emit) {
     const conversation = await stores.conversations.findForUpdate(conversationId);
     if (!conversation || conversation.closedAt) return false;
     await stores.conversations.close(conversationId, clock.now());
+    // Phase 22: a game in the conversation ends with it, and its hidden half is emptied.
+    await deps.onConversationClosed?.(stores, conversationId, afterCommit, emit);
     const { userLow, userHigh } = conversation;
     const [blockers, users, banned] = await Promise.all([
       safety.blockersBetween(userLow, userHigh),

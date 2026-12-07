@@ -559,6 +559,36 @@ export function makeAdmin(deps) {
     async ({ id, note }, staff, trail) =>
       searchAdmin().reviewAnomaly({ id, note, staffId: staff.id, trail }),
   );
+  // Phase 22 (ADR 0099): the chat game deck manager. Admin only; every write is audited.
+  const deckAdmin = () => /** @type {any} */ (deps).chat.admin;
+  const listGamePrompts = reader(
+    'listGamePrompts',
+    'admin',
+    /** @param {any} q */ (q) => deckAdmin().list(q),
+  );
+  const lintGamePrompt = reader(
+    'lintGamePrompt',
+    'admin',
+    /** @param {any} input */ (input) => deckAdmin().lint(input),
+  );
+  const createGamePrompt = action(
+    'createGamePrompt',
+    'admin',
+    /** @param {any} input */
+    async (input, staff, trail) => deckAdmin().create({ input, staffId: staff.id, trail }),
+  );
+  const updateGamePrompt = action(
+    'updateGamePrompt',
+    'admin',
+    /** @param {any} input */
+    async ({ id, ...body }, _staff, trail) => deckAdmin().update({ id, input: body, trail }),
+  );
+  const retireGamePrompt = action(
+    'retireGamePrompt',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, _staff, trail) => deckAdmin().retire({ id, trail }),
+  );
   const listGossipNicknames = reader('listGossipNicknames', 'admin', () =>
     gossipAdmin().listNicknames(),
   );
@@ -902,6 +932,11 @@ export function makeAdmin(deps) {
     listSearchAnomalies,
     getSearchAnomaly,
     reviewSearchAnomaly,
+    listGamePrompts,
+    lintGamePrompt,
+    createGamePrompt,
+    updateGamePrompt,
+    retireGamePrompt,
     decideGossipPost,
     removeGossipPost,
     holdGossipPost,

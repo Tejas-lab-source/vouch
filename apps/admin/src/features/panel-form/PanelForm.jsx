@@ -10,7 +10,7 @@ import { getPath, pathParams, rowId } from '../../shared/lib/panels.js';
 import { uuidv7 } from '../../shared/lib/uuid7.js';
 
 /**
- * @typedef {{ name: string, label: string, type: 'text' | 'select' | 'checkbox', required: boolean, maxLength?: number, options?: { value: string, label: string }[], optionsFrom?: { endpoint: string, valueField: string, labelField: string }, from?: string, default?: string | boolean }} FormField
+ * @typedef {{ name: string, label: string, type: 'text' | 'select' | 'checkbox', required: boolean, maxLength?: number, list?: '|', options?: { value: string, label: string }[], optionsFrom?: { endpoint: string, valueField: string, labelField: string }, from?: string, default?: string | boolean }} FormField
  * @typedef {{ id: string, label: string, endpoint: string, target: 'panel' | 'row', idField?: string, body: Record<string, unknown>, fields: FormField[] }} PanelFormDef
  * @typedef {import('../../entities/audit-entry/describe.js').AuditEntry} AuditEntry
  */
@@ -27,6 +27,7 @@ function startValue(field, row) {
   const fromRow = row && field.from ? getPath(row, field.from) : undefined;
   if (field.type === 'checkbox')
     return typeof fromRow === 'boolean' ? fromRow : field.default === true;
+  if (field.list && Array.isArray(fromRow)) return fromRow.join(' | ');
   if (typeof fromRow === 'string') return fromRow;
   return typeof field.default === 'string' ? field.default : '';
 }
@@ -86,7 +87,14 @@ export function PanelForm({ client, form, row, onDone }) {
         )
           continue;
         body[field.name] =
-          typeof value === 'string' && field.type === 'text' ? value.trim() : value;
+          typeof value === 'string' && field.list
+            ? value
+                .split(field.list)
+                .map((item) => item.trim())
+                .filter(Boolean)
+            : typeof value === 'string' && field.type === 'text'
+              ? value.trim()
+              : value;
       }
       if (form.idField) body[form.idField] = newId;
       /** @type {Record<string, string>} */

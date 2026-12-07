@@ -37,6 +37,8 @@ export default defineModule({
   subscribe: {
     'match.created.v1': consumer((c) => c.onMatchCreated),
     'message.created.v1': consumer((c) => c.onMessageCreated),
+    // Phase 22: the single, optional push for a game suggestion.
+    'chat.game_nudge.v1': consumer((c) => c.onGameNudge),
     'user.blocked.v1': consumer((c) => c.onUserBlocked),
     'report.created.v1': consumer((c) => c.onReportCreated),
     'user.deleted.v1': consumer((c) => c.onUserDeleted),

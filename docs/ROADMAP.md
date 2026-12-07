@@ -1271,6 +1271,18 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
 
+### Phase 22 — Chat Games (added by the owner, 2026-12-07)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** Let two matched people play nine short games inside their chat (Truth or Dare, Would You Rather, This or That, Two Truths and a Lie, Compatibility Quiz, Never Have I Ever, Emoji Movie Guess, 20 Questions, Guess My Answer) with a Campus Edition deck, consent for every game, no pressure mechanics, curated and linted prompts, moderated free text and hidden state that never leaks.
+
+**Depends on.** Phases 9, 10, 13, 15A, 19 and 21.
+
+**Out of scope.** User-written prompts, voice-note dares (chat has none), explicit content of any kind, scores or streaks that rank people.
+
+**Plan and decisions.** `docs/phases/PHASE-22.md` and ADRs 0095 to 0102 (accepted, pending owner review). Flags `chat.games.v1` and `chat.games.nudges` are off in production.
+
 ### Phase 20 — Private / Public Profiles (added by the owner, 2026-12-07)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

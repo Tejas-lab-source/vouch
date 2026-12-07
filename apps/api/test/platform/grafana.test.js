@@ -35,6 +35,13 @@ const MODULE_GAUGES = new Map([
   ['vouch_search_restrictions_total', '../../src/modules/search/application/search.js'],
   ['vouch_search_anomaly_queue', '../../src/modules/search/application/search.js'],
   ['vouch_search_people', '../../src/modules/search/application/search.js'],
+  // Phase 22 (ADRs 0095–0102)
+  ['vouch_chat_games_started_total', '../../src/modules/chat/application/games.js'],
+  ['vouch_chat_games_ended_total', '../../src/modules/chat/application/games.js'],
+  ['vouch_chat_game_invites_total', '../../src/modules/chat/application/games.js'],
+  ['vouch_chat_game_skips_total', '../../src/modules/chat/application/games.js'],
+  ['vouch_chat_games_open', '../../src/modules/chat/application/games.js'],
+  ['vouch_chat_game_reports_total', '../../src/modules/chat/application/evidence.js'],
   // Phase 19
   ['vouch_gossip_posts_total', '../../src/modules/gossip/application/posts.js'],
   ['vouch_gossip_moderation_total', '../../src/modules/gossip/application/posts.js'],
@@ -211,7 +218,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(16);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(17);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

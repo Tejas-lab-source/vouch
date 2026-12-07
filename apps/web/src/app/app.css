@@ -1195,3 +1195,102 @@ h2.w-title {
   padding: 0;
   list-style: none;
 }
+
+/* Phase 22: chat games. Direction E tokens only; motion is off for people who ask for less. */
+.w-game {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 200px;
+}
+.w-game__body {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.w-game__options {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+.w-game__emoji {
+  font-size: 1.75rem;
+}
+.w-game__who {
+  font-weight: 700;
+}
+.w-game__report {
+  justify-self: end;
+}
+.w-game-bar {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-alt, var(--color-surface));
+  animation: w-game-in 180ms ease-out;
+}
+.w-game-bar__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.w-game-bar__tip {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+.w-game__prompt {
+  margin: 0;
+  font-weight: 600;
+}
+.w-game__choices,
+.w-game__always,
+.w-game__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.w-game__form .v-input {
+  flex: 1;
+  min-width: 160px;
+}
+.w-game__statement {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  flex-basis: 100%;
+}
+.w-game-picker {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.w-game-picker__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.w-game-picker__options {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+@keyframes w-game-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .w-game-bar {
+    animation: none;
+  }
+}

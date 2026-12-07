@@ -1,4 +1,5 @@
 // @ts-check
+import { createGameStores } from './game-stores.js';
 
 /**
  * Postgres stores of chat (role `vouch_chat`), bound to one transaction.
@@ -12,6 +13,7 @@ export function createChatStores(tx) {
   const first = (rows) => rows[0] ?? null;
 
   return {
+    ...createGameStores(tx),
     conversations: {
       insertIfMissing: async ({ id, userLow, userHigh, at }) =>
         (

@@ -1,6 +1,6 @@
 // @ts-check
 import { chatSafetyTip } from '@vouch/domain';
-import { useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
+import { Slot, useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Icon, Lock, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -32,9 +32,9 @@ function useForeground() {
  * my messages' states, older pages on reaching the top, the closed state and the composer.
  * Phase 15A: a safety tip under their messages; `onTheirSeqs` gets their message numbers
  * (offered when reporting from the chat header).
- * @param {{ conversationId: string, closed?: boolean, onTheirSeqs?: (seqs: number[]) => void }} props
+ * @param {{ conversationId: string, closed?: boolean, onTheirSeqs?: (seqs: number[]) => void, onReportCard?: (seq: number) => void }} props
  */
-export function ConversationView({ conversationId, closed = false, onTheirSeqs }) {
+export function ConversationView({ conversationId, closed = false, onTheirSeqs, onReportCard }) {
   const { colors, space, radius, shadow } = useTheme();
   const chat = useMessages(conversationId);
   const { send, retry } = useSendMessage(conversationId);
@@ -122,7 +122,11 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs }
           ...shadow.button,
         }}
       >
-        <Renderer message={item.type === 'outgoing' ? item.outgoing : item.message} mine={mine} />
+        <Renderer
+          message={item.type === 'outgoing' ? item.outgoing : item.message}
+          mine={mine}
+          onReport={onReportCard}
+        />
         {(() => {
           const tip =
             item.type === 'message' && !mine && item.message.kind === 'text'
@@ -201,7 +205,13 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs }
           </Text>
         </View>
       ) : (
-        <Composer onSend={send} />
+        <>
+          <Slot
+            name="chat.gameBar"
+            render={(item) => <item.component conversationId={conversationId} />}
+          />
+          <Composer onSend={send} />
+        </>
       )}
     </KeyboardAvoidingView>
   );

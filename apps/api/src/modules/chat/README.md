@@ -88,6 +88,15 @@ For a chat report, it returns the last 20 messages, but only when the reporter a
 are that conversation's two members (`NOT_A_MEMBER` otherwise). This is the only way staff
 can read messages.
 
+## Games (Phase 22)
+
+Behind `chat.games.v1` (off in production). Files: `domain/games/engine.js` (rules, pure), `domain/games/linter.js` (deck
+linter), `application/games.js` (invite, accept, act, end, sweep, nudges, metrics), `application/game-decks.js` (prompt
+pool and admin edits), `application/flagging.js` (pressure), tables `chat.games`, `chat.game_prompts`,
+`chat.game_nudges`, `chat.game_settings`. Game cards are messages of kind `game` (body `{gid, g, c, ...}`). Hidden state
+stays on the server; `viewOf` builds each player's view. Jobs: `chat.gamesSweep` (5 min), `chat.gameNudges` (hourly).
+Runbook: `docs/runbooks/chat-games.md`. ADRs 0095 to 0102.
+
 ## Data and retention
 
 - Tables `chat.conversations`, `chat.messages` (16 hash partitions) and `chat.read_cursors`

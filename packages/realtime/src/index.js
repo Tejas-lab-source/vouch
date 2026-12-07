@@ -202,7 +202,16 @@ export function createRealtime({
   socket.on('auth.expired', async () => {
     await session.refresh().catch(() => {});
   });
-  for (const event of ['match.new', 'conversation.closed', 'config.changed', 'receipt.updated']) {
+  for (const event of [
+    'match.new',
+    'conversation.closed',
+    'config.changed',
+    'receipt.updated',
+    // Phase 22: a player's own game view, the reveal card and the gentle tip.
+    'game.update',
+    'game.reveal',
+    'game.tip',
+  ]) {
     socket.on(event, (/** @type {any} */ payload) => onEvent(event, payload));
   }
 
@@ -299,6 +308,13 @@ export function queryCacheAdapter(queryClient, keys, { listRefreshMs = 1000 } = 
           (/** @type {any} */ current) =>
             current ? { ...current, closed: payload.reason } : current,
         );
+      }
+      // Phase 22: the server sends each player only their own view; it goes straight into the cache.
+      if (event === 'game.update' && payload?.game?.conversationId) {
+        queryClient.setQueryData(['vouch', 'games', payload.game.conversationId], payload.game);
+      }
+      if (event === 'game.tip' && payload?.conversationId) {
+        queryClient.setQueryData(['vouch', 'games', payload.conversationId, 'tip'], true);
       }
       if (event === 'match.new') queryClient.invalidateQueries({ queryKey: keys.matches() });
       if (event === 'match.new' || event === 'conversation.closed') {

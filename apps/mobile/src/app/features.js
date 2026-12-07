@@ -9,6 +9,9 @@ import { MatchesScreen } from '../pages/matches/MatchesScreen.jsx';
 import { GossipSettings } from '../features/gossip/GossipSettings.jsx';
 import { GossipScreen } from '../pages/gossip/GossipScreen.jsx';
 import { RadarSettings } from '../features/radar/RadarSettings.jsx';
+import { GameBar } from '../features/games/GameBar.jsx';
+import { GameCard } from '../features/games/GameCard.jsx';
+import { GameSettings } from '../features/games/GameSettings.jsx';
 import { SearchSettings } from '../features/search/SearchSettings.jsx';
 import { SearchScreen } from '../pages/search/SearchScreen.jsx';
 import { RadarScreen } from '../pages/radar/RadarScreen.jsx';
@@ -103,6 +106,16 @@ export function createMobileRegistry() {
             props: { labelKey: 'home.tabs.matches' },
           },
         ],
+      },
+    }),
+    // Phase 22: chat games, while the `chat.games.v1` flag is on (off by default and in production).
+    defineClientFeature({
+      id: 'chat.games',
+      flag: 'chat.games.v1',
+      slots: {
+        'chat.messageRenderers': [{ id: 'game', component: GameCard, props: { kind: 'game' } }],
+        'chat.gameBar': [{ id: 'game-bar', component: GameBar }],
+        'settings.rows': [{ id: 'game-settings', component: GameSettings }],
       },
     }),
     defineClientFeature({
