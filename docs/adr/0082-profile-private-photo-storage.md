@@ -10,7 +10,7 @@ Phase 20 lets a person keep their profile private until a mutual match. The spec
 
 **Prefix.** Hidden photos of private profiles live under `private-photos/{randomKey}/{photoId}_{size}.webp`, never under `photos/`. The CDN rule serves `photos/*` only (and `posts/`, `clubs/` as before), so `private-photos/` returns 403 through the CDN, like `backups/` and `verification/`. A production check (`scripts/check-cdn-rules.js` and the runbook) asserts this.
 
-**Signed URLs.** A photo stored privately is served only through a presigned GET (`PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS`, default 600), generated per request for authorised viewers only: the owner, the active match, and staff. URLs are never cached: the card cache stores keys and locations, and URLs are made when a response is built. The signer is local (no network call).
+**Signed URLs.** A photo stored privately is served only through a presigned GET (`PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS`, default 300), generated per request for authorised viewers only: the owner, the active match, and staff. URLs are never cached: the card cache stores keys and locations, and URLs are made when a response is built. The signer is local (no network call).
 
 **Switching.** Public to private: the owner's non-cover photos are _desired private_ at once (the read path treats them as hidden immediately, whatever the job state). A background job (`profiles.photoVisibility`, BullMQ, outbox-triggered by `profile.privacy_changed.v1`) copies each object to a new random key under `private-photos/`, updates the row (keys, `location = 'private'`), deletes the old public object, and asks Cloudflare to purge the old URLs. It is idempotent per photo (state is the row's `location` versus its desired location) and retries with backoff; a dead letter raises an alert. Private to public reverses it. The cover stays public always.
 
@@ -24,4 +24,4 @@ See `docs/phases/PHASE-20.md` and the completion report for assumptions and resi
 
 ## As built (Phase 20 completion)
 
-The move job (`profiles.photoVisibility`), `privacyTick` and `privacyNightly`, signed URLs (`media.signedPhotoUrl`, default 600 s), keys derived by `sha256(oldKey>target)` and `scripts/check-cdn-rules.js` are as designed. Hidden-photo counting uses `target_location`, so a photo is hidden from the moment the owner chooses Private, before its bytes move.
+The move job (`profiles.photoVisibility`), `privacyTick` and `privacyNightly`, signed URLs (`media.signedPhotoUrl`, default 300 s), keys derived by `sha256(oldKey>target)` and `scripts/check-cdn-rules.js` are as designed. Hidden-photo counting uses `target_location`, so a photo is hidden from the moment the owner chooses Private, before its bytes move.

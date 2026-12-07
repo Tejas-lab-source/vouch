@@ -223,38 +223,54 @@ describe('matching (ROLE=all, the 2,000-user seed)', () => {
     expect(event?.payload.unmatchedBy).toBeNull();
   });
 
-  it('passes are buffered, excluded from a deck built before the flush, then written in a batch', async () => {
-    const viewer = fresh();
-    // Build the viewer's deck and take a real candidate from it.
-    await app.http.inject({ url: '/v1/deck', headers: await auth(viewer) });
-    await eventually(
-      async () => (await redis.exists(`discovery:deck:${viewer.id}`)) === 1,
-      WAIT_MS,
-    );
-    const [targetId] = await redis.lrange(`discovery:deck:${viewer.id}`, 0, 0);
-    const [target] =
-      await infra.admin`SELECT id, public_id FROM identity.users WHERE id = ${targetId}`;
-    // A pass that is still only in the buffer (pending set), not yet in Postgres:
-    await redis.sadd(`matching:passes:pending:${viewer.id}`, target.id);
-    await redis.del(`discovery:deck:${viewer.id}`);
-    await app.http.inject({ url: '/v1/deck', headers: await auth(viewer) });
-    await eventually(
-      async () => (await redis.exists(`discovery:deck:${viewer.id}`)) === 1,
-      WAIT_MS,
-    );
-    expect(await redis.lrange(`discovery:deck:${viewer.id}`, 0, -1)).not.toContain(target.id);
-    await redis.srem(`matching:passes:pending:${viewer.id}`, target.id);
+  it(
+    'a pass still in the buffer is excluded from a deck built before the flush',
+    // Two deck builds go through the workers; the per-test limit covers both waits.
+    { timeout: 2 * WAIT_MS + 5_000 },
+    async () => {
+      const viewer = fresh();
+      // Build the viewer's deck and take a real candidate from it.
+      await app.http.inject({ url: '/v1/deck', headers: await auth(viewer) });
+      await eventually(
+        async () => (await redis.exists(`discovery:deck:${viewer.id}`)) === 1,
+        WAIT_MS,
+      );
+      const [targetId] = await redis.lrange(`discovery:deck:${viewer.id}`, 0, 0);
+      const [target] =
+        await infra.admin`SELECT id, public_id FROM identity.users WHERE id = ${targetId}`;
+      // A pass that is still only in the buffer (pending set), not yet in Postgres:
+      await redis.sadd(`matching:passes:pending:${viewer.id}`, target.id);
+      await redis.del(`discovery:deck:${viewer.id}`);
+      await app.http.inject({ url: '/v1/deck', headers: await auth(viewer) });
+      await eventually(
+        async () => (await redis.exists(`discovery:deck:${viewer.id}`)) === 1,
+        WAIT_MS,
+      );
+      expect(await redis.lrange(`discovery:deck:${viewer.id}`, 0, -1)).not.toContain(target.id);
+      await redis.srem(`matching:passes:pending:${viewer.id}`, target.id);
+    },
+  );
 
-    // A real pass: answered at once, written by the flush within about 5 s.
+  it('a pass is answered at once, buffered, and written when the flush runs (driven, not timed)', async () => {
+    const [viewer, target] = [fresh(), fresh()];
     await serve(viewer, target);
     expect((await swipe(viewer, target, 'pass')).body).toEqual({ matched: false, matchId: null });
+    // Buffered: pending in Redis, not yet in Postgres. (The 5 s cron may run at any moment, so
+    // the write below is done by the job handlers directly and every step is idempotent.)
     expect(await redis.sismember(`matching:passes:pending:${viewer.id}`, target.id)).toBe(1);
-    await eventually(async () => (await swipeRows(viewer, target)).length === 1, WAIT_MS);
-    expect((await swipeRows(viewer, target))[0]?.direction).toBe(0);
-    await eventually(
-      async () => (await redis.sismember(`matching:passes:pending:${viewer.id}`, target.id)) === 0,
-      WAIT_MS,
-    );
+    const handler = (/** @type {string} */ name) =>
+      app.boot.jobs.find((/** @type {any} */ j) => j.name === name).handler;
+    await handler('matching.writePasses')({
+      data: {
+        passes: [{ swiperId: viewer.id, targetId: target.id, swipedAt: new Date().toISOString() }],
+      },
+    });
+    expect((await swipeRows(viewer, target)).map((r) => r.direction)).toEqual([0]);
+    expect(await redis.sismember(`matching:passes:pending:${viewer.id}`, target.id)).toBe(0);
+    // The flush drains whatever the buffer still holds into write jobs (a repeat is a no-op).
+    await handler('matching.flushPasses')({ data: {} });
+    expect(await redis.llen('matching:passes:buffer')).toBe(0);
+    expect(await swipeRows(viewer, target)).toHaveLength(1);
   });
 
   it('retention deletes only passes older than 30 days, in every partition; likes stay', async () => {

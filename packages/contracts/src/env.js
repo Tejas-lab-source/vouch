@@ -598,7 +598,7 @@ export const EnvSchema = z
       .int()
       .min(60)
       .max(3600)
-      .default(600)
+      .default(300)
       .describe('How long a signed URL of a privately stored photo works (ADR 0082).'),
     PROFILE_PRIVACY_MOVE_BATCH: z.coerce
       .number()
