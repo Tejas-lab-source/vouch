@@ -30,7 +30,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 20  | Private / Public Profiles (flag off)                                    | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
 | 21  | People Search (flags off) + Phase 20 follow-ups                         | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
 | 22  | Chat Games (flags off)                                                  | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
-| 23  | Events (flags off)                                                      | In progress | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
+| 23  | Events (flags off)                                                      | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
 
 ## Phase 23 run (owner, 2026-12-07)
 
