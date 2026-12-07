@@ -37,7 +37,7 @@ describe('people search: visible fields only (Phase 21)', () => {
   const extra = {};
 
   /**
-   * @param {{ mode: 'public' | 'private', visible?: string[], course?: number, homeState?: string, interests?: number[], gradYear?: number, name: string }} o
+   * @param {{ mode: 'public' | 'private', visible?: string[], course?: number, homeState?: string, interests?: readonly number[], gradYear?: number, name: string }} o
    */
   async function person(o) {
     const user = Object.assign(await s.searchUser({ name: o.name }), { name: o.name });

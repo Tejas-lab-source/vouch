@@ -103,10 +103,7 @@ describe('people search: behaviour (Phase 21)', () => {
       const hidden = await s.searchUser({ name: uniq(), discoverability: 'nobody' });
       const blocked = await s.searchUser({ name: uniq() });
       await b.call('POST', '/v1/blocks', { token: blocked.token, body: { targetId: me.publicId } });
-      const liked = await s.searchUser({ name: uniq() });
       // Everyone is searched for first (only the shown may be liked), except the one not shown.
-      for (const t of [eligible, hidden, blocked, liked])
-        await s.search(me, { name: t.name ?? name });
       await s.search(me, { name: name });
       const answers = [];
       const targets = [

@@ -70,7 +70,6 @@ describe('people search: limits and abuse (Phase 21)', () => {
     const me = await s.searchUser({ name: uniq() });
     const targets = [];
     for (let i = 0; i < 3; i += 1) targets.push(await s.searchUser({ name: uniq() }));
-    for (const t of targets) await s.search(me, { name: t.name ?? '' }).catch(() => {});
     // Find each by name so they are all "shown".
     const names = [];
     for (const t of targets) {
