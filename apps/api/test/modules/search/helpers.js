@@ -48,6 +48,23 @@ export function searchHelpers(b) {
     if (discoverability) await choose(user, discoverability);
     return user;
   }
+  /**
+   * Makes a person private through the real privacy API (needs a backend from
+   * `startPrivacyBackend`): face check, flag on, then the mode and the preview fields.
+   * @param {any} user @param {string[]} [visibleFields]
+   */
+  async function makePrivate(user, visibleFields = []) {
+    const h = /** @type {any} */ (b);
+    await h.verifyFace(user);
+    await h.flagOn();
+    const res = await h.putPrivacy(user.token, { mode: 'private', visibleFields });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    await h.eventually(async () => {
+      const photos = await h.photosOf(user.id);
+      return photos.every((/** @type {any} */ p) => p.location === p.target_location);
+    }, 45_000);
+    return res;
+  }
   /** @param {{ token: string }} user @param {string} discoverability */
   async function choose(user, discoverability) {
     const res = await b.call('PUT', '/v1/me/search-settings', {
@@ -72,5 +89,5 @@ export function searchHelpers(b) {
   /** @param {{ token: string }} user @param {string} targetPublicId */
   const like = (user, targetPublicId) =>
     b.call('POST', `/v1/search/like/${targetPublicId}`, { token: user.token, body: {} });
-  return { sql, searchUser, choose, search, found, like };
+  return { sql, searchUser, makePrivate, choose, search, found, like };
 }

@@ -1,4 +1,5 @@
 // @ts-check
+import { letterCount, normaliseName } from './name.js';
 
 /**
  * The same numbers as `SEARCH_LIMITS` in the contracts (the domain imports nothing; a test keeps
@@ -9,7 +10,6 @@ export const SEARCH_LIMITS = Object.freeze({
   minOtherFilters: 2,
   interestsMax: 5,
 });
-import { letterCount, normaliseName } from './name.js';
 
 /**
  * @typedef {object} SearchQuery
