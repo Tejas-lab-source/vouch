@@ -64,6 +64,7 @@ function Picker({ conversationId, open, onClose }) {
           <Pressable
             key={id}
             accessibilityRole="radio"
+            accessibilityLabel={t(/** @type {MessageKey} */ (`games.name.${key(id)}`))}
             accessibilityState={{ checked: game === id }}
             onPress={() => setGame(id)}
             style={{

@@ -1,6 +1,5 @@
 // @ts-check
 /* eslint-disable security/detect-object-injection -- lookups use the fixed game table and validated indexes */
-import { randomUUID } from 'node:crypto';
 import { gameEnded, gameNudge, gameStarted, messageCreated, ServiceError } from '@vouch/contracts';
 import { GAME_LIMITS, GAMES } from '../domain/games/catalog.js';
 import { act as engineAct, begin, GameError, pickPrompt } from '../domain/games/engine.js';
@@ -229,7 +228,7 @@ export function makeGames(deps) {
         conversationId: conversation.id,
         seq,
         senderId,
-        clientMsgId: randomUUID(),
+        clientMsgId: newId(),
         kind: 'game',
         body: body.length > 1000 ? JSON.stringify({ gid: game.id, g: game.game, c: card.c }) : body,
         createdAt: clock.now(),
@@ -388,7 +387,7 @@ export function makeGames(deps) {
         inviterId: me,
         inviteeId: other,
         status: 'invited',
-        state: { g: input.game, seed: randomUUID(), intensity, deck, lang: input.lang ?? 'en' },
+        state: { g: input.game, seed: newId(), intensity, deck, lang: input.lang ?? 'en' },
         hidden: {},
         endedReason: null,
         roundsDone: 0,
