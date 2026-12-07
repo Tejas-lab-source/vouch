@@ -91,6 +91,9 @@ test('a new student must choose public or private before finishing; private expl
   await expect(page.getByText(/Verify your face first/)).toBeVisible();
   await page.getByRole('radio', { name: /Public/ }).click();
   await expect(page.getByRole('radio', { name: /Public/ })).toBeChecked();
+  // Phase 21: who can find me in Search is also required, with nothing preselected.
+  await expect(page.getByRole('button', { name: 'Finish and start discovering' })).toBeDisabled();
+  await page.getByRole('radio', { name: /^Nobody/ }).check();
   await expect(page.getByRole('button', { name: 'Finish and start discovering' })).toBeEnabled();
   await page.getByRole('button', { name: 'Finish and start discovering' }).click();
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();

@@ -377,6 +377,110 @@ export function radarDashboard() {
   ]);
 }
 
+/** Search routes (Phase 21): no request logs, so these metrics are the record. */
+const SEARCH_ROUTES = 'route=~"/v1/search/.*|/v1/me/search.*"';
+
+/**
+ * Phase 21 (ADRs 0087 to 0094): "Search". Request rate and status codes, p95 of the search call,
+ * searches by outcome and the zero-result share, likes and matches that began in Search, abuse
+ * flags by kind, automatic restrictions and the anomaly review queue. No query, filter or person
+ * appears in any label.
+ */
+export function searchDashboard() {
+  return dashboard('vouch-search', 'Vouch — Search', [
+    {
+      title: 'Search requests per second by route',
+      exprs: [
+        [
+          `sum by (route) (rate(http_request_duration_seconds_count{${J},${SEARCH_ROUTES}}[5m]))`,
+          '{{route}}',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Search requests per second by status code',
+      exprs: [
+        [
+          `sum by (status_code) (rate(http_request_duration_seconds_count{${J},${SEARCH_ROUTES}}[5m]))`,
+          '{{status_code}}',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'GET /v1/search/people p95 latency (alert above 800 ms)',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{${J},route="/v1/search/people"}[5m])))`,
+          'p95',
+        ],
+      ],
+      unit: 's',
+      thresholds: [0.5, 0.8],
+    },
+    {
+      title: 'p95 latency by Search route',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{${J},${SEARCH_ROUTES}}[5m])))`,
+          '{{route}}',
+        ],
+      ],
+      unit: 's',
+    },
+    {
+      title: 'Searches per second by outcome (hit, empty, invalid, limited)',
+      exprs: [[`sum by (outcome) (rate(vouch_search_requests_total{${J}}[5m]))`, '{{outcome}}']],
+      unit: 'ops',
+    },
+    {
+      title: 'Zero-result share of valid searches',
+      exprs: [
+        [
+          `sum(rate(vouch_search_requests_total{${J},outcome="empty"}[15m])) / clamp_min(sum(rate(vouch_search_requests_total{${J},outcome=~"hit|empty"}[15m])), 1e-9)`,
+          'zero results',
+        ],
+      ],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Likes and matches that began in Search, per hour',
+      exprs: [
+        [`sum(increase(vouch_search_likes_total{${J}}[1h]))`, 'likes counted'],
+        [`sum(increase(vouch_search_matches_total{${J}}[1h]))`, 'matches'],
+      ],
+    },
+    {
+      title: 'Abuse flags per hour by kind; automatic restrictions',
+      exprs: [
+        [`sum by (kind) (increase(vouch_search_anomalies_total{${J}}[1h]))`, 'flag {{kind}}'],
+        [`sum(increase(vouch_search_restrictions_total{${J}}[1h]))`, 'restrictions'],
+      ],
+    },
+    {
+      title: 'Anomalies waiting for review (alert above 10 for 1 hour)',
+      exprs: [[`max(vouch_search_anomaly_queue{${J}})`, 'open']],
+      thresholds: [5, 10],
+    },
+    {
+      title: 'Who can find people, by choice (people, not searches)',
+      exprs: [[`max by (mode) (vouch_search_people{${J}})`, '{{mode}}']],
+    },
+    {
+      title: 'Search 5xx share (alert above 2%)',
+      exprs: [
+        [
+          `sum(rate(http_requests_errors_total{${J},${SEARCH_ROUTES}}[5m])) / clamp_min(sum(rate(http_request_duration_seconds_count{${J},${SEARCH_ROUTES}}[5m])), 1e-9)`,
+          '5xx share',
+        ],
+      ],
+      unit: 'percentunit',
+      thresholds: [0.01, 0.02],
+    },
+  ]);
+}
+
 /** Gossip routes (Phase 19): no request logs, so these metrics are the record. */
 const GOSSIP_ROUTES = 'route=~"/v1/gossip.*|/v1/me/gossip.*"';
 
@@ -771,6 +875,29 @@ export const ALERTS = [
     summary:
       'Automatic Radar restrictions are waiting for a moderator (Admin: Restrictions to review).',
   },
+  // Phase 21 (ADRs 0092, 0094): Search writes no request logs, so these are how we notice trouble.
+  {
+    uid: 'vouch-search-people-p95',
+    title: 'Search p95 above 800 ms',
+    expr: `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{${P},route="/v1/search/people"}[5m])))`,
+    op: 'gt',
+    threshold: 0.8,
+    for: '10m',
+    severity: 'warning',
+    summary:
+      'GET /v1/search/people p95 has been over 800 ms for 10 minutes (docs/runbooks/search.md).',
+  },
+  {
+    uid: 'vouch-search-anomaly-queue',
+    title: 'Search anomaly review queue above 10',
+    expr: `max(vouch_search_anomaly_queue{${P}})`,
+    op: 'gt',
+    threshold: 10,
+    for: '1h',
+    severity: 'warning',
+    summary:
+      'Search abuse flags are waiting for a moderator (Admin: Search, patterns to review; docs/runbooks/search.md).',
+  },
   // Phase 19 (ADRs 0073, 0075): Gossip queues and the text-moderation provider.
   {
     uid: 'vouch-gossip-urgent',
@@ -1026,6 +1153,7 @@ export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
     ['radar.json', radarDashboard()],
+    ['search.json', searchDashboard()],
     ['gossip.json', gossipDashboard()],
     ['profile-privacy.json', profilePrivacyDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
