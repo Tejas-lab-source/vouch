@@ -23,6 +23,7 @@ export function ChatScreen() {
   // a report from the header.
   const screenshot = useScreenshotProtection('chat');
   const [theirSeqs, setTheirSeqs] = useState(/** @type {number[]} */ ([]));
+  const [reportRequest, setReportRequest] = useState(/** @type {{ seq: number } | null} */ (null));
   // Opening a conversation clears its notifications.
   useEffect(() => {
     void clearConversationNotifications(conversationId);
@@ -56,6 +57,7 @@ export function ChatScreen() {
                 context="chat"
                 conversationId={conversationId}
                 recentSeqs={theirSeqs}
+                openRequest={reportRequest}
                 onBlocked={() => router.replace('/(tabs)/chats')}
               />
             ) : null,
@@ -67,6 +69,7 @@ export function ChatScreen() {
           conversationId={conversationId}
           closed={summary?.closed ?? false}
           onTheirSeqs={setTheirSeqs}
+          onReportCard={(seq) => setReportRequest({ seq })}
         />
       </View>
     </SafeAreaView>
