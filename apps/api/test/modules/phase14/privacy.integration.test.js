@@ -34,6 +34,7 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
         'profiles',
         'radar',
         'safety',
+        'search',
       ].sort(),
     );
     for (const module of ['identity', ...erasing]) {

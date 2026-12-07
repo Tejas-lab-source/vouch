@@ -83,6 +83,14 @@ const EXPECTED_MIGRATIONS = [
   '20261214100300_profiles_gossip_names_v',
   '20261214100400_safety_gossip_restriction',
   '20261220100000_profiles_privacy',
+  '20261221100000_platform_search_role',
+  '20261221100100_identity_search_users_v',
+  '20261221100100_matching_swipe_source_search',
+  '20261221100100_profiles_search_view',
+  '20261221100100_safety_search_restriction',
+  '20261221100200_platform_search_grants',
+  '20261221100300_search_schema',
+  '20261221100400_platform_search_consistency',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -176,6 +184,9 @@ const EXPECTED_TABLES = [
   'safety.verification_requests',
   'safety.verification_reviews',
   'safety.warnings',
+  'search.activity',
+  'search.anomalies',
+  'search.settings',
 ];
 
 const SCHEMAS = [
@@ -192,6 +203,7 @@ const SCHEMAS = [
   'profiles',
   'radar',
   'safety',
+  'search',
 ];
 
 /** @param {import('postgres').Sql} sql */
@@ -253,7 +265,7 @@ describe('migrations', () => {
       expect(ran).toEqual(EXPECTED_MIGRATIONS);
       expect(await listTables(db.sql)).toEqual(EXPECTED_TABLES);
       expect(await listViews(db.sql)).toEqual([...PUBLISHED_VIEWS, ...TRAINER_VIEWS].sort());
-      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 13, roles: 15 });
+      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 14, roles: 16 });
     },
     DB_HOOK_TIMEOUT_MS,
   );

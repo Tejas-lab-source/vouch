@@ -131,6 +131,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...GOSSIP,
         'gossip.nicknames',
         'gossip.blocklist',
+        'search.anomalies',
         'discovery.experiments',
         'discovery.fairness',
         'discovery.metrics',
@@ -145,6 +146,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...STAGE_4,
         ...CLUBS,
         ...GOSSIP,
+        'search.anomalies',
       ].sort(),
     );
   });
