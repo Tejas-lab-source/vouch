@@ -22,7 +22,7 @@ export const RadarVisibility = z.enum(['nobody', 'matches_only', 'all_students']
 export const RadarBand = z.enum(['very_close', 'nearby', 'around']);
 
 /** The features a restriction can name (ADR 0069). */
-export const RestrictableFeature = z.enum(['radar', 'gossip', 'search']);
+export const RestrictableFeature = z.enum(['radar', 'gossip', 'search', 'events_host']);
 
 /**
  * What a client is told about its own visibility. One generic word covers every reason the

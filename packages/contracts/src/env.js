@@ -650,6 +650,51 @@ export const EnvSchema = z
       .max(90)
       .default(7)
       .describe('A dismissed one-time privacy prompt asks again after this many days.'),
+    // Phase 23, Events (ADRs 0103 to 0112). Every number is tunable; none is a secret. The three
+    // flags default to false and stay false in production until the owner completes the checklist.
+    EVENTS_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `events.v1` flag (low-risk categories).'),
+    EVENTS_PRIVATE_VENUES_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `events.private_venues` flag (house and farmhouse parties).'),
+    EVENTS_TRIPS_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `events.trips` flag (day and weekend trips).'),
+    EVENTS_ADDRESS_REVEAL_HOURS: z.coerce.number().int().min(1).max(48).default(3),
+    EVENTS_ADDRESS_AFTER_HOURS: z.coerce.number().int().min(0).max(48).default(6),
+    EVENTS_ADDRESS_PURGE_HOURS: z.coerce.number().int().min(1).max(720).default(48),
+    EVENTS_PROBATION_EVENTS: z.coerce.number().int().min(0).max(20).default(3),
+    EVENTS_MIN_ACCOUNT_AGE_DAYS: z.coerce.number().int().min(0).max(365).default(30),
+    EVENTS_GOOD_STANDING_DAYS: z.coerce.number().int().min(0).max(365).default(90),
+    EVENTS_CREATE_PER_DAY: z.coerce.number().int().min(1).max(50).default(3),
+    EVENTS_JOIN_PER_DAY: z.coerce.number().int().min(1).max(200).default(20),
+    EVENTS_REPORTS_PER_DAY: z.coerce.number().int().min(1).max(100).default(10),
+    EVENTS_FEED_PER_PAGE: z.coerce.number().int().min(0).max(5).default(2),
+    EVENTS_ARCHIVE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    EVENTS_RATING_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+    EVENTS_REMINDER_HOURS: z.coerce.number().int().min(1).max(48).default(2),
+    EVENTS_PAUSE_UPHELD_REPORTS: z.coerce.number().int().min(1).max(20).default(2),
+    EVENTS_PAUSE_WINDOW_DAYS: z.coerce.number().int().min(1).max(365).default(60),
+    EVENTS_PAUSE_MIN_RATING: z.coerce.number().min(1).max(5).default(2.5),
+    EVENTS_PAUSE_MIN_RATINGS: z.coerce.number().int().min(2).max(100).default(5),
+    EVENTS_EMERGENCY_NUMBERS: z
+      .string()
+      .max(400)
+      .default('')
+      .describe(
+        'Comma-separated `label:number` pairs shown on event safety screens. Never hard-coded.',
+      ),
+    EVENTS_ADDRESS_SECRET: z
+      .string()
+      .min(16)
+      .optional()
+      .describe(
+        'Not used: addresses are sealed with the platform PII key. Reserved, never required.',
+      ),
     // Phase 21, People Search (ADRs 0087 to 0094). Every number is tunable.
     SEARCH_ENABLED: z
       .stringbool()

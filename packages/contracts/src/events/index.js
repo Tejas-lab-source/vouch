@@ -3,6 +3,7 @@ import { adminEvents } from './admin.js';
 import { chatEvents } from './chat.js';
 import { clubsEvents } from './clubs.js';
 import { discoveryEvents } from './discovery.js';
+import { eventsEvents } from './events.js';
 import { gossipEvents } from './gossip.js';
 import { identityEvents } from './identity.js';
 import { matchingEvents } from './matching.js';
@@ -28,6 +29,7 @@ export const EVENTS = Object.freeze(
       ...radarEvents,
       ...gossipEvents,
       ...searchEvents,
+      ...eventsEvents,
     ].map((event) => [event.name, event]),
   ),
 );
@@ -37,6 +39,7 @@ export * from './chat.js';
 export * from './clubs.js';
 export * from './discovery.js';
 export * from './envelope.js';
+export * from './events.js';
 export * from './gossip.js';
 export * from './identity.js';
 export * from './matching.js';

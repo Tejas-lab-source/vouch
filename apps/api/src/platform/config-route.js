@@ -83,6 +83,21 @@ export function configRoute({ config, db, flags, apis, sections }) {
           config.CHAT_GAMES_NUDGES_ENABLED ?? false,
         )
       : false,
+    // Phase 23 (ADR 0104): Events and its two high-risk tiers. All off unless a stored flag or the
+    // env default turns them on; the flags are the kill switches.
+    'events.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr('events.v1', subject, config.EVENTS_ENABLED ?? false)
+      : false,
+    'events.private_venues': flags.isEnabledOr
+      ? await flags.isEnabledOr(
+          'events.private_venues',
+          subject,
+          config.EVENTS_PRIVATE_VENUES_ENABLED ?? false,
+        )
+      : false,
+    'events.trips': flags.isEnabledOr
+      ? await flags.isEnabledOr('events.trips', subject, config.EVENTS_TRIPS_ENABLED ?? false)
+      : false,
     // Phase 20 (ADR 0080): choosing and changing profile privacy; enforcement is not gated.
     'profile.privacy.v1': flags.isEnabledOr
       ? await flags.isEnabledOr(
