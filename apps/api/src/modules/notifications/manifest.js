@@ -43,6 +43,7 @@ export default defineModule({
     'user.signed_in.v1': consumer((c) => c.onUserSignedIn),
     'user.graduation_changed.v1': consumer((c) => c.onGraduationChanged),
     'user.warned.v1': consumer((c) => c.onUserWarned),
+    'profile.privacy_changed.v1': consumer((c) => c.onProfilePrivacyChanged),
     'verification.requested.v1': consumer((c) => c.onVerificationRequested),
     'report.sla_alert.v1': consumer((c) => c.onReportSlaAlert),
     // Phase 19 (ADR 0075): an urgent staff email for a blocked threat (post id only).

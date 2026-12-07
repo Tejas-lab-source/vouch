@@ -136,6 +136,25 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `profile.privacy_changed.v1` (Phase 20): tell the owner when a private profile was hidden
+     * for want of an eligible cover photo. The push carries no photo or field data.
+     * @param {{ userId: string, change: string[], changedAt: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onProfilePrivacyChanged(payload, { tx }) {
+      if (!payload.change.includes('cover_missing')) return;
+      await queue(
+        {
+          userId: payload.userId,
+          template: 'profile.cover_missing',
+          params: {},
+          dedupeKey: `cover-missing:${payload.userId}:${payload.changedAt.slice(0, 10)}`,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
      * `verification.requested.v1` (Phase 15A): a push when a moderator opens the request.
      * @param {{ userId: string, requestId: string, status: string }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context

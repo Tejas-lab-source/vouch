@@ -183,12 +183,14 @@ function answeredFields(profile, full) {
  */
 export function previewCardView({ full, cover, visible, profile, lockedPhotos }) {
   const show = new Set(visible);
-  /** @type {Record<string, unknown>} */
-  const details = {};
+  /** @type {Map<string, unknown>} */
+  const picked = new Map();
+  const fullFields = new Map(Object.entries(full));
   for (const key of ['lookingFor', 'interests', 'heightCm', 'course', 'homeState', 'languages']) {
-    const value = new Map(Object.entries(full)).get(key);
-    if (show.has(key) && value !== undefined) details[key] = value;
+    const value = fullFields.get(key);
+    if (show.has(key) && value !== undefined) picked.set(key, value);
   }
+  const details = Object.fromEntries(picked);
   const lifestyle = Object.fromEntries(
     Object.entries(/** @type {Record<string, string>} */ (full.lifestyle ?? {})).filter(([name]) =>
       show.has(name),

@@ -4,6 +4,9 @@ import { DECK } from '../domain/deck.js';
 import { dayKey } from '../domain/scores.js';
 import { makeColdDeck } from './cold-deck.js';
 
+/** Reason kinds that reveal nothing beyond the always-visible preview (ADR 0083). */
+const PREVIEW_SAFE_REASONS = new Set(['same_college', 'new_here', 'same_campus']);
+
 /**
  * The read path (`GET /v1/deck`, `api.nextCards`). Never builds a deck: it pops precomputed ids,
  * drops anyone blocked, banned or no longer showable, hydrates cards, and queues a refill.
@@ -160,7 +163,12 @@ export function makeNextCards(deps) {
     // Phase 17 (ADR 0059): why each card is here, from the build. A cold deck has none.
     return {
       cards: cards.map((card, i) => {
-        const why = where?.why.at(i) ?? [];
+        // Phase 20 (ADR 0083): a preview card shows only reasons that name nothing from the
+        // person's hidden details, whatever the build found.
+        const why = (where?.why.at(i) ?? []).filter(
+          (/** @type {Record<string, any>} */ r) =>
+            card.view !== 'preview' || PREVIEW_SAFE_REASONS.has(r.kind),
+        );
         return why.length > 0 ? { ...card, why } : card;
       }),
     };

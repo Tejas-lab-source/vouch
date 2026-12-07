@@ -107,6 +107,8 @@ export const JOBS = Object.freeze(
             'club.access_decided',
             'club.grant_expiring',
             'club.post_moderated',
+            // Phase 20: a private profile lost its cover photo and is hidden.
+            'profile.cover_missing',
           ]),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),

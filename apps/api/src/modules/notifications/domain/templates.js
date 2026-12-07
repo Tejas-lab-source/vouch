@@ -87,6 +87,17 @@ export const V1_TEMPLATES = [
     }),
   },
   {
+    // Phase 20 (ADR 0080): a private profile has no eligible cover photo left. No photo or
+    // field names on the lock screen.
+    name: 'profile.cover_missing',
+    pref: null,
+    render: () => ({
+      title: 'Your profile is hidden',
+      body: 'Add a clear face photo to show your profile again.',
+      data: { type: 'profile.cover_missing' },
+    }),
+  },
+  {
     // Phase 15A (ADR 0035): a moderator asked for a short live face check.
     name: 'verification.request',
     pref: null,

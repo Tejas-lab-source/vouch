@@ -40064,7 +40064,8 @@
               "verification.request",
               "club.access_decided",
               "club.grant_expiring",
-              "club.post_moderated"
+              "club.post_moderated",
+              "profile.cover_missing"
             ]
           },
           "params": {
