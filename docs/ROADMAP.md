@@ -1257,6 +1257,20 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; **Approved 2026-12-07** (PR #17 merged). `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
 
+### Phase 21 — People Search (added by the owner, 2026-12-07)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** Let a person find a specific other person by first name, college, graduation year, course, age range, interests or home state, only if that person opted in, only on fields visible to the searcher, with anti-browsing limits, silent likes, abuse detection and no counts or history exposed to anyone else.
+
+**Depends on.** Phases 7, 8, 10, 15A, 17, 18 and 20.
+
+**Out of scope.** Messaging from search, "who searched me", search history shown to anyone, last-name search, search outside the discovery cluster.
+
+**Plan and decisions.** `docs/phases/PHASE-21.md` and ADRs 0087 to 0094 (accepted, pending owner review). Flags `search.v1` and `search.cross_college` are off in production.
+
+**Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
+
 ### Phase 20 — Private / Public Profiles (added by the owner, 2026-12-07)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

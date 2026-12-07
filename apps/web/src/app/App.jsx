@@ -21,6 +21,7 @@ import {
   FeedPage,
   GossipPage,
   RadarPage,
+  SearchPage,
   PostPage,
   SavedPage,
   FaceLinkPage,
@@ -191,6 +192,10 @@ export function createRouter(services) {
                 ...(tabs.some((tab) => tab.id === 'gossip')
                   ? []
                   : [{ path: '/gossip', element: <GossipPage /> }]),
+                // Phase 21: People Search (flag-gated: the page says "not available" while search.v1 is off).
+                ...(tabs.some((tab) => tab.id === 'search')
+                  ? []
+                  : [{ path: '/search', element: <SearchPage /> }]),
                 { path: '/feed/saved', element: <SavedPage /> },
                 { path: '/feed/posts/:postId', element: <PostPage /> },
                 { path: '/clubs/:clubId', element: <ClubPage /> },

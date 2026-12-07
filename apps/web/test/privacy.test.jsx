@@ -48,6 +48,31 @@ describe('privacy choice (Phase 20)', () => {
     expect(onChoose).toHaveBeenCalledWith('private');
   });
 
+  it('offers a button to the face verification flow and a way back, only for a missing face check', () => {
+    wrap(
+      <ModeChoice
+        value="public"
+        onChoose={() => {}}
+        privateAvailable={false}
+        unavailableReason="no_face_verification"
+      />,
+    );
+    const link = screen.getByRole('link', { name: 'Verify your face to go Private' });
+    expect(link.getAttribute('href')).toBe('/verify?returnTo=%2F');
+  });
+
+  it('shows no verify button for other reasons', () => {
+    wrap(
+      <ModeChoice
+        value="public"
+        onChoose={() => {}}
+        privateAvailable={false}
+        unavailableReason="no_photo"
+      />,
+    );
+    expect(screen.queryByRole('link', { name: /Verify your face/ })).toBeNull();
+  });
+
   it('disables Private and explains how to fix it', () => {
     wrap(
       <ModeChoice

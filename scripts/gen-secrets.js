@@ -17,6 +17,8 @@
  *   in a password manager: without it they cannot be read. Rotate it with a new PII_KEY_ID and
  *   the old key in PII_RETIRED_KEYS (ADR 0030), never by replacing it.
  * - PHONE_HMAC_SECRET (Phase 15A) links each phone number to one account, like EMAIL_HMAC_SECRET.
+ * - SEARCH_RANK_SECRET and SEARCH_LOG_SECRET (Phase 21) key the result tie-break and the stored
+ *   search activity features (needed before search.v1 is turned on).
  * - RADAR_ZONE_SECRET and RADAR_ANGLE_SECRET (Phase 18) key the private-zone cell hashes and the card
  *   angle. Rotating the zone secret makes people mark their private places again.
  * Rotate the JWT key with `rotate-jwt`, not by regenerating everything: the old key keeps
@@ -43,6 +45,8 @@ export function generateSecrets(environment) {
     PHONE_HMAC_SECRET: randomBytes(32).toString('base64url'),
     RADAR_ZONE_SECRET: randomBytes(32).toString('base64url'),
     RADAR_ANGLE_SECRET: randomBytes(32).toString('base64url'),
+    SEARCH_RANK_SECRET: randomBytes(32).toString('base64url'),
+    SEARCH_LOG_SECRET: randomBytes(32).toString('base64url'),
   };
 }
 

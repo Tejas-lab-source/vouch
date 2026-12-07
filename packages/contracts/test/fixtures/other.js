@@ -793,6 +793,59 @@ export const jobFixtures = {
     valid: [envelope('gossip.post_hidden.v1', 1, { postId: s.ID, reason: 'reports', at: s.TS })],
     invalid: [envelope('gossip.post_hidden.v1', 1, { postId: s.ID, reason: 'because', at: s.TS })],
   },
+  'event.search.discoverability_changed.v1': {
+    valid: [
+      envelope('search.discoverability_changed.v1', 1, {
+        userId: s.ID,
+        discoverability: 'my_college',
+        changedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('search.discoverability_changed.v1', 1, {
+        userId: s.ID,
+        discoverability: 'everyone',
+        changedAt: s.TS,
+      }),
+      envelope('search.discoverability_changed.v1', 1, {
+        userId: s.ID,
+        discoverability: 'nobody',
+        changedAt: s.TS,
+        query: 'x',
+      }),
+    ],
+  },
+  'event.search.anomaly.v1': {
+    valid: [
+      envelope('search.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'same_target',
+        count: 5,
+        windowHours: 24,
+        recentAnomalies: 2,
+        at: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('search.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'same_target',
+        count: 5,
+        windowHours: 24,
+        recentAnomalies: 2,
+        at: s.TS,
+        targetId: s.ID2,
+      }),
+      envelope('search.anomaly.v1', 1, {
+        userId: s.ID,
+        kind: 'curiosity',
+        count: 5,
+        windowHours: 24,
+        recentAnomalies: 2,
+        at: s.TS,
+      }),
+    ],
+  },
   'event.radar.anomaly.v1': {
     valid: [
       envelope('radar.anomaly.v1', 1, {
@@ -850,6 +903,8 @@ export const jobFixtures = {
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.search.tick': { valid: [{}], invalid: [{ x: 1 }] },
+  'job.search.purgeActivity': { valid: [{}], invalid: [{ x: 1 }] },
   'job.profiles.photoVisibility': { valid: [{ userId: s.ID }], invalid: [{ userId: 'x' }, {}] },
   'job.profiles.privacyTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.profiles.privacyNightly': { valid: [{}], invalid: [{ limit: 5 }] },
@@ -1141,4 +1196,17 @@ envFixtures.EnvSchema.invalid.push(
   { ...gossipOn, OPENAI_API_KEY: undefined },
   { ...gossipOn, OPENAI_MODERATION_ENDPOINT: 'http://localhost:9999/v1/moderations' },
   { ...gossipOn, SUPPORT_EMAIL: 'help@vouch.example' },
+);
+
+// Phase 21: Search on in production needs its two secrets (ADR 0092).
+const searchOn = {
+  ...productionEnv,
+  SEARCH_ENABLED: 'true',
+  SEARCH_RANK_SECRET: 'search-rank-secret-0123456789abcdef0123',
+  SEARCH_LOG_SECRET: 'search-log-secret-0123456789abcdef0123',
+};
+envFixtures.EnvSchema.valid.push(searchOn);
+envFixtures.EnvSchema.invalid.push(
+  { ...searchOn, SEARCH_RANK_SECRET: undefined },
+  { ...searchOn, SEARCH_LOG_SECRET: undefined },
 );

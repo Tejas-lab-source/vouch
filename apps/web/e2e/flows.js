@@ -55,12 +55,13 @@ async function settledAxe(page) {
 /**
  * Signs up a new student and completes onboarding through the UI.
  * @param {import('@playwright/test').Browser} browser
- * @param {{ name: string, gender: 'Woman' | 'Man', seeking: 'Woman' | 'Man', colorScheme?: 'light' | 'dark', shots?: boolean }} who
+ * @param {{ name: string, gender: 'Woman' | 'Man', seeking: 'Woman' | 'Man', colorScheme?: 'light' | 'dark', shots?: boolean, discoverability?: 'Nobody' | 'My college' | 'All colleges' }} who
+ * `discoverability` is the required Search choice (Phase 21); nobody can find the person by default.
  * @returns {Promise<{ context: import('@playwright/test').BrowserContext, page: import('@playwright/test').Page, email: string }>}
  */
 export async function onboard(
   browser,
-  { name, gender, seeking, colorScheme = 'light', shots = false },
+  { name, gender, seeking, colorScheme = 'light', shots = false, discoverability = 'Nobody' },
 ) {
   const context = await browser.newContext({ baseURL: BASE(), colorScheme, deviceScaleFactor: 2 });
   const page = await context.newPage();
@@ -151,6 +152,16 @@ export async function onboard(
   }
   // 12. Summary: the server checks every requirement and completes onboarding.
   await expect(page.getByRole('heading', { name: 'You are in' })).toBeVisible();
+  // Phase 21: with search.v1 on, who can find me is required (nothing is preselected).
+  // eslint-disable-next-line security/detect-non-literal-regexp -- a fixed test option, not user input
+  const choice = page.getByRole('radio', { name: new RegExp(`^${discoverability}`) });
+  // The choice loads after the screen; when the flag is off it never appears.
+  await choice.waitFor({ timeout: 8_000 }).catch(() => {});
+  if ((await choice.count()) > 0) {
+    // Saved on the server at once, so the radio turns on after the reply (not on the click).
+    await choice.click();
+    await expect(choice).toBeChecked();
+  }
   await page.getByRole('button', { name: 'Finish and start discovering' }).click();
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
   await page.getByRole('button', { name: 'Start discovering' }).click();

@@ -97,6 +97,10 @@ export async function startStack() {
     // Phase 19: Gossip is on for the e2e stack with the fake text-moderation adapter (never in
     // production: the API refuses to start that way). New accounts may post at once.
     GOSSIP_ENABLED: 'true',
+    // Phase 21: Search is on for the e2e stack (never in production by default).
+    SEARCH_ENABLED: 'true',
+    SEARCH_PER_MINUTE: '120',
+    SEARCH_PER_DAY: '1000',
     TEXT_MODERATION_PROVIDER: 'fake',
     GOSSIP_MIN_ACCOUNT_AGE_DAYS: '0',
     GOSSIP_COOLDOWN_MINUTES: '0',

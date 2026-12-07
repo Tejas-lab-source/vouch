@@ -68,6 +68,8 @@ export function buildAdminDeps(ctx) {
     clubs: ctx.deps.clubs,
     // Phase 19: Gossip review, takedown, reveal, nicknames and blocklist (gossip's staff API).
     gossip: ctx.deps.gossip,
+    // Phase 21: the Search anomaly queue (search's staff API).
+    search: ctx.deps.search,
     // Phase 17, Stage 4: experiments, metrics and fairness (discovery's staff API).
     discovery: ctx.deps.discovery,
     flags: ctx.flags,

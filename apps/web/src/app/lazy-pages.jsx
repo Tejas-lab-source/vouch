@@ -101,3 +101,6 @@ export const GossipPage = page(() => import('../pages/gossip/GossipPage.jsx'), '
 
 // Phase 18: Radar (its own chunk; the tab shows only while `radar.v1` is on).
 export const RadarPage = page(() => import('../pages/radar/RadarPage.jsx'), 'RadarPage');
+
+// Phase 21: People Search (its own chunk; the tab shows only while `search.v1` is on).
+export const SearchPage = page(() => import('../pages/search/SearchPage.jsx'), 'SearchPage');

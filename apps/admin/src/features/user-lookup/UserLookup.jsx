@@ -108,6 +108,12 @@ export function UserLookup({ client, role }) {
                 : ''}
             </p>
           ) : null}
+          {user.searchDiscoverability !== undefined ? (
+            <p>
+              {t('admin.search.discoverability')}:{' '}
+              {user.searchDiscoverability ?? t('admin.privacy.none')}
+            </p>
+          ) : null}
           <p>{t('admin.users.reports', { count: user.reportsReceived })}</p>
           {user.activeBan ? (
             <p>

@@ -85,6 +85,7 @@ export function buildSafetyDeps(ctx) {
     definedOn.add(pipelines);
   }
   return {
+    searchRestrictCount: config.SEARCH_ANOMALY_RESTRICT_COUNT ?? 3,
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('safety', createSafetyStores),
     read: (fn) => db.read('safety', (/** @type {any} */ tx) => fn(createSafetyStores(tx))),
@@ -261,6 +262,22 @@ export function buildSafetyHandlers(deps) {
         trigger: 'anomaly',
         reason: 'Repeated implausible positions on Radar.',
         anomalyCount: count,
+      });
+    },
+    /**
+     * `search.anomaly.v1` (Phase 21, ADR 0092): the third flag in a week restricts Search for the
+     * person automatically (queued for review, the generic FEATURE_RESTRICTED message). Fewer
+     * flags only reach the admin queue. Idempotent. Nothing about the query is in the payload.
+     * @param {{ userId: string, recentAnomalies: number }} payload
+     */
+    onSearchAnomaly: async ({ userId, recentAnomalies }) => {
+      if (recentAnomalies < /** @type {any} */ (deps).searchRestrictCount) return;
+      await restrictions.autoRestrict({
+        userId,
+        feature: 'search',
+        trigger: 'anomaly',
+        reason: 'Repeated Search patterns that look like tracking someone.',
+        anomalyCount: recentAnomalies,
       });
     },
     /**

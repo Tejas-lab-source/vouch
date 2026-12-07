@@ -244,17 +244,20 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {{ userId: string }} input */ async ({ userId }) => {
       const user = await userIdOf(userId);
-      const [profileStatus, profileVisibility, college, facts] = await Promise.all([
-        profiles.statusOf(user.id),
-        profiles.visibilityOf?.(user.id) ?? null,
-        read((stores) => stores.platform.collegeName(user.collegeId)),
-        moderation.userFacts(user.id),
-      ]);
+      const [profileStatus, profileVisibility, searchDiscoverability, college, facts] =
+        await Promise.all([
+          profiles.statusOf(user.id),
+          profiles.visibilityOf?.(user.id) ?? null,
+          /** @type {any} */ (deps).search?.discoverabilityOf?.(user.id) ?? null,
+          read((stores) => stores.platform.collegeName(user.collegeId)),
+          moderation.userFacts(user.id),
+        ]);
       return {
         userId: user.publicId,
         status: user.status,
         profileStatus,
         profileVisibility,
+        searchDiscoverability,
         collegeName: college ?? 'Unknown college',
         createdAt: user.createdAt.toISOString(),
         ...facts,
@@ -534,6 +537,27 @@ export function makeAdmin(deps) {
     /** @param {{ id: string, reason: string, expiresAt?: string }} input */
     async ({ id, ...body }, staff, trail) =>
       gossipAdmin().restrictAuthor({ id, ...body, staffId: staff.id, trail }),
+  );
+  // Phase 21 (ADR 0092): the Search anomaly queue. The detail view is an action: it is audited
+  // and written to the personal-data access log.
+  const searchAdmin = () => /** @type {any} */ (deps).search.admin;
+  const listSearchAnomalies = reader(
+    'listSearchAnomalies',
+    'moderator',
+    /** @param {any} q */ (q) => searchAdmin().listAnomalies(q),
+  );
+  const getSearchAnomaly = action(
+    'getSearchAnomaly',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) => searchAdmin().getAnomaly({ id, staffId: staff.id, trail }),
+  );
+  const reviewSearchAnomaly = action(
+    'reviewSearchAnomaly',
+    'moderator',
+    /** @param {{ id: string, note: string }} input */
+    async ({ id, note }, staff, trail) =>
+      searchAdmin().reviewAnomaly({ id, note, staffId: staff.id, trail }),
   );
   const listGossipNicknames = reader('listGossipNicknames', 'admin', () =>
     gossipAdmin().listNicknames(),
@@ -875,6 +899,9 @@ export function makeAdmin(deps) {
     unpinAdminPost,
     createAdminPost,
     listGossipPosts,
+    listSearchAnomalies,
+    getSearchAnomaly,
+    reviewSearchAnomaly,
     decideGossipPost,
     removeGossipPost,
     holdGossipPost,

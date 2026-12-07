@@ -21602,6 +21602,1313 @@
         "additionalProperties": false
       }
     },
+    "searchPeople": {
+      "module": "search",
+      "method": "GET",
+      "path": "/v1/search/people",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "description": "At least 3 letters.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 50
+            },
+            "collegeId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "College id (UUIDv7). Colleges are not personal data."
+            },
+            "gradYear": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2100
+            },
+            "course": {
+              "description": "A course id of the Profile v2 catalog.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "ageMin": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            },
+            "ageMax": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            },
+            "interests": {
+              "description": "Up to 5 interest ids, comma-separated.",
+              "type": "string",
+              "maxLength": 35
+            },
+            "homeState": {
+              "type": "string",
+              "enum": [
+                "IN-AP",
+                "IN-AR",
+                "IN-AS",
+                "IN-BR",
+                "IN-CG",
+                "IN-GA",
+                "IN-GJ",
+                "IN-HR",
+                "IN-HP",
+                "IN-JH",
+                "IN-KA",
+                "IN-KL",
+                "IN-MP",
+                "IN-MH",
+                "IN-MN",
+                "IN-ML",
+                "IN-MZ",
+                "IN-NL",
+                "IN-OD",
+                "IN-PB",
+                "IN-RJ",
+                "IN-SK",
+                "IN-TN",
+                "IN-TS",
+                "IN-TR",
+                "IN-UP",
+                "IN-UK",
+                "IN-WB",
+                "IN-AN",
+                "IN-CH",
+                "IN-DH",
+                "IN-DL",
+                "IN-JK",
+                "IN-LA",
+                "IN-LD",
+                "IN-PY"
+              ]
+            },
+            "page": {
+              "default": 1,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "card": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": 18,
+                      "maximum": 99
+                    },
+                    "gender": {
+                      "type": "number",
+                      "enum": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "description": "0 = woman, 1 = man, 2 = non-binary."
+                    },
+                    "collegeName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "bio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photos": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "w400": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "400 px variant, used in decks."
+                          },
+                          "w1080": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "1080 px variant, used in detail views."
+                          }
+                        },
+                        "required": [
+                          "w400",
+                          "w1080"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                          },
+                          "schemaVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "data": {
+                            "description": "Validated against the zod schema registered for `type`."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "schemaVersion",
+                          "position",
+                          "data"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "verification": {
+                      "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                      "type": "string",
+                      "enum": [
+                        "college",
+                        "id"
+                      ]
+                    },
+                    "collegeShortName": {
+                      "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "lookingFor": {
+                      "description": "Phase 16 (ADR 0049).",
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    "interests": {
+                      "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "prompts": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "promptId": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "promptId",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lifestyle": {
+                      "type": "object",
+                      "properties": {
+                        "drinking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "smoking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "workout": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often"
+                          ]
+                        },
+                        "diet": {
+                          "type": "string",
+                          "enum": [
+                            "vegetarian",
+                            "eggetarian",
+                            "non_vegetarian",
+                            "vegan",
+                            "jain",
+                            "prefer_not"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "languages": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "homeState": {
+                      "type": "string",
+                      "enum": [
+                        "IN-AP",
+                        "IN-AR",
+                        "IN-AS",
+                        "IN-BR",
+                        "IN-CG",
+                        "IN-GA",
+                        "IN-GJ",
+                        "IN-HR",
+                        "IN-HP",
+                        "IN-JH",
+                        "IN-KA",
+                        "IN-KL",
+                        "IN-MP",
+                        "IN-MH",
+                        "IN-MN",
+                        "IN-ML",
+                        "IN-MZ",
+                        "IN-NL",
+                        "IN-OD",
+                        "IN-PB",
+                        "IN-RJ",
+                        "IN-SK",
+                        "IN-TN",
+                        "IN-TS",
+                        "IN-TR",
+                        "IN-UP",
+                        "IN-UK",
+                        "IN-WB",
+                        "IN-AN",
+                        "IN-CH",
+                        "IN-DH",
+                        "IN-DL",
+                        "IN-JK",
+                        "IN-LA",
+                        "IN-LD",
+                        "IN-PY"
+                      ]
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": 130,
+                      "maximum": 220
+                    },
+                    "course": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "relationshipStyle": {
+                      "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    "view": {
+                      "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ]
+                    },
+                    "lockedPhotos": {
+                      "description": "Phase 20: how many photos unlock on a match (preview only).",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5
+                    },
+                    "lockedDetails": {
+                      "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "age",
+                    "gender",
+                    "collegeName",
+                    "bio",
+                    "photos",
+                    "sections"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The card the Phase 20 access rule allows you: `view: preview` for a private profile."
+                },
+                "relation": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "liked",
+                    "matched"
+                  ]
+                },
+                "matchId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "description": "Match id (UUIDv7)."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Set when `relation` is `matched` (open the chat)."
+                },
+                "gradYear": {
+                  "description": "Shown only for public profiles (\"Batch of 2027\").",
+                  "type": "integer",
+                  "minimum": 2000,
+                  "maximum": 2100
+                }
+              },
+              "required": [
+                "card",
+                "relation",
+                "matchId"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Whether a second page may exist. Never a count; false on page 2."
+          }
+        },
+        "required": [
+          "results",
+          "hasMore"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "likeFromSearch": {
+      "module": "search",
+      "method": "POST",
+      "path": "/v1/search/like/{targetId}",
+      "auth": "user",
+      "idempotency": "path",
+      "idempotencyField": "targetId",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "targetId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+              "description": "Random public id of a user. Internal user UUIDs are never exposed."
+            }
+          },
+          "required": [
+            "targetId"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getSearchFilters": {
+      "module": "search",
+      "method": "GET",
+      "path": "/v1/search/filters",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "colleges": {
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "College id (UUIDv7). Colleges are not personal data."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "shortName": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "shortName"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Your own college only while `search.cross_college` is off."
+          },
+          "years": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 2000,
+              "maximum": 2100
+            }
+          },
+          "crossCollege": {
+            "type": "boolean"
+          },
+          "limits": {
+            "type": "object",
+            "properties": {
+              "nameMinLetters": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "minOtherFilters": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "pageSize": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "maxPages": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "nameMinLetters",
+              "minOtherFilters",
+              "pageSize",
+              "maxPages"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "colleges",
+          "years",
+          "crossCollege",
+          "limits"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getSearchSettings": {
+      "module": "search",
+      "method": "GET",
+      "path": "/v1/me/search-settings",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False while `search.v1` is off for you."
+          },
+          "discoverability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until you have chosen."
+          },
+          "promptDue": {
+            "type": "boolean",
+            "description": "Show the one-time prompt (existing people who have not chosen, not snoozed)."
+          },
+          "crossCollegeAvailable": {
+            "type": "boolean",
+            "description": "Whether `all_colleges` currently reaches other colleges (`search.cross_college`)."
+          }
+        },
+        "required": [
+          "enabled",
+          "discoverability",
+          "promptDue",
+          "crossCollegeAvailable"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "putSearchSettings": {
+      "module": "search",
+      "method": "PUT",
+      "path": "/v1/me/search-settings",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "discoverability": {
+              "type": "string",
+              "enum": [
+                "nobody",
+                "my_college",
+                "all_colleges"
+              ]
+            },
+            "snoozePrompt": {
+              "type": "boolean",
+              "const": true
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "False while `search.v1` is off for you."
+          },
+          "discoverability": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until you have chosen."
+          },
+          "promptDue": {
+            "type": "boolean",
+            "description": "Show the one-time prompt (existing people who have not chosen, not snoozed)."
+          },
+          "crossCollegeAvailable": {
+            "type": "boolean",
+            "description": "Whether `all_colleges` currently reaches other colleges (`search.cross_college`)."
+          }
+        },
+        "required": [
+          "enabled",
+          "discoverability",
+          "promptDue",
+          "crossCollegeAvailable"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminListSearchAnomalies": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/search/anomalies",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,200}$"
+            },
+            "limit": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "status": {
+              "default": "open",
+              "type": "string",
+              "enum": [
+                "open",
+                "reviewed"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "userId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                  "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "same_target",
+                    "blocked_or_passed",
+                    "variant_burst",
+                    "limit_hits"
+                  ]
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "windowHours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "recentAnomalies": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "reviewed"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "reviewedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "userId",
+                "kind",
+                "count",
+                "windowHours",
+                "recentAnomalies",
+                "status",
+                "createdAt",
+                "reviewedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,200}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetSearchAnomaly": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/search/anomalies/{id}",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "anomaly": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "userId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                "description": "Random public id of a user. Internal user UUIDs are never exposed."
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "same_target",
+                  "blocked_or_passed",
+                  "variant_burst",
+                  "limit_hits"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "windowHours": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "recentAnomalies": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "reviewed"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "reviewedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "userId",
+              "kind",
+              "count",
+              "windowHours",
+              "recentAnomalies",
+              "status",
+              "createdAt",
+              "reviewedAt"
+            ],
+            "additionalProperties": false
+          },
+          "activity": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "filterCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 8
+                },
+                "hasName": {
+                  "type": "boolean"
+                },
+                "resolvedTo": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                    "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                  }
+                }
+              },
+              "required": [
+                "at",
+                "filterCount",
+                "hasName",
+                "resolvedTo"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "anomaly",
+          "activity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminReviewSearchAnomaly": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/search/anomalies/{id}/review",
+      "auth": "admin",
+      "idempotency": "path",
+      "idempotencyField": "id",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+            "description": "Random public id of a user. Internal user UUIDs are never exposed."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "same_target",
+              "blocked_or_passed",
+              "variant_burst",
+              "limit_hits"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "windowHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "recentAnomalies": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "reviewed"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "reviewedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "kind",
+          "count",
+          "windowHours",
+          "recentAnomalies",
+          "status",
+          "createdAt",
+          "reviewedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
     "adminListGrievances": {
       "module": "admin",
       "method": "GET",
@@ -33607,6 +34914,22 @@
               }
             ]
           },
+          "searchDiscoverability": {
+            "description": "Phase 21: who may find the person in Search (null until they choose).",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "collegeName": {
             "type": "string",
             "minLength": 1,
@@ -34135,7 +35458,8 @@
               "type": "string",
               "enum": [
                 "radar",
-                "gossip"
+                "gossip",
+                "search"
               ]
             }
           },
@@ -34165,7 +35489,8 @@
                   "type": "string",
                   "enum": [
                     "radar",
-                    "gossip"
+                    "gossip",
+                    "search"
                   ]
                 },
                 "source": {
@@ -34341,7 +35666,8 @@
             "type": "string",
             "enum": [
               "radar",
-              "gossip"
+              "gossip",
+              "search"
             ]
           },
           "source": {
@@ -34535,7 +35861,8 @@
               "type": "string",
               "enum": [
                 "radar",
-                "gossip"
+                "gossip",
+                "search"
               ]
             },
             "reason": {
@@ -34575,7 +35902,8 @@
             "type": "string",
             "enum": [
               "radar",
-              "gossip"
+              "gossip",
+              "search"
             ]
           },
           "source": {
@@ -34738,7 +36066,8 @@
             "type": "string",
             "enum": [
               "radar",
-              "gossip"
+              "gossip",
+              "search"
             ]
           },
           "source": {
@@ -34909,7 +36238,8 @@
             "type": "string",
             "enum": [
               "radar",
-              "gossip"
+              "gossip",
+              "search"
             ]
           },
           "source": {
@@ -38671,11 +40001,12 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "source": {
-            "description": "Phase 18: what the second like came from. Absent means `deck`.",
+            "description": "Phase 18 and 21: what the second like came from. Absent means `deck`.",
             "type": "string",
             "enum": [
               "deck",
-              "radar"
+              "radar",
+              "search"
             ]
           }
         },
@@ -38766,11 +40097,12 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "source": {
-            "description": "Phase 18: `radar` for a wave. Absent means `deck`. Recommendations ignore radar.",
+            "description": "Phase 18 and 21: `radar` for a wave, `search` for a like from Search. Absent means `deck`. Recommendations ignore both.",
             "type": "string",
             "enum": [
               "deck",
-              "radar"
+              "radar",
+              "search"
             ]
           }
         },
@@ -39393,7 +40725,8 @@
             "type": "string",
             "enum": [
               "radar",
-              "gossip"
+              "gossip",
+              "search"
             ]
           },
           "restrictionId": {
@@ -39430,7 +40763,8 @@
             "type": "string",
             "enum": [
               "radar",
-              "gossip"
+              "gossip",
+              "search"
             ]
           },
           "restrictionId": {
@@ -39930,6 +41264,89 @@
         ],
         "additionalProperties": false
       }
+    },
+    "search.discoverability_changed.v1": {
+      "producer": "search",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "discoverability": {
+            "type": "string",
+            "enum": [
+              "nobody",
+              "my_college",
+              "all_colleges"
+            ]
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "discoverability",
+          "changedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "search.anomaly.v1": {
+      "producer": "search",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "same_target",
+              "blocked_or_passed",
+              "variant_burst",
+              "limit_hits"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "windowHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 168
+          },
+          "recentAnomalies": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "kind",
+          "count",
+          "windowHours",
+          "recentAnomalies",
+          "at"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "jobs": {
@@ -40302,6 +41719,22 @@
       }
     },
     "gossip.nightly": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "search.purgeActivity": {
+      "queue": "bulk",
+      "payload": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "search.tick": {
       "queue": "bulk",
       "payload": {
         "type": "object",

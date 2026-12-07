@@ -6,9 +6,11 @@ import {
   useProfilePrivacy,
   useSetProfilePrivacy,
   useSnoozePrivacyPrompt,
+  verifyHref,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
@@ -20,6 +22,8 @@ import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
  */
 export function ModeChoice({ value, onChoose, privateAvailable, unavailableReason, disabled }) {
   const { colors, space, radius, minTouchTarget } = useTheme();
+  const router = useRouter();
+  const here = usePathname();
   /** @type {Array<{ mode: 'public' | 'private', locked: boolean }>} */
   const options = [
     { mode: 'public', locked: false },
@@ -65,6 +69,13 @@ export function ModeChoice({ value, onChoose, privateAvailable, unavailableReaso
         <Text variant="caption" muted>
           {t(unavailableKey(unavailableReason))}
         </Text>
+      ) : null}
+      {unavailableReason === 'no_face_verification' ? (
+        <Button
+          variant="secondary"
+          title={t('privacy.verifyFace')}
+          onPress={() => router.push(/** @type {any} */ (verifyHref(here)))}
+        />
       ) : null}
     </View>
   );

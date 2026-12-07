@@ -598,7 +598,7 @@ export const EnvSchema = z
       .int()
       .min(60)
       .max(3600)
-      .default(600)
+      .default(300)
       .describe('How long a signed URL of a privately stored photo works (ADR 0082).'),
     PROFILE_PRIVACY_MOVE_BATCH: z.coerce
       .number()
@@ -621,6 +621,72 @@ export const EnvSchema = z
       .max(90)
       .default(7)
       .describe('A dismissed one-time privacy prompt asks again after this many days.'),
+    // Phase 21, People Search (ADRs 0087 to 0094). Every number is tunable.
+    SEARCH_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'The default of the `search.v1` flag when none is stored. Production keeps it false ' +
+          'until the owner completes the search launch checklist.',
+      ),
+    SEARCH_CROSS_COLLEGE_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'The default of the `search.cross_college` flag. Beta is same-college only (false).',
+      ),
+    SEARCH_PER_DAY: z.coerce.number().int().min(1).max(1000).default(30),
+    SEARCH_PER_MINUTE: z.coerce.number().int().min(1).max(120).default(6),
+    SEARCH_LIKES_PER_DAY: z.coerce.number().int().min(1).max(500).default(20),
+    SEARCH_LIKE_WEEKS_PER_TARGET: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(52)
+      .default(1)
+      .describe('A person can be liked from Search once per this many weeks.'),
+    SEARCH_RANK_SECRET: secret
+      .optional()
+      .describe('HMAC key for the stable pseudo-random tie-break of results (ADR 0091).'),
+    SEARCH_LOG_SECRET: secret
+      .optional()
+      .describe('HMAC key for the hashed query features in the search activity log (ADR 0092).'),
+    SEARCH_LOG_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    SEARCH_ANOMALY_SAME_TARGET: z.coerce
+      .number()
+      .int()
+      .min(2)
+      .max(1000)
+      .default(5)
+      .describe('Narrow searches that resolve to the same person, in 24 hours, before a flag.'),
+    SEARCH_ANOMALY_BLOCKER_HITS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(2)
+      .describe('Searches that would have matched someone who blocked or passed you, in 24 hours.'),
+    SEARCH_ANOMALY_VARIANTS: z.coerce
+      .number()
+      .int()
+      .min(2)
+      .max(1000)
+      .default(8)
+      .describe('Distinct narrow query variants in 10 minutes before a flag.'),
+    SEARCH_ANOMALY_LIMIT_HITS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(5)
+      .describe('Times a person hits a search limit in 24 hours before a flag.'),
+    SEARCH_ANOMALY_RESTRICT_COUNT: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(3)
+      .describe('Anomalies in 7 days after which Search is restricted for the person (review).'),
     CDN_PURGE_URL: z
       .url()
       .optional()
@@ -870,6 +936,10 @@ export const EnvSchema = z
         'TEXT_MODERATION_PROVIDER',
         'fake is development-only; Gossip needs openai in production',
       );
+    if (env.SEARCH_ENABLED && !env.SEARCH_RANK_SECRET)
+      fail('SEARCH_RANK_SECRET', 'required in production when SEARCH_ENABLED is true');
+    if (env.SEARCH_ENABLED && !env.SEARCH_LOG_SECRET)
+      fail('SEARCH_LOG_SECRET', 'required in production when SEARCH_ENABLED is true');
     if (env.GOSSIP_ENABLED && !env.OPENAI_API_KEY)
       fail('OPENAI_API_KEY', 'required in production when GOSSIP_ENABLED is true');
     if (env.OPENAI_MODERATION_ENDPOINT)

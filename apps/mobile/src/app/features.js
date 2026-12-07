@@ -9,6 +9,8 @@ import { MatchesScreen } from '../pages/matches/MatchesScreen.jsx';
 import { GossipSettings } from '../features/gossip/GossipSettings.jsx';
 import { GossipScreen } from '../pages/gossip/GossipScreen.jsx';
 import { RadarSettings } from '../features/radar/RadarSettings.jsx';
+import { SearchSettings } from '../features/search/SearchSettings.jsx';
+import { SearchScreen } from '../pages/search/SearchScreen.jsx';
 import { RadarScreen } from '../pages/radar/RadarScreen.jsx';
 import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
 
@@ -56,6 +58,22 @@ export function createMobileRegistry() {
           },
         ],
         'settings.rows': [{ id: 'radar', component: RadarSettings }],
+      },
+    }),
+    // Phase 21: People Search, while the `search.v1` flag is on (off in production until the owner says).
+    defineClientFeature({
+      id: 'search',
+      flag: 'search.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'search',
+            order: 19,
+            component: SearchScreen,
+            props: { labelKey: 'home.tabs.search' },
+          },
+        ],
+        'settings.rows': [{ id: 'search', component: SearchSettings }],
       },
     }),
     // Phase 19: Gossip, while the `gossip.v1` flag is on (off in production until the owner says).

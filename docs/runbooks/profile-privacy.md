@@ -47,7 +47,7 @@ the URL returns 403/404.
 ## "My private photo leaked"
 
 1. Ask for the profile's public id and the URL. If the URL starts with `private-photos/` and has `X-Amz-Signature`,
-   it was a signed link given to a match; it expires after `PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS` (600 s).
+   it was a signed link given to a match; it expires after `PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS` (300 s).
 2. If it is a `photos/` URL of a photo that should be hidden: confirm the row (`profiles.photos.location`,
    `target_location`). If `location = 'public'` and `target_location = 'private'`, run the move job, then purge the
    CDN (above), then confirm 403/404.

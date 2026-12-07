@@ -24,7 +24,7 @@ export function makeSwipe(deps) {
    * transaction, look for the like back, and create the match at most once.
    * @param {string} me
    * @param {string} targetId
-   * @param {'deck' | 'radar'} [source]  Phase 18: a Radar wave is a like that stays silent.
+   * @param {'deck' | 'radar' | 'search'} [source]  Phase 18: a Radar wave is a like that stays silent; Phase 21: a like from Search.
    */
   async function like(me, targetId, source = 'deck') {
     const at = clock.now();
@@ -40,7 +40,7 @@ export function makeSwipe(deps) {
             targetId,
             direction: 'like',
             swipedAt: at.toISOString(),
-            ...(source === 'radar' ? { source } : {}),
+            ...(source === 'radar' || source === 'search' ? { source } : {}),
           });
         }
         await lockPair(tx, me, targetId);
@@ -68,7 +68,7 @@ export function makeSwipe(deps) {
             userHigh: high,
             firstLikerId: targetId,
             createdAt: at.toISOString(),
-            ...(source === 'radar' ? { source } : {}),
+            ...(source === 'radar' || source === 'search' ? { source } : {}),
           });
         }
         return { matched: true, matchId: match.id };
@@ -136,5 +136,19 @@ export function makeSwipe(deps) {
     await like(swiperId, targetId, 'radar');
   }
 
-  return { swipe, like, waveLike };
+  /**
+   * Phase 21 (ADR 0093): a like from Search. The search module has already checked eligibility,
+   * that the person was in the searcher's results and the like limits. Same pair lock, block
+   * check and one match per pair as the deck. Returns nothing: the caller must not learn whether
+   * it matched.
+   * @param {{ swiperId: string, targetId: string }} input
+   */
+  async function searchLike({ swiperId, targetId }) {
+    const [low, high] = canonicalPair(swiperId, targetId);
+    const existing = await read((stores) => stores.matches.findPair(low, high));
+    if (existing && !existing.unmatchedAt && !existing.anonymisedAt) return;
+    await like(swiperId, targetId, 'search');
+  }
+
+  return { swipe, like, waveLike, searchLike };
 }

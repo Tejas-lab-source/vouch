@@ -12,6 +12,7 @@ import { platformEndpoints } from './platform.js';
 import { profilesEndpoints } from './profiles.js';
 import { radarEndpoints } from './radar.js';
 import { safetyEndpoints } from './safety.js';
+import { searchEndpoints } from './search.js';
 
 /** Every v1 REST endpoint, grouped by owning module. */
 export const ENDPOINTS = Object.freeze([
@@ -28,6 +29,7 @@ export const ENDPOINTS = Object.freeze([
   ...radarEndpoints,
   ...gossipEndpoints,
   ...gossipAdminEndpoints,
+  ...searchEndpoints,
   ...adminEndpoints,
 ]);
 
@@ -53,3 +55,4 @@ export * from './platform.js';
 export * from './profiles.js';
 export * from './radar.js';
 export * from './safety.js';
+export * from './search.js';

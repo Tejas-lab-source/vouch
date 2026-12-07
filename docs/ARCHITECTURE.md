@@ -1362,6 +1362,21 @@ fails if another module bypasses it. Hidden photos live under `private-photos/` 
 through short-lived presigned URLs; mode changes move files by an idempotent background job and purge the CDN.
 Details: ADRs 0080 to 0086, `docs/runbooks/profile-privacy.md`.
 
+## 15D. People Search (Phase 21)
+
+A `search` module lets a person find a specific other person by first name and filters, only if that person opted in
+(`nobody` | `my_college` | `all_colleges`; everyone starts at `nobody`). The module reads two masked views
+(`profiles.search_people_v`, `identity.search_users_v`) through its own role, keeps a fuzzy first-name key
+(`profiles.search_norm`, trigram GIN index) and cuts to 300 candidates in the database; discovery's `eligibleAmong`
+applies preferences, dealbreakers, blocks and bans, and the profiles module builds every returned card through
+`getCardsFor`, so a private profile shows only its preview card. A filter matches only on fields the searcher could see
+on that person. Results rank by the number of matching filters with an `HMAC(searcher|target|day)` tie-break, never
+alphabetical; no response carries a count. Like goes through `matching.searchLike` (`swipes.source='search'`) and always
+answers `ok`. The activity log keeps a keyed hash of the filter shape and at most three target ids for 30 days (no
+query text anywhere); four abuse patterns feed an admin queue and, repeated, an automatic Phase 18 restriction
+(`feature='search'`). Flags `search.v1` and `search.cross_college` are off in production. Details: ADRs 0087 to 0094,
+`apps/api/src/modules/search/README.md`, `docs/runbooks/search.md`.
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions

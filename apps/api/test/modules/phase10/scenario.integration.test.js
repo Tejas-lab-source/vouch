@@ -215,6 +215,7 @@ describe('full backend scenario: sign-up → profile → photos → deck → mat
       'profiles',
       'radar',
       'safety',
+      'search',
     ]);
     await eventually(async () => {
       const rows = await b.infra.admin`SELECT module FROM platform.deletion_tasks

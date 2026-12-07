@@ -38,6 +38,8 @@ const EXTRA_GRANTS = new Map([
   ['clubs platform.pii_access_log', ['INSERT']],
   // Phase 19 (ADR 0073): an admin's reveal of a Gossip author is logged here.
   ['gossip platform.pii_access_log', ['INSERT']],
+  // Phase 21 (ADR 0092): the audited anomaly detail view is logged here.
+  ['search platform.pii_access_log', ['INSERT']],
 ]);
 
 /** Tables whose rows may be added and purged but never edited. */

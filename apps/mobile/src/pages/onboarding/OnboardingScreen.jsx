@@ -8,8 +8,10 @@ import {
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton, Text, useTheme, Wordmark } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { OnboardingSearchChoice } from '../../features/search/OnboardingSearchChoice.jsx';
 import { OnboardingPrivacyChoice } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
 import {
@@ -56,6 +58,8 @@ export function OnboardingScreen() {
   const router = useRouter();
   const onboarding = useOnboarding();
   const { step, profile } = onboarding;
+  // Phase 21: with `search.v1` on, the discoverability choice is required before finishing.
+  const [searchChosen, setSearchChosen] = useState(true);
   if (onboarding.isLoading || !profile || !step) return <Skeleton height={32} />;
   if (step === 'done') {
     return (
@@ -119,7 +123,7 @@ export function OnboardingScreen() {
             <Button
               title={t('onboarding.upgrade.action')}
               loading={onboarding.finishing}
-              disabled={incomplete}
+              disabled={incomplete || !searchChosen}
               onPress={finish}
             />
           </View>
@@ -154,6 +158,10 @@ export function OnboardingScreen() {
         {step === 'summary' ? (
           <View style={{ gap: space[3] }}>
             <OnboardingPrivacyChoice />
+            <OnboardingSearchChoice onState={setSearchChosen} />
+            {searchChosen ? null : (
+              <Text accessibilityRole="alert">{t('onboarding.search.needed')}</Text>
+            )}
             <Text>{t('onboarding.summary.body')}</Text>
             {incomplete ? (
               <>

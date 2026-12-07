@@ -27,6 +27,14 @@ const MODULE_GAUGES = new Map([
   ['vouch_radar_nearby_total', '../../src/modules/radar/application/radar.js'],
   ['vouch_radar_pings_total', '../../src/modules/radar/application/radar.js'],
   ['vouch_radar_anomalies_total', '../../src/modules/radar/application/radar.js'],
+  // Phase 21 (ADRs 0087–0094)
+  ['vouch_search_requests_total', '../../src/modules/search/application/search.js'],
+  ['vouch_search_likes_total', '../../src/modules/search/application/search.js'],
+  ['vouch_search_matches_total', '../../src/modules/search/application/search.js'],
+  ['vouch_search_anomalies_total', '../../src/modules/search/application/search.js'],
+  ['vouch_search_restrictions_total', '../../src/modules/search/application/search.js'],
+  ['vouch_search_anomaly_queue', '../../src/modules/search/application/search.js'],
+  ['vouch_search_people', '../../src/modules/search/application/search.js'],
   // Phase 19
   ['vouch_gossip_posts_total', '../../src/modules/gossip/application/posts.js'],
   ['vouch_gossip_moderation_total', '../../src/modules/gossip/application/posts.js'],
@@ -169,6 +177,8 @@ describe('Grafana as code (Phase 15)', () => {
       'Radar nearby p95 above 800 ms',
       'Radar 5xx above 2%',
       'Radar restriction review queue above 10',
+      'Search p95 above 800 ms',
+      'Search anomaly review queue above 10',
     ]) {
       expect(titles).toContain(needed);
     }
@@ -201,7 +211,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(15);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(16);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

@@ -9,6 +9,7 @@ import {
   ReportReason,
 } from '../common/codes.js';
 import { Message, PhotoUrls, ProfileCard } from '../common/entities.js';
+import { Discoverability } from '../common/search.js';
 import {
   AuditEntryId,
   BanId,
@@ -311,6 +312,9 @@ export const AdminUserView = z.strictObject({
     .nullable()
     .optional()
     .describe('Phase 20: the profile’s mode and preview fields (staff always see everything).'),
+  searchDiscoverability: Discoverability.nullable()
+    .optional()
+    .describe('Phase 21: who may find the person in Search (null until they choose).'),
   collegeName: z.string().min(1).max(200),
   createdAt: Timestamp,
   reportsReceived: z.int().min(0),

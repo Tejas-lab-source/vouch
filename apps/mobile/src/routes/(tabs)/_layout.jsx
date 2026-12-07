@@ -7,6 +7,7 @@ import {
   Heart,
   MessageCircle,
   Newspaper,
+  Search,
   ShieldCheck,
   Skeleton,
   UserRound,
@@ -33,6 +34,7 @@ const TAB_ICONS = new Map([
   ['index', Heart],
   ['feed', Newspaper],
   ['radar', ShieldCheck],
+  ['search', Search],
   ['gossip', Coffee],
   ['matches', Users],
   ['chats', MessageCircle],
@@ -73,27 +75,29 @@ function OnboardedTabs() {
           headerShown: false,
         }}
       >
-        {['index', 'feed', 'radar', 'gossip', 'matches', 'chats', 'profile'].map((name) => {
-          const tab = tabs.find((item) => item.id === name);
-          const Glyph = TAB_ICONS.get(name) ?? Heart;
-          return (
-            <Tabs.Screen
-              key={name}
-              name={name}
-              options={{
-                title: tab
-                  ? name === 'gossip'
-                    ? gossipName
-                    : t(/** @type {any} */ (tab.props?.labelKey))
-                  : name,
-                href: visible.has(name) ? undefined : null,
-                tabBarIcon: ({ color }) => (
-                  <Glyph size={24} color={color} strokeWidth={icon.strokeWidth} />
-                ),
-              }}
-            />
-          );
-        })}
+        {['index', 'feed', 'radar', 'search', 'gossip', 'matches', 'chats', 'profile'].map(
+          (name) => {
+            const tab = tabs.find((item) => item.id === name);
+            const Glyph = TAB_ICONS.get(name) ?? Heart;
+            return (
+              <Tabs.Screen
+                key={name}
+                name={name}
+                options={{
+                  title: tab
+                    ? name === 'gossip'
+                      ? gossipName
+                      : t(/** @type {any} */ (tab.props?.labelKey))
+                    : name,
+                  href: visible.has(name) ? undefined : null,
+                  tabBarIcon: ({ color }) => (
+                    <Glyph size={24} color={color} strokeWidth={icon.strokeWidth} />
+                  ),
+                }}
+              />
+            );
+          },
+        )}
       </Tabs>
     </MatchMomentProvider>
   );

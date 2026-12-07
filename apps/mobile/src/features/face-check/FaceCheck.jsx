@@ -17,9 +17,10 @@ import { loadFaceLiveness } from '../../../modules/face-liveness/src/index.js';
  *   start: () => Promise<{ faceCheckId: string, sessionId: string, provider: 'dev' | 'rekognition', credentials: any }>,
  *   finish: (input: { id: string, simulate?: 'pass' | 'spoof' | 'other_face' }) => Promise<{ status: 'passed' | 'failed', attemptsLeftToday: number }>,
  *   webLink: () => Promise<{ url: string }>,
+ *   onPassed?: () => void,
  * }} props
  */
-export function FaceCheck({ start, finish, webLink }) {
+export function FaceCheck({ start, finish, webLink, onPassed }) {
   const { space } = useTheme();
   const [nativeModule] = useState(() => loadFaceLiveness());
   const [message, setMessage] = useState(/** @type {string | null} */ (null));
@@ -47,7 +48,8 @@ export function FaceCheck({ start, finish, webLink }) {
       else if (outcome.kind === 'fallback') {
         setFallback(true);
         if (outcome.reason === 'error') setMessage(t('verify.face.error'));
-      } else if (outcome.kind === 'failed') {
+      } else if (outcome.kind === 'passed') onPassed?.();
+      else if (outcome.kind === 'failed') {
         setMessage(t('verify.face.failed', { left: outcome.attemptsLeftToday }));
       }
     });
@@ -59,7 +61,7 @@ export function FaceCheck({ start, finish, webLink }) {
       setDevCheck(null);
       if (result.status !== 'passed') {
         setMessage(t('verify.face.failed', { left: result.attemptsLeftToday }));
-      }
+      } else onPassed?.();
     });
 
   const web = () =>
