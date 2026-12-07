@@ -7,9 +7,10 @@ import {
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Illustration, Skeleton, Wordmark } from '@vouch/ui-web';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { OnboardingPrivacyChoice } from '../../features/profile-privacy/ProfilePrivacy.jsx';
+import { OnboardingSearchChoice } from '../../features/search/OnboardingSearchChoice.jsx';
 import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
 import {
   AgeRangeForm,
@@ -54,6 +55,8 @@ export function OnboardingPage() {
   const navigate = useNavigate();
   const heading = useRef(/** @type {HTMLHeadingElement | null} */ (null));
   const { step, profile } = onboarding;
+  // Phase 21: with `search.v1` on, the discoverability choice is required before finishing.
+  const [searchChosen, setSearchChosen] = useState(true);
 
   // Move focus to the new step's heading, so screen readers announce it.
   useEffect(() => {
@@ -149,6 +152,8 @@ export function OnboardingPage() {
       {step === 'summary' ? (
         <>
           <OnboardingPrivacyChoice />
+          <OnboardingSearchChoice onState={setSearchChosen} />
+          {searchChosen ? null : <p role="status">{t('onboarding.search.needed')}</p>}
           <p>{t('onboarding.summary.body')}</p>
           {(profile.missingRequirements?.length ?? 0) > 0 ? (
             <>
@@ -164,7 +169,7 @@ export function OnboardingPage() {
           <Button
             block
             loading={onboarding.finishing}
-            disabled={(profile.missingRequirements?.length ?? 0) > 0}
+            disabled={(profile.missingRequirements?.length ?? 0) > 0 || !searchChosen}
             onClick={finish}
           >
             {t('onboarding.summary.action')}

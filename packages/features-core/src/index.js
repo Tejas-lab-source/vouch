@@ -135,6 +135,7 @@ export {
 } from './safety/index.js';
 export { useScreenshotWarning } from './safety/screenshot.js';
 /** @typedef {import('./safety/screenshot.js').ScreenshotSubscribe} ScreenshotSubscribe */
+/** @typedef {import('./search/index.js').SearchForm} SearchForm */
 export {
   minutesToTime,
   timeToMinutes,
@@ -209,6 +210,24 @@ export {
   useUpdateRadarSettings,
   useWave,
 } from './radar/index.js';
+// Phase 21: People Search.
+export {
+  DISCOVERABILITY_OPTIONS,
+  nameLetters,
+  SEARCH_CLIENT_LIMITS,
+  SEARCH_FLAG,
+  searchErrorKind,
+  searchIsAllowed,
+  searchKeys,
+  searchViewState,
+  toSearchQuery,
+  useSearchEnabled,
+  useSearchFilters,
+  useSearchLike,
+  useSearchPeople,
+  useSearchSettings,
+  useUpdateSearchSettings,
+} from './search/index.js';
 // Phase 19: Gossip.
 export {
   GOSSIP_FLAG,
