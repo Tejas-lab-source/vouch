@@ -7,90 +7,90 @@ const rowsOf = (rows) => /** @type {any[]} */ (rows);
 const eventOf = (r) =>
   r && {
     id: r.id,
-    hostId: r.host_id,
-    collegeId: r.college_id,
+    hostId: r.hostId,
+    collegeId: r.collegeId,
     category: r.category,
     tier: r.tier,
     title: r.title,
     description: r.description,
     rules: r.rules,
-    startsAt: r.starts_at,
-    endsAt: r.ends_at,
-    venueType: r.venue_type,
-    localityId: r.locality_id,
+    startsAt: r.startsAt,
+    endsAt: r.endsAt,
+    venueType: r.venueType,
+    localityId: r.localityId,
     area: r.area,
     city: r.city,
-    publicAddress: r.public_address,
-    addressSealed: r.address_sealed,
+    publicAddress: r.publicAddress,
+    addressSealed: r.addressSealed,
     capacity: r.capacity,
-    costKind: r.cost_kind,
-    costAmount: r.cost_amount,
+    costKind: r.costKind,
+    costAmount: r.costAmount,
     alcohol: r.alcohol,
-    minAge: r.min_age,
-    womenOnly: r.women_only,
+    minAge: r.minAge,
+    womenOnly: r.womenOnly,
     audience: r.audience,
-    autoApprove: r.auto_approve,
-    coverUploadId: r.cover_upload_id,
-    coverKey400: r.cover_key400,
-    coverKey1080: r.cover_key1080,
+    autoApprove: r.autoApprove,
+    coverUploadId: r.coverUploadId,
+    coverKey400: r.coverKey400,
+    coverKey1080: r.coverKey1080,
     status: r.status,
-    reviewNote: r.review_note,
-    approvedBy: r.approved_by,
-    cancelledReason: r.cancelled_reason,
-    disabledAt: r.disabled_at,
-    remindedAt: r.reminded_at,
-    ratingPromptedAt: r.rating_prompted_at,
-    addressNoticedAt: r.address_noticed_at,
-    addressPurgedAt: r.address_purged_at,
-    createdAt: r.created_at,
-    updatedAt: r.updated_at,
+    reviewNote: r.reviewNote,
+    approvedBy: r.approvedBy,
+    cancelledReason: r.cancelledReason,
+    disabledAt: r.disabledAt,
+    remindedAt: r.remindedAt,
+    ratingPromptedAt: r.ratingPromptedAt,
+    addressNoticedAt: r.addressNoticedAt,
+    addressPurgedAt: r.addressPurgedAt,
+    createdAt: r.createdAt,
+    updatedAt: r.updatedAt,
   };
 
 /** @param {any} r */
 const applicationOf = (r) =>
   r && {
     id: r.id,
-    userId: r.user_id,
-    hostType: r.host_type,
+    userId: r.userId,
+    hostType: r.hostType,
     status: r.status,
     bio: r.bio,
     categories: r.categories,
-    agreementVersion: r.agreement_version,
-    agreementAcceptedAt: r.agreement_accepted_at,
-    orgName: r.org_name,
-    orgContactSealed: r.org_contact_sealed,
-    orgRegistrationSealed: r.org_registration_sealed,
-    documentKey: r.document_key,
-    decisionReason: r.decision_reason,
-    decidedBy: r.decided_by,
-    decidedAt: r.decided_at,
-    createdAt: r.created_at,
+    agreementVersion: r.agreementVersion,
+    agreementAcceptedAt: r.agreementAcceptedAt,
+    orgName: r.orgName,
+    orgContactSealed: r.orgContactSealed,
+    orgRegistrationSealed: r.orgRegistrationSealed,
+    documentKey: r.documentKey,
+    decisionReason: r.decisionReason,
+    decidedBy: r.decidedBy,
+    decidedAt: r.decidedAt,
+    createdAt: r.createdAt,
   };
 
 /** @param {any} r */
 const hostOf = (r) =>
   r && {
-    userId: r.user_id,
-    hostType: r.host_type,
+    userId: r.userId,
+    hostType: r.hostType,
     bio: r.bio,
     categories: r.categories,
-    agreementVersion: r.agreement_version,
-    orgName: r.org_name,
-    approvedAt: r.approved_at,
-    pausedAt: r.paused_at,
+    agreementVersion: r.agreementVersion,
+    orgName: r.orgName,
+    approvedAt: r.approvedAt,
+    pausedAt: r.pausedAt,
   };
 
 /** @param {any} r */
 const joinOf = (r) =>
   r && {
-    eventId: r.event_id,
-    userId: r.user_id,
+    eventId: r.eventId,
+    userId: r.userId,
     status: r.status,
-    hideMe: r.hide_me,
+    hideMe: r.hideMe,
     attended: r.attended,
-    safetyTipsAt: r.safety_tips_at,
-    requestedAt: r.requested_at,
-    decidedAt: r.decided_at,
+    safetyTipsAt: r.safetyTipsAt,
+    requestedAt: r.requestedAt,
+    decidedAt: r.decidedAt,
   };
 
 /**
@@ -105,11 +105,11 @@ export function createEventsStores(tx) {
         rowsOf(await tx`SELECT * FROM events.categories ORDER BY sort_order, key`).map((r) => ({
           key: r.key,
           label: r.label,
-          labelHi: r.label_hi,
+          labelHi: r.labelHi,
           emoji: r.emoji,
           tier: r.tier,
           enabled: r.enabled,
-          sortOrder: r.sort_order,
+          sortOrder: r.sortOrder,
         })),
       /** @param {string} key */
       find: async (key) => {
@@ -118,11 +118,11 @@ export function createEventsStores(tx) {
           ? {
               key: r.key,
               label: r.label,
-              labelHi: r.label_hi,
+              labelHi: r.labelHi,
               emoji: r.emoji,
               tier: r.tier,
               enabled: r.enabled,
-              sortOrder: r.sort_order,
+              sortOrder: r.sortOrder,
             }
           : null;
       },
@@ -193,7 +193,7 @@ export function createEventsStores(tx) {
       activeIds: async (since, limit) =>
         rowsOf(
           await tx`SELECT DISTINCT host_id FROM events.events WHERE created_at >= ${since} LIMIT ${limit}`,
-        ).map((r) => /** @type {string} */ (r.host_id)),
+        ).map((r) => /** @type {string} */ (r.hostId)),
       /** @param {string} userId */
       erase: async (userId) => {
         await tx`DELETE FROM events.hosts WHERE user_id = ${userId}`;
@@ -306,7 +306,7 @@ export function createEventsStores(tx) {
       /** The sealed address, read only by the reveal path and the host's own edit. @param {string} id */
       sealedAddress: async (id) => {
         const [r] = rowsOf(await tx`SELECT address_sealed FROM events.events WHERE id = ${id}`);
-        return r?.address_sealed ?? null;
+        return r?.addressSealed ?? null;
       },
       /** @param {string} id @param {Record<string, any>} f */
       update: async (id, f) => {
@@ -468,7 +468,7 @@ export function createEventsStores(tx) {
           id: r.id,
           title: r.title,
           category: r.category,
-          startsAt: r.starts_at,
+          startsAt: r.startsAt,
           status: r.status,
         })),
       /** Live, upcoming, visible-looking events for the feed. @param {{ now: Date, until: Date, tiers: string[], collegeId: string, city?: string, womenOk: boolean, limit: number }} q */
@@ -491,7 +491,7 @@ export function createEventsStores(tx) {
                 AND created_at < now() - interval '24 hours')::int AS high_risk_overdue
             FROM events.events`,
         );
-        return { pending: r?.pending ?? 0, highRiskOverdue: r?.high_risk_overdue ?? 0 };
+        return { pending: r?.pending ?? 0, highRiskOverdue: r?.highRiskOverdue ?? 0 };
       },
     },
 
@@ -549,7 +549,7 @@ export function createEventsStores(tx) {
           rowsOf(
             await tx`SELECT event_id, count(*)::int AS n FROM events.joins
               WHERE event_id = ANY(${ids}) AND status = 'approved' GROUP BY event_id`,
-          ).map((r) => [/** @type {string} */ (r.event_id), /** @type {number} */ (r.n)]),
+          ).map((r) => [/** @type {string} */ (r.eventId), /** @type {number} */ (r.n)]),
         ),
       /** The viewer's own request on many events. @param {string} userId @param {string[]} ids */
       statusesOf: async (userId, ids) =>
@@ -557,7 +557,7 @@ export function createEventsStores(tx) {
           rowsOf(
             await tx`SELECT event_id, status FROM events.joins
               WHERE user_id = ${userId} AND event_id = ANY(${ids})`,
-          ).map((r) => [/** @type {string} */ (r.event_id), /** @type {string} */ (r.status)]),
+          ).map((r) => [/** @type {string} */ (r.eventId), /** @type {string} */ (r.status)]),
         ),
       /** @param {{ eventId: string, status: string, afterRequested?: Date, afterUser?: string, limit: number }} q */
       list: async ({ eventId, status, afterRequested, afterUser, limit }) =>
@@ -587,7 +587,7 @@ export function createEventsStores(tx) {
           await tx`SELECT j.event_id FROM events.joins j JOIN events.events e ON e.id = j.event_id
             WHERE j.user_id = ${userId} AND j.status IN ('requested', 'waitlisted', 'approved')
               AND e.ends_at > now()`,
-        ).map((r) => /** @type {string} */ (r.event_id)),
+        ).map((r) => /** @type {string} */ (r.eventId)),
       /** How often hosts marked this person a no-show for THIS host's events. @param {string} hostId @param {string[]} userIds */
       noShowsFor: async (hostId, userIds) =>
         new Map(
@@ -596,7 +596,7 @@ export function createEventsStores(tx) {
               JOIN events.events e ON e.id = j.event_id
               WHERE e.host_id = ${hostId} AND j.user_id = ANY(${userIds}) AND j.attended = false
               GROUP BY j.user_id`,
-          ).map((r) => [/** @type {string} */ (r.user_id), /** @type {number} */ (r.n)]),
+          ).map((r) => [/** @type {string} */ (r.userId), /** @type {number} */ (r.n)]),
         ),
       /** @param {string} userId */
       erase: async (userId) => {
@@ -621,8 +621,8 @@ export function createEventsStores(tx) {
             ORDER BY at, id LIMIT ${limit}`,
         ).map((r) => ({
           id: r.id,
-          eventId: r.event_id,
-          userId: r.user_id,
+          eventId: r.eventId,
+          userId: r.userId,
           role: r.role,
           at: r.at,
         })),
@@ -644,10 +644,10 @@ export function createEventsStores(tx) {
       /** @param {string} userId */
       ofUser: async (userId) =>
         rowsOf(await tx`SELECT * FROM events.ratings WHERE user_id = ${userId}`).map((r) => ({
-          eventId: r.event_id,
+          eventId: r.eventId,
           stars: r.stars,
           tags: r.tags,
-          at: r.created_at,
+          at: r.createdAt,
         })),
       /** @param {string} userId */
       anonymise: async (userId) => {
@@ -689,7 +689,7 @@ export function createEventsStores(tx) {
             count(*) FILTER (WHERE kind = 'felt_unsafe' AND created_at < now() - interval '2 hours')::int AS unsafe_overdue
             FROM events.rating_flags WHERE status = 'open'`,
         );
-        return { open: r?.n ?? 0, unsafeOverdue: r?.unsafe_overdue ?? 0 };
+        return { open: r?.n ?? 0, unsafeOverdue: r?.unsafeOverdue ?? 0 };
       },
     },
 
@@ -698,7 +698,7 @@ export function createEventsStores(tx) {
       find: async (userId) => {
         const [r] = rowsOf(await tx`SELECT * FROM events.settings WHERE user_id = ${userId}`);
         return r
-          ? { hideFromFeed: r.hide_from_feed, trustedContactSealed: r.trusted_contact_sealed }
+          ? { hideFromFeed: r.hideFromFeed, trustedContactSealed: r.trustedContactSealed }
           : null;
       },
       /** @param {string} userId @param {boolean} hide @param {Buffer | null} sealed @param {Date} at */
@@ -716,7 +716,7 @@ export function createEventsStores(tx) {
       hidersAmong: async (ids) =>
         rowsOf(
           await tx`SELECT user_id FROM events.settings WHERE user_id = ANY(${ids}) AND hide_from_feed`,
-        ).map((r) => /** @type {string} */ (r.user_id)),
+        ).map((r) => /** @type {string} */ (r.userId)),
     },
 
     // Published views of other modules (read only).
@@ -730,11 +730,11 @@ export function createEventsStores(tx) {
         return r
           ? {
               id: r.id,
-              publicId: r.public_id,
-              collegeId: r.college_id,
-              createdAt: r.created_at,
+              publicId: r.publicId,
+              collegeId: r.collegeId,
+              createdAt: r.createdAt,
               active: r.active,
-              phoneVerified: r.phone_verified,
+              phoneVerified: r.phoneVerified,
             }
           : null;
       },
@@ -743,14 +743,14 @@ export function createEventsStores(tx) {
         new Map(
           rowsOf(
             await tx`SELECT id, public_id FROM identity.events_users_v WHERE public_id = ANY(${publicIds})`,
-          ).map((r) => [/** @type {string} */ (r.public_id), /** @type {string} */ (r.id)]),
+          ).map((r) => [/** @type {string} */ (r.publicId), /** @type {string} */ (r.id)]),
         ),
       /** @param {string[]} ids */
       publicIdsOf: async (ids) =>
         new Map(
           rowsOf(
             await tx`SELECT id, public_id FROM identity.events_users_v WHERE id = ANY(${ids})`,
-          ).map((r) => [/** @type {string} */ (r.id), /** @type {string} */ (r.public_id)]),
+          ).map((r) => [/** @type {string} */ (r.id), /** @type {string} */ (r.publicId)]),
         ),
       /** @param {string} userId */
       facePassed: async (userId) =>
@@ -787,12 +787,12 @@ export function createEventsStores(tx) {
 function flagOf(r) {
   return {
     id: r.id,
-    eventId: r.event_id,
-    hostId: r.host_id,
+    eventId: r.eventId,
+    hostId: r.hostId,
     kind: r.kind,
     stars: r.stars,
     note: r.note,
     status: r.status,
-    createdAt: r.created_at,
+    createdAt: r.createdAt,
   };
 }

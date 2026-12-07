@@ -33,7 +33,7 @@ export function eventsHelpers(b) {
   /** The one locality the tests use. */
   async function locality() {
     if (!localityId) {
-      localityId = randomUUID();
+      localityId = b.app.platform.newId();
       await sql`INSERT INTO events.localities (id, city, name) VALUES (${localityId}, 'Pune', 'Kothrud')`;
     }
     return localityId;
@@ -124,7 +124,7 @@ export function eventsHelpers(b) {
 
   /** @param {{ token: string }} user @param {Record<string, unknown>} [over] */
   async function create(user, over = {}) {
-    const eventId = randomUUID();
+    const eventId = b.app.platform.newId();
     const res = await b.call('POST', '/v1/events', {
       token: user.token,
       headers: { 'idempotency-key': eventId },

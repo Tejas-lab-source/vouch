@@ -97,7 +97,7 @@ export function makeCommon(deps) {
       safety.blockPolicy.blockedAmong(viewer.id, [event.hostId]),
       safety.bannedAmong([event.hostId]),
     ]);
-    return blocked.length === 0 && banned.length === 0;
+    return blocked.size === 0 && banned.size === 0;
   }
 
   /** @param {string[]} userIds */

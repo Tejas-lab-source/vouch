@@ -27,6 +27,7 @@ describe('privacy: export completeness and consent (Phase 14)', () => {
         'chat',
         'clubs',
         'discovery',
+        'events',
         'gossip',
         'matching',
         'media',

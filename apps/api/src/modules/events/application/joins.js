@@ -247,7 +247,7 @@ export function makeJoins(deps, common, events) {
             tally.waitlisted += 1;
           } else {
             // A banned person is never approved.
-            if ((await safety.bannedAmong([userId])).length > 0) {
+            if ((await safety.bannedAmong([userId])).size > 0) {
               tally.skipped += 1;
               continue;
             }

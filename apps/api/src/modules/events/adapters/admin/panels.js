@@ -7,7 +7,7 @@
  */
 export const eventsPanels = [
   {
-    id: 'events.hostApplications',
+    id: 'events.host-applications',
     module: 'events',
     title: 'Events: host applications',
     roles: ['moderator', 'admin'],
@@ -107,7 +107,7 @@ export const eventsPanels = [
     ],
   },
   {
-    id: 'events.ratingFlags',
+    id: 'events.rating-flags',
     module: 'events',
     title: 'Events: "felt unsafe" and rating flags',
     roles: ['moderator', 'admin'],
@@ -133,7 +133,7 @@ export const eventsPanels = [
         noteField: 'note',
       },
       {
-        id: 'resolvePause',
+        id: 'resolve_pause',
         label: 'Resolve and pause the host',
         endpoint: 'adminResolveEventRatingFlag',
         body: { pauseHost: true },

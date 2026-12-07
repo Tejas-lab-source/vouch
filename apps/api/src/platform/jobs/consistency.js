@@ -36,6 +36,12 @@ export const USER_DATA = Object.freeze([
   ['search.settings', 'user_id'],
   ['search.activity', 'user_id'],
   ['search.anomalies', 'user_id'],
+  // Phase 23 (ADR 0111): hosts, applications, join requests and settings are erased; the
+  // ratings and address-access log are kept (see the user-data exemptions).
+  ['events.hosts', 'user_id'],
+  ['events.host_applications', 'user_id'],
+  ['events.joins', 'user_id'],
+  ['events.settings', 'user_id'],
   ['safety.reporter_standing', 'user_id'],
   ['safety.verification_requests', 'user_id'],
   ['matching.swipes', 'swiper_id'],

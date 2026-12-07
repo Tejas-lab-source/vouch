@@ -48,6 +48,14 @@ const EXEMPT = new Map([
     'kept only for a request that became a grant (same period); others erased at deletion',
   ],
   [
+    'events.ratings.user_id',
+    'ratings are kept for host safety (ADR 0111); the free-text note is erased with the account',
+  ],
+  [
+    'events.address_access_log.user_id',
+    'who opened a private address is kept for safety investigations (ADR 0107), then purged',
+  ],
+  [
     'safety.face_templates.user_id',
     'face vectors kept only while a ban is active (ban evasion); deleted on unban',
   ],

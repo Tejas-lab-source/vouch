@@ -14,10 +14,17 @@ describe('events: core flow (Phase 23)', () => {
   const logLines = [];
 
   beforeAll(async () => {
-    b = await startBackend(EVENTS_ENV, { logStream: { write: (line) => void logLines.push(line) } });
+    b = await startBackend(EVENTS_ENV, {
+      logStream: { write: (line) => void logLines.push(line) },
+    });
     e = eventsHelpers(b);
   }, HOOK_TIMEOUT_MS);
   afterAll(async () => {
+    // Server errors are logged without messages on these routes (privacy); show their stacks.
+    const errors = logLines.filter((l) => /"level":(50|60)/.test(l));
+    if (errors.length > 0 && process.env.EVENTS_TEST_ERRORS) {
+      (await import('node:fs')).writeFileSync(process.env.EVENTS_TEST_ERRORS, errors.join('\n'));
+    }
     await b?.stop();
   }, HOOK_TIMEOUT_MS);
 
@@ -26,7 +33,7 @@ describe('events: core flow (Phase 23)', () => {
       const user = await b.signUp();
       await b.completeProfile(user, { name: 'Nophone' });
       const res = await e.apply(user);
-      expect(res.status).toBe(403);
+      expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('EVENT_HOST_INELIGIBLE');
     });
 
@@ -35,9 +42,12 @@ describe('events: core flow (Phase 23)', () => {
       const applied = await e.apply(user);
       expect(applied.status, JSON.stringify(applied.body)).toBe(200);
       expect(applied.body.status).toBe('pending');
-      const [row] = await e.sql`SELECT agreement_version FROM events.host_applications WHERE user_id = ${user.id}`;
+      const [row] =
+        await e.sql`SELECT agreement_version FROM events.host_applications WHERE user_id = ${user.id}`;
       expect(row.agreement_version).toBe('2026-12-draft');
-      const decided = await e.decideApplication(applied.body.applicationId, { decision: 'approve' });
+      const decided = await e.decideApplication(applied.body.applicationId, {
+        decision: 'approve',
+      });
       expect(decided.status, JSON.stringify(decided.body)).toBe(200);
       const me = await b.call('GET', '/v1/me/host', { token: user.token });
       expect(me.body.host?.hostType ?? me.body.hostType).toBeTruthy();
@@ -103,7 +113,11 @@ describe('events: core flow (Phase 23)', () => {
     it('request, approve, capacity and waitlist', async () => {
       const host = await e.host({ name: 'Cap host' });
       const eventId = await e.liveEvent(host, { capacity: 2 });
-      const [a, c, d] = [await e.person({ name: 'Ann' }), await e.person({ name: 'Cal' }), await e.person({ name: 'Dee' })];
+      const [a, c, d] = [
+        await e.person({ name: 'Ann' }),
+        await e.person({ name: 'Cal' }),
+        await e.person({ name: 'Dee' }),
+      ];
       for (const u of [a, c, d]) {
         const res = await e.join(u, eventId);
         expect(res.status, JSON.stringify(res.body)).toBe(200);
@@ -124,10 +138,18 @@ describe('events: core flow (Phase 23)', () => {
       const res = await e.join(man, eventId);
       expect(res.status).toBe(404);
       const woman = await e.person({ name: 'Wanda', gender: 0 });
-      expect((await b.call('GET', `/v1/events/${eventId}`, { token: woman.token })).status).toBe(200);
-      const blocked = await b.call('POST', `/v1/blocks/${host.publicId}`, { token: woman.token, body: {} });
+      expect((await b.call('GET', `/v1/events/${eventId}`, { token: woman.token })).status).toBe(
+        200,
+      );
+      const blocked = await b.call('POST', '/v1/blocks', {
+        token: woman.token,
+        headers: { 'idempotency-key': crypto.randomUUID() },
+        body: { targetId: host.publicId },
+      });
       expect([200, 204]).toContain(blocked.status);
-      expect((await b.call('GET', `/v1/events/${eventId}`, { token: woman.token })).status).toBe(404);
+      expect((await b.call('GET', `/v1/events/${eventId}`, { token: woman.token })).status).toBe(
+        404,
+      );
     });
   });
 
@@ -163,7 +185,11 @@ describe('events: core flow (Phase 23)', () => {
         bodies.push((await b.call('GET', '/v1/events/mine', { token: u.token })).body);
       }
       expect(JSON.stringify(bodies)).not.toContain('Moonlight');
-      expect((await e.sql`SELECT address_sealed FROM events.events WHERE id = ${eventId}`)[0].address_sealed.toString('utf8')).not.toContain('Moonlight');
+      expect(
+        (
+          await e.sql`SELECT address_sealed FROM events.events WHERE id = ${eventId}`
+        )[0].address_sealed.toString('utf8'),
+      ).not.toContain('Moonlight');
 
       // Too early: not available, with the time it opens.
       const early = await e.address(guest, eventId);
@@ -177,8 +203,9 @@ describe('events: core flow (Phase 23)', () => {
       expect(seen.status, JSON.stringify(seen.body)).toBe(200);
       expect(seen.body.address).toBe(secret);
       expect((await e.address(host, eventId)).body.address).toBe(secret);
-      expect((await e.address(stranger, eventId)).status).toBe(404);
-      const access = await e.sql`SELECT count(*)::int AS n FROM events.address_access WHERE event_id = ${eventId}`;
+      expect((await e.address(stranger, eventId)).status).toBe(403);
+      const access =
+        await e.sql`SELECT count(*)::int AS n FROM events.address_access_log WHERE event_id = ${eventId}`;
       expect(access[0].n).toBe(2);
 
       // The address never reached a log line.

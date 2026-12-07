@@ -36,7 +36,7 @@ export function makeHosts(deps, common, events) {
     ]);
     const ageDays = user ? Math.floor((now.getTime() - user.createdAt.getTime()) / DAY_MS) : 0;
     const goodStanding =
-      banned.length === 0 && upheld === 0 && restricted.every((r) => r.length === 0);
+      banned.size === 0 && upheld === 0 && restricted.every((r) => r.length === 0);
     /** @type {('verified' | 'face' | 'phone' | 'account_age' | 'good_standing')[]} */
     const missing = [];
     if (!user?.active) missing.push('verified');
