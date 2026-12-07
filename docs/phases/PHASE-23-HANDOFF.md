@@ -17,14 +17,20 @@ Branch `claude/phase-23-events`. Resume with: `continue Phase 23 from PHASE-23-H
 - Gossip `moderateText` API not yet added (use `gossip/application/layer1.js` + fake provider markers).
 - Web/mobile `features.js` flag maps (`apps/web/src/app/features.js`, `apps/mobile/src/app/features.js`) need `events.v1`/`events.private_venues`/`events.trips`.
 
+## Done since (commit b119511, pushed)
+
+- Events module backend complete and wired: `apps/api/src/modules/events/{manifest,api,ports}.js`, `adapters/{wiring,pg/stores,http/routes,admin/panels}.js`, `application/{common,events,joins,hosts,ratings,staff,lifecycle}.js`, `domain/rules.js`; registered in `modules/index.js`; admin module wraps the 12 staff endpoints (`admin/application/admin.js`, `admin/adapters/http/routes.js`, manifest dependsOn `events`); request-log suppression for events routes (`platform/radar-privacy.js`); gossip `moderateText`; safety `event` context/target; notification template `events.notice`.
+- typecheck, lint, prettier, boundaries, contracts:check, db roles/migrations/boot tests green.
+- Integration tests written, NOT yet run/passing: `apps/api/test/modules/events/{helpers,flow.integration.test}.js` (host application, routing, joining, address privacy). The module application layer has never executed: expect bugs; fix them while running these tests (`npx vitest run test/modules/events`).
+- Full API suite was started once after wiring (log /tmp/full1.log, may be gone); re-run and compare.
+
 ## Left (checklist)
 
-1. Migrations: `vouch_events` role + grants (platform), `events` schema, safety widening (reports target/context, `feature_restrictions.feature` CHECK incl. `events_host`), published views (`identity.events_users_v`, `safety.face_passed_v`, `safety.reports_actioned_v`); register role in `platform/db.js`, `test/db/helpers.js`, `scripts/backup.js`.
-2. Gossip `moderateText` API; events module (domain/application/pg/http/admin panels/api/manifest), admin wiring, clubs feed integration, notification templates/consumers (no address), seeds, metrics, log suppression for `/v1/events*` routes.
-3. Backend tests per spec (address privacy, routing matrix, joining, money, ratings, notifications, feed, deletion).
-4. Clients: features-core hooks, i18n en+hi, web, mobile, admin panels.
-5. Metrics/Grafana + alerts, Playwright e2e (incl. private-venue flow), p95 check, runbook `docs/runbooks/events.md`, legal drafts, module README, design-system.md, ARCHITECTURE.md, completion report, PR "Phase 23: Events (flags off)", CI green.
+1. Run + fix the events integration tests; add tests: money/notice, moderation fail-closed, ratings + felt-unsafe, auto-pause/restriction cancel, notifications (no address, prefs), feed caps/flags, deletion/erasure, flags-off (high-risk NOT_FOUND), log hygiene, authz/fixtures coverage.
+2. Clubs feed integration (`events.feedItems`), seeds (sample localities), web/mobile `features.js` flag maps, grafana/metrics registrations (grafana.test.js lists metric names), nightly consistency grants if any.
+3. Clients: features-core hooks, i18n en+hi, web, mobile (+component tests), admin panels in apps/admin.
+4. Metrics/Grafana + alerts, Playwright e2e (incl. private-venue flow with flags on), p95 check, runbook `docs/runbooks/events.md`, legal drafts (DRAFT — pending lawyer review), module README, design-system.md, ARCHITECTURE.md, ADRs as built, ROADMAP/PROGRESS ("Report sent"), completion report, PR "Phase 23: Events (flags off)", CI green.
 
 ## Failing tests
 
-None known at last commit.
+Unknown until the events integration tests run.
