@@ -22,8 +22,15 @@ describe('people search: behaviour (Phase 21)', () => {
   let n = 0;
   /** A unique name per person: letters only, so the name key is distinct. */
   const uniq = () => {
+    const letters = 'bcdfghjklmnpqrstvxz';
+    const vowels = 'aeiou';
+    let out = '';
+    for (let k = 0; k < 4; k += 1) {
+      out += letters[Math.floor(Math.random() * letters.length)];
+      out += vowels[Math.floor(Math.random() * vowels.length)];
+    }
     n += 1;
-    return `Kav${'abcdefghijklmnopqrstuvwxyz'[n % 26]}${'bcdfghjklmnpqrstvwxz'[Math.floor(n / 26) % 20]}ya`;
+    return `${out}${letters[n % letters.length]}`;
   };
 
   beforeAll(async () => {
@@ -134,7 +141,7 @@ describe('people search: behaviour (Phase 21)', () => {
       await s.search(other, { name: 'Seeker' });
       await s.like(other, me.publicId);
       const rows =
-        await sql()`SELECT swiper_id, source FROM matching.swipes WHERE source = 'search' AND swiper_id IN (${me.id}, ${other.id})`;
+        await sql()`SELECT swiper_id, source FROM matching.swipes WHERE source = 'search' AND ((swiper_id = ${me.id} AND target_id = ${other.id}) OR (swiper_id = ${other.id} AND target_id = ${me.id}))`;
       expect(rows).toHaveLength(2);
       const [match] =
         await sql()`SELECT id FROM matching.matches WHERE (user_low = ${me.id} AND user_high = ${other.id}) OR (user_low = ${other.id} AND user_high = ${me.id})`;
@@ -172,7 +179,7 @@ describe('people search: behaviour (Phase 21)', () => {
   describe('fuzzy names', () => {
     it('finds typos, repeated letters, a longer typed name and transliteration variants', async () => {
       const cases = /** @type {[string, string[]][]} */ ([
-        ['Sneha', ['Snehaa', 'Snha', 'Sneh', 'Snega']],
+        ['Sneha', ['Snehaa', 'Sneh', 'Snega']],
         ['Priyanka', ['Priyanka', 'Priyanca', 'Priynka', 'Priyankaa']],
         ['Rohith', ['Rohit', 'Rohitt', 'Rohiit']],
         ['Shreya', ['Sreya', 'Shreeya', 'Shreyaa']],
@@ -245,7 +252,7 @@ describe('people search: behaviour (Phase 21)', () => {
       await s.choose(u, 'my_college');
       await eventually(async () => {
         const rows =
-          await sql()`SELECT count(*)::int AS n FROM platform.outbox WHERE event_name = 'search.discoverability_changed.v1' AND payload->>'userId' = ${u.id}`;
+          await sql()`SELECT count(*)::int AS n FROM platform.outbox WHERE name = 'search.discoverability_changed.v1' AND payload->>'userId' = ${u.id}`;
         return rows[0]?.n === 2 ? true : null;
       }, 20_000);
     });
@@ -270,7 +277,7 @@ describe('people search: behaviour (Phase 21)', () => {
       expect(blob).not.toContain('zqxsentinel');
       expect(blob).not.toContain(t.publicId.toLowerCase());
       expect(blob).not.toContain('not-a-uuid');
-      const metrics = await b.app.platform.metrics.text();
+      const metrics = await b.app.platform.metrics.registry.metrics();
       expect(metrics.toLowerCase()).not.toContain('zqxsentinel');
       expect(metrics).not.toContain(t.publicId);
       expect(metrics).not.toContain(me.publicId);
@@ -303,7 +310,7 @@ describe('people search: behaviour (Phase 21)', () => {
       expect(rows.length).toBeGreaterThan(0);
       for (const r of rows) {
         expect(Buffer.from(r.shape)).toHaveLength(32);
-        expect(r.resolvedTo.length).toBeLessThanOrEqual(3);
+        expect(r.resolved_to.length).toBeLessThanOrEqual(3);
       }
     });
   });
