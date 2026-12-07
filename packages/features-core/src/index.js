@@ -24,11 +24,13 @@ export {
 export {
   lockTeaser,
   PREVIEW_FIELDS,
+  safeReturnTo,
   unavailableKey,
   useProfilePreview,
   useProfilePrivacy,
   useSetProfilePrivacy,
   useSnoozePrivacyPrompt,
+  verifyHref,
 } from './privacy/index.js';
 export {
   CLUB_CATEGORIES,

@@ -1051,6 +1051,8 @@ export const en = Object.freeze({
   'privacy.unavailable.noPhoto': 'Add at least one clear photo of your face to use Private.',
   'privacy.unavailable.noFace':
     'Verify your face first. Private needs a cover photo that matches your verified face.',
+  'privacy.verifyFace': 'Verify your face to go Private',
+  'privacy.verifyBack': 'Back to Privacy settings',
   'privacy.unavailable.noMatch':
     'None of your photos match your verified face. Add a clear photo of your face.',
   'privacy.error.noCover': 'Private needs a cover photo that matches your verified face.',

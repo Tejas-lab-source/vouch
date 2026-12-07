@@ -6,10 +6,12 @@ import {
   useProfilePrivacy,
   useSetProfilePrivacy,
   useSnoozePrivacyPrompt,
+  verifyHref,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Skeleton } from '@vouch/ui-web';
 import { useId, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 
 /**
@@ -20,6 +22,7 @@ import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 export function ModeChoice({ value, onChoose, privateAvailable, unavailableReason, disabled }) {
   const name = useId();
   const reasonId = useId();
+  const here = useLocation().pathname;
   /** @type {Array<{ mode: 'public' | 'private', locked: boolean }>} */
   const options = [
     { mode: 'public', locked: false },
@@ -51,6 +54,11 @@ export function ModeChoice({ value, onChoose, privateAvailable, unavailableReaso
         <p id={reasonId} className="v-field__hint">
           {t(unavailableKey(unavailableReason))}
         </p>
+      ) : null}
+      {unavailableReason === 'no_face_verification' ? (
+        <Link className="v-button v-button--secondary" to={verifyHref(here)}>
+          {t('privacy.verifyFace')}
+        </Link>
       ) : null}
     </fieldset>
   );

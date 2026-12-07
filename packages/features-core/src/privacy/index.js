@@ -122,3 +122,24 @@ export const unavailableKey = (reason) =>
     no_face_verification: 'privacy.unavailable.noFace',
     no_matching_photo: 'privacy.unavailable.noMatch',
   })[reason ?? 'no_photo'];
+
+/**
+ * A same-app path that is safe to return to after another screen finishes (Phase 20 follow-up):
+ * it must start with one slash and carry no scheme, host or backslash. Anything else is null.
+ * @param {unknown} value
+ * @returns {string | null}
+ */
+export function safeReturnTo(value) {
+  if (typeof value !== 'string' || value.length > 200) return null;
+  if (!/^\/(?!\/)[A-Za-z0-9/_\-?=&%.]*$/.test(value)) return null;
+  return value;
+}
+
+/**
+ * The verification screen's address, with the path to come back to once the check is done.
+ * @param {string} returnTo
+ */
+export function verifyHref(returnTo) {
+  const back = safeReturnTo(returnTo);
+  return back ? `/verify?returnTo=${encodeURIComponent(back)}` : '/verify';
+}

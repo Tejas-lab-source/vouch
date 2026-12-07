@@ -1,9 +1,15 @@
 // @ts-check
 import { isOtp } from '@vouch/domain';
-import { errorKey, nextVerificationStep, useVerification } from '@vouch/features-core';
+import {
+  errorKey,
+  nextVerificationStep,
+  safeReturnTo,
+  useVerification,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Input, OtpInput, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
@@ -16,6 +22,12 @@ import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 export function VerifyScreen() {
   const { space } = useTheme();
   const v = useVerification();
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  // Where to go after the check (for example Settings → Privacy); never an outside address.
+  const returnTo = safeReturnTo(
+    Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo,
+  );
   const step = nextVerificationStep(v.status.data);
   return (
     <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4] }}>
@@ -33,12 +45,22 @@ export function VerifyScreen() {
             start={() => v.startFace.mutateAsync()}
             finish={(input) => v.finishFace.mutateAsync(input)}
             webLink={() => v.webLink.mutateAsync()}
+            onPassed={() => {
+              if (returnTo) router.replace(/** @type {any} */ (returnTo));
+            }}
           />
         </View>
       ) : null}
       {step === 'id' ? <IdStep v={v} /> : null}
       {step === 'waiting' ? <Text accessibilityRole="alert">{t('verify.waiting')}</Text> : null}
       {step === 'done' ? <Text accessibilityRole="alert">{t('verify.done')}</Text> : null}
+      {returnTo ? (
+        <Button
+          variant="secondary"
+          title={t('privacy.verifyBack')}
+          onPress={() => router.replace(/** @type {any} */ (returnTo))}
+        />
+      ) : null}
     </ScrollView>
   );
 }

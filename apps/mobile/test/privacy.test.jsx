@@ -36,6 +36,10 @@ vi.mock('react-native', async () => {
     useWindowDimensions: () => ({ width: 400, height: 800 }),
   };
 });
+vi.mock('expo-router', () => ({
+  useRouter: () => ({ push: () => {}, replace: () => {} }),
+  usePathname: () => '/settings/privacy',
+}));
 vi.mock('expo-image', async () => {
   const React = await import('react');
   return { Image: () => React.createElement('img') };
@@ -84,6 +88,19 @@ describe('privacy settings (mobile)', () => {
     );
     expect(html).toMatch(/aria-label="Private"[^>]*disabled/);
     expect(html).toContain('Verify your face first');
+    expect(html).toContain('Verify your face to go Private');
+  });
+
+  it('shows no verify button for other reasons', () => {
+    const html = renderToStaticMarkup(
+      <ModeChoice
+        value="public"
+        onChoose={() => {}}
+        privateAvailable={false}
+        unavailableReason="no_photo"
+      />,
+    );
+    expect(html).not.toContain('Verify your face to go Private');
   });
 });
 

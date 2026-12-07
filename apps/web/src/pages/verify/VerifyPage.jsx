@@ -1,9 +1,15 @@
 // @ts-check
 import { isOtp } from '@vouch/domain';
-import { errorKey, nextVerificationStep, useVerification } from '@vouch/features-core';
+import {
+  errorKey,
+  nextVerificationStep,
+  safeReturnTo,
+  useVerification,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Input, OtpInput, Skeleton } from '@vouch/ui-web';
 import { useId, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
 
 /**
@@ -12,6 +18,10 @@ import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
  */
 export function VerifyPage() {
   const v = useVerification();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  // Where to go after the check (for example Settings → Privacy); never an outside address.
+  const returnTo = safeReturnTo(params.get('returnTo'));
   const step = nextVerificationStep(v.status.data);
   const steps = /** @type {const} */ (['phone', 'reference', 'face', 'id']);
   const index = steps.indexOf(/** @type {any} */ (step));
@@ -36,13 +46,16 @@ export function VerifyPage() {
               finish={({ faceCheckId, simulate }) =>
                 v.finishFace.mutateAsync({ id: faceCheckId, ...(simulate ? { simulate } : {}) })
               }
-              onPassed={() => {}}
+              onPassed={() => {
+                if (returnTo) navigate(returnTo);
+              }}
             />
           </>
         ) : null}
         {step === 'id' ? <IdStep v={v} /> : null}
         {step === 'waiting' ? <p role="status">{t('verify.waiting')}</p> : null}
         {step === 'done' ? <p role="status">{t('verify.done')}</p> : null}
+        {returnTo ? <Link to={returnTo}>{t('privacy.verifyBack')}</Link> : null}
       </section>
     </main>
   );
