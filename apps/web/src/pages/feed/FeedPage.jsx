@@ -3,8 +3,9 @@ import { CLUB_CATEGORIES as CATEGORIES, useClubFeedEnabled, useFeed } from '@vou
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Illustration, Skeleton } from '@vouch/ui-web';
 import { Fragment, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
+import { EventCard } from '../../features/events/EventCard.jsx';
 import { GossipCard } from '../../widgets/gossip/GossipCard.jsx';
 
 /**
@@ -42,6 +43,8 @@ export function FeedPage() {
     scope,
   });
   const gossip = /** @type {any[]} */ (feed.gossip ?? []);
+  const events = /** @type {any[]} */ (feed.events ?? []);
+  const navigate = useNavigate();
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
 
   return (
@@ -108,6 +111,17 @@ export function FeedPage() {
           title={t('feed.empty.title')}
           body={t('feed.empty.body')}
         />
+      ) : null}
+      {events.length > 0 ? (
+        <section aria-label={t('events.feed.title')} className="w-stack">
+          <h2 className="w-subtitle">{t('events.feed.title')}</h2>
+          <ul className="w-list">
+            {events.map((e) => (
+              <EventCard key={e.eventId} event={e} onOpen={() => navigate('/events')} />
+            ))}
+          </ul>
+          <Link to="/events">{t('events.feed.seeAll')}</Link>
+        </section>
       ) : null}
       {feed.pinned.length > 0 ? (
         <section aria-label={t('feed.pinned')} className="w-stack">

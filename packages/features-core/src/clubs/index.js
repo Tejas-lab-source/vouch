@@ -128,6 +128,8 @@ export function useFeed(filters = {}) {
     pinned: pages[0]?.pinned ?? [],
     // Phase 19: approved Gossip posts, first page only, each shown as a distinct card.
     gossip: /** @type {any[]} */ (/** @type {any} */ (pages[0])?.gossip ?? []),
+    // Phase 23: a few upcoming events (first page only; none when I hid them in settings).
+    events: /** @type {any[]} */ (/** @type {any} */ (pages[0])?.events ?? []),
     posts: pages.flatMap((page) => page.items),
   };
 }
