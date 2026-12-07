@@ -59,8 +59,8 @@ describe('people search: visible fields only (Phase 21)', () => {
     [{ college_id: collegeId }] =
       await sql()`SELECT college_id FROM identity.users WHERE id = ${me.id}`;
     const others = { course: 'homeState', homeState: 'course', interests: 'course' };
-    await Promise.all(
-      Object.entries(FIELDS).map(async ([field, { facts }]) => {
+    for (const [field, { facts }] of Object.entries(FIELDS)) {
+      {
         const tag = field.slice(0, 3);
         const group = {
           hidden: await person({ mode: 'private', visible: [], name: `Hid${tag}`, ...facts }),
@@ -83,8 +83,8 @@ describe('people search: visible fields only (Phase 21)', () => {
         await sql()`UPDATE profiles.profiles SET visibility_mode = NULL, visible_fields = '{}'
           WHERE user_id = ${group.unset.id}`;
         people[field] = group;
-      }),
-    );
+      }
+    }
     const allVisible = ['course', 'homeState', 'interests'];
     extra.gradPrivate = await person({
       mode: 'private',

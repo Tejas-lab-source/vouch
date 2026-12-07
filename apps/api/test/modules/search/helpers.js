@@ -35,6 +35,9 @@ export function searchHelpers(b) {
     gender,
     interestedIn,
   } = {}) {
+    // With the privacy flag on, a new profile waits for the person's choice; sign up with it off
+    // (people are public, as migrated) like the privacy tests do.
+    if (/** @type {any} */ (b).flagOn) await /** @type {any} */ (b).flagOn(false);
     const user = await b.signUp();
     await b.completeProfile(user, {
       name,
