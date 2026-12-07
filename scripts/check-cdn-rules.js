@@ -30,10 +30,13 @@ export async function checkCdnRules({ cdn, fetch: fetchImpl = fetch }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({ options: { cdn: { type: 'string' } } });
   if (!values.cdn) {
-    console.error('usage: node scripts/check-cdn-rules.js --cdn <url>');
-    process.exit(2);
+    process.stderr.write('usage: node scripts/check-cdn-rules.js --cdn <url>\n');
+    process.exitCode = 2;
+  } else {
+    const results = await checkCdnRules({ cdn: values.cdn });
+    for (const r of results) {
+      process.stdout.write(`${r.ok ? 'ok  ' : 'FAIL'} ${r.prefix} -> ${r.status}\n`);
+    }
+    if (!results.every((r) => r.ok)) process.exitCode = 1;
   }
-  const results = await checkCdnRules({ cdn: values.cdn });
-  for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.prefix} -> ${r.status}`);
-  process.exit(results.every((r) => r.ok) ? 0 : 1);
 }
