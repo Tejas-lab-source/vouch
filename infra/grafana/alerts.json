@@ -652,6 +652,114 @@
       ]
     },
     {
+      "uid": "vouch-privacy-public-hidden-photo",
+      "title": "A hidden photo is still under the public prefix",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "30m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "critical",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "A photo of a private profile has stayed under the public prefix after its move should have finished (docs/runbooks/profile-privacy.md, \"my private photo leaked\").",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-privacy-public-hidden-photo"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_profile_privacy_public_hidden_photos{job=\"vouch-production\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "vouch-privacy-move-dead-letters",
+      "title": "Profile photo move job has dead letters",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "5m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "critical",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "A photo move failed every retry and waits in a dead-letter queue (docs/runbooks/profile-privacy.md, move-job failures).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-privacy-move-dead-letters"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_dead_letter_jobs{job=\"vouch-production\",queue=~\".*photoVisibility.*|dlq.bulk\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "uid": "vouch-gossip-review-queue",
       "title": "Gossip review queue above 20 for 1 hour",
       "ruleGroup": "vouch-production",

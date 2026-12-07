@@ -145,6 +145,11 @@ export function createProfilesStores(tx) {
             WHERE status = 'approved' AND location <> target_location
             ORDER BY updated_at LIMIT ${limit}`
         ),
+      modeCounts: async () => {
+        const rows = await tx`SELECT COALESCE(visibility_mode, 'unchosen') AS mode, count(*) AS n
+          FROM profiles.profiles GROUP BY 1`;
+        return Object.fromEntries(rows.map((r) => [String(r.mode), Number(r.n)]));
+      },
       publicHiddenCount: async () =>
         Number(
           (

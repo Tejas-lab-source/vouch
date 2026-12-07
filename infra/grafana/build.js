@@ -784,6 +784,28 @@ export const ALERTS = [
       'A Gossip post that threatens violence is waiting for staff (docs/runbooks/gossip.md, threat handling).',
   },
   {
+    uid: 'vouch-privacy-public-hidden-photo',
+    title: 'A hidden photo is still under the public prefix',
+    expr: `max(vouch_profile_privacy_public_hidden_photos{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '30m',
+    severity: 'critical',
+    summary:
+      'A photo of a private profile has stayed under the public prefix after its move should have finished (docs/runbooks/profile-privacy.md, "my private photo leaked").',
+  },
+  {
+    uid: 'vouch-privacy-move-dead-letters',
+    title: 'Profile photo move job has dead letters',
+    expr: `max(vouch_dead_letter_jobs{${P},queue=~".*photoVisibility.*|dlq.bulk"})`,
+    op: 'gt',
+    threshold: 0,
+    for: '5m',
+    severity: 'critical',
+    summary:
+      'A photo move failed every retry and waits in a dead-letter queue (docs/runbooks/profile-privacy.md, move-job failures).',
+  },
+  {
     uid: 'vouch-gossip-review-queue',
     title: 'Gossip review queue above 20 for 1 hour',
     expr: `max(vouch_gossip_review_queue{${P}})`,
@@ -911,12 +933,101 @@ export function alertRuleGroup({
   };
 }
 
+/**
+ * Phase 20 (ADRs 0080 to 0086): "Private / public profiles". The share of profiles in each mode,
+ * mode switches, the photo move job (moves, failures, lag, photos still public that should be
+ * private), signed-URL issuance and swipe/match rates by the target's mode. Labels are fixed
+ * words only: no person, photo or field name appears in any metric.
+ */
+export function profilePrivacyDashboard() {
+  return dashboard('vouch-profile-privacy', 'Vouch — Profile privacy', [
+    {
+      title: 'Profiles by visibility mode',
+      exprs: [[`max by (mode) (vouch_profile_privacy_profiles{${J}})`, '{{mode}}']],
+    },
+    {
+      title: 'Share of profiles that are private',
+      exprs: [
+        [
+          `max(vouch_profile_privacy_profiles{${J},mode="private"}) / clamp_min(sum(max by (mode) (vouch_profile_privacy_profiles{${J}})), 1)`,
+          'private share',
+        ],
+      ],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Mode switches per hour (by the mode switched to)',
+      exprs: [
+        [`sum by (to) (increase(vouch_profile_privacy_mode_switches_total{${J}}[1h]))`, '{{to}}'],
+      ],
+    },
+    {
+      title: 'Photo moves and failures per second',
+      exprs: [
+        [`sum(rate(vouch_profile_privacy_moves_total{${J}}[5m]))`, 'moved'],
+        [`sum(rate(vouch_profile_privacy_move_failures_total{${J}}[5m]))`, 'failed'],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Move lag: photos waiting to move',
+      exprs: [[`max(vouch_profile_privacy_pending_moves{${J}})`, 'pending']],
+    },
+    {
+      title: 'Hidden photos still under the public prefix (must be 0)',
+      exprs: [[`max(vouch_profile_privacy_public_hidden_photos{${J}})`, 'public hidden']],
+    },
+    {
+      title: 'Presigned URLs issued per second',
+      exprs: [[`sum(rate(vouch_profile_privacy_signed_urls_total{${J}}[5m]))`, 'signed URLs']],
+      unit: 'ops',
+    },
+    {
+      title: 'Cards served per second, by variant',
+      exprs: [
+        [
+          `sum by (view, mode) (rate(vouch_profile_privacy_card_views_total{${J}}[5m]))`,
+          '{{view}} ({{mode}})',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Swipes per second by the mode of the person swiped on',
+      exprs: [
+        [
+          `sum by (mode, direction) (rate(vouch_profile_privacy_swipes_total{${J}}[15m]))`,
+          '{{mode}} {{direction}}',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'Like rate by target mode',
+      exprs: [
+        [
+          `sum by (mode) (rate(vouch_profile_privacy_swipes_total{${J},direction="like"}[1h])) / clamp_min(sum by (mode) (rate(vouch_profile_privacy_swipes_total{${J}}[1h])), 1e-9)`,
+          '{{mode}}',
+        ],
+      ],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Matches per hour by mode of each person',
+      exprs: [
+        [`sum by (mode) (increase(vouch_profile_privacy_matches_total{${J}}[1h]))`, '{{mode}}'],
+      ],
+    },
+  ]);
+}
+
 /** Every dashboard, by file name. */
 export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
     ['radar.json', radarDashboard()],
     ['gossip.json', gossipDashboard()],
+    ['profile-privacy.json', profilePrivacyDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
     ['recommendations.json', recommendationsDashboard()],
     ...MODULES.map(

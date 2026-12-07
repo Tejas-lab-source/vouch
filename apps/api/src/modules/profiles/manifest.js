@@ -74,6 +74,8 @@ export default defineModule({
       handlerFor(ctx, 'user.erasure_deferred.v1'),
     'profile.privacy_changed.v1': (/** @type {any} */ ctx) =>
       handlerFor(ctx, 'profile.privacy_changed.v1'),
+    'swipe.recorded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'swipe.recorded.v1'),
+    'match.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.created.v1'),
     'photo.uploaded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.uploaded.v1'),
     'photo.approved.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.approved.v1'),
     'photo.rejected.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.rejected.v1'),

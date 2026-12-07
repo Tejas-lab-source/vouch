@@ -95,6 +95,7 @@
  *   setLocation(id: string, location: 'public' | 'private', keys: PhotoKeys, at: Date): Promise<void>,
  *   pendingMoves(limit: number): Promise<PhotoRecord[]>,
  *   publicHiddenCount(): Promise<number>,
+ *   modeCounts(): Promise<Record<string, number>>,
  * }} photos
  * @property {{
  *   listForUser(userId: string): Promise<SectionRecord[]>,

@@ -121,7 +121,7 @@ export function makeProfileUseCases(deps) {
       url: media.photoUrl,
       now: clock.now(),
       graduation,
-      signedUrl: await signedLookup(media, data.photos),
+      signedUrl: await signedLookup(media, data.photos, deps.metrics),
       promptDue:
         data.profile.visibilityMode === 'public' &&
         !data.profile.privacyChosenAt &&

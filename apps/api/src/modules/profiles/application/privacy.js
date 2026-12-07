@@ -267,6 +267,13 @@ export function makePrivacyUseCases(deps, helpers) {
           ['privacy'],
           now,
         );
+        if (change.includes('mode')) {
+          deps.metrics?.count(
+            'vouch_profile_privacy_mode_switches_total',
+            'Visibility mode changes, by the mode switched to.',
+            { to: mode },
+          );
+        }
         if (change.length > 0) {
           await emit(profilePrivacyChanged, {
             userId,

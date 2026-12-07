@@ -111,6 +111,15 @@ export function makeVisibilityJobs(deps, privacy) {
       {},
       publicHidden,
     );
+    const modes = await read((stores) => stores.photos.modeCounts());
+    for (const [mode, count] of Object.entries(modes)) {
+      deps.metrics?.setGauge(
+        'vouch_profile_privacy_profiles',
+        'Profiles by visibility mode (unchosen = not yet chosen).',
+        { mode },
+        count,
+      );
+    }
     const tickResult = await tick();
     return { publicHidden, ...tickResult };
   }

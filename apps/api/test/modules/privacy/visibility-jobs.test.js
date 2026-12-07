@@ -31,6 +31,7 @@ function setup(rows, opts = {}) {
   /** @type {any} */
   const stores = {
     photos: {
+      modeCounts: async () => ({ public: 1 }),
       listForUser: async () => rows.map((r) => ({ ...r })),
       pendingMoves: async () => rows.filter((r) => r.location !== r.targetLocation),
       publicHiddenCount: async () =>

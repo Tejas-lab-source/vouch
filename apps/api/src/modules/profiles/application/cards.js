@@ -32,7 +32,8 @@ export const coverCandidates = (photos) =>
  * The `profiles.cardFields` chain runs on every read, after the cache.
  * @param {import('../ports.js').ProfilesDeps} deps
  */
-export function makeCardQueries({ read, identity, media, cards, pipelines, clock }) {
+export function makeCardQueries(deps) {
+  const { read, identity, media, cards, pipelines, clock } = deps;
   /** @param {string} key */
   const signed = (key) => (media.signedPhotoUrl ? media.signedPhotoUrl(key) : Promise.resolve(''));
 
@@ -44,6 +45,12 @@ export function makeCardQueries({ read, identity, media, cards, pipelines, clock
     /** @param {string} url */
     const resolve = (url) =>
       url.startsWith(SIGN_MARK) ? signed(url.slice(SIGN_MARK.length)) : url;
+    deps.metrics?.count(
+      'vouch_profile_privacy_signed_urls_total',
+      'Presigned GET URLs issued for private photos.',
+      {},
+      card.photos.length * 2,
+    );
     const photos = await Promise.all(
       card.photos.map(async (/** @type {{ w400: string, w1080: string }} */ p) => ({
         w400: await resolve(p.w400),
@@ -169,7 +176,15 @@ export function makeCardQueries({ read, identity, media, cards, pipelines, clock
             ? await withSignedUrls(entry.full)
             : entry.full
           : entry.preview;
-      if (card) result.push(await pipelines.run(CARD_FIELDS_PIPELINE, card));
+      if (card) {
+        result.push(await pipelines.run(CARD_FIELDS_PIPELINE, card));
+        // Label values are fixed words, never a person or a field (ADR 0085).
+        deps.metrics?.count(
+          'vouch_profile_privacy_card_views_total',
+          'Cards served to viewers, by the variant they were allowed to see.',
+          { view: view === 'full' ? 'full' : 'preview', mode: entry.mode },
+        );
+      }
     }
     return result;
   }
@@ -239,7 +254,7 @@ export function makeCardQueries({ read, identity, media, cards, pipelines, clock
       photos: data.photos,
       sections: data.sections,
       url: media.photoUrl,
-      signedUrl: await signedLookup(media, data.photos),
+      signedUrl: await signedLookup(media, data.photos, deps.metrics),
       now: clock.now(),
     });
     return { profile: { ...view, birthDate: data.profile.birthDate } };

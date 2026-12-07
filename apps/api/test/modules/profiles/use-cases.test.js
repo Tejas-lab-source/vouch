@@ -60,6 +60,7 @@ function setup() {
     },
     access: { viewsFor: async () => new Map() },
     photos: {
+      modeCounts: async () => ({}),
       listForUser: async () => [...state.photos.values()].sort((a, b) => a.position - b.position),
       findForUpdate: async (id) => state.photos.get(id) ?? null,
       listForUserForUpdate: async (userId) =>

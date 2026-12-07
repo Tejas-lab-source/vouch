@@ -39,6 +39,26 @@ const MODULE_GAUGES = new Map([
   ['vouch_gossip_review_queue', '../../src/modules/gossip/application/lifecycle.js'],
   ['vouch_gossip_hidden_posts', '../../src/modules/gossip/application/lifecycle.js'],
   ['vouch_gossip_oldest_held_seconds', '../../src/modules/gossip/application/lifecycle.js'],
+  // Phase 20 (ADRs 0080–0086)
+  ['vouch_profile_privacy_profiles', '../../src/modules/profiles/application/visibility.js'],
+  [
+    'vouch_profile_privacy_mode_switches_total',
+    '../../src/modules/profiles/application/privacy.js',
+  ],
+  ['vouch_profile_privacy_moves_total', '../../src/modules/profiles/application/visibility.js'],
+  [
+    'vouch_profile_privacy_move_failures_total',
+    '../../src/modules/profiles/application/visibility.js',
+  ],
+  ['vouch_profile_privacy_pending_moves', '../../src/modules/profiles/application/visibility.js'],
+  [
+    'vouch_profile_privacy_public_hidden_photos',
+    '../../src/modules/profiles/application/visibility.js',
+  ],
+  ['vouch_profile_privacy_signed_urls_total', '../../src/modules/profiles/application/cards.js'],
+  ['vouch_profile_privacy_card_views_total', '../../src/modules/profiles/application/cards.js'],
+  ['vouch_profile_privacy_swipes_total', '../../src/modules/profiles/application/events.js'],
+  ['vouch_profile_privacy_matches_total', '../../src/modules/profiles/application/events.js'],
   // Phase 17 (ADRs 0060–0062)
   ['vouch_taste_lag_seconds', '../../src/modules/discovery/application/taste.js'],
   ['vouch_taste_errors_total', '../../src/modules/discovery/application/taste.js'],
@@ -181,7 +201,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(14);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(15);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(
