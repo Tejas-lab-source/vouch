@@ -10,11 +10,13 @@
  *
  * Phase 19 (ADR 0072): the same treatment for Gossip, where the request body is the post text
  * and the account behind it is the secret: `/v1/gossip/*`, `/v1/me/gossip-settings`,
- * `/v1/me/gossip/*` and the staff routes `/v1/admin/gossip/*`. No request log line, no body, no
+ * `/v1/me/gossip/*` and the staff routes `/v1/admin/gossip/*`. Phase 21 (ADR 0092) adds People
+ * Search: `/v1/search/*`, `/v1/me/search-settings` and `/v1/admin/search/*`. No request log line, no body, no
  * validation-error values, no error message in logs or Sentry. (The function names keep their
  * Phase 18 spelling so every existing call site covers Gossip without change.)
  */
-const RADAR_URL = /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip)(?:[/?#-]|$)/;
+const RADAR_URL =
+  /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip|search|me\/search|admin\/search)(?:[/?#-]|$)/;
 
 /** @param {unknown} url @returns {boolean} */
 export function isRadarUrl(url) {

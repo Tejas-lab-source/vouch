@@ -276,6 +276,15 @@ export const adminGetRestriction = (client, input) =>
   client.call(ENDPOINTS.adminGetRestriction, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/search/anomalies/{id} — Phase 21: the audited detail of one anomaly (admin only).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getAdminSearchAnomaly.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getAdminSearchAnomaly.response.schema>>}
+ */
+export const adminGetSearchAnomaly = (client, input) =>
+  client.call(ENDPOINTS.adminGetSearchAnomaly, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/users/{userId} — Look a user up by public id.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getUser.params>, signal?: AbortSignal }} input
@@ -555,6 +564,15 @@ export const adminListRestrictions = (client, input = {}) =>
   client.call(ENDPOINTS.adminListRestrictions, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/search/anomalies — Phase 21: searchers whose pattern looked like stalking or scraping (summary only).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminSearchAnomalies.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminSearchAnomalies.response.schema>>}
+ */
+export const adminListSearchAnomalies = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListSearchAnomalies, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/verification-requests — Phase 15A: requests for a live face check sent to users, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listVerificationRequests.query>, signal?: AbortSignal }} [input]
@@ -670,6 +688,15 @@ export const adminRevealGossipAuthor = (client, input) =>
  */
 export const adminReviewRestriction = (client, input) =>
   client.call(ENDPOINTS.adminReviewRestriction, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/search/anomalies/{id}/review — Phase 21: mark an anomaly reviewed (restrict or lift Search in the restrictions panel).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').reviewAdminSearchAnomaly.params>, body: import('zod').input<typeof import('@vouch/contracts').reviewAdminSearchAnomaly.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').reviewAdminSearchAnomaly.response.schema>>}
+ */
+export const adminReviewSearchAnomaly = (client, input) =>
+  client.call(ENDPOINTS.adminReviewSearchAnomaly, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/club-posters/{id}/revoke — Phase 15B: end a poster's club access now (admin).
@@ -1158,6 +1185,24 @@ export const getRadarSettings = (client, input = {}) =>
   client.call(ENDPOINTS.getRadarSettings, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/search/filters — Phase 21: what the filter panel offers (colleges, graduation years, limits).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getSearchFilters.response.schema>>}
+ */
+export const getSearchFilters = (client, input = {}) =>
+  client.call(ENDPOINTS.getSearchFilters, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/search-settings — Phase 21: who can find you in Search.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getSearchSettings.response.schema>>}
+ */
+export const getSearchSettings = (client, input = {}) =>
+  client.call(ENDPOINTS.getSearchSettings, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/verification/status — Phase 15A: where a Path 2 sign-up stands, step by step.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1192,6 +1237,15 @@ export const giveGossipConsent = (client, input) =>
  */
 export const giveRadarConsent = (client, input) =>
   client.call(ENDPOINTS.giveRadarConsent, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/search/like/{targetId} — Phase 21: like someone you found in Search.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').likeFromSearch.params>, body: import('zod').input<typeof import('@vouch/contracts').likeFromSearch.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').likeFromSearch.response.schema>>}
+ */
+export const likeFromSearch = (client, input) =>
+  client.call(ENDPOINTS.likeFromSearch, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/clubs/{id}/posts — Phase 15B: a club page's upcoming events, past events or updates.
@@ -1446,6 +1500,15 @@ export const putRadarSettings = (client, input) =>
   client.call(ENDPOINTS.putRadarSettings, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/me/search-settings — Phase 21: choose who can find you in Search (takes effect at once).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putSearchSettings.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putSearchSettings.response.schema>>}
+ */
+export const putSearchSettings = (client, input) =>
+  client.call(ENDPOINTS.putSearchSettings, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/auth/refresh — Rotate the refresh token and issue a new access token.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').refreshTokens.body>, signal?: AbortSignal }} input
@@ -1579,6 +1642,15 @@ export const revokeDevice = (client, input) =>
  */
 export const saveOnboardingStep = (client, input) =>
   client.call(ENDPOINTS.saveOnboardingStep, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/search/people — Phase 21: find a person by first name and/or filters.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').searchPeople.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').searchPeople.response.schema>>}
+ */
+export const searchPeople = (client, input = {}) =>
+  client.call(ENDPOINTS.searchPeople, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/auth/security/not-me — "This wasn’t me" from a login alert: signs out everywhere and asks for re-verification.
@@ -2017,6 +2089,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminGetSearchAnomaly: {
+    id: 'adminGetSearchAnomaly',
+    method: 'GET',
+    path: '/v1/admin/search/anomalies/{id}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminGetUser: {
     id: 'adminGetUser',
     method: 'GET',
@@ -2234,6 +2313,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListSearchAnomalies: {
+    id: 'adminListSearchAnomalies',
+    method: 'GET',
+    path: '/v1/admin/search/anomalies',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListVerificationRequests: {
     id: 'adminListVerificationRequests',
     method: 'GET',
@@ -2322,6 +2408,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminReviewRestriction',
     method: 'POST',
     path: '/v1/admin/restrictions/{id}/review',
+    auth: 'admin',
+    idempotency: 'path',
+  },
+  adminReviewSearchAnomaly: {
+    id: 'adminReviewSearchAnomaly',
+    method: 'POST',
+    path: '/v1/admin/search/anomalies/{id}/review',
     auth: 'admin',
     idempotency: 'path',
   },
@@ -2691,6 +2784,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getSearchFilters: {
+    id: 'getSearchFilters',
+    method: 'GET',
+    path: '/v1/search/filters',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getSearchSettings: {
+    id: 'getSearchSettings',
+    method: 'GET',
+    path: '/v1/me/search-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getVerificationStatus: {
     id: 'getVerificationStatus',
     method: 'GET',
@@ -2718,6 +2825,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/me/consents/radar',
     auth: 'user',
     idempotency: 'header',
+  },
+  likeFromSearch: {
+    id: 'likeFromSearch',
+    method: 'POST',
+    path: '/v1/search/like/{targetId}',
+    auth: 'user',
+    idempotency: 'path',
   },
   listClubPosts: {
     id: 'listClubPosts',
@@ -2915,6 +3029,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  putSearchSettings: {
+    id: 'putSearchSettings',
+    method: 'PUT',
+    path: '/v1/me/search-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
   refreshTokens: {
     id: 'refreshTokens',
     method: 'POST',
@@ -3017,6 +3138,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'saveOnboardingStep',
     method: 'PUT',
     path: '/v1/me/onboarding/step',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  searchPeople: {
+    id: 'searchPeople',
+    method: 'GET',
+    path: '/v1/search/people',
     auth: 'user',
     idempotency: 'none',
   },

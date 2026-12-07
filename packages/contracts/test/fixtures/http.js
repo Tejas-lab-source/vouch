@@ -16,6 +16,24 @@ const restriction = {
   reviewedAt: null,
 };
 
+const SEARCH_SETTINGS = {
+  enabled: true,
+  discoverability: 'my_college',
+  promptDue: false,
+  crossCollegeAvailable: false,
+};
+const SEARCH_ANOMALY = {
+  id: s.ID,
+  userId: s.PUBLIC_ID,
+  kind: 'same_target',
+  count: 5,
+  windowHours: 24,
+  recentAnomalies: 1,
+  status: 'open',
+  createdAt: s.TS,
+  reviewedAt: null,
+};
+
 const GOSSIP_COUNTS = { laugh: 1, fire: 0, wow: 0, coffee: 2, eyes: 0 };
 const GOSSIP_POST = {
   id: s.ID,
@@ -2715,5 +2733,110 @@ export const httpFixtures = {
       { author: { type: 'user', userId: null }, versions: [] },
     ],
     invalid: [{ author: { type: 'club' }, versions: [] }],
+  },
+
+  // Phase 21: People Search.
+  'getSearchSettings.response': {
+    valid: [SEARCH_SETTINGS, { ...SEARCH_SETTINGS, discoverability: null, promptDue: true }],
+    invalid: [{ ...SEARCH_SETTINGS, discoverability: 'everyone' }, { enabled: true }],
+  },
+  'putSearchSettings.body': {
+    valid: [
+      { discoverability: 'nobody' },
+      { discoverability: 'my_college' },
+      { discoverability: 'all_colleges' },
+      { snoozePrompt: true },
+    ],
+    invalid: [{}, { discoverability: 'friends' }, { snoozePrompt: false }, { extra: 1 }],
+  },
+  'putSearchSettings.response': {
+    valid: [SEARCH_SETTINGS],
+    invalid: [{ discoverability: 'nobody' }],
+  },
+  'getSearchFilters.response': {
+    valid: [
+      {
+        colleges: [{ id: s.ID, name: 'IIT Delhi', shortName: 'IITD' }],
+        years: [2026, 2027],
+        crossCollege: false,
+        limits: { nameMinLetters: 3, minOtherFilters: 2, pageSize: 20, maxPages: 2 },
+      },
+    ],
+    invalid: [{ colleges: [], years: [], crossCollege: false }],
+  },
+  'searchPeople.query': {
+    valid: [
+      { name: 'Sneha' },
+      { collegeId: s.ID, gradYear: '2027' },
+      {
+        course: '3',
+        ageMin: '19',
+        ageMax: '24',
+        interests: '101,205',
+        homeState: 'IN-MH',
+        page: '2',
+      },
+    ],
+    invalid: [
+      { page: '3' },
+      { interests: '1,2,3,4,5,6' },
+      { interests: 'a,b' },
+      { name: '' },
+      { homeState: 'Maharashtra' },
+      { extra: 'x' },
+    ],
+  },
+  'searchPeople.response': {
+    valid: [
+      { results: [], hasMore: false },
+      {
+        results: [
+          { card: s.card, relation: 'none', matchId: null },
+          { card: s.card, relation: 'matched', matchId: s.ID, gradYear: 2027 },
+        ],
+        hasMore: true,
+      },
+    ],
+    invalid: [
+      { results: [] },
+      { results: [], hasMore: false, total: 3 },
+      { results: [{ card: s.card, relation: 'blocked', matchId: null }], hasMore: false },
+    ],
+  },
+  'likeFromSearch.params': { valid: [{ targetId: s.PUBLIC_ID }], invalid: [{ targetId: s.ID }] },
+  'likeFromSearch.body': { valid: [{}], invalid: [{ extra: 1 }] },
+  'likeFromSearch.response': {
+    valid: [{ ok: true }],
+    invalid: [{ ok: false }, { ok: true, matched: true }],
+  },
+  'adminListSearchAnomalies.query': {
+    valid: [{}, { status: 'reviewed', limit: 10 }],
+    invalid: [{ status: 'all' }],
+  },
+  'adminListSearchAnomalies.response': {
+    valid: [{ items: [SEARCH_ANOMALY], nextCursor: null }],
+    invalid: [{ items: [{ ...SEARCH_ANOMALY, query: 'sneha' }], nextCursor: null }],
+  },
+  'adminGetSearchAnomaly.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminGetSearchAnomaly.response': {
+    valid: [
+      {
+        anomaly: SEARCH_ANOMALY,
+        activity: [{ at: s.TS, filterCount: 2, hasName: true, resolvedTo: [s.PUBLIC_ID] }],
+      },
+      { anomaly: SEARCH_ANOMALY, activity: [] },
+    ],
+    invalid: [
+      {
+        anomaly: SEARCH_ANOMALY,
+        activity: [{ at: s.TS, filterCount: 2, hasName: true, resolvedTo: [], query: 'x' }],
+      },
+    ],
+  },
+  'adminReviewSearchAnomaly.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminReviewSearchAnomaly.body': { valid: [{ note: 'Checked.' }], invalid: [{ note: '' }, {}] },
+  'adminReviewSearchAnomaly.response': {
+    valid: [{ ...SEARCH_ANOMALY, status: 'reviewed', reviewedAt: s.TS }],
+    invalid: [{ ...SEARCH_ANOMALY, status: 'closed' }],
   },
 };

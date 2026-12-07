@@ -256,6 +256,15 @@ export const JOBS = Object.freeze(
           'hold), and check every nickname against real names at each college.',
         payload: z.strictObject({}),
       }),
+      // Phase 21 (ADR 0092)
+      defineJob({
+        name: 'search.purgeActivity',
+        queue: 'bulk',
+        description:
+          'Daily: delete search activity rows (keyed hashes and target ids, never a query) older ' +
+          'than SEARCH_LOG_RETENTION_DAYS, and old reviewed anomalies. Publishes the queue gauge.',
+        payload: z.strictObject({}),
+      }),
       // Phase 20 (ADR 0082)
       defineJob({
         name: 'profiles.photoVisibility',

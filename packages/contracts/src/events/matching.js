@@ -14,9 +14,9 @@ export const matchCreated = defineEvent({
     firstLikerId: Uuidv7.describe('Notifications pushes to this user.'),
     createdAt: Timestamp,
     source: z
-      .enum(['deck', 'radar'])
+      .enum(['deck', 'radar', 'search'])
       .optional()
-      .describe('Phase 18: what the second like came from. Absent means `deck`.'),
+      .describe('Phase 18 and 21: what the second like came from. Absent means `deck`.'),
   }),
 });
 
@@ -46,9 +46,12 @@ export const swipeRecorded = defineEvent({
     direction: z.enum(['like', 'pass']),
     swipedAt: Timestamp,
     source: z
-      .enum(['deck', 'radar'])
+      .enum(['deck', 'radar', 'search'])
       .optional()
-      .describe('Phase 18: `radar` for a wave. Absent means `deck`. Recommendations ignore radar.'),
+      .describe(
+        'Phase 18 and 21: `radar` for a wave, `search` for a like from Search. Absent means ' +
+          '`deck`. Recommendations ignore both.',
+      ),
   }),
 });
 
