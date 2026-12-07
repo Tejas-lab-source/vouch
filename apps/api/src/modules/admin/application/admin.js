@@ -244,17 +244,20 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {{ userId: string }} input */ async ({ userId }) => {
       const user = await userIdOf(userId);
-      const [profileStatus, profileVisibility, college, facts] = await Promise.all([
-        profiles.statusOf(user.id),
-        profiles.visibilityOf?.(user.id) ?? null,
-        read((stores) => stores.platform.collegeName(user.collegeId)),
-        moderation.userFacts(user.id),
-      ]);
+      const [profileStatus, profileVisibility, searchDiscoverability, college, facts] =
+        await Promise.all([
+          profiles.statusOf(user.id),
+          profiles.visibilityOf?.(user.id) ?? null,
+          /** @type {any} */ (deps).search?.discoverabilityOf?.(user.id) ?? null,
+          read((stores) => stores.platform.collegeName(user.collegeId)),
+          moderation.userFacts(user.id),
+        ]);
       return {
         userId: user.publicId,
         status: user.status,
         profileStatus,
         profileVisibility,
+        searchDiscoverability,
         collegeName: college ?? 'Unknown college',
         createdAt: user.createdAt.toISOString(),
         ...facts,

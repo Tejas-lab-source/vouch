@@ -165,6 +165,9 @@ describe('people search: limits and abuse (Phase 21)', () => {
     });
     expect(reviewed.status).toBe(200);
     expect(reviewed.body.status).toBe('reviewed');
+    const lookup = await b.call('GET', `/v1/admin/users/${me.publicId}`, { token: admin });
+    expect(lookup.status).toBe(200);
+    expect(['nobody', 'my_college', 'all_colleges']).toContain(lookup.body.searchDiscoverability);
     const unknown = await b.call(
       'GET',
       '/v1/admin/search/anomalies/0196b2a0-0000-7000-8000-00000000dead',

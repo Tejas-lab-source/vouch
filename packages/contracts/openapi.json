@@ -51603,6 +51603,22 @@
                         }
                       ]
                     },
+                    "searchDiscoverability": {
+                      "description": "Phase 21: who may find the person in Search (null until they choose).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "nobody",
+                            "my_college",
+                            "all_colleges"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "collegeName": {
                       "type": "string",
                       "minLength": 1,

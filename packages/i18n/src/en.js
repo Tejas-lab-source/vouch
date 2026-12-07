@@ -1080,6 +1080,7 @@ export const en = Object.freeze({
   'admin.privacy.visibleFields': 'Fields on the preview',
   'admin.privacy.cover': 'Cover photo',
   'admin.privacy.none': 'None chosen',
+  'admin.search.discoverability': 'Findable in Search',
 
   // Phase 21: People Search
   'home.tabs.search': 'Search',
