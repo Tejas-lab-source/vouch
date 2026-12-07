@@ -12,7 +12,9 @@ import { RadarSettings } from '../features/radar/RadarSettings.jsx';
 import { GameBar } from '../features/games/GameBar.jsx';
 import { GameCard } from '../features/games/GameCard.jsx';
 import { GameSettings } from '../features/games/GameSettings.jsx';
+import { EventsSettings } from '../features/events/EventsSettings.jsx';
 import { SearchSettings } from '../features/search/SearchSettings.jsx';
+import { EventsScreen } from '../pages/events/EventsScreen.jsx';
 import { SearchScreen } from '../pages/search/SearchScreen.jsx';
 import { RadarScreen } from '../pages/radar/RadarScreen.jsx';
 import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
@@ -61,6 +63,22 @@ export function createMobileRegistry() {
           },
         ],
         'settings.rows': [{ id: 'radar', component: RadarSettings }],
+      },
+    }),
+    // Phase 23: Events, while the `events.v1` flag is on (off by default and in production).
+    defineClientFeature({
+      id: 'events',
+      flag: 'events.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'events',
+            order: 22,
+            component: EventsScreen,
+            props: { labelKey: 'home.tabs.events' },
+          },
+        ],
+        'settings.rows': [{ id: 'events', component: EventsSettings }],
       },
     }),
     // Phase 21: People Search, while the `search.v1` flag is on (off in production until the owner says).
