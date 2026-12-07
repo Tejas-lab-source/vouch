@@ -1,6 +1,6 @@
 // @ts-check
 import { en } from './en.js';
-import { hi } from './hi.js';
+import { hiCore } from './hi-core.js';
 
 /** @typedef {keyof typeof en} MessageKey */
 
@@ -8,7 +8,16 @@ import { hi } from './hi.js';
  * Locales shipped. A locale may be partial (Hindi covers the victim help screen, Phase 15A):
  * any key it lacks falls back to English.
  */
-export const LOCALES = Object.freeze({ en, hi });
+export const LOCALES = Object.freeze({ en, hi: { ...hiCore } });
+
+/**
+ * Loads every Hindi string (all features). The first screen only ships the help strings; code
+ * that shows Hindi elsewhere awaits this before building a Hindi translator.
+ */
+export async function loadHindi() {
+  const { hi } = await import('./hi.js');
+  Object.assign(LOCALES.hi, hi);
+}
 
 /**
  * Builds a translator. `{name}` placeholders are replaced from `params`; an unknown key is a

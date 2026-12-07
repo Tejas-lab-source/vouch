@@ -56,6 +56,7 @@ Chosen on the safer/more private side:
 - The events UI uses in-page view state (no deep links) so event ids never appear in URLs or history.
 - The feed shows only the viewer's college city unless a locality is chosen.
 - Trusted contact is stored and preserved on settings save but has no editing UI yet.
+- The web initial bundle was 207.7 KB gzipped with the Phase 23 strings, over the 200 KB budget. Hindi beyond the victim-help screen now loads on demand (`loadHindi()` in `@vouch/i18n`; the full `hi` catalog is imported from `src/hi.js`); initial JS is 198.2 KB. The Events settings row is also a lazy chunk.
 - Missing production credentials are non-blocking (fakes in tests).
 
 ## Known limitations and residual risks

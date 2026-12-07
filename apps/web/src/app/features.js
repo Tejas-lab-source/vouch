@@ -12,10 +12,10 @@ import { GameButton } from '../features/games/GameButton.jsx';
 import { GameCard } from '../features/games/GameCard.jsx';
 import { GameSettings } from '../features/games/GameSettings.jsx';
 import { SearchSettings } from '../features/search/SearchSettings.jsx';
-import { EventsSettings } from '../features/events/EventsSettings.jsx';
 import {
   ChatsPage,
   EventsPage,
+  EventsSettings,
   FeedPage,
   GossipPage,
   RadarPage,

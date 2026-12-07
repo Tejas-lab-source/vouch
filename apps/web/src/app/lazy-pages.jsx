@@ -107,3 +107,7 @@ export const SearchPage = page(() => import('../pages/search/SearchPage.jsx'), '
 
 // Phase 23: Events (its own chunk; the tab shows only while `events.v1` is on).
 export const EventsPage = page(() => import('../pages/events/EventsPage.jsx'), 'EventsPage');
+export const EventsSettings = page(
+  () => import('../features/events/EventsSettings.jsx'),
+  'EventsSettings',
+);
