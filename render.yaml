@@ -60,6 +60,13 @@ services:
       # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
       - { key: GOSSIP_ENABLED, value: 'false' }
       - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
+      # Phase 21 (ADRs 0087-0094): People Search. OFF, and cross-college OFF. Turning either on needs
+      # the two secrets (SEARCH_RANK_SECRET, SEARCH_LOG_SECRET; `node scripts/gen-secrets.js`); the API
+      # refuses to start without them when Search is on. See docs/runbooks/search.md.
+      - { key: SEARCH_ENABLED, value: 'false' }
+      - { key: SEARCH_CROSS_COLLEGE_ENABLED, value: 'false' }
+      - { key: SEARCH_RANK_SECRET, sync: false }
+      - { key: SEARCH_LOG_SECRET, sync: false }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }
       - { key: OPENAI_API_KEY, sync: false }
       - { key: GOSSIP_SAFETY_HELP_URL, sync: false }
@@ -146,6 +153,13 @@ services:
       # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
       - { key: GOSSIP_ENABLED, value: 'false' }
       - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
+      # Phase 21 (ADRs 0087-0094): People Search. OFF, and cross-college OFF. Turning either on needs
+      # the two secrets (SEARCH_RANK_SECRET, SEARCH_LOG_SECRET; `node scripts/gen-secrets.js`); the API
+      # refuses to start without them when Search is on. See docs/runbooks/search.md.
+      - { key: SEARCH_ENABLED, value: 'false' }
+      - { key: SEARCH_CROSS_COLLEGE_ENABLED, value: 'false' }
+      - { key: SEARCH_RANK_SECRET, sync: false }
+      - { key: SEARCH_LOG_SECRET, sync: false }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }
       - { key: OPENAI_API_KEY, sync: false }
       - { key: GOSSIP_SAFETY_HELP_URL, sync: false }
