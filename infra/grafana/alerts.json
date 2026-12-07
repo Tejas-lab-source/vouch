@@ -706,6 +706,168 @@
       ]
     },
     {
+      "uid": "vouch-events-unsafe-flag-overdue",
+      "title": "A \"felt unsafe\" flag has waited over 2 hours",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "5m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "critical",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "A \"felt unsafe\" rating has not been reviewed for 2 hours (Admin: Events, \"felt unsafe\" flags; docs/runbooks/events.md).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-events-unsafe-flag-overdue"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_events_unsafe_flags_overdue{job=\"vouch-production\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "vouch-events-high-risk-overdue",
+      "title": "High-risk events waiting over 24 hours",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "30m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "warning",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "A house, farmhouse or trip event has waited over 24 hours for approval (Admin: Events, approval queue; docs/runbooks/events.md).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-events-high-risk-overdue"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_events_high_risk_overdue{job=\"vouch-production\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "vouch-events-list-p95",
+      "title": "Events list p95 above 800 ms",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "10m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "warning",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "GET /v1/events p95 has been over 800 ms for 10 minutes (docs/runbooks/events.md).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-events-list-p95"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"vouch-production\",route=\"/v1/events\"}[5m])))",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0.8]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "uid": "vouch-chat-game-reports",
       "title": "Chat game reports spiking",
       "ruleGroup": "vouch-production",
