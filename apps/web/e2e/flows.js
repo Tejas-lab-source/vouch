@@ -154,6 +154,8 @@ export async function onboard(
   await expect(page.getByRole('heading', { name: 'You are in' })).toBeVisible();
   // Phase 21: with search.v1 on, who can find me is required (nothing is preselected).
   const choice = page.getByRole('radio', { name: new RegExp(`^${discoverability}`) });
+  // The choice loads after the screen; when the flag is off it never appears.
+  await choice.waitFor({ timeout: 8_000 }).catch(() => {});
   if ((await choice.count()) > 0) await choice.check();
   await page.getByRole('button', { name: 'Finish and start discovering' }).click();
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
