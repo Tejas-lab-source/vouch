@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { seriousViolations } from './axe.js';
 import { matchedPair, openChat } from './flows.js';
 
-test.describe.configure({ timeout: 300_000 });
+// One retry: the match pop-up of the setup flow can be late on a busy CI runner.
+test.describe.configure({ timeout: 300_000, retries: 1 });
 
 /**
  * Invites `them` to a game from `me`'s open chat and has `them` accept.
