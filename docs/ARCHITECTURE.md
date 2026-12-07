@@ -1377,6 +1377,20 @@ query text anywhere); four abuse patterns feed an admin queue and, repeated, an 
 (`feature='search'`). Flags `search.v1` and `search.cross_college` are off in production. Details: ADRs 0087 to 0094,
 `apps/api/src/modules/search/README.md`, `docs/runbooks/search.md`.
 
+## 15E. Chat games (Phase 22)
+
+Games live inside the chat module (ADR 0095): a pure engine (`domain/games/engine.js`) holds each game's rules, a game row
+keeps a public `state` and a server-only `hidden` part (20 Questions secret, quiz picks, the Two Truths lie), and
+`viewOf` gives each player only their own half. Game cards are chat messages of kind `game` with a small JSON body
+(`{gid, g, c, ...}`), so retention, export, deletion and the report evidence (last 20 messages) work unchanged. A game
+starts by invite and acceptance (silent "Maybe later", 24 h expiry, a daily invite cap per conversation), one game per
+conversation, and ends on block, unmatch, ban, account deletion or either person's choice. Prompts come from versioned,
+admin-managed decks (`chat.game_prompts`, seeded idempotently, served from a 15 s cache) and pass a deck linter in
+English, Hindi and Hinglish before they are stored; free text goes through `chat.messageFilters`; pressure raises a tip
+and, repeated, a `game_pressure` flag. Nudges (`chat.games.nudges`) are neutral cards from an hourly job with per-chat
+and per-person caps. Flags `chat.games.v1` and `chat.games.nudges` are off in production. Details: ADRs 0095 to 0102,
+`apps/api/src/modules/chat/README.md`, `docs/runbooks/chat-games.md`.
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions

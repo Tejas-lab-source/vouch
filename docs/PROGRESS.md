@@ -29,7 +29,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 19  | Gossip: anonymous campus posts (flag off)                               | Report sent | 2026-12-06 (single run)  | —                          | phases/phase-19-gossip-completion-report.md          |
 | 20  | Private / Public Profiles (flag off)                                    | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
 | 21  | People Search (flags off) + Phase 20 follow-ups                         | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
-| 22  | Chat Games (flags off)                                                  | In progress | 2026-12-07 (single run)  | —                          | phases/phase-22-chat-games-completion-report.md      |
+| 22  | Chat Games (flags off)                                                  | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-22-chat-games-completion-report.md      |
 
 ## Phase 22 run (owner, 2026-12-07)
 
@@ -38,6 +38,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 ### Phase 22 stage log
 
 - **Stage 0:** Start Plan `phases/PHASE-22.md`; ADRs 0095 to 0102 (accepted — pending owner review); roadmap and progress rows.
+- **Stage 1 to 3:** backend, clients, tests, metrics and Grafana, runbook, legal drafts, completion report `phases/phase-22-chat-games-completion-report.md`.
 
 ## Phase 21 run (owner, 2026-12-07)
 

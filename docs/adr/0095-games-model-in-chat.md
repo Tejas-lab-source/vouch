@@ -13,3 +13,8 @@ Games live **inside the chat module** (no new module, role or schema registry en
 - **Views.** `GET /v1/conversations/{id}/game` and the socket event `game.update` return the viewer's own view (their own pending picks, never the other player's before reveal).
 - **Events** `chat.game_started.v1` and `chat.game_ended.v1` carry ids and counts only.
 - A conversation that closes (unmatch, block, ban, deletion) ends its game in the same transaction; further game actions are refused with `CONVERSATION_CLOSED`.
+
+## As built (Phase 22 completion)
+
+- The card body is `{gid, g, c, ...public fields}` (not `{v, id, ...}`): `gid` is the game id, `g` the game, `c` the card type. A body over 1000 characters falls back to `{gid, g, c}`. The client reads cards only through `gameView`, never by parsing hidden values.
+- The code lives in `domain/games/{engine,linter,pressure,text,view,catalog}.js`, `application/{games,game-decks}.js` and the chat adapters; all of it is inside the chat module as decided.
