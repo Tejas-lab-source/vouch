@@ -1,5 +1,5 @@
 // @ts-check
-import { collegeChip, useCardSignals, verificationKey } from '@vouch/features-core';
+import { collegeChip, lockTeaser, useCardSignals, verificationKey } from '@vouch/features-core';
 import { enumLabel, t, whyTexts } from '@vouch/i18n';
 import { Button, Chip, GraduationCap, StatusBadge, Text, useTheme } from '@vouch/ui-native';
 import { Image } from 'expo-image';
@@ -13,9 +13,9 @@ import { CardDetails } from './CardDetails.jsx';
  * have are shown. expo-image caches in memory and on disk.
  * `track` is set only for the deck: it reports how long the full profile was open (a bucket) and
  * whether 3 or more photos were looked at (ADR 0055), when the server has tracking on.
- * @param {{ card: import('@vouch/features-core').ProfileCard, badges?: import('react').ReactNode, actions?: import('react').ReactNode, track?: boolean }} props
+ * @param {{ card: import('@vouch/features-core').ProfileCard, badges?: import('react').ReactNode, actions?: import('react').ReactNode, track?: boolean, onPhotoError?: () => void }} props
  */
-export function ProfileCard({ card, badges = null, actions = null, track = false }) {
+export function ProfileCard({ card, badges = null, actions = null, track = false, onPhotoError }) {
   const { colors, space, radius, shadow } = useTheme();
   const [open, setOpen] = useState(false);
   const signals = useCardSignals(card, track);
@@ -35,6 +35,7 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
   };
   const label = t('deck.card.label', { name: card.name, age: card.age });
   const main = card.photos.at(0);
+  const teaser = lockTeaser(card);
   // The photo keeps the card, the Pass and Like buttons and the tab bar on one phone screen.
   const { height: screenHeight } = useWindowDimensions();
   const photo = { width: '100%', height: Math.round(screenHeight * 0.46) };
@@ -62,6 +63,7 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
             accessibilityLabel={t('deck.card.photo', { n: 1, name: card.name })}
             cachePolicy="memory-disk"
             contentFit="cover"
+            onError={onPhotoError}
             style={{ ...photo, backgroundColor: colors.surfaceMuted }}
           />
         ) : (
@@ -95,6 +97,11 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
           <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>
           {badges}
         </View>
+        {teaser ? (
+          <Text accessibilityRole="text" variant="caption" muted>
+            {t(teaser.key, { count: teaser.count })}
+          </Text>
+        ) : null}
         {card.bio && !open ? <Text numberOfLines={2}>{card.bio}</Text> : null}
         {!open && card.lookingFor ? (
           <Text variant="caption" muted>
