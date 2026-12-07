@@ -93,7 +93,10 @@ test('a new student must choose public or private before finishing; private expl
   await expect(page.getByRole('radio', { name: /Public/ })).toBeChecked();
   // Phase 21: who can find me in Search is also required, with nothing preselected.
   await expect(page.getByRole('button', { name: 'Finish and start discovering' })).toBeDisabled();
-  await page.getByRole('radio', { name: /^Nobody/ }).check();
+  // Saved on the server at once, so the radio turns on after the reply.
+  const nobody = page.locator('input[name="onboarding-search"][value="nobody"]');
+  await nobody.click();
+  await expect(nobody).toBeChecked();
   await expect(page.getByRole('button', { name: 'Finish and start discovering' })).toBeEnabled();
   await page.getByRole('button', { name: 'Finish and start discovering' }).click();
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
