@@ -44,10 +44,18 @@ export function pathOf(url) {
  * @param {any} error @returns {Error}
  */
 export function radarSafeError(error) {
-  const safe = new Error('radar request failed');
+  // A response that does not match its schema says where (schema paths and codes only, never a
+  // value), so a bug can be found without logging what the person sent or received.
+  const issues = Array.isArray(error?.cause?.issues)
+    ? error.cause.issues
+        .slice(0, 5)
+        .map((/** @type {any} */ i) => `${(i?.path ?? []).join('.')}:${String(i?.code ?? '')}`)
+        .join(', ')
+    : '';
+  const safe = new Error(issues ? `radar request failed (${issues})` : 'radar request failed');
   safe.name = typeof error?.name === 'string' ? error.name : 'Error';
   if (typeof error?.stack === 'string') {
-    safe.stack = `${safe.name}: radar request failed\n${error.stack.split('\n').slice(1).join('\n')}`;
+    safe.stack = `${safe.name}: ${safe.message}\n${error.stack.split('\n').slice(1).join('\n')}`;
   }
   return safe;
 }

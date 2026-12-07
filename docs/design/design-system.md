@@ -203,3 +203,19 @@ else is a **game card** in the thread: invite (Accept / "Maybe later"), prompt (
 controls with `aria` state, 44 px targets and visible labels; focus moves to the new card; motion (card reveal, emoji
 bounce) is off under `prefers-reduced-motion`. Settings has **Flirty games** and **Game suggestions** switches. Strings
 are `games.*` in `packages/i18n` (English; Hindi in `hi-games.js`, flagged for native-speaker review).
+
+## Events (Phase 23)
+
+Direction E tokens only (no new colours). The **Events** tab (flag `events.v1`) lists upcoming events as cards (emoji and
+title, time, **area and city** only, cost chip, host badge chip, women-only and alcohol chips, "N verified students going")
+under sections Today / This weekend / This week / Later, with filters (category, free, women-only, my college) and **My
+events** (Going, Requested, Hosting, Past). The detail shows the house rules, the host (badge and average rating), the
+server's payment notice on paid events, **Share my plan** (area and city, never the address), emergency numbers and Report
+(event or host). A high-risk event opens a **safety tips** sheet before the first request (checkbox, then Continue). For a
+private venue the address is **not on the page**: an approved guest or the host sees a "Show the address" button from three
+hours before the start; the address appears only after pressing it, with its end time, and disappears when the screen
+closes (never cached). Hosts get **Manage event** (bulk approve or decline, guests, mark who came, cancel), a creation form
+(no phone numbers, links or payment IDs) and a host application with the Host Agreement (DRAFT). After an event the guest
+sees **Rate the host** (1 to 5 stars, up to three tags). Controls are real radios, checkboxes and buttons with `aria`
+state, 44 px targets and visible labels; sheets close with the system back gesture. Strings are `events.*` in
+`packages/i18n` (English; Hindi in `hi-events.js`, flagged for native-speaker review).

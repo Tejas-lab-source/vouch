@@ -237,8 +237,18 @@ export function useUpdateEventSettings() {
   const { client } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    /** @param {{ hideFromFeed: boolean }} body */
-    mutationFn: (body) => putEventSettings(client, { body }),
+    /** @param {{ hideFromFeed: boolean }} change  The trusted contact (kept sealed on the server) is carried over unchanged. */
+    mutationFn: (change) => {
+      const current = /** @type {{ trustedContact?: any } | undefined} */ (
+        queryClient.getQueryData(eventKeys.settings())
+      );
+      return putEventSettings(client, {
+        body: {
+          hideFromFeed: change.hideFromFeed,
+          trustedContact: current?.trustedContact ?? null,
+        },
+      });
+    },
     onSuccess: (settings) => {
       queryClient.setQueryData(eventKeys.settings(), settings);
       void queryClient.invalidateQueries({ queryKey: eventKeys.config() });
