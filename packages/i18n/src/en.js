@@ -1444,7 +1444,7 @@ export const en = Object.freeze({
   'events.apply.hosted': '{count} events hosted',
   'events.apply.error': 'Could not send the application. Try again.',
   'events.settings.row': 'Events',
-  'events.settings.hideFeed': 'Hide event cards from my feed',
+  'events.settings.hideFeed': 'Hide event cards in my feed',
   'events.settings.hideFeedBody':
     'Event cards in your feed are capped at a few per visit. You can turn them off.',
   'events.feed.title': 'Events near you',
