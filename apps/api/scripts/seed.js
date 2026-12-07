@@ -152,6 +152,7 @@ export function buildSeedData() {
     profiles.push({
       ...v2.columns,
       onboarding_completed_at: new Date(createdMs),
+      visibility_mode: 'public',
       user_id: id,
       college_id: college.id,
       cluster_id: home.id,

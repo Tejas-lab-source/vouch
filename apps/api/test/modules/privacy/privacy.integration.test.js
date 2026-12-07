@@ -48,13 +48,12 @@ describe(
       }, WAIT_MS);
 
     it('with the flag off a new profile is public and the privacy endpoints refuse', async () => {
-      await h.flagOn(false);
-      const user = await h.completeUser();
+      const user = await h.completeUser({}, true);
       const [row] = await h.infra
         .admin`SELECT visibility_mode FROM profiles.profiles WHERE user_id = ${user.id}`;
       expect(row.visibility_mode).toBe('public');
       const refused = await h.putPrivacy(user.token, { mode: 'private' });
-      expect(refused.status).toBe(403);
+      expect(refused.status, JSON.stringify(refused.body)).toBe(403);
       expect(refused.body.error.code).toBe('PROFILE_PRIVACY_UNAVAILABLE');
     });
 
