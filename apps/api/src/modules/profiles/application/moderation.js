@@ -150,5 +150,19 @@ export function makeProfileModeration({ uow, read, cards, clock, media }) {
     /** @param {string} userId */
     statusOf: async (userId) =>
       (await read((stores) => stores.profiles.find(userId)))?.status ?? null,
+    /**
+     * Phase 20: a user's mode and preview fields, for staff (admin user panel). No photo data.
+     * @param {string} userId
+     */
+    visibilityOf: async (userId) => {
+      const profile = await read((stores) => stores.profiles.find(userId));
+      return profile
+        ? {
+            mode: profile.visibilityMode ?? null,
+            visibleFields: profile.visibleFields ?? [],
+            coverChosen: (profile.coverPhotoId ?? null) !== null,
+          }
+        : null;
+    },
   };
 }

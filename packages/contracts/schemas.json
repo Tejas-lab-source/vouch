@@ -33563,6 +33563,50 @@
               }
             ]
           },
+          "profileVisibility": {
+            "description": "Phase 20: the profile’s mode and preview fields (staff always see everything).",
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "public",
+                          "private"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "visibleFields": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 40
+                    }
+                  },
+                  "coverChosen": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "visibleFields",
+                  "coverChosen"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "collegeName": {
             "type": "string",
             "minLength": 1,

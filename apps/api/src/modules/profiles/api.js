@@ -41,6 +41,11 @@ export function createProfilesApi(queries) {
     hide,
     unhide,
     statusOf,
+    /** Phase 20: mode and preview fields for the admin user view. */
+    visibilityOf:
+      /** @type {(userId: string) => Promise<{ mode: 'public' | 'private' | null, visibleFields: string[], coverChosen: boolean } | null>} */ (
+        extra.visibilityOf
+      ),
     /** Phase 15A: lift one hide reason (a passed verification request). */
     lift: /** @type {(userId: string, reason: string) => Promise<{ status: string } | null>} */ (
       extra.lift
