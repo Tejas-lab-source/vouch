@@ -199,18 +199,35 @@ export function makeFeed(deps, common, posts) {
       // Phase 19 (ADR 0077): Gossip cards come from Gossip after the club cache is read, so a
       // hide, removal or expiry never waits for it. First page only, never when the viewer
       // filters to one kind or category, and at most one for every three club items.
-      if (input.cursor || input.kind || input.category || !deps.gossip) return clubPage;
+      if (input.cursor || input.kind || input.category || !(deps.gossip || deps.events))
+        return clubPage;
       const clubItems = clubPage.items.length + clubPage.pinned.length;
       const room = clubItems === 0 ? 10 : Math.ceil(clubItems / 3);
-      const gossip = await deps.gossip
-        .feedItems({ userId: me.id, collegeId: me.collegeId }, room)
-        .catch((/** @type {any} */ err) => {
-          logger.warn({ err: err?.name }, 'gossip feed items unavailable');
-          return [];
-        });
-      return gossip.length > 0
-        ? { ...clubPage, gossip: gossip.map((/** @type {any} */ g) => ({ kind: 'gossip', ...g })) }
-        : clubPage;
+      const gossip = !deps.gossip
+        ? []
+        : await deps.gossip
+            .feedItems({ userId: me.id, collegeId: me.collegeId }, room)
+            .catch((/** @type {any} */ err) => {
+              logger.warn({ err: err?.name }, 'gossip feed items unavailable');
+              return [];
+            });
+      // Phase 23 (ADR 0112): a few upcoming student events, also first page only. Events checks
+      // its own flags, the viewer's hide setting and blocks; a failure never breaks the feed.
+      const events = deps.events
+        ? await deps.events.feedItems(me.id).catch((/** @type {any} */ err) => {
+            logger.warn({ err: err?.name }, 'events feed items unavailable');
+            return [];
+          })
+        : [];
+      return {
+        ...clubPage,
+        ...(gossip.length > 0
+          ? { gossip: gossip.map((/** @type {any} */ g) => ({ kind: 'gossip', ...g })) }
+          : {}),
+        ...(events.length > 0
+          ? { events: events.map((/** @type {any} */ c) => ({ kind: 'event', ...c })) }
+          : {}),
+      };
     },
   );
 

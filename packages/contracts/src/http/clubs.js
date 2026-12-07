@@ -5,6 +5,7 @@ import { PhotoUrls } from '../common/entities.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
+import { EventCard } from './events.js';
 import { GossipPost } from './gossip.js';
 
 /**
@@ -402,6 +403,12 @@ export const FeedPost = z.strictObject({
  */
 export const FeedGossipItem = z.strictObject({ kind: z.literal('gossip'), ...GossipPost.shape });
 
+/**
+ * Phase 23 (ADR 0112): an upcoming student event shown in the feed with its own label. It is an
+ * event card: area and city only, never an address, and never a private venue's details.
+ */
+export const FeedEventItem = z.strictObject({ kind: z.literal('event'), ...EventCard.shape });
+
 export const getFeed = defineEndpoint({
   id: 'getFeed',
   module: 'clubs',
@@ -431,6 +438,14 @@ export const getFeed = defineEndpoint({
         .describe(
           'Phase 19: Gossip posts for the first page, when `gossip.v1` is on and I did not hide ' +
             'them. Clients show them after the first club items with the "Gossip" label.',
+        ),
+      events: z
+        .array(FeedEventItem)
+        .max(5)
+        .optional()
+        .describe(
+          'Phase 23: upcoming student events for the first page, when `events.v1` is on and I did ' +
+            'not hide them (at most EVENTS_FEED_PER_PAGE). Clients show them with the "Event" label.',
         ),
     }),
   },

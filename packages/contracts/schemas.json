@@ -18997,6 +18997,209 @@
               ],
               "additionalProperties": false
             }
+          },
+          "events": {
+            "description": "Phase 23: upcoming student events for the first page, when `events.v1` is on and I did not hide them (at most EVENTS_FEED_PER_PAGE). Clients show them with the \"Event\" label.",
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "eventId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "Event id (UUIDv7, chosen by the client when creating)."
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "category": {
+                  "type": "string"
+                },
+                "emoji": {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                "tier": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "private_venue",
+                    "trip"
+                  ]
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "area": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "city": {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                "cost": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "free",
+                        "at_venue",
+                        "upfront"
+                      ]
+                    },
+                    "amountInr": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100000
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "amountInr"
+                  ],
+                  "additionalProperties": false
+                },
+                "womenOnly": {
+                  "type": "boolean"
+                },
+                "alcohol": {
+                  "type": "boolean"
+                },
+                "minAge": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "badge": {
+                  "type": "string",
+                  "enum": [
+                    "student_host",
+                    "verified_organiser"
+                  ]
+                },
+                "goingCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "capacity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "full": {
+                  "type": "boolean"
+                },
+                "coverUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "mine": {
+                  "type": "boolean",
+                  "description": "You host it."
+                },
+                "join": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "requested",
+                        "approved",
+                        "declined",
+                        "waitlisted",
+                        "cancelled",
+                        "removed"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Your request, if any."
+                },
+                "clubEvent": {
+                  "type": "boolean",
+                  "description": "A club announcement shown read-only."
+                },
+                "status": {
+                  "description": "Only for your own events.",
+                  "type": "string",
+                  "enum": [
+                    "pending_moderation",
+                    "pending_approval",
+                    "changes_requested",
+                    "live",
+                    "rejected",
+                    "cancelled",
+                    "ended",
+                    "disabled",
+                    "archived"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "eventId",
+                "title",
+                "category",
+                "emoji",
+                "tier",
+                "startsAt",
+                "endsAt",
+                "area",
+                "city",
+                "cost",
+                "womenOnly",
+                "alcohol",
+                "minAge",
+                "badge",
+                "goingCount",
+                "capacity",
+                "full",
+                "coverUrl",
+                "mine",
+                "join",
+                "clubEvent"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
