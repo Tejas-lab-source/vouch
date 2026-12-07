@@ -1,6 +1,16 @@
 // @ts-check
 import {
+  acceptGame,
+  actInGame,
+  declineGame,
+  endGame,
   exportConversation,
+  getConversationGame,
+  getConversationGameCatalog,
+  getGameSettings,
+  inviteToGame,
+  putGameSettings,
+  skipGame,
   getChatSettings,
   listConversations,
   listMessages,
@@ -11,7 +21,7 @@ import { contractRoute } from '../../../../platform/routes.js';
 
 /**
  * HTTP adapter for chat.
- * @param {{ listConversations: any, listMessages: any, getChatSettings: any, putChatSettings: any, exportConversation: any }} handlers
+ * @param {Record<string, any>} handlers
  */
 export function chatRoutes(handlers) {
   /** @param {any} request */
@@ -37,6 +47,53 @@ export function chatRoutes(handlers) {
           { .../** @type {object} */ (request.query), .../** @type {object} */ (request.params) },
           ctx(request),
         ),
+      ),
+    );
+    // Phase 22: REST fallbacks of the game socket events, and the game settings.
+    const withId = (/** @type {any} */ request, /** @type {object} */ extra = {}) => ({
+      .../** @type {object} */ (request.params),
+      ...extra,
+    });
+    app.route(
+      contractRoute(getConversationGame, async (request) =>
+        handlers.getGame(request.params, ctx(request)),
+      ),
+    );
+    app.route(
+      contractRoute(getConversationGameCatalog, async (request) =>
+        handlers.getCatalog(request.params, ctx(request)),
+      ),
+    );
+    app.route(
+      contractRoute(inviteToGame, async (request) =>
+        handlers.invite(withId(request, /** @type {object} */ (request.body)), ctx(request)),
+      ),
+    );
+    app.route(
+      contractRoute(acceptGame, async (request) => handlers.accept(withId(request), ctx(request))),
+    );
+    app.route(
+      contractRoute(declineGame, async (request) =>
+        handlers.decline(withId(request), ctx(request)),
+      ),
+    );
+    app.route(
+      contractRoute(skipGame, async (request) => handlers.skipGame(withId(request), ctx(request))),
+    );
+    app.route(
+      contractRoute(endGame, async (request) => handlers.endGame(withId(request), ctx(request))),
+    );
+    app.route(
+      contractRoute(actInGame, async (request) =>
+        handlers.actInGame(withId(request, { action: request.body }), ctx(request)),
+      ),
+    );
+    app.route(
+      contractRoute(getGameSettings, async (request) => handlers.getGameSettings({}, ctx(request))),
+    );
+    app.route(
+      contractRoute(putGameSettings, async (request) =>
+        handlers.putGameSettings(request.body, ctx(request)),
       ),
     );
     app.route(

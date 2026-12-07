@@ -56,6 +56,10 @@
  *   get(conversationId: string, userId: string): Promise<{ readSeq: number, deliveredSeq: number }>,
  *   removeForUser(userId: string): Promise<number>,
  * }} cursors
+ * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['games']} games
+ * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['gameSettings']} gameSettings
+ * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['gamePrompts']} gamePrompts
+ * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['gameNudges']} gameNudges
  * @property {{
  *   sharing(userIds: readonly string[]): Promise<Set<string>>,
  *   put(userId: string, shareReadReceipts: boolean, at: Date): Promise<void>,
@@ -88,6 +92,20 @@
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId  Tombstone ids for deleted members (Phase 14).
  * @property {import('pino').Logger} logger
+ * @property {GamesConfig} games
+ * @property {(stores: ChatStores, conversationId: string, afterCommit: (fn: () => unknown) => void, emit?: (e: any, p: unknown) => Promise<unknown>) => Promise<unknown>} [onConversationClosed]  Set by wiring: a game ends with its conversation.
+ */
+
+/**
+ * @typedef {object} GamesConfig
+ * @property {(userId: string) => Promise<boolean>} enabled  The `chat.games.v1` flag for this person.
+ * @property {() => Promise<boolean>} nudgesEnabled  The `chat.games.nudges` flag.
+ * @property {number} inviteTtlHours
+ * @property {number} invitesPerDay
+ * @property {number} idleHours
+ * @property {number} inactiveDays
+ * @property {number} nudgesPerUserPerDay
+ * @property {number} actionsPerMinute
  */
 
 export {};

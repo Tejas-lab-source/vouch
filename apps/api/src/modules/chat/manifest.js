@@ -52,12 +52,25 @@ export default defineModule({
   jobs: {
     queue: 'bulk',
     handlers: {
+      // Phase 22: lapse invites and end idle games (every 5 minutes), and the weekly-capped nudges.
+      'chat.gamesSweep': async (/** @type {any} */ ctx) => {
+        const { sweepGames } = await handlersOf(ctx);
+        return () => sweepGames();
+      },
+      'chat.gameNudges': async (/** @type {any} */ ctx) => {
+        const { gameNudges } = await handlersOf(ctx);
+        return () => gameNudges();
+      },
       'chat.retentionTick': async (/** @type {any} */ ctx) => {
         const { purgeClosed } = await handlersOf(ctx);
         return () => purgeClosed();
       },
     },
   },
-  schedules: [{ id: 'chat.retention-tick', cron: '31 3 * * *', job: 'chat.retentionTick' }],
+  schedules: [
+    { id: 'chat.retention-tick', cron: '31 3 * * *', job: 'chat.retentionTick' },
+    { id: 'chat.games-sweep', cron: '*/5 * * * *', job: 'chat.gamesSweep' },
+    { id: 'chat.game-nudges', cron: '17 * * * *', job: 'chat.gameNudges' },
+  ],
   migrations: new URL('./migrations', import.meta.url),
 });

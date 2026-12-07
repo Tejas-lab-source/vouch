@@ -2,6 +2,19 @@
 import { ServiceError } from '@vouch/contracts';
 
 const MAX_MESSAGES = 20_000;
+
+/** A game card as one readable line for the evidence export. @param {string} body */
+function gameLine(body) {
+  try {
+    const card = JSON.parse(body);
+    const text = [card.t, card.e, card.secret, ...(Array.isArray(card.st) ? card.st : [])]
+      .filter((x) => typeof x === 'string')
+      .join(' | ');
+    return `[game ${card.g ?? ''}: ${card.c ?? ''}]${text ? ` ${text}` : ''}`.slice(0, 4000);
+  } catch {
+    return '[game]';
+  }
+}
 const PAGE = 1000;
 
 /**
@@ -39,7 +52,7 @@ export function makeConversationExport({ useCase, read, profiles, clock }) {
         messages: all.slice(0, MAX_MESSAGES).map((m) => ({
           seq: m.seq,
           from: /** @type {'me' | 'them'} */ (m.senderId === me ? 'me' : 'them'),
-          body: String(m.body ?? ''),
+          body: m.kind === 'game' ? gameLine(m.body) : String(m.body ?? ''),
           createdAt: m.createdAt.toISOString(),
         })),
       };
