@@ -1269,6 +1269,8 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Plan and decisions.** `docs/phases/PHASE-21.md` and ADRs 0087 to 0094 (accepted, pending owner review). Flags `search.v1` and `search.cross_college` are off in production.
 
+**Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
+
 ### Phase 20 — Private / Public Profiles (added by the owner, 2026-12-07)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

@@ -28,7 +28,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 18  | Vouch Radar (v1): opt-in location bands, wave to match                  | Approved    | 2026-12-06               | 2026-12-07                 | phases/phase-18-radar-completion-report.md           |
 | 19  | Gossip: anonymous campus posts (flag off)                               | Report sent | 2026-12-06 (single run)  | —                          | phases/phase-19-gossip-completion-report.md          |
 | 20  | Private / Public Profiles (flag off)                                    | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
-| 21  | People Search (flags off) + Phase 20 follow-ups                         | In progress | 2026-12-07 (single run)  | —                          | phases/phase-21-search-completion-report.md          |
+| 21  | People Search (flags off) + Phase 20 follow-ups                         | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-21-search-completion-report.md          |
 
 ## Phase 21 run (owner, 2026-12-07)
 
@@ -41,6 +41,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 - **Stages 1 to 3:** contracts, migrations, search module (settings, filters, search, like, abuse detection, admin queue, retention), matching `searchLike`, safety auto-restriction; eligibility, visible-fields, behaviour, abuse and latency tests.
 - **Stage 4:** shared hooks, en + hi strings, web and mobile Search tab, onboarding and Settings choice, admin user panel; client tests and Playwright spec.
 - **Stage 5:** metrics, Grafana dashboard and two alerts, k6 script, runbook, privacy notice draft, ADR as-built notes, ARCHITECTURE and design-system sections, completion report.
+- **Report sent:** `phases/phase-21-search-completion-report.md`. `search.v1` and `search.cross_college` are off in `render.yaml` and in production; `PRIVACY_NOTICE_VERSION` unchanged.
 
 ## Phase 20 run (owner, 2026-12-07)
 
