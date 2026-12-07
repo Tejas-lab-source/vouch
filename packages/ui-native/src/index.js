@@ -39,6 +39,7 @@ export {
   Mail,
   MessageCircle,
   Newspaper,
+  Search,
   Send,
   Settings,
   ShieldCheck,
