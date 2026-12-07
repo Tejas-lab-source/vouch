@@ -128,7 +128,7 @@ export function makeConversations(deps) {
       const pageRows = rows.slice(0, input.limit);
       const others = pageRows.map((c) => otherMember(c, me));
       const [cards, ids, details] = await Promise.all([
-        profiles.getCards(others),
+        profiles.getCardsFor(me, others),
         publicIdsOf([me, ...others]),
         read(async (stores) =>
           Promise.all(

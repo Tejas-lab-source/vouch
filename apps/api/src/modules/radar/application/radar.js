@@ -361,7 +361,7 @@ export function makeRadar(deps) {
     const passed = await discovery.eligibleAmong(user.id, present, {
       seenExempt: new Set(present.filter((id) => matches.has(id))),
     });
-    const cards = await profiles.getCards([...passed.keys()]);
+    const cards = await profiles.getCardsFor(user.id, [...passed.keys()]);
     const byPublic = new Map(cards.map((/** @type {any} */ c) => [c.userId, c]));
     const eligible = items
       .filter((i) => passed.has(i.id) && byPublic.has(passed.get(i.id)))

@@ -59,6 +59,7 @@ services:
       # checklist (OpenAI key, lawyer review, helpline numbers, moderator coverage). With it on,
       # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
       - { key: GOSSIP_ENABLED, value: 'false' }
+      - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }
       - { key: OPENAI_API_KEY, sync: false }
       - { key: GOSSIP_SAFETY_HELP_URL, sync: false }
@@ -144,6 +145,7 @@ services:
       # checklist (OpenAI key, lawyer review, helpline numbers, moderator coverage). With it on,
       # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
       - { key: GOSSIP_ENABLED, value: 'false' }
+      - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }
       - { key: OPENAI_API_KEY, sync: false }
       - { key: GOSSIP_SAFETY_HELP_URL, sync: false }

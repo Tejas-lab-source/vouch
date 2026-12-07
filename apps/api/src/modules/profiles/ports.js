@@ -30,9 +30,14 @@
  * @property {string[]} [dealbreakers]
  * @property {number} [onboardingStep]  Phase 16 (ADR 0053).
  * @property {Date | null} [onboardingCompletedAt]
+ * @property {'public' | 'private' | null} [visibilityMode]  Phase 20 (ADR 0080): null = not chosen.
+ * @property {Date | null} [privacyChosenAt]
+ * @property {string[]} [visibleFields]  Preview fields the owner shows (private mode).
+ * @property {string | null} [coverPhotoId]
+ * @property {Date | null} [privacyPromptSnoozedUntil]
  */
 
-/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade'} HiddenReason */
+/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover'} HiddenReason */
 
 /**
  * @typedef {object} PhotoRecord
@@ -42,6 +47,11 @@
  * @property {number} position
  * @property {string | null} key1080
  * @property {string | null} key400
+ * @property {boolean} [disabled]  Phase 15A: a reported photo that is switched off.
+ * @property {'public' | 'private'} [location]  Phase 20: where the bytes are now.
+ * @property {'public' | 'private'} [targetLocation]  Phase 20: where they should be.
+ * @property {'match' | 'no_match' | 'no_template' | null} [faceMatch]  Phase 20: the cover check (null = not checked).
+ * @property {Date | null} [faceCheckedAt]
  */
 
 /**
@@ -58,7 +68,7 @@
 /**
  * @typedef {object} ProfilesStores
  * @property {{
- *   insertIfMissing(p: { userId: string, collegeId: string, clusterId: string, birthDate: string, at: Date }): Promise<boolean>,
+ *   insertIfMissing(p: { userId: string, collegeId: string, clusterId: string, birthDate: string, at: Date, visibilityMode?: 'public' | 'private' | null }): Promise<boolean>,
  *   find(userId: string): Promise<ProfileRecord | null>,
  *   findForUpdate(userId: string): Promise<ProfileRecord | null>,
  *   update(userId: string, fields: Omit<ProfileRecord, 'userId' | 'collegeId' | 'clusterId' | 'birthDate'>, at: Date): Promise<void>,
@@ -66,7 +76,11 @@
  *   setOnboarding(userId: string, step: number, completedAt: Date | null, at: Date): Promise<void>,
  *   findActiveMany(ids: readonly string[]): Promise<ProfileRecord[]>,
  *   remove(userId: string): Promise<number>,
+ *   setPrivacy(userId: string, p: { visibilityMode?: 'public' | 'private', visibleFields?: string[], coverPhotoId?: string | null, chosenAt?: Date | null, snoozedUntil?: Date | null }, at: Date): Promise<void>,
  * }} profiles
+ * @property {{
+ *   viewsFor(viewerId: string, ids: readonly string[], now: Date): Promise<Map<string, import('./domain/privacy.js').ProfileView>>,
+ * }} access
  * @property {{
  *   listForUser(userId: string): Promise<PhotoRecord[]>,
  *   findForUpdate(id: string): Promise<PhotoRecord | null>,
@@ -76,6 +90,11 @@
  *   setStatus(id: string, status: PhotoRecord['status'], keys: PhotoKeys | null, at: Date): Promise<void>,
  *   setDisabled(userId: string, photoIds: readonly string[], at: Date | null): Promise<number>,
  *   approvedForUsers(ids: readonly string[]): Promise<PhotoRecord[]>,
+ *   setFaceMatch(id: string, match: 'match' | 'no_match' | 'no_template', at: Date): Promise<void>,
+ *   setTargetLocation(userId: string, ids: readonly string[], target: 'public' | 'private', at: Date): Promise<number>,
+ *   setLocation(id: string, location: 'public' | 'private', keys: PhotoKeys, at: Date): Promise<void>,
+ *   pendingMoves(limit: number): Promise<PhotoRecord[]>,
+ *   publicHiddenCount(): Promise<number>,
  * }} photos
  * @property {{
  *   listForUser(userId: string): Promise<SectionRecord[]>,
@@ -87,10 +106,16 @@
  */
 
 /**
+ * What the cache keeps per person (Phase 20, ADR 0084): both variants, so a mode change needs one
+ * invalidation. Photos hold keys and locations, never signed URLs.
+ * @typedef {{ mode: 'public' | 'private', full: any, preview: any | null, cover: string | null }} CardEntry
+ */
+
+/**
  * Redis cache of profile cards, `profiles:card:{userId}`, an hour.
  * @typedef {object} CardCache
- * @property {(userIds: readonly string[]) => Promise<Map<string, unknown>>} getMany
- * @property {(cards: readonly { userId: string, card: unknown }[]) => Promise<void>} setMany
+ * @property {(userIds: readonly string[]) => Promise<Map<string, any>>} getMany  Entries are `CardEntry`.
+ * @property {(cards: readonly { userId: string, card: unknown }[]) => Promise<void>} setMany  `card` is a `CardEntry`.
  * @property {(userId: string) => Promise<void>} invalidate
  */
 
@@ -105,6 +130,10 @@
  * @property {(keys: readonly string[]) => Promise<void>} deleteObjects
  * @property {(uploadId: string, userId: string) => Promise<{ released: boolean }>} releaseUpload
  * @property {(key: string) => string} photoUrl
+ * @property {(key: string) => Promise<string>} [signedPhotoUrl]  Phase 20: short-lived GET URL of a private photo.
+ * @property {(input: { from: string, to: string }) => Promise<void>} [copyPhoto]
+ * @property {(keys: readonly string[]) => Promise<void>} [purgeCdn]
+ * @property {(key: string) => Promise<Buffer | null>} [readPhoto]
  */
 
 /**
@@ -114,12 +143,18 @@
  * @property {import('../../platform/uow.js').UnitOfWork<ProfilesStores>} uow
  * @property {<T>(fn: (stores: ProfilesStores) => Promise<T>, options?: { snapshot?: boolean }) => Promise<T>} read
  * @property {CardCache} cards
+ * @property {{ isEnabledOr: (key: string, subject: unknown, fallback: boolean) => Promise<boolean> }} [flags]  Phase 20.
+ * @property {boolean} [privacyDefault]  `PROFILE_PRIVACY_ENABLED`: the flag's default.
  * @property {IdentityApi} identity
  * @property {MediaApi} media
  * @property {Map<string, Readonly<import('@vouch/contracts').SectionDefinition>>} sections
  * @property {{ run: (name: string, input: unknown) => Promise<unknown> }} pipelines
  * @property {{ now: () => Date }} clock
  * @property {number} photosMax
+ * @property {{ count: (name: string, help: string, labels: Record<string, string>, amount?: number) => void, setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void }} [metrics]
+ * @property {(key: string, target: 'public' | 'private') => string} [movedKey]  Phase 20: the new key of a moved variant.
+ * @property {(userId: string) => void} [enqueueReconcile]  Phase 20: queue `profiles.photoVisibility` (best effort).
+ * @property {{ recheckSeconds?: number, snoozeDays?: number, moveBatch?: number }} [privacySettings]
  */
 
 export {};

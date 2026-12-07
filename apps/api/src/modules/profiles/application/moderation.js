@@ -134,7 +134,18 @@ export function makeProfileModeration({ uow, read, cards, clock, media }) {
      */
     photoUrlsOf: async (userId) => {
       const photos = await read((stores) => stores.photos.approvedForUsers([userId]));
-      return photos.flatMap((p) => (p.key1080 ? [media.photoUrl(p.key1080)] : []));
+      // Staff see every photo; one kept privately gets a short-lived signed URL (ADR 0082).
+      return Promise.all(
+        photos.flatMap((p) =>
+          p.key1080
+            ? [
+                p.location === 'private' && media.signedPhotoUrl
+                  ? media.signedPhotoUrl(p.key1080)
+                  : Promise.resolve(media.photoUrl(p.key1080)),
+              ]
+            : [],
+        ),
+      );
     },
     /** @param {string} userId */
     statusOf: async (userId) =>

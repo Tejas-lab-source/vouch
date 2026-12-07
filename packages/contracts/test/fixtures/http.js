@@ -503,6 +503,55 @@ export const httpFixtures = {
     valid: [{ photoIds: [s.ID] }],
     invalid: [{ photoIds: [] }, { photoIds: ['photo-1'] }, { photoIds: Array(7).fill(s.ID) }],
   },
+  'getProfilePrivacy.response': {
+    valid: [
+      s.profilePrivacy,
+      {
+        ...s.profilePrivacy,
+        mode: null,
+        chosenAt: null,
+        privateAvailable: false,
+        unavailableReason: 'no_face_verification',
+        eligiblePhotoIds: [],
+        coverPhotoId: null,
+      },
+    ],
+    invalid: [
+      { ...s.profilePrivacy, mode: 'secret' },
+      { ...s.profilePrivacy, visibleFields: ['relationshipStyle'] },
+    ],
+  },
+  'putProfilePrivacy.body': {
+    valid: [{ mode: 'private' }, { visibleFields: ['bio', 'prompts'] }, { coverPhotoId: s.ID }, {}],
+    invalid: [
+      { mode: 'hidden' },
+      { visibleFields: ['secret'] },
+      { coverPhotoId: 'x' },
+      { extra: 1 },
+    ],
+  },
+  'putProfilePrivacy.response': {
+    valid: [s.profilePrivacy],
+    invalid: [{ ...s.profilePrivacy, eligiblePhotoIds: 'x' }],
+  },
+  'snoozeProfilePrivacyPrompt.response': {
+    valid: [{ ...s.profilePrivacy, promptDue: true, mode: 'public' }],
+    invalid: [{ ...s.profilePrivacy, promptDue: 'yes' }],
+  },
+  'getProfilePreview.response': {
+    valid: [
+      {
+        card: {
+          ...s.card,
+          view: 'preview',
+          lockedPhotos: 3,
+          lockedDetails: true,
+          photos: [s.photoUrls],
+        },
+      },
+    ],
+    invalid: [{ card: { ...s.card, view: 'hidden' } }, { card: { ...s.card, lockedPhotos: 9 } }],
+  },
   'reorderMyPhotos.response': { valid: [s.ownProfile], invalid: [{ ...s.ownProfile, age: 17 }] },
   'putProfileSection.params': { valid: [{ type: 'prompts' }], invalid: [{ type: 'Prompts!' }] },
   'putProfileSection.body': {

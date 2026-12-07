@@ -14,7 +14,7 @@ export const MIN_PROMPTS = 1;
 
 /** @typedef {'pending' | 'active' | 'hidden'} ProfileStatus */
 /** @typedef {'name' | 'gender' | 'interestedIn' | 'photos'} LegacyRequirement */
-/** @typedef {LegacyRequirement | 'lookingFor' | 'bio' | 'interests' | 'prompts'} Requirement */
+/** @typedef {LegacyRequirement | 'lookingFor' | 'bio' | 'interests' | 'prompts' | 'privacy'} Requirement */
 
 /** The four requirements older clients know (`OwnProfile.missing`). */
 export const LEGACY_REQUIREMENTS = Object.freeze(['name', 'gender', 'interestedIn', 'photos']);
@@ -22,7 +22,7 @@ export const LEGACY_REQUIREMENTS = Object.freeze(['name', 'gender', 'interestedI
 /**
  * What a profile still needs before it can be shown to others. Empty means complete.
  * Phase 16: also looking for, a bio of 30 or more characters, 3 or more interests and 1 prompt.
- * @param {{ name: string | null, gender: number | null, interestedIn: readonly number[], bio?: string | null, lookingFor?: string | null, interests?: readonly number[] }} profile
+ * @param {{ name: string | null, gender: number | null, interestedIn: readonly number[], bio?: string | null, lookingFor?: string | null, interests?: readonly number[], visibilityMode?: 'public' | 'private' | null }} profile
  * @param {number} approvedPhotos
  * @param {number} promptCount  Answered prompts (the `prompts` section).
  * @returns {Requirement[]}
@@ -38,6 +38,8 @@ export function missingRequirements(profile, approvedPhotos, promptCount) {
   if ((profile.bio ?? '').trim().length < MIN_BIO_LENGTH) missing.push('bio');
   if ((profile.interests ?? []).length < MIN_INTERESTS) missing.push('interests');
   if (promptCount < MIN_PROMPTS) missing.push('prompts');
+  // Phase 20 (ADR 0080): a new person must choose; existing people were migrated to public.
+  if (profile.visibilityMode === null) missing.push('privacy');
   return missing;
 }
 

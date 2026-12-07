@@ -1,4 +1,5 @@
 // @ts-check
+import { decideView } from '../../domain/privacy.js';
 
 /**
  * Postgres stores of the profiles module, bound to one transaction (role `vouch_profiles`).
@@ -10,8 +11,10 @@ export function createProfilesStores(tx) {
     birth_date::text AS birth_date, min_age, max_age, status, created_at, updated_at,
     only_my_college, hidden_reasons, looking_for, relationship_style,
     relationship_style_visibility, interests, drinking, smoking, workout, diet, languages,
-    home_state, height_cm, course, dealbreakers, onboarding_step, onboarding_completed_at`;
-  const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at`;
+    home_state, height_cm, course, dealbreakers, onboarding_step, onboarding_completed_at,
+    visibility_mode, privacy_chosen_at, visible_fields, cover_photo_id, privacy_prompt_snoozed_until`;
+  const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at,
+    (disabled_at IS NOT NULL) AS disabled, location, target_location, face_match, face_checked_at`;
   /** @param {any[]} rows */
   const first = (rows) => rows[0] ?? null;
 
@@ -19,8 +22,8 @@ export function createProfilesStores(tx) {
     profiles: {
       insertIfMissing: async (p) =>
         (
-          await tx`INSERT INTO profiles.profiles (user_id, college_id, cluster_id, birth_date, created_at, updated_at)
-            VALUES (${p.userId}, ${p.collegeId}, ${p.clusterId}, ${p.birthDate}, ${p.at}, ${p.at})
+          await tx`INSERT INTO profiles.profiles (user_id, college_id, cluster_id, birth_date, created_at, updated_at, visibility_mode)
+            VALUES (${p.userId}, ${p.collegeId}, ${p.clusterId}, ${p.birthDate}, ${p.at}, ${p.at}, ${p.visibilityMode ?? null})
             ON CONFLICT (user_id) DO NOTHING`
         ).count === 1,
       find: async (userId) =>
@@ -56,6 +59,18 @@ export function createProfilesStores(tx) {
             updated_at = ${at}
           WHERE user_id = ${userId}`;
       },
+      // Phase 20: the privacy columns change only here (and never through `update`, so an edit
+      // of another field cannot overwrite a concurrent privacy change).
+      setPrivacy: async (userId, p, at) => {
+        await tx`UPDATE profiles.profiles SET
+            visibility_mode = CASE WHEN ${p.visibilityMode !== undefined} THEN ${p.visibilityMode ?? null} ELSE visibility_mode END,
+            visible_fields = CASE WHEN ${p.visibleFields !== undefined} THEN ${p.visibleFields ?? []}::text[] ELSE visible_fields END,
+            cover_photo_id = CASE WHEN ${p.coverPhotoId !== undefined} THEN ${p.coverPhotoId ?? null}::uuid ELSE cover_photo_id END,
+            privacy_chosen_at = CASE WHEN ${p.chosenAt !== undefined} THEN ${p.chosenAt ?? null}::timestamptz ELSE privacy_chosen_at END,
+            privacy_prompt_snoozed_until = CASE WHEN ${p.snoozedUntil !== undefined} THEN ${p.snoozedUntil ?? null}::timestamptz ELSE privacy_prompt_snoozed_until END,
+            updated_at = ${at}
+          WHERE user_id = ${userId}`;
+      },
       setOnboarding: async (userId, step, completedAt, at) => {
         await tx`UPDATE profiles.profiles SET onboarding_step = ${step},
             onboarding_completed_at = ${completedAt}, updated_at = ${at}
@@ -73,7 +88,72 @@ export function createProfilesStores(tx) {
       remove: async (userId) =>
         (await tx`DELETE FROM profiles.profiles WHERE user_id = ${userId}`).count,
     },
+    access: {
+      /**
+       * `profileViewFor` for a batch: one statement over the profile row and the published views
+       * of matching and safety (ADR 0083). People not found are `none`.
+       */
+      viewsFor: async (viewerId, ids, now) => {
+        /** @type {Map<string, import('../../domain/privacy.js').ProfileView>} */
+        const out = new Map(ids.map((id) => [id, 'none']));
+        if (ids.length === 0) return out;
+        const rows = await tx`
+          SELECT p.user_id, p.visibility_mode, (p.status = 'active') AS active,
+            EXISTS (SELECT 1 FROM matching.active_matches_v m
+              WHERE (m.user_low = ${viewerId} AND m.user_high = p.user_id)
+                 OR (m.user_high = ${viewerId} AND m.user_low = p.user_id)) AS matched,
+            EXISTS (SELECT 1 FROM safety.block_pairs_v b
+              WHERE b.user_id = ${viewerId} AND b.other_id = p.user_id) AS blocked,
+            EXISTS (SELECT 1 FROM safety.active_bans_v n
+              WHERE n.user_id = p.user_id AND (n.expires_at IS NULL OR n.expires_at > ${now})) AS banned
+          FROM profiles.profiles p WHERE p.user_id = ANY(${[...ids]}::uuid[])`;
+        for (const row of rows) {
+          out.set(
+            /** @type {string} */ (row.userId),
+            decideView({
+              self: row.userId === viewerId,
+              active: row.active,
+              banned: row.banned,
+              blocked: row.blocked,
+              matched: row.matched,
+              mode: row.visibilityMode,
+            }),
+          );
+        }
+        return out;
+      },
+    },
     photos: {
+      setFaceMatch: async (id, match, at) => {
+        await tx`UPDATE profiles.photos SET face_match = ${match}, face_checked_at = ${at} WHERE id = ${id}`;
+      },
+      setTargetLocation: async (userId, ids, target, at) =>
+        ids.length === 0
+          ? 0
+          : (
+              await tx`UPDATE profiles.photos SET target_location = ${target}, updated_at = ${at}
+                WHERE user_id = ${userId} AND id = ANY(${[...ids]}::uuid[])
+                  AND target_location <> ${target}`
+            ).count,
+      setLocation: async (id, location, keys, at) => {
+        await tx`UPDATE profiles.photos SET location = ${location}, key_1080 = ${keys.w1080},
+            key_400 = ${keys.w400}, updated_at = ${at} WHERE id = ${id}`;
+      },
+      pendingMoves: async (limit) =>
+        /** @type {any} */ (
+          await tx`SELECT ${PHOTO} FROM profiles.photos
+            WHERE status = 'approved' AND location <> target_location
+            ORDER BY updated_at LIMIT ${limit}`
+        ),
+      publicHiddenCount: async () =>
+        Number(
+          (
+            await tx`SELECT count(*) AS n FROM profiles.photos ph
+              JOIN profiles.profiles p ON p.user_id = ph.user_id
+              WHERE ph.status = 'approved' AND ph.location = 'public'
+                AND ph.target_location = 'private'`
+          )[0]?.n ?? 0,
+        ),
       listForUser: async (userId) =>
         /** @type {any} */ (
           await tx`SELECT ${PHOTO} FROM profiles.photos WHERE user_id = ${userId} ORDER BY position, created_at`

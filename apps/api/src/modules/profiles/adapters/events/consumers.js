@@ -23,6 +23,8 @@ export function profileEventHandlers(consumers) {
       consumers.onBiometricWithdrawn(/** @type {any} */ (payload), scopeOf(context)),
     'verification.decided.v1': (payload, context) =>
       consumers.onVerificationDecided(/** @type {any} */ (payload), scopeOf(context)),
+    'profile.privacy_changed.v1': (payload, context) =>
+      consumers.onPrivacyChanged(/** @type {any} */ (payload), scopeOf(context)),
     'user.erasure_deferred.v1': (payload, context) =>
       consumers.onErasureDeferred(/** @type {any} */ (payload), scopeOf(context)),
     // Phase 15B (ADR 0040): only profile photos belong to a profile. Post images and club

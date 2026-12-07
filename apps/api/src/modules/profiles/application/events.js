@@ -99,6 +99,21 @@ export function makeProfileConsumers(deps) {
       }
       await applyChange(scope, profile, ['photos'], clock.now());
       scope.afterCommit(() => cards.invalidate(payload.userId));
+      // Phase 20: a new photo of a private profile must be stored privately; keep the cover true.
+      scope.afterCommit(() => deps.enqueueReconcile?.(payload.userId));
+    },
+
+    /**
+     * `profile.privacy_changed.v1` (Phase 20, ADR 0084): the reliable path that makes the move
+     * job run. The caches were cleared by the writer; clear again in case a build raced it.
+     * @param {{ userId: string }} payload
+     * @param {Scope} scope
+     */
+    async onPrivacyChanged({ userId }, scope) {
+      scope.afterCommit(async () => {
+        await cards.invalidate(userId);
+        deps.enqueueReconcile?.(userId);
+      });
     },
 
     /**

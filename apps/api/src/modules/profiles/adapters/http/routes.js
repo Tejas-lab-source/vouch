@@ -6,6 +6,10 @@ import {
   deleteProfileSection,
   getMyProfile,
   getProfileCatalogs,
+  getProfilePreview,
+  getProfilePrivacy,
+  putProfilePrivacy,
+  snoozeProfilePrivacyPrompt,
   profileCatalogDocument,
   saveOnboardingStep,
   putProfileSection,
@@ -30,7 +34,7 @@ function contextOf(request) {
 
 /**
  * HTTP adapter for profiles.
- * @param {ReturnType<typeof import('../../application/profile.js').makeProfileUseCases>} handlers
+ * @param {ReturnType<typeof import('../../application/profile.js').makeProfileUseCases> & ReturnType<typeof import('../../application/privacy.js').makePrivacyUseCases>} handlers
  */
 export function profilesRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
@@ -84,6 +88,31 @@ export function profilesRoutes(handlers) {
       contractRoute(reorderMyPhotos, async (request) =>
         handlers.reorderMyPhotos(request.body, contextOf(request)),
       ),
+    );
+    // Phase 20 (ADR 0080). Responses carry private data of the caller: never cached.
+    app.route(
+      contractRoute(getProfilePrivacy, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.getProfilePrivacy({}, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(putProfilePrivacy, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.putProfilePrivacy(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(snoozeProfilePrivacyPrompt, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.snoozeProfilePrivacyPrompt({}, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(getProfilePreview, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.getProfilePreview({}, contextOf(request));
+      }),
     );
   };
 }

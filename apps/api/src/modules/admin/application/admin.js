@@ -776,7 +776,7 @@ export function makeAdmin(deps) {
    * Flags the apps know about that may have no stored row yet; they are listed (off, no rules)
    * so staff can find and turn them on. Phase 18: `radar.v1` stays off until the owner says.
    */
-  const KNOWN_FLAGS = ['radar.v1', 'gossip.v1'];
+  const KNOWN_FLAGS = ['radar.v1', 'gossip.v1', 'profile.privacy.v1'];
   const listFlags = reader('listFlags', 'admin', async () => {
     const stored = (await read((stores) => stores.flags.list())).map(flagView);
     const have = new Set(stored.map((/** @type {{ key: string }} */ f) => f.key));

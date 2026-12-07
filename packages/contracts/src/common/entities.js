@@ -89,6 +89,23 @@ export const ProfileCard = z.strictObject({
   relationshipStyle: RelationshipStyle.optional().describe(
     'Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.',
   ),
+  view: z
+    .enum(['preview', 'full'])
+    .optional()
+    .describe(
+      'Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, ' +
+        'badge, college, one cover photo and the fields the owner chose). Absent = `full`.',
+    ),
+  lockedPhotos: z
+    .int()
+    .min(0)
+    .max(5)
+    .optional()
+    .describe('Phase 20: how many photos unlock on a match (preview only).'),
+  lockedDetails: z
+    .boolean()
+    .optional()
+    .describe('Phase 20: some details are hidden until a match (preview only; never named).'),
 });
 
 /**
@@ -150,6 +167,7 @@ export const ProfileRequirement = z.enum(['name', 'gender', 'interestedIn', 'pho
 
 /** Phase 16: every requirement of an active profile (the legacy four plus the Profile v2 ones). */
 export const ProfileRequirementV2 = z.enum([
+  'privacy',
   'name',
   'gender',
   'interestedIn',
@@ -205,6 +223,15 @@ export const OwnProfile = z.strictObject({
   course: CourseId.nullable().optional(),
   dealbreakers: Dealbreakers.optional(),
   onboarding: OnboardingState.optional(),
+  privacy: z
+    .strictObject({
+      mode: z.enum(['public', 'private']).nullable(),
+      promptDue: z.boolean().describe('Show the one-time "who can see your profile" prompt.'),
+    })
+    .optional()
+    .describe(
+      'Phase 20 (ADR 0080): the short privacy state; details are `GET /v1/me/profile-privacy`.',
+    ),
 });
 
 /**

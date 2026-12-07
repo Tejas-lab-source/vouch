@@ -146,7 +146,7 @@ export function makeBlocks(deps) {
     const ids = rows.map((r) => r.blockedId);
     const [users, cards] = await Promise.all([
       identity.getUsersByIds(ids),
-      profiles ? profiles.getCards(ids) : Promise.resolve([]),
+      profiles ? profiles.namesOf(ids) : Promise.resolve([]),
     ]);
     const publicIds = new Map(users.map((u) => [u.id, u.publicId]));
     const names = new Map(

@@ -13,7 +13,7 @@
  * @property {any} safety  safety's public API
  * @property {any} discovery  discovery's public API (`eligibleAmong`)
  * @property {any} matching  matching's public API (`waveLike`)
- * @property {any} profiles  profiles' public API (`getCards`)
+ * @property {any} profiles  profiles' public API (`getCardsFor`)
  * @property {any} flags
  * @property {any} metrics
  * @property {any} rateLimiter

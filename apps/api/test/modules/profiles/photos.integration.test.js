@@ -354,10 +354,10 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
       await photoReaches(user.token, uploadId, 'approved');
     }
     const profilesApi = app.boot.apis.get('profiles');
-    const [card] = await profilesApi.getCards([user.userId]);
+    const [card] = await profilesApi.getCardsFor(user.userId, [user.userId]);
     expect(ProfileCard.parse(card)).toMatchObject({ userId: user.publicId, name: 'Kabir' });
     const redis = app.platform.redis.command;
-    const key = `profiles:card:${user.userId}`;
+    const key = `profiles:card:v2:${user.userId}`;
     expect(await redis.ttl(key)).toBeGreaterThan(590);
 
     await app.http.inject({
@@ -367,12 +367,14 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
       payload: { bio: 'Updated bio that is long enough to pass the rules.' },
     });
     expect(await redis.exists(key)).toBe(0);
-    expect((await profilesApi.getCard(user.userId))?.bio).toBe(
+    expect((await profilesApi.getStaffCard(user.userId))?.bio).toBe(
       'Updated bio that is long enough to pass the rules.',
     );
     // Pending profiles have no card.
     const other = await signUp();
-    expect(await profilesApi.getCards([other.userId, user.userId])).toHaveLength(1);
+    expect(await profilesApi.getCardsFor(other.userId, [other.userId, user.userId])).toHaveLength(
+      1,
+    );
   });
 
   it('a non-image file renamed .jpg is rejected, shown to its owner with urls: null, and nothing is published', async () => {

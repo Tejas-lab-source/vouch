@@ -1,9 +1,13 @@
 // @ts-check
 import { PIPELINES } from '@vouch/contracts';
+import { COVER_FACE_CHECK } from '../application/privacy.js';
 import { makeCardQueries, CARD_FIELDS_PIPELINE } from '../application/cards.js';
 import { makeProfileConsumers } from '../application/events.js';
 import { makeProfileModeration } from '../application/moderation.js';
 import { makeProfileUseCases } from '../application/profile.js';
+import { makePrivacyUseCases } from '../application/privacy.js';
+import { makeVisibilityJobs } from '../application/visibility.js';
+import { movedKey } from './photo-keys.js';
 import { createProfilesStores } from './pg/stores.js';
 import { createCardCache } from './redis/card-cache.js';
 
@@ -19,12 +23,14 @@ const definedOn = new WeakSet();
 export function buildProfilesDeps(ctx) {
   const { config, db, redis, clock, logger, pipelines } = ctx;
   if (!definedOn.has(pipelines)) {
-    const definition = new Map(Object.entries(PIPELINES)).get(CARD_FIELDS_PIPELINE);
-    if (!definition) throw new Error(`pipeline ${CARD_FIELDS_PIPELINE} is not in the contracts`);
-    pipelines.define(CARD_FIELDS_PIPELINE, {
-      failClosed: definition.failClosed,
-      stepTimeoutMs: definition.stepTimeoutMs,
-    });
+    for (const name of [CARD_FIELDS_PIPELINE, COVER_FACE_CHECK]) {
+      const definition = new Map(Object.entries(PIPELINES)).get(name);
+      if (!definition) throw new Error(`pipeline ${name} is not in the contracts`);
+      pipelines.define(name, {
+        failClosed: definition.failClosed,
+        stepTimeoutMs: definition.stepTimeoutMs,
+      });
+    }
     definedOn.add(pipelines);
   }
   return {
@@ -41,15 +47,42 @@ export function buildProfilesDeps(ctx) {
     pipelines,
     clock,
     photosMax: config.PHOTOS_MAX,
+    // Phase 20 (ADR 0080 to 0084).
+    flags: ctx.flags,
+    privacyDefault: config.PROFILE_PRIVACY_ENABLED ?? false,
+    privacySettings: {
+      recheckSeconds: config.PROFILE_PRIVACY_COVER_RECHECK_SECONDS ?? 3600,
+      snoozeDays: config.PROFILE_PRIVACY_PROMPT_SNOOZE_DAYS ?? 7,
+      moveBatch: config.PROFILE_PRIVACY_MOVE_BATCH ?? 50,
+    },
+    metrics: ctx.metrics,
+    movedKey,
+    // Best effort: the reliable path is the `profile.privacy_changed.v1` consumer and the
+    // five-minute tick, which picks up anything a lost job left behind.
+    enqueueReconcile: (/** @type {string} */ userId) => {
+      void ctx.jobs
+        ?.add('profiles.photoVisibility', { userId }, { jobId: `pv-${userId}-${Date.now()}` })
+        ?.catch?.((/** @type {unknown} */ err) =>
+          logger.warn({ err, module: 'profiles' }, 'could not queue photo visibility job'),
+        );
+    },
   };
 }
 
 /** @param {import('../ports.js').ProfilesDeps} deps */
 export function buildProfilesHandlers(deps) {
   const useCases = makeProfileUseCases(deps);
+  const cardQueries = makeCardQueries(deps);
+  const moderation = makeProfileModeration(deps);
+  const privacy = makePrivacyUseCases(deps, {
+    ensureProfile: useCases.ensureProfile,
+    previewOf: cardQueries.previewOf,
+    applyHidden: moderation.applyHidden,
+  });
   return {
-    useCases,
-    queries: { ...makeCardQueries(deps), ...makeProfileModeration(deps) },
+    useCases: { ...useCases, ...privacy },
+    queries: { ...cardQueries, ...moderation },
     consumers: makeProfileConsumers({ ...deps, createEmptyProfile: useCases.createEmptyProfile }),
+    jobs: makeVisibilityJobs(deps, privacy),
   };
 }

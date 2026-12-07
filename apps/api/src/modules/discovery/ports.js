@@ -104,7 +104,7 @@
  * @property {RankingSettings} settings
  * @property {import('../../platform/pipelines.js').Pipelines} pipelines
  * @property {{ blockPolicy: { blockedAmong: (viewerId: string, ids: readonly string[]) => Promise<Set<string>> }, bannedAmong: (ids: readonly string[]) => Promise<Set<string>> }} safety
- * @property {{ getCards: (ids: readonly string[]) => Promise<any[]> }} profiles
+ * @property {{ getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]> }} profiles
  * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]> }} identity
  * @property {{ enqueueBuild: (userId: string, reason: 'initial' | 'refill' | 'eligibility_changed') => Promise<void> }} builds
  * @property {{ now: () => Date }} clock

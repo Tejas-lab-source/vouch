@@ -8,6 +8,7 @@ import {
 } from '@vouch/contracts';
 import { invalidDealbreakers, mergeAgeRange } from '../domain/profile.js';
 import { applyChange, requirementsOf } from './changes.js';
+import { signedLookup } from './signing.js';
 import { ownProfileView } from './views.js';
 
 /** The onboarding step of the first screen of each requirement (ADR 0053). */
@@ -21,6 +22,8 @@ const STEP_OF_REQUIREMENT = Object.freeze(
     bio: 6,
     interests: 7,
     prompts: 8,
+    // Phase 20: the choice is made on the last screen (the summary), so the step count is unchanged.
+    privacy: 12,
   }),
 );
 /** `done`: the last step. */
@@ -51,14 +54,26 @@ const isoDate = (value) =>
 export function makeProfileUseCases(deps) {
   const { useCase, uow, read, identity, media, cards, sections: registry, clock } = deps;
 
+  /** @param {string} userId */
+  const privacyOn = async (userId) =>
+    deps.flags
+      ? deps.flags.isEnabledOr('profile.privacy.v1', { userId }, deps.privacyDefault ?? false)
+      : (deps.privacyDefault ?? false);
+
   /**
    * Creates the empty profile if it does not exist yet (idempotent). Used by the
    * `user.created.v1` consumer, and by the first read in case that event is still in flight.
    * @param {import('../ports.js').ProfilesStores} stores
    * @param {{ userId: string, collegeId: string, clusterId: string, birthDate: string }} user
    */
-  const createEmptyProfile = (stores, user) =>
-    stores.profiles.insertIfMissing({ ...user, at: clock.now() });
+  const createEmptyProfile = async (stores, user) =>
+    stores.profiles.insertIfMissing({
+      ...user,
+      at: clock.now(),
+      // Phase 20 (ADR 0086): while the privacy flag is off nobody can choose, so a new profile
+      // is public. With it on the mode stays empty and the person must choose in onboarding.
+      visibilityMode: (await privacyOn(user.userId)) ? null : 'public',
+    });
 
   /**
    * The profile of an existing user, creating it from identity if needed.
@@ -106,6 +121,15 @@ export function makeProfileUseCases(deps) {
       url: media.photoUrl,
       now: clock.now(),
       graduation,
+      signedUrl: await signedLookup(media, data.photos),
+      promptDue:
+        data.profile.visibilityMode === 'public' &&
+        !data.profile.privacyChosenAt &&
+        !(
+          data.profile.privacyPromptSnoozedUntil &&
+          data.profile.privacyPromptSnoozedUntil.getTime() > clock.now().getTime()
+        ) &&
+        (await privacyOn(userId)),
     });
   }
 
@@ -416,17 +440,25 @@ export function makeProfileUseCases(deps) {
     async (input, ctx) => {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       let owned = false;
+      /** @type {string[]} */
+      let hiddenKeys = [];
       await change(userId, async (profile, { stores }) => {
         const photo = await stores.photos.findForUpdate(input.id);
         if (!photo || photo.userId !== userId) return null;
         owned = true;
+        // A photo moved to private storage is not among the upload's own objects (ADR 0082).
+        if (photo.location === 'private') {
+          hiddenKeys = [photo.key1080, photo.key400].filter((k) => typeof k === 'string');
+        }
         if (photo.status === 'deleted') return null;
         await stores.photos.setStatus(photo.id, 'deleted', null, clock.now());
         return { profile, changed: ['photos'] };
       });
       // After commit: delete the files (including a result still being processed). Retrying
       // the request repeats this, so a failure here is never permanent.
+      if (hiddenKeys.length > 0) await media.deleteObjects(hiddenKeys);
       if (owned) await media.releaseUpload(input.id, userId);
+      if (owned) deps.enqueueReconcile?.(userId);
       return ownView(userId);
     },
   );
@@ -460,6 +492,7 @@ export function makeProfileUseCases(deps) {
         }
         return { profile, changed: ['photos'] };
       });
+      deps.enqueueReconcile?.(userId);
       return ownView(userId);
     },
   );

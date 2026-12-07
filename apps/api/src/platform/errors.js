@@ -59,6 +59,9 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   POST_NOT_EDITABLE: 'This post can no longer be changed.',
   PROFILE_TEXT_REJECTED:
     'Please remove links and phone numbers from your bio and answers. People can share them in chat after matching.',
+  PROFILE_PRIVACY_NO_COVER:
+    'Private mode needs a clear photo of your face that matches your verified face. Add or choose one first.',
+  PROFILE_PRIVACY_UNAVAILABLE: 'Profile privacy is not available yet.',
   ONBOARDING_INCOMPLETE: 'Finish the missing steps of your profile first.',
   BAN_EVASION_OVERRIDE_REQUIRED:
     'This face matches a banned account. Approve only with the override and a written reason.',

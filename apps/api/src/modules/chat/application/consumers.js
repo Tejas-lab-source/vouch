@@ -23,9 +23,16 @@ export function makeChatConsumers(deps) {
      */
     async onMatchCreated({ matchId, userLow, userHigh }, scope) {
       const conversation = await openConversation(matchId);
-      const cards = await profiles.getCards([userLow, userHigh]);
+      // Each person gets the card THEY may see: a match is a full view for both (ADR 0083).
+      const [forLow, forHigh] = await Promise.all([
+        profiles.getCardsFor(userLow, [userHigh]),
+        profiles.getCardsFor(userHigh, [userLow]),
+      ]);
       const ids = await publicIdsOf([userLow, userHigh]);
-      const cardOf = (/** @type {string} */ id) => cards.find((c) => c.userId === ids.get(id));
+      const cardOf = (/** @type {string} */ id) =>
+        (id === userHigh ? forLow : forHigh).find(
+          (/** @type {any} */ c) => c.userId === ids.get(id),
+        );
       scope.afterCommit(() => {
         for (const [me, other] of [
           [userLow, userHigh],

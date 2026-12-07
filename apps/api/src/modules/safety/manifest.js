@@ -22,6 +22,8 @@ export default defineModule({
   exports: async (/** @type {any} */ ctx) => (await handlersOf(ctx)).exportFor,
   contribute: {
     'safety.contentChecks': async (/** @type {any} */ ctx) => (await handlersOf(ctx)).contentStep,
+    // Phase 20 (ADR 0081): is a profile photo the account's own verified face?
+    'profiles.coverFaceCheck': async (/** @type {any} */ ctx) => (await handlersOf(ctx)).coverStep,
   },
   http: {
     routes: async (/** @type {any} */ ctx) => {

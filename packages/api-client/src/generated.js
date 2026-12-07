@@ -1113,6 +1113,24 @@ export const getProfileCatalogs = (client, input = {}) =>
   client.call(ENDPOINTS.getProfileCatalogs, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/profile/preview — "See as others see you": your card as a stranger sees it.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getProfilePreview.response.schema>>}
+ */
+export const getProfilePreview = (client, input = {}) =>
+  client.call(ENDPOINTS.getProfilePreview, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/profile-privacy — Read your profile privacy settings (Phase 20, ADR 0080).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getProfilePrivacy.response.schema>>}
+ */
+export const getProfilePrivacy = (client, input = {}) =>
+  client.call(ENDPOINTS.getProfilePrivacy, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/radar/nearby — Phase 18: the people around you, in all three bands at once.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1401,6 +1419,15 @@ export const putPersonalisation = (client, input) =>
   client.call(ENDPOINTS.putPersonalisation, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/me/profile-privacy — Choose public or private, the fields the preview shows, and the cover photo.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putProfilePrivacy.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putProfilePrivacy.response.schema>>}
+ */
+export const putProfilePrivacy = (client, input) =>
+  client.call(ENDPOINTS.putProfilePrivacy, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/profile/sections/{type} — Create or replace one profile section (extension point 9).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putProfileSection.params>, body: import('zod').input<typeof import('@vouch/contracts').putProfileSection.body>, signal?: AbortSignal }} input
@@ -1579,6 +1606,15 @@ export const sendRadarPosition = (client, input) =>
  */
 export const setGradYear = (client, input) =>
   client.call(ENDPOINTS.setGradYear, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/me/profile-privacy/prompt-dismissed — Dismiss the one-time privacy prompt for now (it asks again later).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').snoozeProfilePrivacyPrompt.response.schema>>}
+ */
+export const snoozeProfilePrivacyPrompt = (client, input = {}) =>
+  client.call(ENDPOINTS.snoozeProfilePrivacyPrompt, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/verification/face-check — Phase 15A: start a short live face check.
@@ -2620,6 +2656,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getProfilePreview: {
+    id: 'getProfilePreview',
+    method: 'GET',
+    path: '/v1/me/profile/preview',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getProfilePrivacy: {
+    id: 'getProfilePrivacy',
+    method: 'GET',
+    path: '/v1/me/profile-privacy',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getRadarNearby: {
     id: 'getRadarNearby',
     method: 'GET',
@@ -2844,6 +2894,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  putProfilePrivacy: {
+    id: 'putProfilePrivacy',
+    method: 'PUT',
+    path: '/v1/me/profile-privacy',
+    auth: 'user',
+    idempotency: 'none',
+  },
   putProfileSection: {
     id: 'putProfileSection',
     method: 'PUT',
@@ -2981,6 +3038,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'setGradYear',
     method: 'POST',
     path: '/v1/me/grad-year',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  snoozeProfilePrivacyPrompt: {
+    id: 'snoozeProfilePrivacyPrompt',
+    method: 'POST',
+    path: '/v1/me/profile-privacy/prompt-dismissed',
     auth: 'user',
     idempotency: 'header',
   },

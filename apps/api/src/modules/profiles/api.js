@@ -2,22 +2,41 @@
 
 /**
  * Public in-process API of profiles. Other modules call only this.
- * - `getCards(userIds)`: profile cards (`ProfileCard`) for active profiles, in the order asked;
- *   profiles that cannot be shown are skipped. Cached for an hour.
- * - `getCard(userId)`: one card, or null.
+ * - Phase 20 (ADR 0083): `getCardsFor(viewerId, userIds)`: the cards the VIEWER may see (full,
+ *   or the preview of a private profile), in the order asked; the rest are skipped. This replaces
+ *   `getCards`, so no caller can skip the decision. `profileViewFor(viewerId, targetId)` and
+ *   `profileViewsFor(viewerId, ids)` return `full`, `preview` or `none`.
+ * - `getStaffCards(userIds)` / `getStaffCard(userId)`: full cards for staff (admin, safety cases,
+ *   lawful requests). Only those callers may use them; a test lists them.
+ * - `previewOf(userId)`: the card as a stranger sees it ("see as others see you").
  * - `isActive(userId)`: whether the profile is complete and visible (Phase 8: swipes).
  * - `hide(userId, staff?)`, `unhide(userId, staff?)`: moderation (Phase 10); idempotent, null
  *   without a profile. A staff call passes its audit trail (ADR 0025).
  * - `statusOf(userId)`: `pending`, `active`, `hidden`, or null without a profile (admin view).
  * - Phase 15A: `hide(userId, staff, reason)` takes a reason; `lift(userId, reason)` removes one;
  *   `setPhotosDisabled(userId, photoIds, disabled)` for "disable first".
- * @param {{ getCards: (ids: readonly string[]) => Promise<unknown[]>, isActive: (userId: string) => Promise<boolean>, hide: (userId: string, staff?: { trail?: import("../../platform/uow.js").AuditTrail, targetId?: string }) => Promise<{ status: string } | null>, unhide: (userId: string, staff?: { trail?: import("../../platform/uow.js").AuditTrail, targetId?: string }) => Promise<{ status: string } | null>, statusOf: (userId: string) => Promise<string | null>, minApprovedPhotos: number }} queries
+ * @param {{ getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<unknown[]>, getStaffCards: (ids: readonly string[]) => Promise<unknown[]>, isActive: (userId: string) => Promise<boolean>, hide: (userId: string, staff?: { trail?: import("../../platform/uow.js").AuditTrail, targetId?: string }) => Promise<{ status: string } | null>, unhide: (userId: string, staff?: { trail?: import("../../platform/uow.js").AuditTrail, targetId?: string }) => Promise<{ status: string } | null>, statusOf: (userId: string) => Promise<string | null>, minApprovedPhotos: number }} queries
  */
 export function createProfilesApi(queries) {
-  const { getCards, isActive, hide, unhide, statusOf, minApprovedPhotos } = queries;
+  const { getCardsFor, getStaffCards, isActive, hide, unhide, statusOf, minApprovedPhotos } =
+    queries;
   const extra = /** @type {any} */ (queries);
   return {
-    getCards,
+    getCardsFor,
+    getStaffCards,
+    profileViewFor:
+      /** @type {(viewerId: string, targetId: string) => Promise<'full' | 'preview' | 'none'>} */ (
+        extra.profileViewFor
+      ),
+    profileViewsFor:
+      /** @type {(viewerId: string, ids: readonly string[]) => Promise<Map<string, 'full' | 'preview' | 'none'>>} */ (
+        extra.viewsFor
+      ),
+    namesOf:
+      /** @type {(ids: readonly string[]) => Promise<{ userId: string, name: string }[]>} */ (
+        extra.namesOf
+      ),
+    previewOf: /** @type {(userId: string) => Promise<unknown | null>} */ (extra.previewOf),
     isActive,
     hide,
     unhide,
@@ -40,6 +59,6 @@ export function createProfilesApi(queries) {
     /** Approved photos a profile needs to be shown (client limits, `GET /v1/config`). */
     minApprovedPhotos,
     /** @param {string} userId */
-    getCard: async (userId) => (await getCards([userId])).at(0) ?? null,
+    getStaffCard: async (userId) => (await getStaffCards([userId])).at(0) ?? null,
   };
 }

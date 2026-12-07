@@ -48,7 +48,8 @@ export function makeNextCards(deps) {
       safety.blockPolicy.blockedAmong(viewerId, ids),
     ]);
     if (!check.viewerActive) throw new ServiceError('PROFILE_INCOMPLETE');
-    const cards = await profiles.getCards(
+    const cards = await profiles.getCardsFor(
+      viewerId,
       ids.filter((id) => check.allowed.has(id) && !blocked.has(id)),
     );
     const internalOf = new Map([...check.allowed].map(([id, publicId]) => [publicId, id]));

@@ -54,6 +54,11 @@ export function buildMediaDeps(ctx) {
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
       uploadUrlTtlSeconds: config.UPLOAD_URL_TTL_SECONDS,
       cdnBaseUrl: config.CDN_BASE_URL,
+      privatePhotoUrlTtlSeconds: config.PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS ?? 600,
+      cdnPurge:
+        config.CDN_PURGE_URL && config.CDN_PURGE_TOKEN
+          ? { url: config.CDN_PURGE_URL, token: config.CDN_PURGE_TOKEN }
+          : null,
     },
     clock,
     newId: ctx.newId,
