@@ -1,0 +1,176 @@
+// @ts-check
+import { EVENT_PAYMENT_NOTICE, ServiceError } from '@vouch/contracts';
+import { flagOfTier, tierAvailable } from '../domain/rules.js';
+
+export const GENDER_WOMAN = 0;
+
+/** AADs bind each sealed value to its row (ADR 0107). */
+export const AAD = Object.freeze({
+  address: (/** @type {string} */ eventId) => `events.address:${eventId}`,
+  contact: (/** @type {string} */ id) => `events.application.contact:${id}`,
+  registration: (/** @type {string} */ id) => `events.application.registration:${id}`,
+  trusted: (/** @type {string} */ userId) => `events.trusted_contact:${userId}`,
+});
+
+/** base64url JSON cursor. */
+export const encodeCursor = (/** @type {unknown} */ value) =>
+  /** @type {any} */ (Buffer.from(JSON.stringify(value), 'utf8').toString('base64url'));
+
+/** @param {string | undefined} cursor @returns {any} */
+export function decodeCursor(cursor) {
+  if (!cursor) return null;
+  try {
+    return JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'));
+  } catch {
+    throw new ServiceError('VALIDATION_FAILED', { message: 'Bad cursor.' });
+  }
+}
+
+/**
+ * Shared helpers of the events module (Phase 23): the gate, visibility and card building.
+ * @param {import('../ports.js').EventsDeps} deps
+ */
+export function makeCommon(deps) {
+  const { identity, profiles, safety, flags, read, clock, settings, media } = deps;
+
+  /** @param {{ id: string, publicId: string, collegeId: string }} user */
+  const subjectOf = (user) => ({
+    userId: user.id,
+    publicId: user.publicId,
+    collegeId: user.collegeId,
+  });
+
+  /** @param {{ id: string, publicId: string, collegeId: string }} user */
+  async function flagsFor(user) {
+    const subject = subjectOf(user);
+    const [v1, privateVenues, trips] = await Promise.all([
+      flags.isEnabledOr('events.v1', subject, settings.enabled),
+      flags.isEnabledOr('events.private_venues', subject, settings.privateVenuesEnabled),
+      flags.isEnabledOr('events.trips', subject, settings.tripsEnabled),
+    ]);
+    return { v1: Boolean(v1), privateVenues: Boolean(privateVenues), trips: Boolean(trips) };
+  }
+
+  /**
+   * The signed-in user, active, with Events on for them. FEATURE_DISABLED otherwise.
+   * @param {any} ctx
+   */
+  async function gate(ctx) {
+    const userId = /** @type {string} */ (ctx.actor?.userId);
+    const user = await identity.getUser(userId);
+    if (!user || user.status !== 'active') throw new ServiceError('FORBIDDEN');
+    const f = await flagsFor(user);
+    if (!f.v1) throw new ServiceError('FEATURE_DISABLED');
+    return /** @type {{ id: string, publicId: string, collegeId: string, createdAt: Date, flags: { v1: boolean, privateVenues: boolean, trips: boolean } }} */ ({
+      ...user,
+      flags: f,
+    });
+  }
+
+  /** @param {string} userId */
+  async function isWoman(userId) {
+    const [card] = await profiles.getCardsFor(userId, [userId]);
+    return card?.gender === GENDER_WOMAN;
+  }
+
+  /** @param {Awaited<ReturnType<typeof gate>>} user @param {string} tier */
+  const tierOn = (user, tier) =>
+    tierAvailable(/** @type {any} */ (tier), /** @type {any} */ (user).flags);
+
+  /**
+   * Whether the viewer may see this event at all (ADR 0108). Hosts and approved attendees always
+   * see their own; everyone else needs a live event, an open tier, the right college and the
+   * right gender for a women-only event, and no block or ban with the host.
+   * @param {any} viewer @param {any} event @param {{ join?: string | null, woman?: boolean }} [facts]
+   */
+  async function canSee(viewer, event, facts = {}) {
+    if (event.hostId === viewer.id) return true;
+    if (!tierOn(viewer, event.tier)) return false;
+    if (facts.join === 'approved') return ['live', 'ended', 'cancelled'].includes(event.status);
+    if (event.status !== 'live' && event.status !== 'ended') return false;
+    if (event.audience === 'my_college' && event.collegeId !== viewer.collegeId) return false;
+    if (event.womenOnly) {
+      const woman = facts.woman ?? (await isWoman(viewer.id));
+      if (!woman) return false;
+    }
+    const [blocked, banned] = await Promise.all([
+      safety.blockPolicy.blockedAmong(viewer.id, [event.hostId]),
+      safety.bannedAmong([event.hostId]),
+    ]);
+    return blocked.length === 0 && banned.length === 0;
+  }
+
+  /** @param {string[]} userIds */
+  const publicIds = (userIds) => read((/** @type {any} */ s) => s.views.publicIdsOf(userIds));
+
+  /**
+   * Cards for a viewer. `facts` are batched: counts, the viewer's requests, host types, emojis.
+   * @param {any} viewer @param {any[]} events
+   */
+  async function cardsOf(viewer, events) {
+    if (events.length === 0) return [];
+    const ids = events.map((e) => e.id);
+    const [cats, counts, mine, hosts] = await read(async (/** @type {any} */ s) =>
+      Promise.all([
+        s.categories.list(),
+        s.joins.countsFor(ids),
+        s.joins.statusesOf(viewer.id, ids),
+        Promise.all([...new Set(events.map((e) => e.hostId))].map((h) => s.hosts.find(h))),
+      ]),
+    );
+    const emoji = new Map(cats.map((/** @type {any} */ c) => [c.key, c.emoji]));
+    const hostType = new Map(
+      hosts.filter(Boolean).map((/** @type {any} */ h) => [h.userId, h.hostType]),
+    );
+    return events.map((e) => {
+      const going = counts.get(e.id) ?? 0;
+      const isMine = e.hostId === viewer.id;
+      return {
+        eventId: e.id,
+        title: e.title,
+        category: e.category,
+        emoji: emoji.get(e.category) ?? '🎉',
+        tier: e.tier,
+        startsAt: e.startsAt.toISOString(),
+        endsAt: e.endsAt.toISOString(),
+        area: e.area,
+        city: e.city,
+        cost: { kind: e.costKind, amountInr: e.costAmount ?? null },
+        womenOnly: e.womenOnly,
+        alcohol: e.alcohol,
+        minAge: e.minAge ?? null,
+        badge: hostType.get(e.hostId) ?? 'student_host',
+        goingCount: going,
+        capacity: e.capacity,
+        full: going >= e.capacity,
+        coverUrl: e.coverKey400 && media?.photoUrl ? media.photoUrl(e.coverKey400) : null,
+        mine: isMine,
+        join: mine.get(e.id) ?? null,
+        clubEvent: false,
+        ...(isMine ? { status: e.status } : {}),
+      };
+    });
+  }
+
+  /** The payment notice of an event, or null for a free one. @param {string} costKind */
+  const noticeOf = (costKind) => (costKind === 'free' ? null : EVENT_PAYMENT_NOTICE);
+
+  /** Tiers a viewer may see. @param {any} viewer */
+  const tiersOn = (viewer) =>
+    /** @type {const} */ (['low', 'private_venue', 'trip']).filter((t) => tierOn(viewer, t));
+
+  return {
+    subjectOf,
+    flagsFor,
+    gate,
+    isWoman,
+    tierOn,
+    tiersOn,
+    canSee,
+    publicIds,
+    cardsOf,
+    noticeOf,
+    flagOfTier,
+    now: () => clock.now(),
+  };
+}

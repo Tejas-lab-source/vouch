@@ -12,11 +12,14 @@
  * and the account behind it is the secret: `/v1/gossip/*`, `/v1/me/gossip-settings`,
  * `/v1/me/gossip/*` and the staff routes `/v1/admin/gossip/*`. Phase 21 (ADR 0092) adds People
  * Search: `/v1/search/*`, `/v1/me/search-settings` and `/v1/admin/search/*`. No request log line, no body, no
+ * Phase 23 (ADR 0107) adds Events: `/v1/events*`, `/v1/me/host*`, `/v1/me/event-settings` and
+ * `/v1/admin/events/*` (a private venue's address travels on these routes).
+ * No request log line, no body, no
  * validation-error values, no error message in logs or Sentry. (The function names keep their
  * Phase 18 spelling so every existing call site covers Gossip without change.)
  */
 const RADAR_URL =
-  /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip|search|me\/search|admin\/search)(?:[/?#-]|$)/;
+  /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip|search|me\/search|admin\/search|events|me\/host|me\/event-settings|admin\/events)(?:[/?#-]|$)/;
 
 /** @param {unknown} url @returns {boolean} */
 export function isRadarUrl(url) {

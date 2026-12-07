@@ -1,5 +1,4 @@
 // @ts-check
-import { EVENT_PAYMENT_NOTICE } from '@vouch/contracts';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -10,7 +9,11 @@ const DAY_MS = 24 * HOUR_MS;
  * @param {'low' | 'private_venue' | 'trip'} tier
  */
 export const flagOfTier = (tier) =>
-  tier === 'private_venue' ? 'events.private_venues' : tier === 'trip' ? 'events.trips' : 'events.v1';
+  tier === 'private_venue'
+    ? 'events.private_venues'
+    : tier === 'trip'
+      ? 'events.trips'
+      : 'events.v1';
 
 /**
  * Whether a tier can be created or seen at all. Everything needs `events.v1`.
@@ -60,10 +63,13 @@ export function scanForContact(text) {
   const found = new Set();
   const t = text.normalize('NFKC');
   const squeezed = t.replace(/[\s().-]/g, '');
-  if (/(?:\+?91)?[6-9]\d{9}/.test(squeezed)) found.add('phone');
-  if (/\b[a-z0-9._-]{2,}@[a-z]{2,}\b/i.test(t) && !/\w@\w+\.\w/.test(t)) found.add('upi');
+  if (/[6-9]\d{9}/.test(squeezed)) found.add('phone');
+  if (/\w@[a-z]{2,}\b/i.test(t) && !/\w@\w+\.\w/.test(t)) found.add('upi');
   if (/\w@\w+\.\w{2,}/.test(t)) found.add('email');
-  if (/\b(?:https?:\/\/|www\.)\S+/i.test(t) || /\b[a-z0-9-]+\.(?:com|in|me|io|co|app|link|xyz|ly)\b/i.test(t))
+  if (
+    /\b(?:https?:\/\/|www\.)\S+/i.test(t) ||
+    /\b[a-z0-9-]+\.(?:com|in|me|io|co|app|link|xyz|ly)\b/i.test(t)
+  )
     found.add('link');
   if (/(?:^|\s)@[a-z0-9._]{3,}/i.test(t)) found.add('handle');
   if (/\b(?:upi|gpay|google ?pay|phone ?pe|paytm|bhim)\b/i.test(t)) found.add('payment');
@@ -112,9 +118,6 @@ export function significantChange(before, after) {
     before.costAmount !== after.costAmount
   );
 }
-
-/** @param {string} costKind */
-export const paymentNoticeFor = (costKind) => (costKind === 'free' ? null : EVENT_PAYMENT_NOTICE);
 
 /**
  * Host auto-pause (ADR 0110): upheld reports in the window, or a low average over enough ratings.

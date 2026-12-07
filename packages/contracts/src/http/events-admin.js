@@ -159,7 +159,7 @@ export const adminCancelEvent = defineEndpoint({
 
 export const AdminRatingFlag = z.strictObject({
   flagId: Id,
-  eventId: Id,
+  eventId: Id.nullable(),
   hostId: PublicUserId,
   kind: z.enum(['felt_unsafe', 'low_rating', 'upheld_reports']),
   stars: z.int().min(1).max(5).nullable(),

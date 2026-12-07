@@ -47,7 +47,7 @@ export function makeRestrictions(deps) {
   /**
    * Restricts a user from a feature. An expired but unlifted restriction is lifted first.
    * CONFLICT when one is already in force.
-   * @param {{ userId: string, feature: 'radar' | 'gossip' | 'search', reason: string, source: 'admin' | 'auto', trigger: 'admin' | 'reports' | 'anomaly' | 'blocked_posts', actorId?: string, expiresAt?: string | null, reports?: { reportId: string, weight: number }[], anomalyCount?: number | null, trail?: import('../../../platform/uow.js').AuditTrail | null, targetId?: string }} input
+   * @param {{ userId: string, feature: 'radar' | 'gossip' | 'search' | 'events_host', reason: string, source: 'admin' | 'auto', trigger: 'admin' | 'reports' | 'anomaly' | 'blocked_posts', actorId?: string, expiresAt?: string | null, reports?: { reportId: string, weight: number }[], anomalyCount?: number | null, trail?: import('../../../platform/uow.js').AuditTrail | null, targetId?: string }} input
    */
   async function create(input) {
     const now = clock.now();
@@ -175,7 +175,7 @@ export function makeRestrictions(deps) {
     return view(row, await publicIdsOf([row.userId]));
   }
 
-  /** @param {{ active: boolean, review: 'pending' | 'any', feature?: 'radar' | 'gossip' | 'search', cursor?: string, limit: number }} query */
+  /** @param {{ active: boolean, review: 'pending' | 'any', feature?: 'radar' | 'gossip' | 'search' | 'events_host', cursor?: string, limit: number }} query */
   async function list({ active, review, feature, cursor, limit }) {
     const rows = await read((stores) =>
       stores.restrictions.list({
@@ -239,7 +239,7 @@ export function makeRestrictions(deps) {
 
   /**
    * Which of these users are restricted from a feature right now (the radar's check).
-   * @param {readonly string[]} userIds @param {'radar' | 'gossip' | 'search'} feature
+   * @param {readonly string[]} userIds @param {'radar' | 'gossip' | 'search' | 'events_host'} feature
    */
   async function restrictedAmong(userIds, feature) {
     if (userIds.length === 0) return [];

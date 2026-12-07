@@ -25,16 +25,19 @@ ALTER TABLE safety.feature_restrictions
 CREATE VIEW safety.events_face_passed_v AS
   SELECT DISTINCT user_id FROM safety.face_checks WHERE status = 'passed';
 GRANT SELECT ON safety.events_face_passed_v TO vouch_views;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON safety.events_face_passed_v FROM vouch_safety;
 CREATE VIEW safety.events_upheld_reports_v AS
   SELECT target_id AS user_id, id AS report_id, closed_at
   FROM safety.reports
   WHERE status = 'actioned' AND target_type = 'user' AND resolution IN ('warn', 'hide', 'ban', 'remove');
 GRANT SELECT ON safety.events_upheld_reports_v TO vouch_views;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON safety.events_upheld_reports_v FROM vouch_safety;
 CREATE VIEW safety.events_upheld_event_reports_v AS
   SELECT target_ref AS event_id, id AS report_id, closed_at
   FROM safety.reports
   WHERE status = 'actioned' AND target_type = 'event' AND resolution IN ('warn', 'hide', 'ban', 'remove');
 GRANT SELECT ON safety.events_upheld_event_reports_v TO vouch_views;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON safety.events_upheld_event_reports_v FROM vouch_safety;
 
 -- Down Migration
 DROP VIEW safety.events_upheld_event_reports_v;

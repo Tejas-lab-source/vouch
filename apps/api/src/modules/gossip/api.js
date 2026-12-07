@@ -4,12 +4,14 @@
  * Public in-process API of gossip (Phase 19). Other modules call only this.
  * - `feedItems(viewer, room)`: Gossip cards for the club feed (ADR 0077); no author.
  * - `admin`: the staff calls the admin module wraps (role checks and audit are admin's).
+ * - `moderateText(collegeId, text)`: Phase 23, 'pass' | 'hold' | 'block' (fail closed).
  * - `lawfulExport(userId)`: what the author wrote, for the lawful-request tool only.
  * @param {ReturnType<typeof import('./adapters/wiring.js').buildGossipHandlers>} handlers
  */
 export function createGossipApi(handlers) {
   return {
     feedItems: handlers.feedItems,
+    moderateText: handlers.moderateText,
     lawfulExport: handlers.lawfulExport,
     admin: {
       listPosts: handlers.staff.listPosts,

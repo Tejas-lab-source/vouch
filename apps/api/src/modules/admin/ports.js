@@ -33,6 +33,7 @@
  * @property {any} [clubs]  clubs' public API (Phase 15B)
  * @property {any} [gossip]  gossip's public API (Phase 19)
  * @property {any} [search]  search's public API (Phase 21)
+ * @property {any} [events]  events' staff API (Phase 23)
  * @property {any} [chat]  chat's public API (Phase 22: the game deck manager)
  * @property {any} [discovery]  discovery's public API (Phase 17: experiments, metrics, fairness)
  * @property {{ invalidate: () => Promise<void> }} flags

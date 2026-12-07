@@ -40,6 +40,7 @@ const EXTRA_GRANTS = new Map([
   ['gossip platform.pii_access_log', ['INSERT']],
   // Phase 21 (ADR 0092): the audited anomaly detail view is logged here.
   ['search platform.pii_access_log', ['INSERT']],
+  ['events platform.pii_access_log', ['INSERT']],
 ]);
 
 /** Tables whose rows may be added and purged but never edited. */

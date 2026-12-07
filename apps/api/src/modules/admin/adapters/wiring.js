@@ -70,6 +70,8 @@ export function buildAdminDeps(ctx) {
     gossip: ctx.deps.gossip,
     // Phase 21: the Search anomaly queue (search's staff API).
     search: ctx.deps.search,
+    // Phase 23: Events staff API (host applications, approvals, rating flags, catalog).
+    events: ctx.deps.events,
     // Phase 22: the chat game deck manager (chat's staff API).
     chat: ctx.deps.chat,
     // Phase 17, Stage 4: experiments, metrics and fairness (discovery's staff API).

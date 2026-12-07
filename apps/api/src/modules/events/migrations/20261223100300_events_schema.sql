@@ -98,6 +98,7 @@ CREATE TABLE events.events (
   disabled_at timestamptz,
   reminded_at timestamptz,
   rating_prompted_at timestamptz,
+  address_noticed_at timestamptz,
   address_purged_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
@@ -155,7 +156,7 @@ CREATE INDEX ratings_host ON events.ratings (host_id, created_at);
 
 CREATE TABLE events.rating_flags (
   id uuid PRIMARY KEY,
-  event_id uuid NOT NULL,
+  event_id uuid,
   host_id uuid NOT NULL,
   kind text NOT NULL CHECK (kind IN ('felt_unsafe', 'low_rating', 'upheld_reports')),
   stars smallint CHECK (stars BETWEEN 1 AND 5),

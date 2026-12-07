@@ -160,7 +160,10 @@ export const V1_TEMPLATES = [
         join_request: ['New join request', 'Someone asked to join your event.'],
         join_decided: ['Your event request', 'There is an update on your request to join.'],
         address_ready: ['Event details are ready', 'Open the app to see where it is.'],
-        event_changed: ['An event changed', 'An event you joined has changed. Open the app to see.'],
+        event_changed: [
+          'An event changed',
+          'An event you joined has changed. Open the app to see.',
+        ],
         event_cancelled: ['An event was cancelled', 'An event you joined was cancelled.'],
         reminder: ['Event soon', 'An event you are going to starts soon.'],
         rate_host: ['How was it?', 'Rate your host to help keep events safe.'],
@@ -171,7 +174,11 @@ export const V1_TEMPLATES = [
       return {
         title,
         body,
-        data: { type: 'events.notice', kind: String(p.kind ?? ''), eventId: String(p.eventId ?? '') },
+        data: {
+          type: 'events.notice',
+          kind: String(p.kind ?? ''),
+          eventId: String(p.eventId ?? ''),
+        },
       };
     },
   },
