@@ -94,6 +94,11 @@ test('onboarding asks who can find you; search by name + college + year, like, l
     .click();
   await expect(b.page.getByRole('heading', { name: 'Zarina', exact: true })).toBeVisible();
 
+  // The first person sees the match moment too; dismiss it.
+  const theirs = a.page.getByRole('dialog', { name: 'It’s a match!' });
+  await expect(theirs).toBeVisible({ timeout: 15_000 });
+  await theirs.getByRole('button', { name: 'Keep discovering' }).click();
+
   // Someone who chose Nobody cannot be found, and "no results" reads the same as for a name
   // that nobody has.
   await searchTab(a.page).click();
@@ -106,9 +111,10 @@ test('onboarding asks who can find you; search by name + college + year, like, l
 
   // Settings: the choice is shown and changeable.
   await a.page.goto('/settings');
-  await expect(a.page.getByRole('radio', { name: /^My college/ })).toBeChecked();
-  await a.page.getByRole('radio', { name: /^Nobody/ }).check();
-  await expect(a.page.getByRole('radio', { name: /^Nobody/ })).toBeChecked();
+  await expect(a.page.locator('input[name="settings-search"][value="my_college"]')).toBeChecked();
+  const nobody = a.page.locator('input[name="settings-search"][value="nobody"]');
+  await nobody.click();
+  await expect(nobody).toBeChecked();
   // Effective at once: the other person no longer finds her.
   await searchTab(b.page).click();
   await searchName(b.page, 'Zarina');

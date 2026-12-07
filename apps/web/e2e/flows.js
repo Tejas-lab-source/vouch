@@ -156,7 +156,11 @@ export async function onboard(
   const choice = page.getByRole('radio', { name: new RegExp(`^${discoverability}`) });
   // The choice loads after the screen; when the flag is off it never appears.
   await choice.waitFor({ timeout: 8_000 }).catch(() => {});
-  if ((await choice.count()) > 0) await choice.check();
+  if ((await choice.count()) > 0) {
+    // Saved on the server at once, so the radio turns on after the reply (not on the click).
+    await choice.click();
+    await expect(choice).toBeChecked();
+  }
   await page.getByRole('button', { name: 'Finish and start discovering' }).click();
   await expect(page.getByRole('heading', { name: 'You are all set' })).toBeVisible();
   await page.getByRole('button', { name: 'Start discovering' }).click();
