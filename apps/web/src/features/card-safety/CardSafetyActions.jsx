@@ -3,7 +3,7 @@ import { REPORT_CATEGORIES, reportCategory } from '@vouch/domain';
 import { useBlock, useReport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Ban, Button, Flag, Modal } from '@vouch/ui-web';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router';
 import { DownloadChat } from '../../entities/conversation-export/DownloadChat.jsx';
 
@@ -17,7 +17,8 @@ import { DownloadChat } from '../../entities/conversation-export/DownloadChat.js
  * impersonation are hidden at once; the worst categories then offer the victim help screen.
  * In a chat, "Download this chat" (evidence) is in the menu before any report, and in the
  * report dialog (decision 30).
- * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat' | 'radar', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void }} props
+ * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat' | 'radar', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void, openRequest?: { seq: number } | null }} props
+ *   `openRequest` (Phase 22): opens the report dialog from outside, e.g. from a game card.
  */
 export function CardSafetyActions({
   user,
@@ -26,6 +27,7 @@ export function CardSafetyActions({
   photoCount = 0,
   recentSeqs = [],
   onBlocked,
+  openRequest = null,
 }) {
   const [dialog, setDialog] = useState(/** @type {null | 'report' | 'block'} */ (null));
   const [reason, setReason] = useState(/** @type {string | null} */ (null));
@@ -33,6 +35,9 @@ export function CardSafetyActions({
   const [photos, setPhotos] = useState(/** @type {number[]} */ ([]));
   const [photosAreMine, setPhotosAreMine] = useState(false);
   const [withMessages, setWithMessages] = useState(true);
+  useEffect(() => {
+    if (openRequest) setDialog('report');
+  }, [openRequest]);
   const report = useReport();
   const block = useBlock();
   const legend = useId();

@@ -1,10 +1,10 @@
 // @ts-check
 import { chatSafetyTip } from '@vouch/domain';
-import { useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
+import { Slot, useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { ArrowLeft, Avatar, Button, EmptyState, Icon, Lock, Skeleton } from '@vouch/ui-web';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { MessageState } from '../../entities/message/MessageState.jsx';
 import { TextMessage } from '../../entities/message/TextMessage.jsx';
@@ -66,6 +66,7 @@ function dayLabel(iso) {
 export function ConversationView({ conversationId, user, closed = false }) {
   const navigate = useNavigate();
   const visible = usePageVisible();
+  const [reportRequest, setReportRequest] = useState(/** @type {{ seq: number } | null} */ (null));
   const chat = useMessages(conversationId);
   const { send, retry } = useSendMessage(conversationId);
   useMarkRead(conversationId, chat.messages, visible);
@@ -154,6 +155,7 @@ export function ConversationView({ conversationId, user, closed = false }) {
             conversationId={conversationId}
             photoCount={user.photos.length}
             recentSeqs={theirSeqs}
+            openRequest={reportRequest}
             onBlocked={() => navigate('/chats', { replace: true })}
           />
         ) : null}
@@ -197,7 +199,13 @@ export function ConversationView({ conversationId, user, closed = false }) {
                   <div className={`w-msg${row.mine ? ' w-msg--mine' : ''}`} data-testid="message">
                     {(() => {
                       const Renderer = byKind.get(row.message.kind) ?? TextMessage;
-                      return <Renderer message={row.message} />;
+                      return (
+                        <Renderer
+                          message={row.message}
+                          mine={row.mine}
+                          onReport={(/** @type {number} */ seq) => setReportRequest({ seq })}
+                        />
+                      );
                     })()}
                     {row.state ? <MessageState state={row.state} /> : null}
                     {(() => {
@@ -247,7 +255,13 @@ export function ConversationView({ conversationId, user, closed = false }) {
           {t(closedKey)}
         </p>
       ) : (
-        <Composer conversationId={conversationId} onSend={send} />
+        <>
+          <Slot
+            name="chat.gameBar"
+            render={(item) => <item.component conversationId={conversationId} />}
+          />
+          <Composer conversationId={conversationId} onSend={send} />
+        </>
       )}
     </section>
   );
