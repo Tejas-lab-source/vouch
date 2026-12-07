@@ -16,6 +16,12 @@ const CANDIDATE_CAP = 300;
 /** How long the people a person was shown stay likable (ADR 0093). */
 const SHOWN_TTL_S = 3600;
 
+/**
+ * Search shows a first name only, on every card (a public profile's full card has the whole name).
+ * @param {any} card
+ */
+const firstNameOnly = (card) => ({ ...card, name: String(card.name).split(' ')[0] });
+
 /** The one answer a like ever gets. */
 const LIKE_ANSWER = Object.freeze({ ok: /** @type {const} */ (true) });
 
@@ -352,7 +358,7 @@ export function makeSearch(deps) {
       const results = slice.map(({ r }) => {
         const matchId = rel.matches.get(r.userId) ?? null;
         return {
-          card: byPublic.get(publicIds.get(r.userId)),
+          card: firstNameOnly(byPublic.get(publicIds.get(r.userId))),
           relation: matchId ? 'matched' : rel.liked.has(r.userId) ? 'liked' : 'none',
           matchId,
           ...(r.isPublic && r.gradYear ? { gradYear: r.gradYear } : {}),
