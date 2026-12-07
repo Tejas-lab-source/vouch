@@ -26,7 +26,7 @@ export const InterestedIn = z
 export const Platform = z.enum(['ios', 'android', 'web']);
 
 /** Message kinds. Additive: later features add kinds without a migration. */
-export const MessageKind = z.enum(['text']);
+export const MessageKind = z.enum(['text', 'game']);
 
 /** Report reasons shown in the report sheet. */
 export const ReportReason = z.enum([

@@ -47,6 +47,11 @@ export const USER_DATA = Object.freeze([
   ['chat.messages', 'sender_id'],
   ['chat.read_cursors', 'user_id'],
   ['chat.member_settings', 'user_id'],
+  // Phase 22
+  ['chat.games', 'inviter_id'],
+  ['chat.games', 'invitee_id'],
+  ['chat.game_settings', 'user_id'],
+  ['chat.game_nudges', 'user_id'],
   ['notifications.prefs', 'user_id'],
   ['notifications.deliveries', 'user_id'],
   // Phase 15B (ADR 0043)

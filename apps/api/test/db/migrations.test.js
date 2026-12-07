@@ -91,6 +91,8 @@ const EXPECTED_MIGRATIONS = [
   '20261221100200_platform_search_grants',
   '20261221100300_search_schema',
   '20261221100400_platform_search_consistency',
+  '20261222100000_chat_games',
+  '20261222100100_platform_chat_games_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -103,6 +105,10 @@ const EXPECTED_TABLES = [
   'admin.lawful_requests',
   'admin.sessions',
   'chat.conversations',
+  'chat.game_nudges',
+  'chat.game_prompts',
+  'chat.game_settings',
+  'chat.games',
   'chat.member_settings',
   'chat.messages',
   'chat.read_cursors',

@@ -113,6 +113,35 @@ export const EnvSchema = z
       .min(1)
       .default(60)
       .describe('Chat messages per user per minute (fails open).'),
+    // Phase 22, chat games (ADRs 0095 to 0102). Every number is tunable; both flags default off.
+    CHAT_GAMES_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `chat.games.v1` flag when none is stored. Production: false.'),
+    CHAT_GAMES_NUDGES_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'The default of the `chat.games.nudges` flag when none is stored. Production: false.',
+      ),
+    CHAT_GAMES_INVITE_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    CHAT_GAMES_INVITES_PER_DAY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .default(6)
+      .describe('Game invites per conversation per day (both people together).'),
+    CHAT_GAMES_IDLE_HOURS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(720)
+      .default(72)
+      .describe('An active game nobody touched for this long ends quietly.'),
+    CHAT_GAMES_INACTIVE_DAYS: z.coerce.number().int().min(1).max(60).default(5),
+    CHAT_GAMES_NUDGES_PER_USER_PER_DAY: z.coerce.number().int().min(1).max(10).default(2),
+    CHAT_GAMES_ACTIONS_PER_MINUTE: z.coerce.number().int().min(1).max(300).default(60),
     CHAT_MAX_LINKS_PER_MESSAGE: z.coerce.number().int().min(0).max(10).default(2),
     CHAT_LINKS_AFTER_MESSAGES: z.coerce
       .number()

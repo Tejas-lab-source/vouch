@@ -6,6 +6,15 @@
 /** @typedef {import('./client.js').CallInput} CallInput */
 
 /**
+ * POST /v1/conversations/{id}/game/accept — Accept the game invite.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').acceptGame.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').acceptGame.response.schema>>}
+ */
+export const acceptGame = (client, input) =>
+  client.call(ENDPOINTS.acceptGame, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/consents/notice — Phase 15B: agree to the current privacy notice (recorded with its version).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').acceptNotice.body>, signal?: AbortSignal }} input
@@ -22,6 +31,15 @@ export const acceptNotice = (client, input) =>
  */
 export const acknowledgeWarning = (client, input) =>
   client.call(ENDPOINTS.acknowledgeWarning, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/conversations/{id}/game/action — Take a turn or answer (REST fallback of `game.turn` and `game.answer`).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').actInGame.params>, body: import('zod').input<typeof import('@vouch/contracts').actInGame.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').actInGame.response.schema>>}
+ */
+export const actInGame = (client, input) =>
+  client.call(ENDPOINTS.actInGame, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/content-reports/{id}/actions — Phase 15B: restore, keep disabled, remove (admin) or dismiss a content report.
@@ -76,6 +94,15 @@ export const adminCloseLawfulRequest = (client, input) =>
  */
 export const adminCreateBan = (client, input) =>
   client.call(ENDPOINTS.adminCreateBan, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/games/prompts — Phase 22: add a prompt. The deck linter must pass; a violation is rejected.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createAdminGamePrompt.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createAdminGamePrompt.response.schema>>}
+ */
+export const adminCreateGamePrompt = (client, input) =>
+  client.call(ENDPOINTS.adminCreateGamePrompt, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/gossip/nicknames — Phase 19: add a nickname (checked for role titles and real names; admin).
@@ -357,6 +384,15 @@ export const adminLiftRestriction = (client, input) =>
   client.call(ENDPOINTS.adminLiftRestriction, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/games/prompts/lint — Phase 22: run the deck linter on a draft prompt without saving it.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').lintAdminGamePrompt.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').lintAdminGamePrompt.response.schema>>}
+ */
+export const adminLintGamePrompt = (client, input) =>
+  client.call(ENDPOINTS.adminLintGamePrompt, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/appeals — Phase 15A: ban appeals, oldest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAppeals.query>, signal?: AbortSignal }} [input]
@@ -445,6 +481,15 @@ export const adminListExperiments = (client, input = {}) =>
  */
 export const adminListFlags = (client, input = {}) =>
   client.call(ENDPOINTS.adminListFlags, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/games/prompts — Phase 22: deck prompts with skip statistics (often-skipped first with `sort=skipped`).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminGamePrompts.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminGamePrompts.response.schema>>}
+ */
+export const adminListGamePrompts = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListGamePrompts, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/gossip/blocklist — Phase 19: the versioned blocklist (admin).
@@ -672,6 +717,15 @@ export const adminRestrictGossipAuthor = (client, input) =>
   client.call(ENDPOINTS.adminRestrictGossipAuthor, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/games/prompts/{id}/retire — Phase 22: retire a prompt. It stops being served within seconds, mid-game included.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').retireAdminGamePrompt.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').retireAdminGamePrompt.response.schema>>}
+ */
+export const adminRetireGamePrompt = (client, input) =>
+  client.call(ENDPOINTS.adminRetireGamePrompt, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/gossip/posts/{id}/author — Phase 19: who wrote a post (admin only, with a reason; always logged).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').revealAdminGossipAuthor.params>, body: import('zod').input<typeof import('@vouch/contracts').revealAdminGossipAuthor.body>, signal?: AbortSignal }} input
@@ -751,6 +805,15 @@ export const adminUnpinPost = (client, input) =>
  */
 export const adminUpdateClub = (client, input) =>
   client.call(ENDPOINTS.adminUpdateClub, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/admin/games/prompts/{id} — Phase 22: edit a prompt (new version). The deck linter must pass.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateAdminGamePrompt.params>, body: import('zod').input<typeof import('@vouch/contracts').updateAdminGamePrompt.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateAdminGamePrompt.response.schema>>}
+ */
+export const adminUpdateGamePrompt = (client, input) =>
+  client.call(ENDPOINTS.adminUpdateGamePrompt, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/admin/gossip/blocklist/{id} — Phase 19: edit a term as a new version: the old row ends, a new row (body id) starts (admin).
@@ -906,6 +969,15 @@ export const createUpload = (client, input) =>
   client.call(ENDPOINTS.createUpload, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/conversations/{id}/game/decline — Decline the invite. The other person sees only "Maybe later".
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').declineGame.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').declineGame.response.schema>>}
+ */
+export const declineGame = (client, input) =>
+  client.call(ENDPOINTS.declineGame, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/me — Delete the account: sign out everywhere and erase data within 30 days.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -969,6 +1041,15 @@ export const deleteProfileSection = (client, input) =>
   client.call(ENDPOINTS.deleteProfileSection, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/conversations/{id}/game/end — End the game at any time. No score, no penalty.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').endGame.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').endGame.response.schema>>}
+ */
+export const endGame = (client, input) =>
+  client.call(ENDPOINTS.endGame, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/conversations/{id}/export — Phase 15A (victim help): download your own conversation, to keep as evidence.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').exportConversation.params>, signal?: AbortSignal }} input
@@ -1023,6 +1104,24 @@ export const getConfig = (client, input = {}) =>
   client.call(ENDPOINTS.getConfig, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/conversations/{id}/game — The open game in a conversation, as the caller sees it (null when none).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getConversationGame.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getConversationGame.response.schema>>}
+ */
+export const getConversationGame = (client, input) =>
+  client.call(ENDPOINTS.getConversationGame, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/conversations/{id}/games — The games, intensities and decks this pair may use right now.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getConversationGameCatalog.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getConversationGameCatalog.response.schema>>}
+ */
+export const getConversationGameCatalog = (client, input) =>
+  client.call(ENDPOINTS.getConversationGameCatalog, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/deck — Next cards from the user’s campus cluster (up to 10).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1048,6 +1147,15 @@ export const getFeed = (client, input = {}) =>
  */
 export const getFeedPost = (client, input) =>
   client.call(ENDPOINTS.getFeedPost, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/game-settings — The caller’s game settings.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getGameSettings.response.schema>>}
+ */
+export const getGameSettings = (client, input = {}) =>
+  client.call(ENDPOINTS.getGameSettings, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/gossip-settings — Phase 19: your Gossip choices, the consent state and the posting limits.
@@ -1237,6 +1345,15 @@ export const giveGossipConsent = (client, input) =>
  */
 export const giveRadarConsent = (client, input) =>
   client.call(ENDPOINTS.giveRadarConsent, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/conversations/{id}/game/invite — Invite the other person to a game (REST fallback of `game.invite`).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').inviteToGame.params>, body: import('zod').input<typeof import('@vouch/contracts').inviteToGame.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').inviteToGame.response.schema>>}
+ */
+export const inviteToGame = (client, input) =>
+  client.call(ENDPOINTS.inviteToGame, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/search/like/{targetId} — Phase 21: like someone you found in Search.
@@ -1435,6 +1552,15 @@ export const precheckGossip = (client, input) =>
  */
 export const putChatSettings = (client, input) =>
   client.call(ENDPOINTS.putChatSettings, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/game-settings — Change Flirty games and game suggestions.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putGameSettings.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putGameSettings.response.schema>>}
+ */
+export const putGameSettings = (client, input) =>
+  client.call(ENDPOINTS.putGameSettings, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/gossip/posts/{id}/reaction — Phase 19: react to a post (one reaction; sending another replaces it).
@@ -1680,6 +1806,15 @@ export const setGradYear = (client, input) =>
   client.call(ENDPOINTS.setGradYear, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/conversations/{id}/game/skip — Skip the current prompt or turn. Never penalised.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').skipGame.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').skipGame.response.schema>>}
+ */
+export const skipGame = (client, input) =>
+  client.call(ENDPOINTS.skipGame, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/profile-privacy/prompt-dismissed — Dismiss the one-time privacy prompt for now (it asks again later).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1879,6 +2014,13 @@ export const withdrawRadarConsent = (client, input = {}) =>
 
 /** Every endpoint, by operationId. @type {Readonly<Record<string, import('./client.js').EndpointMeta>>} */
 export const ENDPOINTS = Object.freeze({
+  acceptGame: {
+    id: 'acceptGame',
+    method: 'POST',
+    path: '/v1/conversations/{id}/game/accept',
+    auth: 'user',
+    idempotency: 'header',
+  },
   acceptNotice: {
     id: 'acceptNotice',
     method: 'POST',
@@ -1890,6 +2032,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'acknowledgeWarning',
     method: 'POST',
     path: '/v1/me/warnings/{id}/ack',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  actInGame: {
+    id: 'actInGame',
+    method: 'POST',
+    path: '/v1/conversations/{id}/game/action',
     auth: 'user',
     idempotency: 'header',
   },
@@ -1932,6 +2081,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminCreateBan',
     method: 'POST',
     path: '/v1/admin/bans',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminCreateGamePrompt: {
+    id: 'adminCreateGamePrompt',
+    method: 'POST',
+    path: '/v1/admin/games/prompts',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -2152,6 +2308,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'path',
   },
+  adminLintGamePrompt: {
+    id: 'adminLintGamePrompt',
+    method: 'POST',
+    path: '/v1/admin/games/prompts/lint',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminListAppeals: {
     id: 'adminListAppeals',
     method: 'GET',
@@ -2219,6 +2382,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListFlags',
     method: 'GET',
     path: '/v1/admin/flags',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListGamePrompts: {
+    id: 'adminListGamePrompts',
+    method: 'GET',
+    path: '/v1/admin/games/prompts',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -2397,6 +2567,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminRetireGamePrompt: {
+    id: 'adminRetireGamePrompt',
+    method: 'POST',
+    path: '/v1/admin/games/prompts/{id}/retire',
+    auth: 'admin',
+    idempotency: 'path',
+  },
   adminRevealGossipAuthor: {
     id: 'adminRevealGossipAuthor',
     method: 'POST',
@@ -2459,6 +2636,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/clubs/{id}',
     auth: 'admin',
     idempotency: 'none',
+  },
+  adminUpdateGamePrompt: {
+    id: 'adminUpdateGamePrompt',
+    method: 'PUT',
+    path: '/v1/admin/games/prompts/{id}',
+    auth: 'admin',
+    idempotency: 'path',
   },
   adminUpdateGossipBlocklistTerm: {
     id: 'adminUpdateGossipBlocklistTerm',
@@ -2579,6 +2763,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  declineGame: {
+    id: 'declineGame',
+    method: 'POST',
+    path: '/v1/conversations/{id}/game/decline',
+    auth: 'user',
+    idempotency: 'header',
+  },
   deleteAccount: {
     id: 'deleteAccount',
     method: 'DELETE',
@@ -2628,6 +2819,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  endGame: {
+    id: 'endGame',
+    method: 'POST',
+    path: '/v1/conversations/{id}/game/end',
+    auth: 'user',
+    idempotency: 'header',
+  },
   exportConversation: {
     id: 'exportConversation',
     method: 'GET',
@@ -2670,12 +2868,33 @@ export const ENDPOINTS = Object.freeze({
     auth: 'optional',
     idempotency: 'none',
   },
+  getConversationGame: {
+    id: 'getConversationGame',
+    method: 'GET',
+    path: '/v1/conversations/{id}/game',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getConversationGameCatalog: {
+    id: 'getConversationGameCatalog',
+    method: 'GET',
+    path: '/v1/conversations/{id}/games',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getDeck: { id: 'getDeck', method: 'GET', path: '/v1/deck', auth: 'user', idempotency: 'none' },
   getFeed: { id: 'getFeed', method: 'GET', path: '/v1/feed', auth: 'user', idempotency: 'none' },
   getFeedPost: {
     id: 'getFeedPost',
     method: 'GET',
     path: '/v1/feed/posts/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getGameSettings: {
+    id: 'getGameSettings',
+    method: 'GET',
+    path: '/v1/me/game-settings',
     auth: 'user',
     idempotency: 'none',
   },
@@ -2823,6 +3042,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'giveRadarConsent',
     method: 'POST',
     path: '/v1/me/consents/radar',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  inviteToGame: {
+    id: 'inviteToGame',
+    method: 'POST',
+    path: '/v1/conversations/{id}/game/invite',
     auth: 'user',
     idempotency: 'header',
   },
@@ -2977,6 +3203,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'putChatSettings',
     method: 'PUT',
     path: '/v1/me/chat-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putGameSettings: {
+    id: 'putGameSettings',
+    method: 'PUT',
+    path: '/v1/me/game-settings',
     auth: 'user',
     idempotency: 'none',
   },
@@ -3166,6 +3399,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'setGradYear',
     method: 'POST',
     path: '/v1/me/grad-year',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  skipGame: {
+    id: 'skipGame',
+    method: 'POST',
+    path: '/v1/conversations/{id}/game/skip',
     auth: 'user',
     idempotency: 'header',
   },
