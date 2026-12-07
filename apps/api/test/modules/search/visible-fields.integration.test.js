@@ -161,13 +161,13 @@ describe('people search: visible fields only (Phase 21)', () => {
       expect(await ids({ ageMin: card.age, ageMax: card.age, course: 3 })).not.toContain(
         t.publicId,
       );
-      // Age with one more visible filter that the person does match (the college).
-      expect(await s.found(me, { collegeId, ageMin: card.age, ageMax: card.age })).toContain(
-        t.publicId,
-      );
-      expect(
-        await s.found(me, { collegeId, ageMin: card.age + 2, ageMax: card.age + 3 }),
-      ).not.toContain(t.publicId);
+      // Everyone in the fixture has the same age, so look through both pages.
+      const both = async (/** @type {number} */ min, /** @type {number} */ max) => [
+        ...(await s.found(me, { collegeId, ageMin: min, ageMax: max })),
+        ...(await s.found(me, { collegeId, ageMin: min, ageMax: max, page: 2 })),
+      ];
+      expect(await both(card.age, card.age)).toContain(t.publicId);
+      expect(await both(card.age + 2, card.age + 3)).not.toContain(t.publicId);
     });
   });
 
