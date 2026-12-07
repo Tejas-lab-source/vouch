@@ -90,6 +90,7 @@
  * @property {{ getMatch: (id: string) => Promise<{ id: string, userLow: string, userHigh: string, unmatchedAt: Date | null, anonymisedAt: Date | null } | null> }} matching
  * @property {{ messagesPerMinute: number, maxLinksPerMessage: number, linksAfterMessages: number, chatScan?: boolean }} settings
  * @property {{ now: () => Date }} clock
+ * @property {{ count: (name: string, help: string, labels: Record<string, string>, n: number) => void, setGauge: (name: string, help: string, labels: Record<string, string>, n: number) => void }} metrics
  * @property {() => string} newId  Tombstone ids for deleted members (Phase 14).
  * @property {import('pino').Logger} logger
  * @property {GamesConfig} games

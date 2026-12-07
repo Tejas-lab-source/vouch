@@ -45,6 +45,7 @@ export function buildChatDeps(ctx) {
       chatScan: config.CHAT_SCAN ?? true,
     },
     clock,
+    metrics: ctx.metrics,
     newId: ctx.newId,
     logger: logger.child({ module: 'chat' }),
     games: {

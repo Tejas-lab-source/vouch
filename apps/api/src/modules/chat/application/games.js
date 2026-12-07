@@ -48,8 +48,19 @@ const textsOf = (a) => [
  * }} deps
  */
 export function makeGames(deps) {
-  const { uow, read, sockets, rateLimiter, pipelines, identity, safety, clock, newId, logger } =
-    deps;
+  const {
+    uow,
+    read,
+    sockets,
+    rateLimiter,
+    pipelines,
+    identity,
+    safety,
+    clock,
+    newId,
+    logger,
+    metrics,
+  } = deps;
   const { memberConversation, publicIdsOf, games: cfg } = deps;
   const seedRows = async () => (await import('../domain/games/seed/index.js')).buildSeedPrompts();
 
@@ -254,8 +265,14 @@ export function makeGames(deps) {
    * @param {(e: any, p: unknown) => Promise<unknown>} emit
    * @param {GameRecord} g @param {'completed' | 'ended' | 'closed' | 'expired' | 'declined'} reason
    */
-  const emitEnded = (emit, g, reason) =>
-    emit(gameEnded, {
+  const emitEnded = (emit, g, reason) => {
+    metrics.count(
+      'vouch_chat_games_ended_total',
+      'Chat games that ended, by game and reason (no people, no text).',
+      { game: g.game, reason },
+      1,
+    );
+    return emit(gameEnded, {
       gameId: g.id,
       conversationId: g.conversationId,
       game: g.game,
@@ -263,6 +280,7 @@ export function makeGames(deps) {
       rounds: Number(g.state?.round ?? g.roundsDone ?? 0),
       at: clock.now().toISOString(),
     });
+  };
 
   // ---- Reads ----------------------------------------------------------------------------------
 
@@ -381,6 +399,12 @@ export function makeGames(deps) {
         endedAt: null,
       };
       await stores.games.insert(game);
+      metrics.count(
+        'vouch_chat_game_invites_total',
+        'Game invites sent, by game.',
+        { game: game.game },
+        1,
+      );
       const messages = await postCards(stores, conversation, game, me, [
         { c: 'invite', u: 0, i: intensity, d: deck },
       ]);
@@ -483,6 +507,12 @@ export function makeGames(deps) {
         });
         await stores.gamePrompts.bump(step.shown, step.skipped);
         const messages = await postCards(stores, conversation, active, me, step.cards);
+        metrics.count(
+          'vouch_chat_games_started_total',
+          'Chat games started (invite accepted), by game.',
+          { game: game.game },
+          1,
+        );
         await emit(gameStarted, {
           gameId: game.id,
           conversationId: conversation.id,
@@ -550,6 +580,8 @@ export function makeGames(deps) {
     const me = /** @type {string} */ (ctx.actor?.userId);
     const conversationId = /** @type {string} */ (input.conversationId ?? input.id);
     await requireEnabled(me);
+    if (input.action?.type === 'skip')
+      metrics.count('vouch_chat_game_skips_total', 'Skips of a game prompt or round.', {}, 1);
     await rateLimiter.hit([
       { key: `chat:game:${me}`, max: cfg.actionsPerMinute, windowMs: MINUTE_MS },
     ]);
@@ -763,6 +795,15 @@ export function makeGames(deps) {
       }
       n += done.length;
       if (done.length < 1) break;
+    }
+    const counts = await read((stores) => stores.games.countsByStatus());
+    for (const c of counts.filter((x) => x.status === 'active' || x.status === 'invited')) {
+      metrics.setGauge(
+        'vouch_chat_games_open',
+        'Open games by game and status.',
+        { game: c.game, status: c.status },
+        c.n,
+      );
     }
     return n;
   }

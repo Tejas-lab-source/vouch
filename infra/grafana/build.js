@@ -898,6 +898,18 @@ export const ALERTS = [
     summary:
       'Search abuse flags are waiting for a moderator (Admin: Search, patterns to review; docs/runbooks/search.md).',
   },
+  // Phase 22 (ADR 0102): a spike of reports where a game card was in the evidence.
+  {
+    uid: 'vouch-chat-game-reports',
+    title: 'Chat game reports spiking',
+    expr: `sum(increase(vouch_chat_game_reports_total{${P}}[1h]))`,
+    op: 'gt',
+    threshold: 5,
+    for: '30m',
+    severity: 'warning',
+    summary:
+      'Reports with a game card in the evidence are above 5 per hour; review the deck and the flagged prompts (docs/runbooks/chat-games.md).',
+  },
   // Phase 19 (ADRs 0073, 0075): Gossip queues and the text-moderation provider.
   {
     uid: 'vouch-gossip-urgent',
@@ -1148,12 +1160,69 @@ export function profilePrivacyDashboard() {
   ]);
 }
 
+/**
+ * Phase 22 (ADRs 0095 to 0102): "Chat games". Games started and how they ended, invites,
+ * skips, open games, and reports filed where a game card was in the evidence. No person, prompt
+ * or answer appears in any label.
+ */
+export function chatGamesDashboard() {
+  return dashboard('vouch-chat-games', 'Vouch — Chat games', [
+    {
+      title: 'Games started per hour by game',
+      exprs: [[`sum by (game) (increase(vouch_chat_games_started_total{${J}}[1h]))`, '{{game}}']],
+    },
+    {
+      title: 'Games that ended per hour by reason',
+      exprs: [[`sum by (reason) (increase(vouch_chat_games_ended_total{${J}}[1h]))`, '{{reason}}']],
+    },
+    {
+      title: 'Games that ended early per hour by game (ended, closed, expired)',
+      exprs: [
+        [
+          `sum by (game) (increase(vouch_chat_games_ended_total{${J},reason=~"ended|closed|expired"}[1h]))`,
+          '{{game}}',
+        ],
+      ],
+    },
+    {
+      title: 'Invite accept rate (started / invited)',
+      exprs: [
+        [
+          `sum(increase(vouch_chat_games_started_total{${J}}[6h])) / clamp_min(sum(increase(vouch_chat_game_invites_total{${J}}[6h])), 1)`,
+          'accept rate',
+        ],
+      ],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Skips per hour (share of started games)',
+      exprs: [
+        [`sum(increase(vouch_chat_game_skips_total{${J}}[1h]))`, 'skips'],
+        [
+          `sum(increase(vouch_chat_game_skips_total{${J}}[1h])) / clamp_min(sum(increase(vouch_chat_games_started_total{${J}}[1h])), 1)`,
+          'skips per game',
+        ],
+      ],
+    },
+    {
+      title: 'Open games by status',
+      exprs: [[`sum by (status) (vouch_chat_games_open{${J}})`, '{{status}}']],
+    },
+    {
+      title: 'Reports with a game card in the evidence, per hour (alert above 5 per hour)',
+      exprs: [[`sum(increase(vouch_chat_game_reports_total{${J}}[1h]))`, 'reports']],
+      thresholds: [3, 5],
+    },
+  ]);
+}
+
 /** Every dashboard, by file name. */
 export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
     ['radar.json', radarDashboard()],
     ['search.json', searchDashboard()],
+    ['chat-games.json', chatGamesDashboard()],
     ['gossip.json', gossipDashboard()],
     ['profile-privacy.json', profilePrivacyDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
