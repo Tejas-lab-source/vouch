@@ -481,6 +481,53 @@ export function makeStaff(deps, gossip) {
     return termView(await read((stores) => stores.blocklist.one(input.id)));
   }
 
+  /**
+   * Edits a term as a new version: the old row ends at the new version and a new row starts at it,
+   * so the history of the list stays (ADR 0073). `input.id` is the new row's id.
+   * @param {{ oldId: string, id: string, term: string, severity: 'block' | 'hold', category: string, lang: string, wholeWord: boolean, staffId: string, trail: any }} input
+   */
+  async function updateTerm(input) {
+    const norm = normaliseTerm(input.term);
+    if (norm.length < 2)
+      throw new ServiceError('VALIDATION_FAILED', { message: 'That term is too short.' });
+    await layer1.seedIfEmpty();
+    const version = await uow.run(async ({ stores, emit }) => {
+      await stores.blocklist.lock();
+      const current = await stores.blocklist.one(input.oldId);
+      if (!current || !current.active) throw new ServiceError('NOT_FOUND');
+      const v = await stores.blocklist.bump(clock.now());
+      if (!(await stores.blocklist.deactivate(input.oldId, v))) throw new ServiceError('NOT_FOUND');
+      const ok = await stores.blocklist.insert({
+        id: input.id,
+        term: input.term,
+        norm,
+        severity: input.severity,
+        category: input.category,
+        lang: input.lang,
+        wholeWord: input.wholeWord,
+        version: v,
+        by: input.staffId,
+        at: clock.now(),
+      });
+      if (!ok) throw new ServiceError('CONFLICT');
+      await recordAudit(emit, input.trail, {
+        action: 'gossip.blocklist_update',
+        targetType: 'gossip_blocklist',
+        targetId: input.id,
+        details: {
+          replaces: input.oldId,
+          category: input.category,
+          severity: input.severity,
+          version: v,
+        },
+      });
+      return v;
+    });
+    layer1.reset();
+    await jobs.add('gossip.rescan', { version });
+    return termView(await read((stores) => stores.blocklist.one(input.id)));
+  }
+
   /** @param {{ id: string, staffId: string, trail: any }} input */
   async function removeTerm(input) {
     await uow.run(async ({ stores, emit }) => {
@@ -498,7 +545,58 @@ export function makeStaff(deps, gossip) {
     return { removed: /** @type {const} */ (true) };
   }
 
+  const listColleges = async () => ({
+    items: /** @type {{ id: string, name: string }[]} */ (
+      await read((stores) => stores.colleges.list())
+    ),
+  });
+
+  /**
+   * The beta corpus export (ADR 0079): text people decided on, labelled by that decision, with no
+   * author, id or exact time, and nothing that still names a person. Admin only and audited.
+   * Output lines fit `scripts/gossip-eval.js --corpus`.
+   * @param {{ limit: number, staffId: string, trail: any }} input
+   */
+  async function exportCorpus(input) {
+    const [rows, undecided] = await read(async (stores) =>
+      Promise.all([stores.posts.corpusRows(input.limit), stores.posts.corpusUndecided()]),
+    );
+    /** @type {{ text: string, expect: 'safe' | 'unsafe', kind: string, month: string }[]} */
+    const items = [];
+    let excluded = 0;
+    for (const r of rows) {
+      let issues;
+      try {
+        issues = await layer1.identityIssues(r.collegeId, r.body);
+      } catch {
+        issues = [{ rule: 'unavailable' }]; // fail closed: leave it out
+      }
+      if (issues.length > 0) {
+        excluded += 1;
+        continue;
+      }
+      items.push({
+        text: r.body,
+        expect: r.approved ? 'safe' : 'unsafe',
+        kind: r.approved ? 'safe' : (r.category ?? 'other'),
+        month: r.month,
+      });
+    }
+    await uow.run(async ({ emit }) => {
+      await recordAudit(emit, input.trail, {
+        action: 'gossip.corpus_export',
+        targetType: 'gossip_corpus',
+        targetId: newId(),
+        details: { count: items.length, excludedForIdentity: excluded },
+      });
+    });
+    return { items, undecided, excludedForIdentity: excluded };
+  }
+
   return {
+    updateTerm,
+    listColleges,
+    exportCorpus,
     listPosts,
     decide,
     remove,

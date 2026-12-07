@@ -1344,7 +1344,7 @@ It is the only place that touches a position, and only for a moment.
 
 ## 15B. Gossip ☕ (Phase 19)
 
-Gossip (ADRs 0072 to 0078) is a module with the usual layers; it depends on `identity` and `safety`, and `clubs` and `admin` depend on its public API. It is off by default (`gossip.v1`).
+Gossip (ADRs 0072 to 0079) is a module with the usual layers; it depends on `identity` and `safety`, and `clubs` and `admin` depend on its public API. It is off by default (`gossip.v1`).
 
 - **Write path.** `POST /v1/gossip/posts` creates a `pending` post and runs Layer 1 (identity filter) and Layer 1b (blocklist) in the request. A block ends there (the post is stored as `blocked` with only a category, for the repeat-offender count and legal retention). Otherwise `gossip.moderate` runs Layer 2 (the text-moderation adapter) in the worker with retries. Only a clean answer from all three layers sets `live`; a database CHECK refuses `live` unless `layer1_ok`, `layer1b_ok` and `layer2_ok` are all true or a moderator decided. Any failure holds the post for staff (fail closed).
 - **Anonymity.** `author_id` lives only in `gossip.posts`; no endpoint, socket, event, push, feed item or export of another person returns it. An admin can reveal it through one audited route (`platform.pii_access_log` plus the audit log). A test scans every user-facing response and the outbox for author ids.

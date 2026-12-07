@@ -18,6 +18,8 @@
 
 **Checking posts.** Every post is checked by software before anyone sees it. We send **only the post text** to a content-moderation service provided by OpenAI **[lawyer: processor terms, transfer outside India]**. We do not send your name, account id, college or any other detail. Posts the software cannot clear are read by our staff.
 
+**Improving the checks.** During the beta, an administrator may export the **text only** of posts that our staff decided on (approved or rejected), with no account id, no post id and no exact time, and with any post that still names a person left out. We use these texts to test and improve the safety filters. A rejected post's text may include harmful language; an approved post's text may be a student's words. **[lawyer: whether this needs its own notice line or consent, and whether to say how long the test collection is kept; students can ask us to remove a post, but because the texts carry no id we could not find it afterwards, so the notice should say this plainly.]** Each export is recorded in the audit log.
+
 **Your choices.** You can delete your posts at any time. You can hide Gossip from your feed. You can withdraw Gossip consent: your posts, reactions and settings are deleted, except posts we must keep under a legal hold. Deleting your account removes your posts in the same way.
 
 ## B. Community guidelines (Gossip)

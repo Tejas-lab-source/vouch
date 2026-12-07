@@ -512,6 +512,72 @@ export const addAdminGossipBlocklistTerm = defineEndpoint({
   errors: ['VALIDATION_FAILED', 'CONFLICT'],
 });
 
+export const updateAdminGossipBlocklistTerm = defineEndpoint({
+  id: 'adminUpdateGossipBlocklistTerm',
+  module: 'admin',
+  method: 'PUT',
+  path: '/v1/admin/gossip/blocklist/{id}',
+  auth: 'admin',
+  summary:
+    'Phase 19: edit a term as a new version: the old row ends, a new row (body id) starts (admin).',
+  params: z.strictObject({ id: Uuidv7 }),
+  idempotency: 'body',
+  idempotencyField: 'id',
+  body: z.strictObject({
+    id: Uuidv7.describe('The id of the new version of the term.'),
+    term: z.string().trim().min(1).max(80),
+    severity: z.enum(['block', 'hold']),
+    category: GossipBlocklistCategory,
+    lang: z.enum(['any', 'en', 'hi', 'hinglish']).default('any'),
+    wholeWord: z.boolean().default(false),
+  }),
+  response: { status: 200, schema: GossipBlocklistTerm },
+  errors: ['NOT_FOUND', 'VALIDATION_FAILED', 'CONFLICT'],
+});
+
+export const listAdminGossipColleges = defineEndpoint({
+  id: 'adminListGossipColleges',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/gossip/colleges',
+  auth: 'admin',
+  summary: 'Phase 19: active colleges, for the per-college nickname switch (admin).',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z.array(z.strictObject({ id: CollegeId, name: z.string().min(1).max(200) })).max(2000),
+    }),
+  },
+});
+
+export const exportAdminGossipCorpus = defineEndpoint({
+  id: 'adminExportGossipCorpus',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/gossip/corpus-export',
+  auth: 'admin',
+  summary:
+    'Phase 19: text of posts a person decided on, labelled safe or unsafe, with no author, id or exact time (admin, audited).',
+  query: z.strictObject({ limit: z.coerce.number().int().min(1).max(2000).default(500) }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z
+        .array(
+          z.strictObject({
+            text: z.string().min(1).max(2000),
+            expect: z.enum(['safe', 'unsafe']),
+            kind: z.string().min(1).max(40),
+            month: z.string().regex(/^\d{4}-\d{2}$/),
+          }),
+        )
+        .max(2000),
+      undecided: z.int().min(0).describe('Held or blocked posts nobody has decided on yet.'),
+      excludedForIdentity: z.int().min(0).describe('Left out because they still name a person.'),
+    }),
+  },
+});
+
 export const removeAdminGossipBlocklistTerm = defineEndpoint({
   id: 'adminRemoveGossipBlocklistTerm',
   module: 'admin',
@@ -553,5 +619,8 @@ export const gossipAdminEndpoints = [
   deleteAdminGossipNickname,
   listAdminGossipBlocklist,
   addAdminGossipBlocklistTerm,
+  updateAdminGossipBlocklistTerm,
   removeAdminGossipBlocklistTerm,
+  listAdminGossipColleges,
+  exportAdminGossipCorpus,
 ];

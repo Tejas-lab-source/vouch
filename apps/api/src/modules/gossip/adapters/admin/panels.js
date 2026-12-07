@@ -37,6 +37,60 @@ const revealAction = {
   danger: true,
 };
 
+const CATEGORIES = [
+  'threat',
+  'sexual_violence',
+  'self_harm',
+  'hate',
+  'harassment',
+  'sexual',
+  'drugs',
+  'accusation',
+  'misinformation',
+  'name',
+].map((value) => ({ value, label: value.replace('_', ' ') }));
+
+/** The blocklist form fields, for both adding and editing a term. @param {boolean} edit */
+const termFields = (edit) => [
+  { name: 'term', label: 'Term', type: 'text', maxLength: 80, ...(edit ? { from: 'term' } : {}) },
+  {
+    name: 'severity',
+    label: 'Severity',
+    type: 'select',
+    options: [
+      { value: 'block', label: 'Block (never posted)' },
+      { value: 'hold', label: 'Hold (a person decides)' },
+    ],
+    ...(edit ? { from: 'severity' } : { default: 'hold' }),
+  },
+  {
+    name: 'category',
+    label: 'Category',
+    type: 'select',
+    options: CATEGORIES,
+    ...(edit ? { from: 'category' } : {}),
+  },
+  {
+    name: 'lang',
+    label: 'Language',
+    type: 'select',
+    options: [
+      { value: 'any', label: 'Any' },
+      { value: 'en', label: 'English' },
+      { value: 'hi', label: 'Hindi (Devanagari)' },
+      { value: 'hinglish', label: 'Hinglish' },
+    ],
+    ...(edit ? { from: 'lang' } : { default: 'any' }),
+  },
+  {
+    name: 'wholeWord',
+    label: 'Whole word only',
+    type: 'checkbox',
+    required: false,
+    ...(edit ? { from: 'wholeWord' } : { default: false }),
+  },
+];
+
 export const gossipPanels = [
   {
     id: 'gossip.urgent',
@@ -158,6 +212,47 @@ export const gossipPanels = [
         danger: true,
       },
     ],
+    forms: [
+      {
+        id: 'add',
+        label: 'Add a nickname',
+        endpoint: 'adminCreateGossipNickname',
+        idField: 'id',
+        fields: [{ name: 'text', label: 'Nickname', type: 'text', maxLength: 40 }],
+      },
+      {
+        id: 'rename',
+        label: 'Rename',
+        endpoint: 'adminUpdateGossipNickname',
+        target: 'row',
+        fields: [{ name: 'text', label: 'Nickname', type: 'text', maxLength: 40, from: 'text' }],
+      },
+      {
+        id: 'college',
+        label: 'Switch at one college',
+        endpoint: 'adminUpdateGossipNickname',
+        target: 'row',
+        fields: [
+          {
+            name: 'collegeId',
+            label: 'College',
+            type: 'select',
+            optionsFrom: {
+              endpoint: 'adminListGossipColleges',
+              valueField: 'id',
+              labelField: 'name',
+            },
+          },
+          {
+            name: 'collegeEnabled',
+            label: 'On at this college',
+            type: 'checkbox',
+            required: false,
+            default: true,
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'gossip.blocklist',
@@ -182,6 +277,23 @@ export const gossipPanels = [
         endpoint: 'adminRemoveGossipBlocklistTerm',
         confirm: true,
         danger: true,
+      },
+    ],
+    forms: [
+      {
+        id: 'add',
+        label: 'Add a term',
+        endpoint: 'adminAddGossipBlocklistTerm',
+        idField: 'id',
+        fields: termFields(false),
+      },
+      {
+        id: 'edit',
+        label: 'Edit (new version)',
+        endpoint: 'adminUpdateGossipBlocklistTerm',
+        target: 'row',
+        idField: 'id',
+        fields: termFields(true),
       },
     ],
   },

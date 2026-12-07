@@ -204,6 +204,15 @@ export const adminDeleteGossipNickname = (client, input) =>
   client.call(ENDPOINTS.adminDeleteGossipNickname, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/gossip/corpus-export — Phase 19: text of posts a person decided on, labelled safe or unsafe, with no author, id or exact time (admin, audited).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').exportAdminGossipCorpus.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').exportAdminGossipCorpus.response.schema>>}
+ */
+export const adminExportGossipCorpus = (client, input = {}) =>
+  client.call(ENDPOINTS.adminExportGossipCorpus, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/club-requests/{id}/evidence — Phase 15B: the faculty coordinator and proof of a request, decrypted. Logged.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getClubRequestEvidence.params>, signal?: AbortSignal }} input
@@ -436,6 +445,15 @@ export const adminListFlags = (client, input = {}) =>
  */
 export const adminListGossipBlocklist = (client, input = {}) =>
   client.call(ENDPOINTS.adminListGossipBlocklist, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/gossip/colleges — Phase 19: active colleges, for the per-college nickname switch (admin).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminGossipColleges.response.schema>>}
+ */
+export const adminListGossipColleges = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListGossipColleges, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/gossip/nicknames — Phase 19: the nickname list with per-college switches (admin).
@@ -706,6 +724,15 @@ export const adminUnpinPost = (client, input) =>
  */
 export const adminUpdateClub = (client, input) =>
   client.call(ENDPOINTS.adminUpdateClub, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/admin/gossip/blocklist/{id} — Phase 19: edit a term as a new version: the old row ends, a new row (body id) starts (admin).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateAdminGossipBlocklistTerm.params>, body: import('zod').input<typeof import('@vouch/contracts').updateAdminGossipBlocklistTerm.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateAdminGossipBlocklistTerm.response.schema>>}
+ */
+export const adminUpdateGossipBlocklistTerm = (client, input) =>
+  client.call(ENDPOINTS.adminUpdateGossipBlocklistTerm, /** @type {CallInput} */ (input));
 
 /**
  * PATCH /v1/admin/gossip/nicknames/{id} — Phase 19: rename, switch on or off, or switch a college on or off (admin).
@@ -1898,6 +1925,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminExportGossipCorpus: {
+    id: 'adminExportGossipCorpus',
+    method: 'GET',
+    path: '/v1/admin/gossip/corpus-export',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminGetClubRequestEvidence: {
     id: 'adminGetClubRequestEvidence',
     method: 'GET',
@@ -2077,6 +2111,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListGossipBlocklist',
     method: 'GET',
     path: '/v1/admin/gossip/blocklist',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListGossipColleges: {
+    id: 'adminListGossipColleges',
+    method: 'GET',
+    path: '/v1/admin/gossip/colleges',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -2289,6 +2330,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/clubs/{id}',
     auth: 'admin',
     idempotency: 'none',
+  },
+  adminUpdateGossipBlocklistTerm: {
+    id: 'adminUpdateGossipBlocklistTerm',
+    method: 'PUT',
+    path: '/v1/admin/gossip/blocklist/{id}',
+    auth: 'admin',
+    idempotency: 'body',
   },
   adminUpdateGossipNickname: {
     id: 'adminUpdateGossipNickname',

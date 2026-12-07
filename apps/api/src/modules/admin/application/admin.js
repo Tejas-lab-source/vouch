@@ -565,6 +565,22 @@ export function makeAdmin(deps) {
     /** @param {any} input */
     async (input, staff, trail) => gossipAdmin().addTerm({ ...input, staffId: staff.id, trail }),
   );
+  const updateGossipBlocklistTerm = action(
+    'updateGossipBlocklistTerm',
+    'admin',
+    /** @param {any} input */
+    async (input, staff, trail) => gossipAdmin().updateTerm({ ...input, staffId: staff.id, trail }),
+  );
+  const listGossipColleges = reader('listGossipColleges', 'admin', () =>
+    gossipAdmin().listColleges(),
+  );
+  const exportGossipCorpus = action(
+    'exportGossipCorpus',
+    'admin',
+    /** @param {{ limit: number }} q */
+    async ({ limit }, staff, trail) =>
+      gossipAdmin().exportCorpus({ limit, staffId: staff.id, trail }),
+  );
   const removeGossipBlocklistTerm = action(
     'removeGossipBlocklistTerm',
     'admin',
@@ -868,6 +884,9 @@ export function makeAdmin(deps) {
     deleteGossipNickname,
     listGossipBlocklist,
     addGossipBlocklistTerm,
+    updateGossipBlocklistTerm,
+    listGossipColleges,
+    exportGossipCorpus,
     removeGossipBlocklistTerm,
     listBans,
     createBan,

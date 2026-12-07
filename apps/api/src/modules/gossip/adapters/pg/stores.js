@@ -222,6 +222,32 @@ export function createGossipStores(tx) {
             ORDER BY p.created_at, p.id LIMIT ${limit}`,
         );
       },
+      /**
+       * Posts a person has decided on, for the beta corpus export (ADR 0079). Never the author, the
+       * id or a time more exact than the month; posts under a legal hold are left out. Random order.
+       * @param {number} limit
+       */
+      corpusRows: async (limit) =>
+        rowsOf(
+          await tx`SELECT p.college_id, p.body, (p.approved_by IS NOT NULL) AS approved,
+              p.category, to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM') AS month
+            FROM gossip.posts p
+            WHERE NOT p.legal_hold
+              AND (p.approved_by IS NOT NULL
+                OR (p.status IN ('blocked', 'removed') AND p.reviewed_at IS NOT NULL))
+            ORDER BY md5(p.id::text) LIMIT ${limit}`,
+        ),
+      /** Held or blocked posts no person has decided yet (not exportable: no label). */
+      corpusUndecided: async () =>
+        /** @type {number} */ (
+          /** @type {any} */ (
+            (
+              await tx`SELECT count(*)::int AS n FROM gossip.posts
+                WHERE NOT legal_hold AND approved_by IS NULL
+                  AND status IN ('held', 'blocked') AND reviewed_at IS NULL`
+            )[0]
+          ).n
+        ),
       /** One post with its report numbers, for staff. @param {string} id */
       staffView: async (id) =>
         /** @type {any} */ (
@@ -531,7 +557,8 @@ export function createGossipStores(tx) {
       /** @param {string} id */
       one: async (id) =>
         rowsOf(
-          await tx`SELECT id, term, severity, category, lang, whole_word, added_version, created_at
+          await tx`SELECT id, term, severity, category, lang, whole_word, active, added_version,
+              created_at
             FROM gossip.blocklist_terms WHERE id = ${id}`,
         )[0] ?? null,
       total: async () =>
@@ -580,6 +607,9 @@ export function createGossipStores(tx) {
             await tx`SELECT name FROM profiles.gossip_names_v WHERE college_id = ${collegeId}`
           ).map((r) => r.name)
         ),
+      /** Active colleges for the admin forms (names of colleges, never of people). */
+      list: async () =>
+        rowsOf(await tx`SELECT id, name FROM platform.colleges_v ORDER BY name, id`),
       ids: async () =>
         /** @type {string[]} */ (
           /** @type {any[]} */ (

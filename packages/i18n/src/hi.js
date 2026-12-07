@@ -1,5 +1,7 @@
 // @ts-check
 
+import { hiGossip } from './hi-gossip.js';
+
 /**
  * Hindi (Phase 15A): the victim help screen only, for now. NEEDS REVIEW by a native speaker
  * before launch (owner decision: Hindi marked for review). Keys not here fall back to English.
@@ -21,4 +23,5 @@ export const hi = {
   'help.downloaded': 'चैट डाउनलोड हो गई है।',
   'help.hindi': 'हिन्दी में पढ़ें',
   'help.english': 'Read in English',
+  ...hiGossip,
 };
