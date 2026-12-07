@@ -39,6 +39,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 - **Stage 4:** shared hooks, strings, web tab and club-feed cards, mobile tab, web component tests and Playwright e2e.
 - **Stage 5:** k6 light load run, runbook, legal drafts, ADR "as built" notes, ARCHITECTURE and design-system sections, safety review-queue gauge fix.
 - **Report sent:** `phases/phase-19-gossip-completion-report.md`. `gossip.v1` is off in `render.yaml` and in production.
+- **Approved: Phase 19** (owner, 2026-12-07), with a follow-up run: `scripts/gossip-eval.js` (real-model evaluation, not in CI; report is local and gitignored); admin forms for nicknames and blocklist terms (per-college switch, versioned term edit, audited; ADR 0079); Hindi strings for all Gossip UI (`packages/i18n/src/hi-gossip.js`, marked for native review); admin corpus export of decided posts (text only, no authors or ids). `gossip.v1` stays off; `PRIVACY_NOTICE_VERSION` unchanged.
 
 ## Phase 18 run (owner, 2026-12-06)
 

@@ -496,6 +496,12 @@ export const en = Object.freeze({
   'admin.panel.close': 'Close details',
   'admin.panel.details': 'Details',
   'admin.panel.refresh': 'Refresh',
+  'admin.form.save': 'Save',
+  'admin.form.saved': 'Saved. Audit entry recorded:',
+  'admin.form.choose': 'Choose…',
+  'admin.corpus.export': 'Export decided posts (JSONL, text only)',
+  'admin.corpus.done':
+    'Exported {count} posts (no authors, no ids). {undecided} still undecided, {excluded} left out because they name a person.',
   'admin.action.confirmTitle': '{action}?',
   'admin.action.confirmBody': 'This is recorded in the audit log with your name.',
   'admin.action.note': 'Note for the audit log',

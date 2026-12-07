@@ -50,3 +50,22 @@ describe('Hindi (Phase 15A, victim help; marked for review)', () => {
     }
   });
 });
+
+describe('Hindi Gossip strings (Phase 19 follow-up)', () => {
+  it('covers every gossip key with the same placeholders as English', async () => {
+    const { hi } = await import('../src/index.js');
+    const hindi = new Map(Object.entries(hi));
+    const english = new Map(Object.entries(en));
+    const keys = [...english.keys()].filter(
+      (k) => k === 'home.tabs.gossip' || k.startsWith('gossip.'),
+    );
+    expect(keys.length).toBeGreaterThan(80);
+    const holes = (/** @type {string} */ s) =>
+      [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const key of keys) {
+      const text = hindi.get(key);
+      expect(text, key).toBeTruthy();
+      expect(holes(String(text)), key).toEqual(holes(String(english.get(key))));
+    }
+  });
+});

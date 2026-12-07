@@ -10,12 +10,14 @@ import { ActionButton } from '../../features/panel-action/ActionButton.jsx';
 import { getPath, rowId } from '../../shared/lib/panels.js';
 import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
 import { ClubEvidence } from '../../features/club-evidence/ClubEvidence.jsx';
+import { PanelForm } from '../../features/panel-form/PanelForm.jsx';
+import { CorpusExport } from '../../features/gossip-corpus/CorpusExport.jsx';
 import { PostAsVouch } from '../../features/post-as-vouch/PostAsVouch.jsx';
 import { PostHistory } from '../../features/post-history/PostHistory.jsx';
 
 /**
  * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
- * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string>, alert?: { field: string, label: string } }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[] }} Panel
+ * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string>, alert?: { field: string, label: string } }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[], forms?: import('../../features/panel-form/PanelForm.jsx').PanelFormDef[] }} Panel
  */
 
 /** @param {string} id */
@@ -59,6 +61,16 @@ export function PanelView({ client, panel, role = 'moderator' }) {
       </div>
       {panel.id === 'clubs.posts' && role === 'admin' ? (
         <PostAsVouch client={client} onDone={refresh} />
+      ) : null}
+      {panel.id === 'gossip.review' && role === 'admin' ? <CorpusExport client={client} /> : null}
+      {(panel.forms ?? []).some((f) => f.target === 'panel') ? (
+        <div className="a-row">
+          {(panel.forms ?? [])
+            .filter((f) => f.target === 'panel')
+            .map((f) => (
+              <PanelForm key={f.id} client={client} form={f} onDone={refresh} />
+            ))}
+        </div>
       ) : null}
       {alert && alerted.length > 0 ? (
         <div className="a-alert" role="alert">
@@ -114,6 +126,11 @@ export function PanelView({ client, panel, role = 'moderator' }) {
                         onDone={refresh}
                       />
                     ))}
+                    {(panel.forms ?? [])
+                      .filter((f) => f.target === 'row')
+                      .map((f) => (
+                        <PanelForm key={f.id} client={client} form={f} row={row} onDone={refresh} />
+                      ))}
                     {panel.id === 'safety.verification-reviews' ||
                     panel.id === 'safety.verification-requests' ? (
                       <SealedImages client={client} row={row} />

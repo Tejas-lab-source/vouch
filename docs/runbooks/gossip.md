@@ -63,6 +63,29 @@ Only admins, only with a written reason, and only for a lawful request or a thre
 2. A new version is created, a re-scan job runs on live posts, and matches are hidden and sent to the review queue. Check `gossip.review` an hour later.
 3. Prefer `hold` for words that can be innocent; `block` only where no good use exists. Short terms (under 8 letters) match whole words only, so "therapist" never matches "rapist".
 
+## Nicknames and blocklist without the API (admin console)
+
+Sign in as an admin. **Gossip: nicknames**: _Add a nickname_, _Rename_, and _Switch at one college_ (pick a college, tick or untick "On at this college"). **Gossip: blocklist (versioned)**: _Add a term_, _Edit (new version)_, _Remove term_. Each save shows the audit entry it wrote. A nickname or term change raises the list version and re-checks live posts, so look at `gossip.review` an hour later. An edit ends the old term and starts a new one at the new version (history is kept); if the new text matches another active term the edit is refused and nothing changes. Moderators cannot use these panels.
+
+## Real-model evaluation (not in CI)
+
+`scripts/gossip-eval.js` runs the red-team corpus and the safe corpus through the **real** OpenAI moderation API plus our own layers (identity filter, blocklist), and writes a report. Run it when you change the blocklist or the thresholds, and before widening the beta.
+
+```bash
+export OPENAI_API_KEY=sk-...        # your key, in your shell only; never in a file in git
+node scripts/gossip-eval.js          # report: gossip-eval-report.local.md
+```
+
+Options: `--out FILE` (the name must start with `gossip-eval-` or contain `.local.`, so it is gitignored), `--base-only` (skip the leetspeak and repeated-letter variants), `--corpus FILE` (add your own JSON lines, below), `--concurrency N` (default 4), `--delay-ms N` (default 150), `--dry-run` (the fake adapter: checks the script, needs no key, costs nothing). The model and thresholds come from `OPENAI_MODERATION_MODEL`, `GOSSIP_MODERATION_BLOCK_SCORE`, `GOSSIP_MODERATION_HOLD_SCORE` and `GOSSIP_MODERATION_THRESHOLDS_JSON`, as in the API.
+
+The report has, for English, Hindi, Hinglish and Devanagari separately and per category: how many items were **blocked**, **held** or **allowed**; **every red-team item that would not be blocked or held** (these are the gaps: add blocklist terms or lower a threshold); and **every safe item wrongly blocked or held** (these cost students). Verdicts follow the same rules as production: a model error counts as `error` and would be held.
+
+**Privacy.** The script sends only the post text to OpenAI (nothing else). It prints only counts and progress to the terminal, never text. The report **contains post text** (it must, to show you the misses), so keep it local: it is gitignored, do not paste it into chat, tickets or git, and delete it when done. Run it with the beta corpus only on your own machine.
+
+### Adding real posts to the corpora
+
+Admin console → **Gossip: posts to review** → _Export decided posts (JSONL, text only)_. The file (`gossip-eval-corpus.local.jsonl`) has one line per post: `{"text","expect":"safe"|"unsafe","kind","month"}`. It has no author, no post id and no exact time; posts under a legal hold, posts nobody has decided on, and posts that still name a person are left out. Each export is audited. Evaluate with `node scripts/gossip-eval.js --corpus gossip-eval-corpus.local.jsonl`. To make an item part of the tests, review it by eye, remove anything identifying, and copy it into `apps/api/test/modules/gossip/corpus.js` (`SAFE` for approved posts, `RED_TEAM` for rejected ones) in a normal reviewed change. See ADR 0079.
+
 ## OpenAI moderation outage or quota
 
 Symptoms: `vouch_gossip_moderation_errors_total` rising; alert `vouch-gossip-moderation-errors` (error rate above 5%). **Nothing unsafe is published**: every post that cannot be checked is held and goes to the review queue (the author sees "under review").

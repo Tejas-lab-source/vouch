@@ -1508,6 +1508,57 @@ export const httpFixtures = {
     ],
   },
   'adminAddGossipBlocklistTerm.response': { valid: [GOSSIP_TERM], invalid: [{ id: s.ID }] },
+  'adminUpdateGossipBlocklistTerm.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminUpdateGossipBlocklistTerm.body': {
+    valid: [
+      { id: s.ID, term: 'example', severity: 'hold', category: 'drugs' },
+      { id: s.ID, term: 'example', severity: 'block', category: 'name', wholeWord: true },
+    ],
+    invalid: [
+      { id: s.ID, term: '', severity: 'hold', category: 'drugs' },
+      { id: 'x', term: 'example', severity: 'hold', category: 'drugs' },
+      { term: 'example', severity: 'hold', category: 'drugs' },
+    ],
+  },
+  'adminUpdateGossipBlocklistTerm.response': {
+    valid: [GOSSIP_TERM],
+    invalid: [{ id: s.ID }],
+  },
+  'adminListGossipColleges.response': {
+    valid: [{ items: [{ id: s.ID, name: 'Example College' }] }, { items: [] }],
+    invalid: [{ items: [{ id: s.ID }] }, { items: [{ id: s.ID, name: 'X', extra: 1 }] }],
+  },
+  'adminExportGossipCorpus.query': {
+    valid: [{}, { limit: '200' }],
+    invalid: [{ limit: '0' }, { limit: '5000' }],
+  },
+  'adminExportGossipCorpus.response': {
+    valid: [
+      {
+        items: [{ text: 'a calm line', expect: 'safe', kind: 'safe', month: '2026-12' }],
+        undecided: 3,
+        excludedForIdentity: 0,
+      },
+    ],
+    invalid: [
+      // No author, id or exact time can ride along (strict objects), and the label is closed.
+      {
+        items: [{ text: 'x', expect: 'safe', kind: 'safe', month: '2026-12', authorId: s.ID }],
+        undecided: 0,
+        excludedForIdentity: 0,
+      },
+      {
+        items: [{ text: 'x', expect: 'maybe', kind: 'safe', month: '2026-12' }],
+        undecided: 0,
+        excludedForIdentity: 0,
+      },
+      {
+        items: [{ text: 'x', expect: 'safe', kind: 'safe', month: '2026-12-05T10:00:00Z' }],
+        undecided: 0,
+        excludedForIdentity: 0,
+      },
+    ],
+  },
   'adminRemoveGossipBlocklistTerm.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
   'adminRemoveGossipBlocklistTerm.response': {
     valid: [{ removed: true }],
@@ -1560,6 +1611,43 @@ export const httpFixtures = {
           },
         ],
       },
+      {
+        items: [
+          {
+            id: 'gossip.nicknames',
+            module: 'gossip',
+            title: 'Nicknames',
+            roles: ['admin'],
+            list: {
+              endpoint: 'adminListGossipNicknames',
+              columns: [{ field: 'text', label: 'Nickname' }],
+            },
+            detail: null,
+            actions: [],
+            forms: [
+              {
+                id: 'college',
+                label: 'Switch at one college',
+                endpoint: 'adminUpdateGossipNickname',
+                target: 'row',
+                fields: [
+                  {
+                    name: 'collegeId',
+                    label: 'College',
+                    type: 'select',
+                    optionsFrom: {
+                      endpoint: 'adminListGossipColleges',
+                      valueField: 'id',
+                      labelField: 'name',
+                    },
+                  },
+                  { name: 'collegeEnabled', label: 'On', type: 'checkbox', required: false },
+                ],
+              },
+            ],
+          },
+        ],
+      },
     ],
     invalid: [
       {
@@ -1572,6 +1660,23 @@ export const httpFixtures = {
             list: { endpoint: 'listReports', columns: [] },
             detail: null,
             actions: [],
+          },
+        ],
+      },
+      {
+        items: [
+          {
+            id: 'gossip.nicknames',
+            module: 'gossip',
+            title: 'Nicknames',
+            roles: ['admin'],
+            list: {
+              endpoint: 'adminListGossipNicknames',
+              columns: [{ field: 'text', label: 'N' }],
+            },
+            detail: null,
+            actions: [],
+            forms: [{ id: 'add', label: 'Add', endpoint: 'adminCreateGossipNickname', fields: [] }],
           },
         ],
       },

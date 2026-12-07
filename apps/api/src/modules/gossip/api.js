@@ -24,7 +24,10 @@ export function createGossipApi(handlers) {
       deleteNickname: handlers.staff.deleteNickname,
       listBlocklist: handlers.staff.listBlocklist,
       addTerm: handlers.staff.addTerm,
+      updateTerm: handlers.staff.updateTerm,
       removeTerm: handlers.staff.removeTerm,
+      listColleges: handlers.staff.listColleges,
+      exportCorpus: handlers.staff.exportCorpus,
     },
   };
 }

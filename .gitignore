@@ -22,3 +22,8 @@ playwright-report/
 .expo/
 *.tsbuildinfo
 apps/web/test-results-design/
+
+# Local reports that contain post text (never commit)
+gossip-eval-*
+*.local.md
+*.local.jsonl

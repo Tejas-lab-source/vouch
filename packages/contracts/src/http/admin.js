@@ -596,6 +596,53 @@ const PanelAction = z.strictObject({
   noteField: z.enum(['note', 'reason']).default('note').describe('The body field of the note.'),
 });
 
+const FieldName = z.string().regex(/^[a-z][A-Za-z]{0,39}$/);
+
+/** A field of a panel form: one field of the endpoint's body. */
+const PanelFormField = z.strictObject({
+  name: FieldName.describe('The body field this sets.'),
+  label: z.string().min(1).max(80),
+  type: z.enum(['text', 'select', 'checkbox']).default('text'),
+  required: z.boolean().default(true),
+  maxLength: z.int().min(1).max(500).optional(),
+  options: z
+    .array(z.strictObject({ value: z.string().min(1).max(60), label: z.string().min(1).max(80) }))
+    .max(40)
+    .optional()
+    .describe('For a select: fixed choices.'),
+  optionsFrom: z
+    .strictObject({
+      endpoint: z.string().regex(/^admin[A-Z][A-Za-z]{1,79}$/),
+      valueField: FieldName,
+      labelField: FieldName,
+    })
+    .optional()
+    .describe('For a select: choices read from a list endpoint (its `items`).'),
+  from: z
+    .string()
+    .regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/)
+    .optional()
+    .describe('For a row form: the row field that fills this field first.'),
+  default: z.union([z.string().max(200), z.boolean()]).optional(),
+});
+
+/**
+ * Phase 19 follow-up: a form that creates or edits something through an admin endpoint, so staff
+ * do not need the API. `target: 'row'` forms act on a list row (its id is the `{id}` path parameter
+ * and its fields can fill the form); `idField` names a body field filled with a new UUIDv7 (the
+ * idempotency id of a create, or the new version of an edited item). Every change is audited by
+ * the endpoint, and the form shows the audit entry afterwards.
+ */
+const PanelForm = z.strictObject({
+  id: z.string().regex(/^[a-z][a-z_]{1,39}$/),
+  label: z.string().min(1).max(60),
+  endpoint: z.string().regex(/^admin[A-Z][A-Za-z]{1,79}$/),
+  target: z.enum(['panel', 'row']).default('panel'),
+  idField: FieldName.optional(),
+  body: z.record(z.string(), z.unknown()).default({}).describe('Fixed body fields.'),
+  fields: z.array(PanelFormField).min(1).max(12),
+});
+
 /** One admin panel, declared by a module manifest (`admin.panels`) and rendered generically. */
 export const AdminPanel = z.strictObject({
   id: z.string().regex(/^[a-z][a-z0-9.-]{1,59}$/),
@@ -624,6 +671,7 @@ export const AdminPanel = z.strictObject({
     })
     .nullable(),
   actions: z.array(PanelAction).max(12),
+  forms: z.array(PanelForm).max(8).default([]),
 });
 
 export const listPanels = defineEndpoint({
