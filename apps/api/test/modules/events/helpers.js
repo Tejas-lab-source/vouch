@@ -33,8 +33,9 @@ export function eventsHelpers(b) {
   /** The one locality the tests use. */
   async function locality() {
     if (!localityId) {
-      localityId = b.app.platform.newId();
-      await sql`INSERT INTO events.localities (id, city, name) VALUES (${localityId}, 'Pune', 'Kothrud')`;
+      const id = String(b.app.platform.newId());
+      await sql`INSERT INTO events.localities (id, city, name) VALUES (${id}, 'Pune', 'Kothrud')`;
+      localityId = id;
     }
     return localityId;
   }
