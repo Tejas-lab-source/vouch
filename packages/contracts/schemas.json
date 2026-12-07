@@ -36361,6 +36361,11 @@
                                   "type": "boolean"
                                 }
                               ]
+                            },
+                            "list": {
+                              "description": "A text field holding a list: it is sent as the items split at \"|\" (trimmed).",
+                              "type": "string",
+                              "const": "|"
                             }
                           },
                           "required": [
