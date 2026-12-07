@@ -22,55 +22,55 @@ async function startGame(me, them, gameName) {
 test('Would You Rather and the Compatibility Quiz, start to finish; Skip and End are always there', async ({
   browser,
 }) => {
-  const { a: mira, b: arjun } = await matchedPair(browser, { woman: 'Mira', man: 'Arjun' });
-  await openChat(mira.page, 'Arjun');
-  await openChat(arjun.page, 'Mira');
+  const { a: leela, b: dev } = await matchedPair(browser, { woman: 'Leela', man: 'Dev' });
+  await openChat(leela.page, 'Dev');
+  await openChat(dev.page, 'Leela');
 
   // The game button is on both sides; the picker offers Chill, General and English by default
   // (Flirty and Campus only appear when the server allows them).
-  await mira.page.getByTestId('game-open').click();
-  await expect(mira.page.getByRole('radio', { name: /^Would You Rather/ })).toBeVisible();
-  await expect(mira.page.getByRole('radio', { name: 'Flirty' })).toHaveCount(0);
-  await mira.page.getByRole('button', { name: 'Close dialog' }).click();
+  await leela.page.getByTestId('game-open').click();
+  await expect(leela.page.getByRole('radio', { name: /^Would You Rather/ })).toBeVisible();
+  await expect(leela.page.getByRole('radio', { name: 'Flirty' })).toHaveCount(0);
+  await leela.page.getByRole('button', { name: 'Close dialog' }).click();
 
   // Would You Rather: both pick the first option; the reveal shows both together.
-  await startGame(mira.page, arjun.page, 'Would You Rather');
-  for (const who of [mira, arjun]) {
+  await startGame(leela.page, dev.page, 'Would You Rather');
+  for (const who of [leela, dev]) {
     await expect(who.page.getByRole('button', { name: 'Skip' })).toBeVisible();
     await expect(who.page.getByRole('button', { name: 'End game' })).toBeVisible();
     await expect(who.page.getByText('Waiting for them')).toHaveCount(0);
   }
-  expect(await seriousViolations(mira.page)).toEqual([]);
-  const options = mira.page.getByTestId('game-bar').locator('.w-game__choices button');
+  expect(await seriousViolations(leela.page)).toEqual([]);
+  const options = leela.page.getByTestId('game-bar').locator('.w-game__choices button');
   await options.first().click();
   // Before Arjun answers, Arjun's chat shows nothing of Mira's pick.
-  await expect(arjun.page.getByText('You both picked the same')).toHaveCount(0);
-  await arjun.page.getByTestId('game-bar').locator('.w-game__choices button').first().click();
-  for (const who of [mira, arjun]) {
+  await expect(dev.page.getByText('You both picked the same')).toHaveCount(0);
+  await dev.page.getByTestId('game-bar').locator('.w-game__choices button').first().click();
+  for (const who of [leela, dev]) {
     await expect(who.page.getByText('You both picked the same').first()).toBeVisible({
       timeout: 15_000,
     });
   }
   // End it (no score, no penalty).
-  await mira.page.getByRole('button', { name: 'End game' }).click();
-  await expect(
-    arjun.page.getByText('The game ended. No score to worry about.').first(),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(mira.page.getByTestId('game-bar')).toHaveCount(0);
+  await leela.page.getByRole('button', { name: 'End game' }).click();
+  await expect(dev.page.getByText('The game ended. No score to worry about.').first()).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(leela.page.getByTestId('game-bar')).toHaveCount(0);
 
   // Compatibility Quiz: ten private questions each; the result appears only when both finish.
-  await startGame(arjun.page, mira.page, 'Compatibility Quiz');
+  await startGame(dev.page, leela.page, 'Compatibility Quiz');
   for (let i = 0; i < 10; i += 1) {
-    const choices = mira.page.getByTestId('game-bar').locator('.w-game__choices button');
+    const choices = leela.page.getByTestId('game-bar').locator('.w-game__choices button');
     await choices.first().click();
     if (i < 9) await expect(choices.first()).toBeEnabled();
   }
-  await expect(mira.page.getByText(/You matched on/)).toHaveCount(0);
-  await expect(arjun.page.getByText(/You matched on/)).toHaveCount(0);
+  await expect(leela.page.getByText(/You matched on/)).toHaveCount(0);
+  await expect(dev.page.getByText(/You matched on/)).toHaveCount(0);
   for (let i = 0; i < 10; i += 1) {
-    await arjun.page.getByTestId('game-bar').locator('.w-game__choices button').first().click();
+    await dev.page.getByTestId('game-bar').locator('.w-game__choices button').first().click();
   }
-  for (const who of [mira, arjun]) {
+  for (const who of [leela, dev]) {
     await expect(who.page.getByText('You matched on 10 of 10').first()).toBeVisible({
       timeout: 20_000,
     });
