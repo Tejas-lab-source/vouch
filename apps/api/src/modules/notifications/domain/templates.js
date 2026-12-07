@@ -41,6 +41,16 @@ export const V1_TEMPLATES = [
     }),
   },
   {
+    // Phase 22 (ADR 0101): one gentle game suggestion, only with nudges on, preferences and quiet hours.
+    name: 'game.nudge',
+    pref: 'pushMessages',
+    render: (p) => ({
+      title: 'Up for a quick game?',
+      body: 'Break the ice with a game in your chat.',
+      data: { type: 'message.new', conversationId: p.conversationId ?? '' },
+    }),
+  },
+  {
     name: 'likes.digest',
     pref: 'pushLikesDigest',
     render: (p) => ({

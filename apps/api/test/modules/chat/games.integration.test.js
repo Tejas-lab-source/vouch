@@ -1,4 +1,5 @@
 // @ts-check
+/* eslint-disable security/detect-object-injection -- fixed keys in a test log */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { collect, startChatStack } from './harness.js';
@@ -53,7 +54,7 @@ describe('chat games (flag on)', () => {
     /** @type {'a' | 'b'} */ who,
     /** @type {string} */ ev,
     /** @type {string} */ gameId,
-    /** @type {any} */ action,
+    /** @type {any} */ action = undefined,
   ) =>
     ask(who === 'a' ? p.sa : p.sb, ev, {
       conversationId: p.conversationId,

@@ -41,6 +41,9 @@ export default defineModule({
       return chatSocketHandlers(await handlersOf(ctx));
     },
   },
+  admin: {
+    panels: async () => (await import('./adapters/admin/panels.js')).gamePanels,
+  },
   subscribe: {
     'match.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.created.v1'),
     'match.unmatched.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.unmatched.v1'),
