@@ -47,6 +47,7 @@ describe('games client rules (Phase 22)', () => {
     expect(input({ game: 'twenty_questions', step: 'secret' })).toBe('secret');
     expect(input({ game: 'twenty_questions', step: 'ask' })).toBe('ask');
     expect(input({ game: 'twenty_questions', step: 'answer' })).toBe('yes_no');
+    expect(input({ game: 'compat_quiz', step: 'answer' })).toBe('choice');
     expect(input({ awaiting: 'them' })).toBe('none');
   });
 

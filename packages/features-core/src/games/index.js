@@ -118,7 +118,7 @@ export function gameControls(view) {
   let input = 'none';
   let options = 0;
   const g = view.game;
-  if (step === 'pick') {
+  if (step === 'pick' || g === 'compat_quiz') {
     input = 'choice';
     const questions = /** @type {{ o?: unknown[] }[] | undefined} */ (view.questions);
     const mineAnswered = view.progress?.[view.youAre] ?? 0;

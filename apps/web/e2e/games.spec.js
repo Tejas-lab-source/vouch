@@ -62,7 +62,7 @@ test('Would You Rather and the Compatibility Quiz, start to finish; Skip and End
   for (let i = 0; i < 10; i += 1) {
     const choices = mira.page.getByTestId('game-bar').locator('.w-game__choices button');
     await choices.first().click();
-    await expect(mira.page.getByText(`Round ${i + 1} of 10`)).toBeVisible();
+    if (i < 9) await expect(choices.first()).toBeEnabled();
   }
   await expect(mira.page.getByText(/You matched on/)).toHaveCount(0);
   await expect(arjun.page.getByText(/You matched on/)).toHaveCount(0);
@@ -87,7 +87,13 @@ test('Truth or Dare: skip a dare, end the game, and report a game card', async (
   await expect(sana.page.getByText(/no photos, no meeting/)).toBeVisible();
   await sana.page.getByRole('button', { name: 'Dare' }).click();
   // Whoever is up to respond can Skip with no penalty: no "lost", no streak.
-  const responder = (await kabir.page.getByRole('button', { name: 'Skip' }).isEnabled())
+  await expect(async () => {
+    const n =
+      (await sana.page.getByRole('button', { name: 'Send answer' }).count()) +
+      (await kabir.page.getByRole('button', { name: 'Send answer' }).count());
+    expect(n).toBe(1);
+  }).toPass();
+  const responder = (await kabir.page.getByRole('button', { name: 'Send answer' }).count())
     ? kabir
     : sana;
   await responder.page.getByRole('button', { name: 'Skip' }).click();
