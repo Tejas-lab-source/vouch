@@ -49,9 +49,13 @@ export async function startPrivacyBackend(env = {}) {
    * A signed-up, complete profile (public while the flag was off).
    * @param {{ name?: string, gender?: number, interestedIn?: number[] }} [details]
    */
-  async function completeUser(details = {}) {
+  async function completeUser(details = {}, keepFlagOff = false) {
+    // Created while the flag is off, so the person is public (the migrated state); then the
+    // flag goes back on unless the test wants it off.
+    await flagOn(false);
     const user = await h.signUp();
     await h.completeProfile(user, details);
+    if (keepFlagOff !== true) await flagOn(true);
     return user;
   }
 
