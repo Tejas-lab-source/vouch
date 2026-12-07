@@ -88,10 +88,10 @@ export function eventsHelpers(b) {
       body,
     });
 
-  /** A person who is an approved student host. @param {Parameters<typeof person>[0]} [opts] */
-  async function host(opts) {
+  /** A person who is an approved student host. @param {Parameters<typeof person>[0]} [opts] @param {Record<string, unknown>} [over] */
+  async function host(opts, over = {}) {
     const user = await person(opts);
-    const applied = await apply(user);
+    const applied = await apply(user, over);
     expect(applied.status, JSON.stringify(applied.body)).toBe(200);
     const decided = await decideApplication(applied.body.applicationId, { decision: 'approve' });
     expect(decided.status, JSON.stringify(decided.body)).toBe(200);

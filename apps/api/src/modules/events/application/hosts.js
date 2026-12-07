@@ -59,14 +59,16 @@ export function makeHosts(deps, common, events) {
 
   /** @param {any} a */
   const applicationView = (a) =>
-    a && {
-      applicationId: a.id,
-      hostType: a.hostType,
-      status: a.status,
-      decisionReason: a.decisionReason ?? null,
-      createdAt: a.createdAt.toISOString(),
-      decidedAt: a.decidedAt?.toISOString() ?? null,
-    };
+    a
+      ? {
+          applicationId: a.id,
+          hostType: a.hostType,
+          status: a.status,
+          decisionReason: a.decisionReason ?? null,
+          createdAt: a.createdAt.toISOString(),
+          decidedAt: a.decidedAt?.toISOString() ?? null,
+        }
+      : null;
 
   const getHost = useCase('events.getHost', async (_input, ctx) => {
     const userId = /** @type {string} */ (ctx.actor?.userId);
