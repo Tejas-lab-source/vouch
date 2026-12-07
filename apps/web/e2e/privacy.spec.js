@@ -101,6 +101,8 @@ test('a new student must choose public or private before finishing; private expl
   await expect(page.getByRole('radio', { name: /Public/ })).toBeChecked();
   await page.getByRole('button', { name: 'See as others see you' }).click();
   await expect(page.getByRole('heading', { name: 'How others see you' })).toBeVisible();
-  await expect(page.getByText('🔒')).toHaveCount(0);
+  await expect(
+    page.getByRole('region', { name: 'How others see you' }).getByRole('note'),
+  ).toHaveCount(0);
   await context.close();
 });
