@@ -229,6 +229,8 @@ export function buildSafetyHandlers(deps) {
     restrictions: {
       restrictedAmong: restrictions.restrictedAmong,
       autoRestrict: restrictions.autoRestrict,
+      // Phase 23: events lets staff pause a host from a rating flag (audited by the caller).
+      create: restrictions.create,
     },
     /**
      * Phase 19: how much each reporter's report counts (ADR 0078), from `reporter_standing`.

@@ -6,6 +6,7 @@
 export * from './catalogs/profile.js';
 export * from './common/codes.js';
 export * from './common/entities.js';
+export * from './common/events.js';
 export * from './common/errors.js';
 export * from './common/headers.js';
 export * from './common/ids.js';

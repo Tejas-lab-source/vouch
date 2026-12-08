@@ -9,6 +9,8 @@ describe('mobile routes', () => {
     expect(files.sort()).toEqual([
       '_layout.jsx',
       'chats.jsx',
+      // Phase 23: Events (shown while the events.v1 flag is on).
+      'events.jsx',
       // Phase 15B: the club feed tab (shown while the club.feed flag is on).
       'feed.jsx',
       // Phase 19: Gossip (shown while the gossip.v1 flag is on).

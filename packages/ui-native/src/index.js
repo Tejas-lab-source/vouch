@@ -25,6 +25,7 @@ export {
   ArrowLeft,
   Ban,
   Bell,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   CircleCheck,

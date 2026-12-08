@@ -28,7 +28,7 @@ describe('i18n', () => {
 
 describe('Hindi (Phase 15A, victim help; marked for review)', () => {
   it('translates the victim help screen and falls back to English elsewhere', async () => {
-    const { hi } = await import('../src/index.js');
+    const { hi } = await import('../src/hi.js');
     const th = createTranslator('hi');
     expect(th('help.call', { helpline: '1930' })).toContain('1930');
     expect(th('help.dontPay')).not.toBe(t('help.dontPay'));
@@ -53,7 +53,7 @@ describe('Hindi (Phase 15A, victim help; marked for review)', () => {
 
 describe('Hindi Gossip strings (Phase 19 follow-up)', () => {
   it('covers every gossip key with the same placeholders as English', async () => {
-    const { hi } = await import('../src/index.js');
+    const { hi } = await import('../src/hi.js');
     const hindi = new Map(Object.entries(hi));
     const english = new Map(Object.entries(en));
     const keys = [...english.keys()].filter(

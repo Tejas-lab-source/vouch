@@ -16,6 +16,7 @@ export const MODULE_ROLES = /** @type {const} */ ({
   radar: 'vouch_radar',
   gossip: 'vouch_gossip',
   search: 'vouch_search',
+  events: 'vouch_events',
   safety: 'vouch_safety',
   matching: 'vouch_matching',
   chat: 'vouch_chat',
@@ -26,6 +27,7 @@ export const MODULE_ROLES = /** @type {const} */ ({
 export const PUBLISHED_VIEWS = [
   'identity.active_users_v',
   'identity.held_users_v',
+  'identity.events_users_v',
   'identity.search_users_v',
   'matching.active_matches_v',
   'matching.like_backlog_v',
@@ -39,6 +41,9 @@ export const PUBLISHED_VIEWS = [
   'safety.active_bans_v',
   'safety.active_feature_restrictions_v',
   'safety.block_pairs_v',
+  'safety.events_face_passed_v',
+  'safety.events_upheld_event_reports_v',
+  'safety.events_upheld_reports_v',
 ];
 
 /** Views only the nightly trainer role reads (Phase 17, Stage 3, ADR 0061): not published to the module roles. */

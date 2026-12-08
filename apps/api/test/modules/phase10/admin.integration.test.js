@@ -111,6 +111,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
     ];
     // Phase 19: the Gossip queues (moderators) and nickname and blocklist editors (admins).
     const GOSSIP = ['gossip.urgent', 'gossip.review', 'gossip.reported'];
+    // Phase 23: host applications, event approvals and rating flags (moderators); the catalog (admins).
+    const EVENTS = ['events.host-applications', 'events.approvals', 'events.rating-flags'];
     expect(ids(forAdmin)).toEqual(
       [
         'admin.audit-log',
@@ -131,6 +133,9 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...GOSSIP,
         'gossip.nicknames',
         'gossip.blocklist',
+        ...EVENTS,
+        'events.categories',
+        'events.localities',
         'search.anomalies',
         'chat.game-decks',
         'discovery.experiments',
@@ -147,6 +152,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...STAGE_4,
         ...CLUBS,
         ...GOSSIP,
+        ...EVENTS,
         'search.anomalies',
       ].sort(),
     );

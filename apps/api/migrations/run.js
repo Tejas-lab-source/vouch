@@ -25,6 +25,7 @@ const SOURCES = [
   '../src/modules/radar/migrations/',
   '../src/modules/gossip/migrations/',
   '../src/modules/search/migrations/',
+  '../src/modules/events/migrations/',
   '../src/modules/discovery/migrations/',
   '../src/modules/safety/migrations/',
   '../src/modules/matching/migrations/',

@@ -12,11 +12,14 @@
  * and the account behind it is the secret: `/v1/gossip/*`, `/v1/me/gossip-settings`,
  * `/v1/me/gossip/*` and the staff routes `/v1/admin/gossip/*`. Phase 21 (ADR 0092) adds People
  * Search: `/v1/search/*`, `/v1/me/search-settings` and `/v1/admin/search/*`. No request log line, no body, no
+ * Phase 23 (ADR 0107) adds Events: `/v1/events*`, `/v1/me/host*`, `/v1/me/event-settings` and
+ * `/v1/admin/events/*` (a private venue's address travels on these routes).
+ * No request log line, no body, no
  * validation-error values, no error message in logs or Sentry. (The function names keep their
  * Phase 18 spelling so every existing call site covers Gossip without change.)
  */
 const RADAR_URL =
-  /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip|search|me\/search|admin\/search)(?:[/?#-]|$)/;
+  /^\/v1\/(?:(?:me\/)?(?:radar|gossip)|admin\/gossip|search|me\/search|admin\/search|events|me\/host|me\/event-settings|admin\/events)(?:[/?#-]|$)/;
 
 /** @param {unknown} url @returns {boolean} */
 export function isRadarUrl(url) {
@@ -41,10 +44,18 @@ export function pathOf(url) {
  * @param {any} error @returns {Error}
  */
 export function radarSafeError(error) {
-  const safe = new Error('radar request failed');
+  // A response that does not match its schema says where (schema paths and codes only, never a
+  // value), so a bug can be found without logging what the person sent or received.
+  const issues = Array.isArray(error?.cause?.issues)
+    ? error.cause.issues
+        .slice(0, 5)
+        .map((/** @type {any} */ i) => `${(i?.path ?? []).join('.')}:${String(i?.code ?? '')}`)
+        .join(', ')
+    : '';
+  const safe = new Error(issues ? `radar request failed (${issues})` : 'radar request failed');
   safe.name = typeof error?.name === 'string' ? error.name : 'Error';
   if (typeof error?.stack === 'string') {
-    safe.stack = `${safe.name}: radar request failed\n${error.stack.split('\n').slice(1).join('\n')}`;
+    safe.stack = `${safe.name}: ${safe.message}\n${error.stack.split('\n').slice(1).join('\n')}`;
   }
   return safe;
 }

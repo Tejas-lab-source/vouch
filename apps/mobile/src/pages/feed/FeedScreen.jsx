@@ -8,6 +8,7 @@ import { FlatList, ScrollView, View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
+import { EventCard } from '../../features/events/EventCard.jsx';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 
 /** The Feed tab (Phase 15B): pinned, upcoming events, then updates, with filters. */
@@ -25,6 +26,7 @@ export function FeedScreen() {
   });
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
   const posts = [...feed.pinned, ...feed.posts];
+  const events = /** @type {any[]} */ (feed.events ?? []);
 
   const header = (
     <View style={{ gap: space[2], paddingBottom: space[3] }}>
@@ -58,6 +60,19 @@ export function FeedScreen() {
           <Choice key={v} label={t(key)} selected={category === v} onPress={() => setCategory(v)} />
         ))}
       </ScrollView>
+      {events.length > 0 ? (
+        <View style={{ gap: space[2] }}>
+          <Text variant="h2">{t('events.feed.title')}</Text>
+          {events.map((e) => (
+            <EventCard key={e.eventId} event={e} onOpen={() => router.push('/events')} />
+          ))}
+          <Button
+            variant="ghost"
+            title={t('events.feed.seeAll')}
+            onPress={() => router.push('/events')}
+          />
+        </View>
+      ) : null}
     </View>
   );
 

@@ -93,6 +93,12 @@ const EXPECTED_MIGRATIONS = [
   '20261221100400_platform_search_consistency',
   '20261222100000_chat_games',
   '20261222100100_platform_chat_games_grants',
+  '20261223100000_platform_events_role',
+  '20261223100100_identity_events_users_v',
+  '20261223100100_safety_events_targets',
+  '20261223100200_platform_events_grants',
+  '20261223100300_events_schema',
+  '20261223100400_platform_events_consistency',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -135,6 +141,16 @@ const EXPECTED_TABLES = [
   'discovery.taste_settings',
   'discovery.taste_summary',
   'discovery.user_vectors',
+  'events.address_access_log',
+  'events.categories',
+  'events.events',
+  'events.host_applications',
+  'events.hosts',
+  'events.joins',
+  'events.localities',
+  'events.rating_flags',
+  'events.ratings',
+  'events.settings',
   'gossip.blocklist_state',
   'gossip.blocklist_terms',
   'gossip.college_nicknames',
@@ -198,6 +214,7 @@ const EXPECTED_TABLES = [
 const SCHEMAS = [
   'admin',
   'chat',
+  'events',
   'clubs',
   'discovery',
   'gossip',
@@ -271,7 +288,7 @@ describe('migrations', () => {
       expect(ran).toEqual(EXPECTED_MIGRATIONS);
       expect(await listTables(db.sql)).toEqual(EXPECTED_TABLES);
       expect(await listViews(db.sql)).toEqual([...PUBLISHED_VIEWS, ...TRAINER_VIEWS].sort());
-      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 14, roles: 16 });
+      expect(await countVouchObjects(db.sql)).toEqual({ schemas: 15, roles: 17 });
     },
     DB_HOOK_TIMEOUT_MS,
   );

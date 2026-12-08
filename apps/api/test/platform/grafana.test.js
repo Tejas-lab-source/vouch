@@ -35,6 +35,20 @@ const MODULE_GAUGES = new Map([
   ['vouch_search_restrictions_total', '../../src/modules/search/application/search.js'],
   ['vouch_search_anomaly_queue', '../../src/modules/search/application/search.js'],
   ['vouch_search_people', '../../src/modules/search/application/search.js'],
+  // Phase 23 (ADRs 0103–0112)
+  ['vouch_events_created_total', '../../src/modules/events/application/events.js'],
+  ['vouch_events_join_requests_total', '../../src/modules/events/application/joins.js'],
+  ['vouch_events_address_opens_total', '../../src/modules/events/application/joins.js'],
+  ['vouch_events_host_applications_total', '../../src/modules/events/application/hosts.js'],
+  ['vouch_events_host_decisions_total', '../../src/modules/events/application/hosts.js'],
+  ['vouch_events_decisions_total', '../../src/modules/events/application/staff.js'],
+  ['vouch_events_ratings_total', '../../src/modules/events/application/ratings.js'],
+  ['vouch_events_host_pauses_total', '../../src/modules/events/application/ratings.js'],
+  ['vouch_events_host_restrictions_total', '../../src/modules/events/application/lifecycle.js'],
+  ['vouch_events_pending_approvals', '../../src/modules/events/application/lifecycle.js'],
+  ['vouch_events_high_risk_overdue', '../../src/modules/events/application/lifecycle.js'],
+  ['vouch_events_open_flags', '../../src/modules/events/application/lifecycle.js'],
+  ['vouch_events_unsafe_flags_overdue', '../../src/modules/events/application/lifecycle.js'],
   // Phase 22 (ADRs 0095–0102)
   ['vouch_chat_games_started_total', '../../src/modules/chat/application/games.js'],
   ['vouch_chat_games_ended_total', '../../src/modules/chat/application/games.js'],
@@ -218,7 +232,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(17);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(18);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

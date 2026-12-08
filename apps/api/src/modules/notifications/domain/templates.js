@@ -149,4 +149,37 @@ export const V1_TEMPLATES = [
       data: { type: 'club.post_moderated', postId: String(p.postId ?? '') },
     }),
   },
+  {
+    // Phase 23 (ADR 0112): one template for every events notice. Text is fixed per kind; it never
+    // carries a title, a name, a time or an address (a lock screen is public). The address-ready
+    // notice says only that the address can be opened in the app (ADR 0107).
+    name: 'events.notice',
+    pref: 'pushMessages',
+    render: (p) => {
+      const copy = /** @type {Record<string, [string, string]>} */ ({
+        join_request: ['New join request', 'Someone asked to join your event.'],
+        join_decided: ['Your event request', 'There is an update on your request to join.'],
+        address_ready: ['Event details are ready', 'Open the app to see where it is.'],
+        event_changed: [
+          'An event changed',
+          'An event you joined has changed. Open the app to see.',
+        ],
+        event_cancelled: ['An event was cancelled', 'An event you joined was cancelled.'],
+        reminder: ['Event soon', 'An event you are going to starts soon.'],
+        rate_host: ['How was it?', 'Rate your host to help keep events safe.'],
+        event_decided: ['Your event', 'There is an update on your event. Open the app to see.'],
+        host_decided: ['Your host application', 'There is an update on your application.'],
+      });
+      const [title, body] = copy[String(p.kind)] ?? ['Events', 'You have an update.'];
+      return {
+        title,
+        body,
+        data: {
+          type: 'events.notice',
+          kind: String(p.kind ?? ''),
+          eventId: String(p.eventId ?? ''),
+        },
+      };
+    },
+  },
 ];

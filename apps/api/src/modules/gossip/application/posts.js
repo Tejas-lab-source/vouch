@@ -754,9 +754,34 @@ export function makeGossip(deps) {
     },
   );
 
+  /**
+   * Phase 23 (ADR 0109): the same text checks for other modules (event titles, descriptions and
+   * ratings). The blocklist, then the model. FAIL CLOSED: anything but a clean answer is `hold`
+   * (a person decides), and an unreachable list or provider is `hold` too. The text is never
+   * stored or logged here.
+   * @param {string} collegeId @param {string} text
+   * @returns {Promise<'pass' | 'hold' | 'block'>}
+   */
+  async function moderateText(collegeId, text) {
+    const checked = await layer1.check(collegeId, text);
+    if (checked.unavailable) return 'hold';
+    if (checked.hit) return checked.hit.severity === 'block' ? 'block' : 'hold';
+    try {
+      const result = await moderation.classify(text);
+      return decideFromModel(result, {
+        blockScore: settings.blockScore,
+        holdScore: settings.holdScore,
+        thresholds: settings.thresholds,
+      }).outcome;
+    } catch {
+      return 'hold';
+    }
+  }
+
   return {
     gate,
     layer1,
+    moderateText,
     listGossip,
     listMine,
     nicknames,

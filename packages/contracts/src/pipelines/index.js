@@ -182,7 +182,7 @@ export const PIPELINES = Object.freeze(
         stepTimeoutMs: 2000,
         input: z.strictObject({
           reporterId: Uuidv7,
-          targetType: z.enum(['post', 'club']),
+          targetType: z.enum(['post', 'club', 'event']),
           targetRef: Uuidv7,
           photoIndexes: z.array(z.int().min(0).max(5)).max(6),
         }),
@@ -201,7 +201,7 @@ export const PIPELINES = Object.freeze(
         stepTimeoutMs: 5000,
         input: z.strictObject({
           action: z.enum(['disable', 'restore', 'remove']),
-          targetType: z.enum(['post', 'club']),
+          targetType: z.enum(['post', 'club', 'event']),
           targetRef: Uuidv7,
           imageIds: z.array(Uuidv7).max(6),
           reportId: Uuidv7,

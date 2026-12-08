@@ -104,6 +104,16 @@ export async function startStack() {
     SEARCH_ENABLED: 'true',
     SEARCH_PER_MINUTE: '120',
     SEARCH_PER_DAY: '1000',
+    // Phase 23: Events with private venues and trips are on for the e2e stack (all three flags are
+    // off by default and in production). New accounts may host at once; one probation event.
+    EVENTS_ENABLED: 'true',
+    EVENTS_PRIVATE_VENUES_ENABLED: 'true',
+    EVENTS_TRIPS_ENABLED: 'true',
+    EVENTS_MIN_ACCOUNT_AGE_DAYS: '0',
+    EVENTS_GOOD_STANDING_DAYS: '0',
+    EVENTS_PROBATION_EVENTS: '0',
+    EVENTS_CREATE_PER_DAY: '50',
+    EVENTS_JOIN_PER_DAY: '200',
     TEXT_MODERATION_PROVIDER: 'fake',
     GOSSIP_MIN_ACCOUNT_AGE_DAYS: '0',
     GOSSIP_COOLDOWN_MINUTES: '0',

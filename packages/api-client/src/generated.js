@@ -69,6 +69,15 @@ export const adminAddGossipBlocklistTerm = (client, input) =>
   client.call(ENDPOINTS.adminAddGossipBlocklistTerm, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/events/{id}/cancel — Phase 23: cancel any event (attendees are told); pauses nothing else.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminCancelEvent.params>, body: import('zod').input<typeof import('@vouch/contracts').adminCancelEvent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminCancelEvent.response.schema>>}
+ */
+export const adminCancelEvent = (client, input) =>
+  client.call(ENDPOINTS.adminCancelEvent, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/chat-rules — Phase 15A: each chat-scanning rule and how often moderators confirmed it.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -168,6 +177,15 @@ export const adminDecideClubRequest = (client, input) =>
   client.call(ENDPOINTS.adminDecideClubRequest, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/events/{id}/decision — Phase 23: approve, reject (reason) or request changes (reason).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminDecideEvent.params>, body: import('zod').input<typeof import('@vouch/contracts').adminDecideEvent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminDecideEvent.response.schema>>}
+ */
+export const adminDecideEvent = (client, input) =>
+  client.call(ENDPOINTS.adminDecideEvent, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/gossip/posts/{id}/decision — Phase 19: approve or reject a held or reported Gossip post (moderators).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideAdminGossipPost.params>, body: import('zod').input<typeof import('@vouch/contracts').decideAdminGossipPost.body>, signal?: AbortSignal }} input
@@ -175,6 +193,15 @@ export const adminDecideClubRequest = (client, input) =>
  */
 export const adminDecideGossipPost = (client, input) =>
   client.call(ENDPOINTS.adminDecideGossipPost, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/events/host-applications/{id}/decision — Phase 23: approve, decline (with a reason) or ask for more information.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminDecideHostApplication.params>, body: import('zod').input<typeof import('@vouch/contracts').adminDecideHostApplication.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminDecideHostApplication.response.schema>>}
+ */
+export const adminDecideHostApplication = (client, input) =>
+  client.call(ENDPOINTS.adminDecideHostApplication, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/lawful-requests/{id}/decision — Phase 15A: approve or reject a lawful request (not its requester).
@@ -465,6 +492,51 @@ export const adminListContentReports = (client, input = {}) =>
   client.call(ENDPOINTS.adminListContentReports, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/events/{id}/address-access — Phase 23: who opened a private address and when (never the address).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminListAddressAccess.params>, query?: import('zod').input<typeof import('@vouch/contracts').adminListAddressAccess.query>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListAddressAccess.response.schema>>}
+ */
+export const adminListEventAddressAccess = (client, input) =>
+  client.call(ENDPOINTS.adminListEventAddressAccess, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/events/approvals — Phase 23: events waiting for an admin, high-risk first, then oldest.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').adminListEventApprovals.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListEventApprovals.response.schema>>}
+ */
+export const adminListEventApprovals = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListEventApprovals, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/events/categories — Phase 23: the category catalog with risk tiers.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListEventCategories.response.schema>>}
+ */
+export const adminListEventCategories = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListEventCategories, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/events/localities — Phase 23: admin-managed areas per city.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').adminListLocalities.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListLocalities.response.schema>>}
+ */
+export const adminListEventLocalities = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListEventLocalities, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/events/rating-flags — Phase 23: "felt unsafe" ratings and host pauses waiting for review.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').adminListRatingFlags.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListRatingFlags.response.schema>>}
+ */
+export const adminListEventRatingFlags = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListEventRatingFlags, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/experiments — Phase 17: the 20 most recent ranking experiments.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -535,6 +607,15 @@ export const adminListGossipPosts = (client, input = {}) =>
  */
 export const adminListGrievances = (client, input = {}) =>
   client.call(ENDPOINTS.adminListGrievances, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/events/host-applications — Phase 23: host applications, oldest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').adminListHostApplications.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListHostApplications.response.schema>>}
+ */
+export const adminListHostApplications = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListHostApplications, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/lawful-requests — Phase 15A: lawful requests, newest first (admin only).
@@ -663,6 +744,24 @@ export const adminPinPost = (client, input) =>
   client.call(ENDPOINTS.adminPinPost, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/admin/events/categories/{key} — Phase 23: create or change a category. A category never changes tier once it has events.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminPutEventCategory.params>, body: import('zod').input<typeof import('@vouch/contracts').adminPutEventCategory.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminPutEventCategory.response.schema>>}
+ */
+export const adminPutEventCategory = (client, input) =>
+  client.call(ENDPOINTS.adminPutEventCategory, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/admin/events/localities/{id} — Phase 23: create or change an area (the id is chosen by the caller).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminPutLocality.params>, body: import('zod').input<typeof import('@vouch/contracts').adminPutLocality.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminPutLocality.response.schema>>}
+ */
+export const adminPutEventLocality = (client, input) =>
+  client.call(ENDPOINTS.adminPutEventLocality, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/admin/flags/{key} — Create or replace a flag. Connected clients receive `config.changed`.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putFlag.params>, body: import('zod').input<typeof import('@vouch/contracts').putFlag.body>, signal?: AbortSignal }} input
@@ -697,6 +796,15 @@ export const adminRemoveGossipPost = (client, input) =>
  */
 export const adminRemovePost = (client, input) =>
   client.call(ENDPOINTS.adminRemovePost, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/events/rating-flags/{id}/resolve — Phase 23: close a flag, optionally pausing the host (feature `events_host`).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminResolveRatingFlag.params>, body: import('zod').input<typeof import('@vouch/contracts').adminResolveRatingFlag.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminResolveRatingFlag.response.schema>>}
+ */
+export const adminResolveEventRatingFlag = (client, input) =>
+  client.call(ENDPOINTS.adminResolveEventRatingFlag, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/grievances/{id}/resolution — Phase 15A: resolve or reject a grievance; the complainant is emailed the outcome.
@@ -834,6 +942,15 @@ export const adminUpdateGossipNickname = (client, input) =>
   client.call(ENDPOINTS.adminUpdateGossipNickname, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/me/host-application — Phase 23: apply to host events (stores the Host Agreement version).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').applyAsHost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').applyAsHost.response.schema>>}
+ */
+export const applyAsHost = (client, input) =>
+  client.call(ENDPOINTS.applyAsHost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/blocks — Block a user. Both users disappear from each other’s decks, matches and chats.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').blockUser.body>, signal?: AbortSignal }} input
@@ -841,6 +958,24 @@ export const adminUpdateGossipNickname = (client, input) =>
  */
 export const blockUser = (client, input) =>
   client.call(ENDPOINTS.blockUser, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/events/{eventId}/cancel — Phase 23: cancel your event; approved attendees are told.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').cancelEvent.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').cancelEvent.response.schema>>}
+ */
+export const cancelEvent = (client, input) =>
+  client.call(ENDPOINTS.cancelEvent, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/events/{eventId}/join — Phase 23: withdraw your request or leave (the waitlist moves up).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').cancelJoin.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').cancelJoin.response.schema>>}
+ */
+export const cancelEventJoin = (client, input) =>
+  client.call(ENDPOINTS.cancelEventJoin, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/verification/face-check/{id}/result — Phase 15A: read the face check result on the server (never trusted from the client).
@@ -906,6 +1041,15 @@ export const createClubPostUpload = (client, input) =>
   client.call(ENDPOINTS.createClubPostUpload, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/events — Phase 23: create an event (hosts only). The id is the idempotency key.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createEvent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createEvent.response.schema>>}
+ */
+export const createEvent = (client, input) =>
+  client.call(ENDPOINTS.createEvent, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/verification/face-check/web-link — Phase 15A: "Finish your face check on the web" when the app cannot run it.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createFaceCheckWebLink.body>, signal?: AbortSignal }} input
@@ -967,6 +1111,15 @@ export const createReferencePhotoUpload = (client, input) =>
  */
 export const createUpload = (client, input) =>
   client.call(ENDPOINTS.createUpload, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/events/{eventId}/requests/decision — Phase 23: approve or decline one or many requests (host only).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideJoinRequests.params>, body: import('zod').input<typeof import('@vouch/contracts').decideJoinRequests.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideJoinRequests.response.schema>>}
+ */
+export const decideEventJoinRequests = (client, input) =>
+  client.call(ENDPOINTS.decideEventJoinRequests, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/conversations/{id}/game/decline — Decline the invite. The other person sees only "Maybe later".
@@ -1129,6 +1282,51 @@ export const getConversationGameCatalog = (client, input) =>
  */
 export const getDeck = (client, input = {}) =>
   client.call(ENDPOINTS.getDeck, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/events/{eventId} — Phase 23: one event. Not visible to you (blocked, women-only, other college, flag off): NOT_FOUND.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getEvent.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getEvent.response.schema>>}
+ */
+export const getEvent = (client, input) =>
+  client.call(ENDPOINTS.getEvent, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/events/{eventId}/address — Phase 23: the exact address of a private venue (host and approved attendees, in the window).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getEventAddress.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getEventAddress.response.schema>>}
+ */
+export const getEventAddress = (client, input) =>
+  client.call(ENDPOINTS.getEventAddress, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/host — Phase 23: your host status, application and what is missing to apply.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getEventHost.response.schema>>}
+ */
+export const getEventHost = (client, input = {}) =>
+  client.call(ENDPOINTS.getEventHost, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/events/config — Phase 23: what the Events tab may offer you (flags, categories, localities).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getEventsConfig.response.schema>>}
+ */
+export const getEventsConfig = (client, input = {}) =>
+  client.call(ENDPOINTS.getEventsConfig, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/event-settings — Phase 23: feed preference and trusted contact.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getEventSettings.response.schema>>}
+ */
+export const getEventSettings = (client, input = {}) =>
+  client.call(ENDPOINTS.getEventSettings, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/feed — Phase 15B: the club feed — pinned, then upcoming events, then updates.
@@ -1401,6 +1599,33 @@ export const listDevices = (client, input = {}) =>
   client.call(ENDPOINTS.listDevices, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/events/{eventId}/attendees — Phase 23: who is going. The count is public; people are for the host and approved attendees.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').listAttendees.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAttendees.response.schema>>}
+ */
+export const listEventAttendees = (client, input) =>
+  client.call(ENDPOINTS.listEventAttendees, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/events/{eventId}/requests — Phase 23: join requests of your event (host only).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').listJoinRequests.params>, query?: import('zod').input<typeof import('@vouch/contracts').listJoinRequests.query>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listJoinRequests.response.schema>>}
+ */
+export const listEventJoinRequests = (client, input) =>
+  client.call(ENDPOINTS.listEventJoinRequests, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/events — Phase 23: upcoming events you may see (area and city only, no GPS, no distances).
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listEvents.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listEvents.response.schema>>}
+ */
+export const listEvents = (client, input = {}) =>
+  client.call(ENDPOINTS.listEvents, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/gossip — Phase 19: live anonymous posts of your college, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listGossip.query>, signal?: AbortSignal }} [input]
@@ -1464,6 +1689,15 @@ export const listMyClubPosts = (client, input = {}) =>
   client.call(ENDPOINTS.listMyClubPosts, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/events/mine — Phase 23: events you host, are going to, asked to join, or went to.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listMyEvents.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listMyEvents.response.schema>>}
+ */
+export const listMyEvents = (client, input = {}) =>
+  client.call(ENDPOINTS.listMyEvents, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/gossip/posts — Phase 19: your own posts with their state (live, under review, not published, expired).
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listMyGossipPosts.query>, signal?: AbortSignal }} [input]
@@ -1509,6 +1743,15 @@ export const logout = (client, input) =>
   client.call(ENDPOINTS.logout, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/events/{eventId}/attendance — Phase 23: after the event, the host marks who came (no-shows are never public).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').markAttendance.params>, body: import('zod').input<typeof import('@vouch/contracts').markAttendance.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').markAttendance.response.schema>>}
+ */
+export const markEventAttendance = (client, input) =>
+  client.call(ENDPOINTS.markEventAttendance, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/feed/posts/{id}/interest — Phase 15B: "Interested" in an event, or save an update (only a count is shown).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').markInterested.params>, signal?: AbortSignal }} input
@@ -1552,6 +1795,24 @@ export const precheckGossip = (client, input) =>
  */
 export const putChatSettings = (client, input) =>
   client.call(ENDPOINTS.putChatSettings, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/events/{eventId}/attendance — Phase 23: hide yourself from the attendee list (you are still counted).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putAttendance.params>, body: import('zod').input<typeof import('@vouch/contracts').putAttendance.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putAttendance.response.schema>>}
+ */
+export const putEventAttendance = (client, input) =>
+  client.call(ENDPOINTS.putEventAttendance, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/event-settings — Phase 23: change the feed preference and trusted contact.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putEventSettings.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putEventSettings.response.schema>>}
+ */
+export const putEventSettings = (client, input) =>
+  client.call(ENDPOINTS.putEventSettings, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/me/game-settings — Change Flirty games and game suggestions.
@@ -1635,6 +1896,15 @@ export const putSearchSettings = (client, input) =>
   client.call(ENDPOINTS.putSearchSettings, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/events/{eventId}/ratings — Phase 23: rate the host after you attended (once, within the rating window).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').rateHost.params>, body: import('zod').input<typeof import('@vouch/contracts').rateHost.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').rateHost.response.schema>>}
+ */
+export const rateEventHost = (client, input) =>
+  client.call(ENDPOINTS.rateEventHost, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/auth/refresh — Rotate the refresh token and issue a new access token.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').refreshTokens.body>, signal?: AbortSignal }} input
@@ -1651,6 +1921,15 @@ export const refreshTokens = (client, input) =>
  */
 export const registerDevice = (client, input) =>
   client.call(ENDPOINTS.registerDevice, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/events/{eventId}/attendees/{userId} — Phase 23: the host removes an attendee.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').removeAttendee.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').removeAttendee.response.schema>>}
+ */
+export const removeEventAttendee = (client, input) =>
+  client.call(ENDPOINTS.removeEventAttendee, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/club-access/renewals — Phase 15B: renew a grant in its last 30 days (a short request; staff decide).
@@ -1705,6 +1984,15 @@ export const reportUser = (client, input) =>
  */
 export const requestClubAccess = (client, input) =>
   client.call(ENDPOINTS.requestClubAccess, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/events/{eventId}/join — Phase 23: ask to join (or join at once on an auto-approve public event).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').requestJoin.params>, body: import('zod').input<typeof import('@vouch/contracts').requestJoin.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').requestJoin.response.schema>>}
+ */
+export const requestEventJoin = (client, input) =>
+  client.call(ENDPOINTS.requestEventJoin, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/auth/otp — Send a sign-in code to a college email.
@@ -1950,6 +2238,15 @@ export const updateClubPost = (client, input) =>
   client.call(ENDPOINTS.updateClubPost, /** @type {CallInput} */ (input));
 
 /**
+ * PATCH /v1/events/{eventId} — Phase 23: edit your event (moderated again; big changes notify attendees).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateEvent.params>, body: import('zod').input<typeof import('@vouch/contracts').updateEvent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateEvent.response.schema>>}
+ */
+export const updateEvent = (client, input) =>
+  client.call(ENDPOINTS.updateEvent, /** @type {CallInput} */ (input));
+
+/**
  * PATCH /v1/me/profile — Edit profile fields and preferences. Send only the fields that change.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').updateMyProfile.body>, signal?: AbortSignal }} input
@@ -2063,6 +2360,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'body',
   },
+  adminCancelEvent: {
+    id: 'adminCancelEvent',
+    method: 'POST',
+    path: '/v1/admin/events/{id}/cancel',
+    auth: 'admin',
+    idempotency: 'path',
+  },
   adminChatRulePrecision: {
     id: 'adminChatRulePrecision',
     method: 'GET',
@@ -2140,12 +2444,26 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminDecideEvent: {
+    id: 'adminDecideEvent',
+    method: 'POST',
+    path: '/v1/admin/events/{id}/decision',
+    auth: 'admin',
+    idempotency: 'path',
+  },
   adminDecideGossipPost: {
     id: 'adminDecideGossipPost',
     method: 'POST',
     path: '/v1/admin/gossip/posts/{id}/decision',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminDecideHostApplication: {
+    id: 'adminDecideHostApplication',
+    method: 'POST',
+    path: '/v1/admin/events/host-applications/{id}/decision',
+    auth: 'admin',
+    idempotency: 'path',
   },
   adminDecideLawfulRequest: {
     id: 'adminDecideLawfulRequest',
@@ -2371,6 +2689,41 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListEventAddressAccess: {
+    id: 'adminListEventAddressAccess',
+    method: 'GET',
+    path: '/v1/admin/events/{id}/address-access',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListEventApprovals: {
+    id: 'adminListEventApprovals',
+    method: 'GET',
+    path: '/v1/admin/events/approvals',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListEventCategories: {
+    id: 'adminListEventCategories',
+    method: 'GET',
+    path: '/v1/admin/events/categories',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListEventLocalities: {
+    id: 'adminListEventLocalities',
+    method: 'GET',
+    path: '/v1/admin/events/localities',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListEventRatingFlags: {
+    id: 'adminListEventRatingFlags',
+    method: 'GET',
+    path: '/v1/admin/events/rating-flags',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListExperiments: {
     id: 'adminListExperiments',
     method: 'GET',
@@ -2424,6 +2777,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListGrievances',
     method: 'GET',
     path: '/v1/admin/grievances',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListHostApplications: {
+    id: 'adminListHostApplications',
+    method: 'GET',
+    path: '/v1/admin/events/host-applications',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -2525,6 +2885,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminPutEventCategory: {
+    id: 'adminPutEventCategory',
+    method: 'PUT',
+    path: '/v1/admin/events/categories/{key}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminPutEventLocality: {
+    id: 'adminPutEventLocality',
+    method: 'PUT',
+    path: '/v1/admin/events/localities/{id}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminPutFlag: {
     id: 'adminPutFlag',
     method: 'PUT',
@@ -2552,6 +2926,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/posts/{id}/removal',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminResolveEventRatingFlag: {
+    id: 'adminResolveEventRatingFlag',
+    method: 'POST',
+    path: '/v1/admin/events/rating-flags/{id}/resolve',
+    auth: 'admin',
+    idempotency: 'path',
   },
   adminResolveGrievance: {
     id: 'adminResolveGrievance',
@@ -2658,12 +3039,33 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  applyAsHost: {
+    id: 'applyAsHost',
+    method: 'POST',
+    path: '/v1/me/host-application',
+    auth: 'user',
+    idempotency: 'header',
+  },
   blockUser: {
     id: 'blockUser',
     method: 'POST',
     path: '/v1/blocks',
     auth: 'user',
     idempotency: 'body',
+  },
+  cancelEvent: {
+    id: 'cancelEvent',
+    method: 'POST',
+    path: '/v1/events/{eventId}/cancel',
+    auth: 'user',
+    idempotency: 'path',
+  },
+  cancelEventJoin: {
+    id: 'cancelEventJoin',
+    method: 'DELETE',
+    path: '/v1/events/{eventId}/join',
+    auth: 'user',
+    idempotency: 'none',
   },
   completeFaceCheck: {
     id: 'completeFaceCheck',
@@ -2714,6 +3116,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  createEvent: {
+    id: 'createEvent',
+    method: 'POST',
+    path: '/v1/events',
+    auth: 'user',
+    idempotency: 'body',
+  },
   createFaceCheckWebLink: {
     id: 'createFaceCheckWebLink',
     method: 'POST',
@@ -2760,6 +3169,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'createUpload',
     method: 'POST',
     path: '/v1/media/uploads',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  decideEventJoinRequests: {
+    id: 'decideEventJoinRequests',
+    method: 'POST',
+    path: '/v1/events/{eventId}/requests/decision',
     auth: 'user',
     idempotency: 'header',
   },
@@ -2883,6 +3299,41 @@ export const ENDPOINTS = Object.freeze({
     idempotency: 'none',
   },
   getDeck: { id: 'getDeck', method: 'GET', path: '/v1/deck', auth: 'user', idempotency: 'none' },
+  getEvent: {
+    id: 'getEvent',
+    method: 'GET',
+    path: '/v1/events/{eventId}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getEventAddress: {
+    id: 'getEventAddress',
+    method: 'GET',
+    path: '/v1/events/{eventId}/address',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getEventHost: {
+    id: 'getEventHost',
+    method: 'GET',
+    path: '/v1/me/host',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getEventsConfig: {
+    id: 'getEventsConfig',
+    method: 'GET',
+    path: '/v1/events/config',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getEventSettings: {
+    id: 'getEventSettings',
+    method: 'GET',
+    path: '/v1/me/event-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getFeed: { id: 'getFeed', method: 'GET', path: '/v1/feed', auth: 'user', idempotency: 'none' },
   getFeedPost: {
     id: 'getFeedPost',
@@ -3087,6 +3538,27 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listEventAttendees: {
+    id: 'listEventAttendees',
+    method: 'GET',
+    path: '/v1/events/{eventId}/attendees',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  listEventJoinRequests: {
+    id: 'listEventJoinRequests',
+    method: 'GET',
+    path: '/v1/events/{eventId}/requests',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  listEvents: {
+    id: 'listEvents',
+    method: 'GET',
+    path: '/v1/events',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listGossip: {
     id: 'listGossip',
     method: 'GET',
@@ -3136,6 +3608,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listMyEvents: {
+    id: 'listMyEvents',
+    method: 'GET',
+    path: '/v1/events/mine',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listMyGossipPosts: {
     id: 'listMyGossipPosts',
     method: 'GET',
@@ -3171,6 +3650,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  markEventAttendance: {
+    id: 'markEventAttendance',
+    method: 'POST',
+    path: '/v1/events/{eventId}/attendance',
+    auth: 'user',
+    idempotency: 'header',
+  },
   markInterested: {
     id: 'markInterested',
     method: 'POST',
@@ -3203,6 +3689,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'putChatSettings',
     method: 'PUT',
     path: '/v1/me/chat-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putEventAttendance: {
+    id: 'putEventAttendance',
+    method: 'PUT',
+    path: '/v1/events/{eventId}/attendance',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putEventSettings: {
+    id: 'putEventSettings',
+    method: 'PUT',
+    path: '/v1/me/event-settings',
     auth: 'user',
     idempotency: 'none',
   },
@@ -3269,6 +3769,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  rateEventHost: {
+    id: 'rateEventHost',
+    method: 'POST',
+    path: '/v1/events/{eventId}/ratings',
+    auth: 'user',
+    idempotency: 'path',
+  },
   refreshTokens: {
     id: 'refreshTokens',
     method: 'POST',
@@ -3282,6 +3789,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/devices',
     auth: 'user',
     idempotency: 'header',
+  },
+  removeEventAttendee: {
+    id: 'removeEventAttendee',
+    method: 'DELETE',
+    path: '/v1/events/{eventId}/attendees/{userId}',
+    auth: 'user',
+    idempotency: 'none',
   },
   renewClubAccess: {
     id: 'renewClubAccess',
@@ -3324,6 +3838,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/club-access/requests',
     auth: 'user',
     idempotency: 'header',
+  },
+  requestEventJoin: {
+    id: 'requestEventJoin',
+    method: 'POST',
+    path: '/v1/events/{eventId}/join',
+    auth: 'user',
+    idempotency: 'path',
   },
   requestOtp: {
     id: 'requestOtp',
@@ -3505,6 +4026,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'updateClubPost',
     method: 'PATCH',
     path: '/v1/clubs/{id}/posts/{postId}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  updateEvent: {
+    id: 'updateEvent',
+    method: 'PATCH',
+    path: '/v1/events/{eventId}',
     auth: 'user',
     idempotency: 'none',
   },

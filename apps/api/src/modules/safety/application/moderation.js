@@ -86,7 +86,7 @@ export function makeModeration(deps) {
     return user;
   }
 
-  /** Evidence for a new report. @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat' | 'radar', conversationId: string | null }} input */
+  /** Evidence for a new report. @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat' | 'radar' | 'event', conversationId: string | null }} input */
   async function evidenceFor(input) {
     const card = await profiles.getStaffCard(input.targetId);
     if (input.context !== 'chat') return { card, messages: [] };
@@ -100,7 +100,7 @@ export function makeModeration(deps) {
   /**
    * Files a report in the moderation queue and, after commit, hides the target's profile when
    * enough distinct people reported it recently.
-   * @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat' | 'radar', reason: string, note: string | null, evidence: any, photosAreMine?: boolean, photoIds?: string[], messageSeqs?: number[], conversationId?: string | null, via?: 'app' | 'public_form' | 'chat_scan' }} report
+   * @param {{ reporterId: string, targetId: string, context: 'profile' | 'chat' | 'radar' | 'event', reason: string, note: string | null, evidence: any, photosAreMine?: boolean, photoIds?: string[], messageSeqs?: number[], conversationId?: string | null, via?: 'app' | 'public_form' | 'chat_scan' }} report
    */
   async function fileReport(report) {
     const id = newId();
@@ -142,6 +142,9 @@ export function makeModeration(deps) {
       );
       return id;
     }
+    // Phase 23 (ADR 0110): a report about a host or attendee at an event is reviewed on its own;
+    // it never hides the profile (hosts are paused through the `events_host` restriction).
+    if (report.context === 'event') return id;
     if (!followUp.allowAutoHide) return id;
     const since = new Date(now.getTime() - settings.autohideDays * DAY_MS);
     const recent = await read((stores) => stores.cases.recentAgainst(report.targetId, since));
@@ -161,7 +164,7 @@ export function makeModeration(deps) {
 
   const report = useCase(
     'safety.report',
-    /** @param {{ targetId: string, context: 'profile' | 'chat' | 'radar', reason: string, conversationId?: string, note?: string, photoIndexes?: number[], messageSeqs?: number[], photosAreMine?: boolean }} input */
+    /** @param {{ targetId: string, context: 'profile' | 'chat' | 'radar' | 'event', reason: string, conversationId?: string, note?: string, photoIndexes?: number[], messageSeqs?: number[], photosAreMine?: boolean }} input */
     async (input, ctx) => {
       const reporterId = /** @type {string} */ (ctx.actor?.userId);
       await identity.assertActive(reporterId);

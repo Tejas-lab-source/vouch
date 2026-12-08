@@ -29,7 +29,17 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 19  | Gossip: anonymous campus posts (flag off)                               | Report sent | 2026-12-06 (single run)  | —                          | phases/phase-19-gossip-completion-report.md          |
 | 20  | Private / Public Profiles (flag off)                                    | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
 | 21  | People Search (flags off) + Phase 20 follow-ups                         | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
-| 22  | Chat Games (flags off)                                                  | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-22-chat-games-completion-report.md      |
+| 22  | Chat Games (flags off)                                                  | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
+| 23  | Events (flags off)                                                      | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
+
+## Phase 23 run (owner, 2026-12-07)
+
+**Instruction:** "PHASE 23 — EVENTS", one continuous run: the message approves the start plan and the ADRs; the safer or more private choice wins and is recorded as an assumption; stop only when everything is built, tested, pushed with CI green and the pull request "Phase 23: Events (flags off)" is open (not merged), or at the usage limit with `docs/phases/PHASE-23-HANDOFF.md`. Phase 22 (PR #23) and the radar test fix (PR #24) are merged; the branch starts from `39b3bf0`.
+
+### Phase 23 stage log
+
+- **Stage 0:** Start Plan `phases/PHASE-23.md`; ADRs 0103 to 0112 (accepted — pending owner review); roadmap and progress rows.
+- **Stages 1 to 4:** contracts, migrations and the events module; admin panels; integration, client, e2e and latency tests; Grafana dashboard and alerts; web, mobile and feed clients (en + hi); runbook `runbooks/events.md`, legal drafts `legal/events-legal-drafts.md` (DRAFT), module README, architecture and design-system sections; completion report `phases/phase-23-events-completion-report.md`.
 
 ## Phase 22 run (owner, 2026-12-07)
 

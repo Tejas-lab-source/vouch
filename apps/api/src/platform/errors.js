@@ -21,6 +21,12 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   FEATURE_RESTRICTED:
     'This feature is not available for your account right now. If you think this is a mistake, contact support.',
   CONSENT_REQUIRED: 'Agree to this first to continue.',
+  EVENT_HOST_REQUIRED: 'Become a host first to create events.',
+  EVENT_HOST_INELIGIBLE: 'You do not meet the requirements to host yet.',
+  EVENT_TEXT_REJECTED:
+    'Please change your text. Contact details, links, payment details and some words are not allowed.',
+  EVENT_NOT_EDITABLE: 'This event can no longer be edited.',
+  ADDRESS_NOT_AVAILABLE: 'The address is not available yet.',
   RADAR_HIDDEN: 'You are hidden on Radar right now.',
   RADAR_VISIBILITY_REQUIRED: 'Choose who can see you on Radar, then turn Radar on.',
   GOSSIP_ACCOUNT_TOO_NEW: 'Your account is too new to post on Gossip. Try again in a few days.',

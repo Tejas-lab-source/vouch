@@ -1,0 +1,105 @@
+// @ts-check
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import {
+  blankEventForm,
+  codeKey,
+  costText,
+  eventErrorKind,
+  eventFormProblem,
+  eventStatusKey,
+  joinAction,
+  newEventId,
+  sharePlanText,
+  useEventAddress,
+  useRequestJoin,
+} from '../src/index.js';
+import { fakeApi, wrapper } from './support.jsx';
+
+const ID = '01936f3e-8a4b-7c2d-9e1f-000000000301';
+
+describe('hosted events client rules (Phase 23)', () => {
+  it('makes v7 ids, so a retried create is the same event', () => {
+    expect(newEventId()).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+  });
+
+  it('checks a form like the contract does', () => {
+    const form = blankEventForm({ localityId: ID, category: 'study_group' });
+    expect(eventFormProblem(form)).toBe('events.form.errTitle');
+    const ok = { ...form, title: 'T', description: 'D', rules: 'R', address: 'A' };
+    expect(eventFormProblem(ok)).toBeNull();
+    expect(eventFormProblem({ ...ok, alcohol: true })).toBe('events.form.errMinAge');
+    expect(eventFormProblem({ ...ok, cost: { kind: 'upfront', amountInr: null } })).toBe(
+      'events.form.errCost',
+    );
+    expect(eventFormProblem({ ...ok, endsAt: ok.startsAt })).toBe('events.form.errEnds');
+  });
+
+  it('chooses the right join button', () => {
+    expect(joinAction({ mine: true, join: null, full: false })).toBe('manage');
+    expect(joinAction({ mine: false, join: null, full: false })).toBe('request');
+    expect(joinAction({ mine: false, join: null, full: true })).toBe('waitlist');
+    expect(joinAction({ mine: false, join: 'approved', full: true })).toBe('going');
+    expect(joinAction({ mine: false, join: 'requested', full: false })).toBe('requested');
+  });
+
+  it('describes cost and status, and keeps the address out of the share text', () => {
+    expect(costText({ kind: 'upfront', amountInr: 500 })).toEqual([
+      'events.card.upfront',
+      { amount: 500 },
+    ]);
+    expect(costText({ kind: 'free', amountInr: null })[0]).toBe('events.card.free');
+    expect(eventStatusKey('pending_approval')).toBe('events.card.statusPending');
+    expect(eventStatusKey('live')).toBeNull();
+    expect(codeKey('verified_organiser')).toBe('verifiedOrganiser');
+    const text = sharePlanText(
+      { title: 'Movie', area: 'Koramangala', city: 'Bengaluru', startsAt: '2027-01-01T10:00:00Z' },
+      (_key, v) => JSON.stringify(v),
+    );
+    expect(text).toContain('Koramangala');
+    expect(text).not.toMatch(/address/i);
+  });
+
+  it('classifies errors', () => {
+    expect(eventErrorKind({ code: 'ADDRESS_NOT_AVAILABLE' })).toBe('notAvailable');
+    expect(eventErrorKind({ code: 'EVENT_TEXT_REJECTED' })).toBe('rejected');
+    expect(eventErrorKind({ code: 'FEATURE_DISABLED' })).toBe('disabled');
+    expect(eventErrorKind(new TypeError('x'))).toBe('offline');
+  });
+
+  it('fetches the private address only when asked, and does not keep it afterwards', async () => {
+    const api = fakeApi({
+      [`GET /v1/events/:id/address`]: () => [
+        200,
+        { address: '12 Hidden Lane', availableUntil: '2027-01-01T20:00:00Z' },
+      ],
+    });
+    const { Wrapper, queryClient } = wrapper(api);
+    const idle = renderHook(() => useEventAddress(ID, { enabled: false }), { wrapper: Wrapper });
+    expect(api.count('GET /v1/events/:id/address')).toBe(0);
+    idle.unmount();
+    const { result, unmount } = renderHook(() => useEventAddress(ID), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.data?.address).toBe('12 Hidden Lane'));
+    unmount();
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryCache().findAll({ queryKey: ['vouch', 'hosted-events', 'address'] }),
+      ).toHaveLength(0),
+    );
+  });
+
+  it('sends the safety-tips acknowledgement with a join request', async () => {
+    const api = fakeApi({
+      [`POST /v1/events/:id/join`]: () => [200, { join: 'requested' }],
+    });
+    const { Wrapper } = wrapper(api);
+    const { result } = renderHook(() => useRequestJoin(), { wrapper: Wrapper });
+    await act(async () => {
+      result.current.mutate({ eventId: ID, acceptedSafetyTips: true, hideMe: true });
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(api.calls[0]?.body).toEqual({ acceptedSafetyTips: true, hideMe: true });
+  });
+});

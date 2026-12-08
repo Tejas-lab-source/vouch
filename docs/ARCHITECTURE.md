@@ -1391,6 +1391,27 @@ and, repeated, a `game_pressure` flag. Nudges (`chat.games.nudges`) are neutral 
 and per-person caps. Flags `chat.games.v1` and `chat.games.nudges` are off in production. Details: ADRs 0095 to 0102,
 `apps/api/src/modules/chat/README.md`, `docs/runbooks/chat-games.md`.
 
+## 15F. Events (Phase 23)
+
+An `events` module (own DB role `vouch_events`, schema `events`) lets approved hosts run events that verified students ask to
+join. Hosts apply (agreement version stored; eligibility read from masked views: verified student, face check passed,
+phone verified, account age, good standing); staff approve, decline or ask for more. Event text goes through gossip's
+`moderateText` (fail closed); low-risk events of a host past probation go live, probation and every high-risk event wait
+for an admin (approve, reject with reason, request changes). Categories carry a risk tier (`low`, `private_venue`, `trip`),
+each tier behind its own flag (`events.v1`, `events.private_venues`, `events.trips`, all off in production). Location is
+**area and city only**: a private venue's exact address is sealed with `pii-crypto` and returned by a single route,
+`GET /v1/events/{id}/address`, to the host and approved guests inside a window around the event (default 3 h before to 6 h
+after), `Cache-Control: no-store`, each open logged without the address; the sealed value is erased 48 h after the end, the
+events routes are excluded from request logging, and push text, the feed, sockets and links never carry it. Money is
+display-only (`free`, `at_venue`, `upfront` for organisers on trips) with a server-sent notice; Vouch never processes
+payments. Guests ask to join (waitlist, women-only, blocks and bans enforced, "Hide me" counted but hidden); hosts decide in
+bulk. Safety: tips, share-my-plan, emergency numbers from config, reports with context `event` (clubs-style content reports
+for the event itself, via `safety.contentEvidence`/`contentAction` steps), a `felt_unsafe` rating opens an admin flag at
+once, and repeated upheld reports or low ratings pause the host through the Phase 18 restriction `events_host`, which
+cancels upcoming events. A scheduled `events.tick` ends, reminds, archives, purges and publishes gauges; the club feed shows
+a capped few event cards (hideable). Details: ADRs 0103 to 0112, `apps/api/src/modules/events/README.md`,
+`docs/runbooks/events.md`, `docs/legal/events-legal-drafts.md`.
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions

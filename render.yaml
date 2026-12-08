@@ -69,6 +69,11 @@ services:
       # the games launch checklist (docs/runbooks/chat-games.md); the flags are the kill switches.
       - { key: CHAT_GAMES_ENABLED, value: 'false' }
       - { key: CHAT_GAMES_NUDGES_ENABLED, value: 'false' }
+      # Phase 23 (ADRs 0103-0112): Events. All three flags stay false until the owner completes the
+      # events launch checklist (docs/runbooks/events.md); the flags are the kill switches.
+      - { key: EVENTS_ENABLED, value: 'false' }
+      - { key: EVENTS_PRIVATE_VENUES_ENABLED, value: 'false' }
+      - { key: EVENTS_TRIPS_ENABLED, value: 'false' }
       - { key: SEARCH_RANK_SECRET, sync: false }
       - { key: SEARCH_LOG_SECRET, sync: false }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }

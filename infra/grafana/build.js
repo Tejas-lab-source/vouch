@@ -377,6 +377,101 @@ export function radarDashboard() {
   ]);
 }
 
+/** Events routes (Phase 23): no request logs, so these metrics are the record. */
+const EVENTS_ROUTES = 'route=~"/v1/events.*|/v1/me/host.*|/v1/me/event-settings"';
+
+/**
+ * Phase 23 (ADRs 0103 to 0112): "Events". Request rate and status codes, p95 of the event list,
+ * events created, join requests by outcome, private-address opens, host applications and
+ * decisions, ratings, automatic host pauses and the review queues (pending approvals, high-risk
+ * waiting more than a day, open "felt unsafe" flags). No title, address or person in any label.
+ */
+export function eventsDashboard() {
+  return dashboard('vouch-events', 'Vouch — Events', [
+    {
+      title: 'Events requests per second by status code',
+      exprs: [
+        [
+          `sum by (status_code) (rate(http_request_duration_seconds_count{${J},${EVENTS_ROUTES}}[5m]))`,
+          '{{status_code}}',
+        ],
+      ],
+      unit: 'ops',
+    },
+    {
+      title: 'GET /v1/events p95 latency (alert above 800 ms)',
+      exprs: [
+        [
+          `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{${J},route="/v1/events"}[5m])))`,
+          'p95',
+        ],
+      ],
+      unit: 's',
+      thresholds: [0.5, 0.8],
+    },
+    {
+      title: 'Events created per hour by tier and routing (live or held for approval)',
+      exprs: [
+        [
+          `sum by (tier, outcome) (increase(vouch_events_created_total{${J}}[1h]))`,
+          '{{tier}} {{outcome}}',
+        ],
+      ],
+    },
+    {
+      title: 'Join requests per hour by outcome',
+      exprs: [
+        [`sum by (outcome) (increase(vouch_events_join_requests_total{${J}}[1h]))`, '{{outcome}}'],
+      ],
+    },
+    {
+      title: 'Private addresses opened per hour',
+      exprs: [[`sum(increase(vouch_events_address_opens_total{${J}}[1h]))`, 'opens']],
+    },
+    {
+      title: 'Host applications and decisions per day',
+      exprs: [
+        [
+          `sum by (type) (increase(vouch_events_host_applications_total{${J}}[1d]))`,
+          'applied {{type}}',
+        ],
+        [
+          `sum by (status) (increase(vouch_events_host_decisions_total{${J}}[1d]))`,
+          'host {{status}}',
+        ],
+        [
+          `sum by (decision) (increase(vouch_events_decisions_total{${J}}[1d]))`,
+          'event {{decision}}',
+        ],
+      ],
+    },
+    {
+      title: 'Ratings per hour; hosts paused (automatic and by restriction)',
+      exprs: [
+        [`sum(increase(vouch_events_ratings_total{${J}}[1h]))`, 'ratings'],
+        [`sum by (why) (increase(vouch_events_host_pauses_total{${J}}[1d]))`, 'auto-pause {{why}}'],
+        [`sum(increase(vouch_events_host_restrictions_total{${J}}[1d]))`, 'restrictions'],
+      ],
+    },
+    {
+      title: 'Events waiting for an admin (alert: high-risk over 24 hours)',
+      exprs: [
+        [`max(vouch_events_pending_approvals{${J}})`, 'pending'],
+        [`max(vouch_events_high_risk_overdue{${J}})`, 'high-risk over 24 h'],
+      ],
+      thresholds: [5, 10],
+    },
+    {
+      title: '"Felt unsafe" and rating flags (alert: any unreviewed over 2 hours)',
+      exprs: [
+        [`max(vouch_events_open_flags{${J}})`, 'open flags'],
+        [`max(vouch_events_unsafe_flags_overdue{${J}})`, 'felt unsafe over 2 h'],
+      ],
+      thresholds: [1, 3],
+    },
+  ]);
+}
+
 /** Search routes (Phase 21): no request logs, so these metrics are the record. */
 const SEARCH_ROUTES = 'route=~"/v1/search/.*|/v1/me/search.*"';
 
@@ -898,6 +993,39 @@ export const ALERTS = [
     summary:
       'Search abuse flags are waiting for a moderator (Admin: Search, patterns to review; docs/runbooks/search.md).',
   },
+  // Phase 23 (ADRs 0110, 0111): a "felt unsafe" flag or an event report is a safety item.
+  {
+    uid: 'vouch-events-unsafe-flag-overdue',
+    title: 'A "felt unsafe" flag has waited over 2 hours',
+    expr: `max(vouch_events_unsafe_flags_overdue{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '5m',
+    severity: 'critical',
+    summary:
+      'A "felt unsafe" rating has not been reviewed for 2 hours (Admin: Events, "felt unsafe" flags; docs/runbooks/events.md).',
+  },
+  {
+    uid: 'vouch-events-high-risk-overdue',
+    title: 'High-risk events waiting over 24 hours',
+    expr: `max(vouch_events_high_risk_overdue{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '30m',
+    severity: 'warning',
+    summary:
+      'A house, farmhouse or trip event has waited over 24 hours for approval (Admin: Events, approval queue; docs/runbooks/events.md).',
+  },
+  {
+    uid: 'vouch-events-list-p95',
+    title: 'Events list p95 above 800 ms',
+    expr: `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{${P},route="/v1/events"}[5m])))`,
+    op: 'gt',
+    threshold: 0.8,
+    for: '10m',
+    severity: 'warning',
+    summary: 'GET /v1/events p95 has been over 800 ms for 10 minutes (docs/runbooks/events.md).',
+  },
   // Phase 22 (ADR 0102): a spike of reports where a game card was in the evidence.
   {
     uid: 'vouch-chat-game-reports',
@@ -1222,6 +1350,7 @@ export function allDashboards() {
     ['overview.json', overviewDashboard()],
     ['radar.json', radarDashboard()],
     ['search.json', searchDashboard()],
+    ['events.json', eventsDashboard()],
     ['chat-games.json', chatGamesDashboard()],
     ['gossip.json', gossipDashboard()],
     ['profile-privacy.json', profilePrivacyDashboard()],

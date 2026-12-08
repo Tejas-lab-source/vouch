@@ -83,12 +83,12 @@ export const ContentReportCategory = z.enum([
 ]);
 
 /** Phase 15B: what a content report targets. */
-export const ContentTargetType = z.enum(['post', 'club']);
+export const ContentTargetType = z.enum(['post', 'club', 'event']);
 
 export const ReportPriority = z.enum(['ncii', 'urgent', 'priority', 'standard']);
 
 /** `radar` (Phase 18): a report from a Radar card; it never carries a position. */
-export const ReportContext = z.enum(['profile', 'chat', 'radar']);
+export const ReportContext = z.enum(['profile', 'chat', 'radar', 'event']);
 
 /** Image types accepted for photo uploads. */
 export const ImageContentType = z.enum(['image/jpeg', 'image/png', 'image/webp']);

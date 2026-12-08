@@ -12,7 +12,15 @@ import { GameButton } from '../features/games/GameButton.jsx';
 import { GameCard } from '../features/games/GameCard.jsx';
 import { GameSettings } from '../features/games/GameSettings.jsx';
 import { SearchSettings } from '../features/search/SearchSettings.jsx';
-import { ChatsPage, FeedPage, GossipPage, RadarPage, SearchPage } from './lazy-pages.jsx';
+import {
+  ChatsPage,
+  EventsPage,
+  EventsSettings,
+  FeedPage,
+  GossipPage,
+  RadarPage,
+  SearchPage,
+} from './lazy-pages.jsx';
 
 /**
  * The web app's client features, each registering its home tab; chat also registers the `text`
@@ -79,6 +87,22 @@ export function createWebRegistry() {
           },
         ],
         'settings.rows': [{ id: 'gossip', component: GossipSettings }],
+      },
+    }),
+    // Phase 23: Events, while the `events.v1` flag is on (off by default and in production).
+    defineClientFeature({
+      id: 'events',
+      flag: 'events.v1',
+      slots: {
+        'home.tabs': [
+          {
+            id: 'events',
+            order: 22,
+            component: EventsPage,
+            props: { path: '/events', labelKey: 'home.tabs.events' },
+          },
+        ],
+        'settings.rows': [{ id: 'events', component: EventsSettings }],
       },
     }),
     // Phase 21: People Search, while the `search.v1` flag is on (off by default and in production).

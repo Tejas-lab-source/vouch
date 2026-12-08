@@ -1271,6 +1271,18 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
 
+### Phase 23 — Events (added by the owner, 2026-12-07)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** Let verified, approved hosts run events (low-risk categories live; house and farmhouse parties and trips behind their own flags) with per-event approval, area-only locations, a delayed address reveal for private venues, join requests with waitlists, safety features, ratings, host accountability, an Events tab and feed cards. No in-app payments.
+
+**Depends on.** Phases 6, 7, 10, 15A, 15B, 18, 19, 20 and 22.
+
+**Out of scope.** In-app payments, escrow or refunds, GPS or distances, host announcements, ticketing.
+
+**Plan and decisions.** `docs/phases/PHASE-23.md` and ADRs 0103 to 0112 (accepted, pending owner review). Flags `events.v1`, `events.private_venues` and `events.trips` are off in production.
+
 ### Phase 22 — Chat Games (added by the owner, 2026-12-07)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

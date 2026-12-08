@@ -559,6 +559,77 @@ export function makeAdmin(deps) {
     async ({ id, note }, staff, trail) =>
       searchAdmin().reviewAnomaly({ id, note, staffId: staff.id, trail }),
   );
+  // Phase 23 (ADR 0108): Events staff. Every write is audited by events in the same transaction;
+  // the address-access list is an action (audited, never shows an address).
+  const eventsAdmin = () => /** @type {any} */ (deps).events.admin;
+  const listAdminHostApplications = reader(
+    'listAdminHostApplications',
+    'moderator',
+    /** @param {any} q */ (q) => eventsAdmin().listHostApplications(q),
+  );
+  const decideAdminHostApplication = action(
+    'decideAdminHostApplication',
+    'moderator',
+    /** @param {any} input */
+    async (input, staff, trail) =>
+      eventsAdmin().decideHostApplication({ ...input, staffId: staff.id, trail }),
+  );
+  const listAdminEventApprovals = reader(
+    'listAdminEventApprovals',
+    'moderator',
+    /** @param {any} q */ (q) => eventsAdmin().listApprovals(q),
+  );
+  const decideAdminEvent = action(
+    'decideAdminEvent',
+    'moderator',
+    /** @param {any} input */
+    async (input, staff, trail) =>
+      eventsAdmin().decideEvent({ ...input, staffId: staff.id, trail }),
+  );
+  const cancelAdminEvent = action(
+    'cancelAdminEvent',
+    'moderator',
+    /** @param {any} input */
+    async (input, _staff, trail) => eventsAdmin().cancelEvent({ ...input, trail }),
+  );
+  const listAdminEventRatingFlags = reader(
+    'listAdminEventRatingFlags',
+    'moderator',
+    /** @param {any} q */ (q) => eventsAdmin().listRatingFlags(q),
+  );
+  const resolveAdminEventRatingFlag = action(
+    'resolveAdminEventRatingFlag',
+    'moderator',
+    /** @param {any} input */
+    async (input, staff, trail) =>
+      eventsAdmin().resolveRatingFlag({ ...input, staffId: staff.id, trail }),
+  );
+  const listAdminEventCategories = reader('listAdminEventCategories', 'admin', () =>
+    eventsAdmin().listCategories(),
+  );
+  const putAdminEventCategory = action(
+    'putAdminEventCategory',
+    'admin',
+    /** @param {{ key: string } & Record<string, unknown>} input */
+    async ({ key, ...value }, _staff, trail) => eventsAdmin().putCategory({ key, value, trail }),
+  );
+  const listAdminEventLocalities = reader(
+    'listAdminEventLocalities',
+    'admin',
+    /** @param {any} q */ (q) => eventsAdmin().listLocalities(q),
+  );
+  const putAdminEventLocality = action(
+    'putAdminEventLocality',
+    'admin',
+    /** @param {{ id: string } & Record<string, unknown>} input */
+    async ({ id, ...value }, _staff, trail) => eventsAdmin().putLocality({ id, value, trail }),
+  );
+  const listAdminEventAddressAccess = action(
+    'listAdminEventAddressAccess',
+    'admin',
+    /** @param {any} q */
+    async (q, staff, trail) => eventsAdmin().listAddressAccess({ ...q, staffId: staff.id, trail }),
+  );
   // Phase 22 (ADR 0099): the chat game deck manager. Admin only; every write is audited.
   const deckAdmin = () => /** @type {any} */ (deps).chat.admin;
   const listGamePrompts = reader(
@@ -930,6 +1001,18 @@ export function makeAdmin(deps) {
     createAdminPost,
     listGossipPosts,
     listSearchAnomalies,
+    listAdminHostApplications,
+    decideAdminHostApplication,
+    listAdminEventApprovals,
+    decideAdminEvent,
+    cancelAdminEvent,
+    listAdminEventRatingFlags,
+    resolveAdminEventRatingFlag,
+    listAdminEventCategories,
+    putAdminEventCategory,
+    listAdminEventLocalities,
+    putAdminEventLocality,
+    listAdminEventAddressAccess,
     getSearchAnomaly,
     reviewSearchAnomaly,
     listGamePrompts,
