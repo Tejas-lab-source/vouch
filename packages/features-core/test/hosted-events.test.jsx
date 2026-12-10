@@ -11,8 +11,10 @@ import {
   joinAction,
   newEventId,
   sharePlanText,
+  trustedContactProblem,
   useEventAddress,
   useRequestJoin,
+  useUpdateEventSettings,
 } from '../src/index.js';
 import { fakeApi, wrapper } from './support.jsx';
 
@@ -101,5 +103,47 @@ describe('hosted events client rules (Phase 23)', () => {
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(api.calls[0]?.body).toEqual({ acceptedSafetyTips: true, hideMe: true });
+  });
+
+  it('checks a trusted contact before saving', () => {
+    expect(trustedContactProblem({ name: ' ', contact: 'a@b.in' })).toBe(
+      'events.settings.trusted.needName',
+    );
+    expect(trustedContactProblem({ name: 'Asha', contact: '' })).toBe(
+      'events.settings.trusted.needContact',
+    );
+    expect(trustedContactProblem({ name: 'Asha', contact: 'call me' })).toBe(
+      'events.settings.trusted.badContact',
+    );
+    expect(trustedContactProblem({ name: 'Asha', contact: '+91 98765 43210' })).toBeNull();
+    expect(trustedContactProblem({ name: 'Asha', contact: 'asha@example.com' })).toBeNull();
+    expect(trustedContactProblem({ name: 'x'.repeat(81), contact: 'a@b.in' })).toBe(
+      'events.settings.trusted.needName',
+    );
+  });
+
+  it('changes one setting and carries the other over unchanged', async () => {
+    const contact = { name: 'Asha', contact: 'asha@example.com' };
+    const api = fakeApi({
+      [`PUT /v1/me/event-settings`]: (body) => [200, body],
+    });
+    const { Wrapper, queryClient } = wrapper(api);
+    queryClient.setQueryData(['vouch', 'hosted-events', 'settings'], {
+      hideFromFeed: true,
+      trustedContact: null,
+    });
+    const { result } = renderHook(() => useUpdateEventSettings(), { wrapper: Wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ trustedContact: contact });
+    });
+    expect(api.calls[0]?.body).toEqual({ hideFromFeed: true, trustedContact: contact });
+    await act(async () => {
+      await result.current.mutateAsync({ hideFromFeed: false });
+    });
+    expect(api.calls[1]?.body).toEqual({ hideFromFeed: false, trustedContact: contact });
+    await act(async () => {
+      await result.current.mutateAsync({ trustedContact: null });
+    });
+    expect(api.calls[2]?.body).toEqual({ hideFromFeed: false, trustedContact: null });
   });
 });

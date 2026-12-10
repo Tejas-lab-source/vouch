@@ -74,6 +74,7 @@ vi.mock('@vouch/ui-native', async () => {
 
 const { EventCard } = await import('../src/features/events/EventCard.jsx');
 const { ReportSheet } = await import('../src/features/events/ReportSheet.jsx');
+const { TrustedContact } = await import('../src/features/events/TrustedContact.jsx');
 
 /** @param {import('react').ReactNode} children */
 const inApp = (children) =>
@@ -122,5 +123,17 @@ describe('events (mobile)', () => {
     const html = inApp(<ReportSheet eventId={event.eventId} target="event" onClose={() => {}} />);
     expect(html).toContain('Scam or fake event');
     expect(html).toContain('Harassment or threats');
+  });
+
+  it('the trusted contact shows to its owner with change and remove, or an add button', () => {
+    const none = inApp(<TrustedContact value={null} />);
+    expect(none).toContain('Trusted contact');
+    expect(none).toContain('No trusted contact yet.');
+    expect(none).toContain('Add a trusted contact');
+    expect(none).toContain('never contacts them');
+    const set = inApp(<TrustedContact value={{ name: 'Asha', contact: 'asha@example.com' }} />);
+    expect(set).toContain('Asha · asha@example.com');
+    expect(set).toContain('Change');
+    expect(set).toContain('Remove contact');
   });
 });
