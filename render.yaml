@@ -43,6 +43,22 @@ services:
       - { key: COOKIE_SECRET, sync: false }
       - { key: ADMIN_TOTP_KEY, sync: false }
       - { key: METRICS_SCRAPE_TOKEN, sync: false }
+      # Phase 15A: required in production (the API refuses to start without them).
+      # PII_ENCRYPTION_KEY and PHONE_HMAC_SECRET come from `node scripts/gen-secrets.js <env>`.
+      - { key: PII_ENCRYPTION_KEY, sync: false }
+      - { key: PHONE_HMAC_SECRET, sync: false }
+      - { key: WEB_APP_URL, sync: false } # https://app.example.app (links in emails)
+      # Path 2 verification: MSG91 SMS (TRAI DLT) and Rekognition face checks (ap-south-1).
+      - { key: SMS_PROVIDER, value: msg91 }
+      - { key: MSG91_AUTH_KEY, sync: false }
+      - { key: MSG91_TEMPLATE_ID, sync: false }
+      - { key: DLT_ENTITY_ID, sync: false }
+      - { key: SMS_SENDER_ID, sync: false }
+      - { key: FACE_PROVIDER, value: rekognition }
+      - { key: FACE_AWS_REGION, value: ap-south-1 }
+      - { key: FACE_AWS_ACCESS_KEY_ID, sync: false }
+      - { key: FACE_AWS_SECRET_ACCESS_KEY, sync: false }
+      - { key: FACE_LIVENESS_CLIENT_ROLE_ARN, sync: false }
       # Domains and origins (not secret; set after checklist A1).
       - { key: CORS_ORIGINS, sync: false }
       - { key: CDN_BASE_URL, sync: false }
@@ -145,6 +161,22 @@ services:
       - { key: COOKIE_SECRET, sync: false }
       - { key: ADMIN_TOTP_KEY, sync: false }
       - { key: METRICS_SCRAPE_TOKEN, sync: false }
+      # Phase 15A: required in production (the API refuses to start without them).
+      # PII_ENCRYPTION_KEY and PHONE_HMAC_SECRET come from `node scripts/gen-secrets.js <env>`.
+      - { key: PII_ENCRYPTION_KEY, sync: false }
+      - { key: PHONE_HMAC_SECRET, sync: false }
+      - { key: WEB_APP_URL, sync: false } # https://app.example.app (links in emails)
+      # Path 2 verification: MSG91 SMS (TRAI DLT) and Rekognition face checks (ap-south-1).
+      - { key: SMS_PROVIDER, value: msg91 }
+      - { key: MSG91_AUTH_KEY, sync: false }
+      - { key: MSG91_TEMPLATE_ID, sync: false }
+      - { key: DLT_ENTITY_ID, sync: false }
+      - { key: SMS_SENDER_ID, sync: false }
+      - { key: FACE_PROVIDER, value: rekognition }
+      - { key: FACE_AWS_REGION, value: ap-south-1 }
+      - { key: FACE_AWS_ACCESS_KEY_ID, sync: false }
+      - { key: FACE_AWS_SECRET_ACCESS_KEY, sync: false }
+      - { key: FACE_LIVENESS_CLIENT_ROLE_ARN, sync: false }
       # Domains and origins (not secret; set after checklist A1).
       - { key: CORS_ORIGINS, sync: false }
       - { key: CDN_BASE_URL, sync: false }
@@ -171,6 +203,11 @@ services:
       # the games launch checklist (docs/runbooks/chat-games.md); the flags are the kill switches.
       - { key: CHAT_GAMES_ENABLED, value: 'false' }
       - { key: CHAT_GAMES_NUDGES_ENABLED, value: 'false' }
+      # Phase 23: Events stay off (docs/runbooks/events.md); the worker reads the same flags.
+      - { key: EVENTS_ENABLED, value: 'false' }
+      - { key: EVENTS_PRIVATE_VENUES_ENABLED, value: 'false' }
+      - { key: EVENTS_TRIPS_ENABLED, value: 'false' }
+      - { key: SUPPORT_EMAIL, sync: false }
       - { key: SEARCH_RANK_SECRET, sync: false }
       - { key: SEARCH_LOG_SECRET, sync: false }
       - { key: TEXT_MODERATION_PROVIDER, value: openai }
@@ -289,6 +326,22 @@ services:
       - { key: COOKIE_SECRET, sync: false }
       - { key: ADMIN_TOTP_KEY, sync: false }
       - { key: METRICS_SCRAPE_TOKEN, sync: false }
+      # Phase 15A: required in production (the API refuses to start without them).
+      # PII_ENCRYPTION_KEY and PHONE_HMAC_SECRET come from `node scripts/gen-secrets.js <env>`.
+      - { key: PII_ENCRYPTION_KEY, sync: false }
+      - { key: PHONE_HMAC_SECRET, sync: false }
+      - { key: WEB_APP_URL, sync: false } # https://app.example.app (links in emails)
+      # Path 2 verification: MSG91 SMS (TRAI DLT) and Rekognition face checks (ap-south-1).
+      - { key: SMS_PROVIDER, value: msg91 }
+      - { key: MSG91_AUTH_KEY, sync: false }
+      - { key: MSG91_TEMPLATE_ID, sync: false }
+      - { key: DLT_ENTITY_ID, sync: false }
+      - { key: SMS_SENDER_ID, sync: false }
+      - { key: FACE_PROVIDER, value: rekognition }
+      - { key: FACE_AWS_REGION, value: ap-south-1 }
+      - { key: FACE_AWS_ACCESS_KEY_ID, sync: false }
+      - { key: FACE_AWS_SECRET_ACCESS_KEY, sync: false }
+      - { key: FACE_LIVENESS_CLIENT_ROLE_ARN, sync: false }
       - { key: CORS_ORIGINS, sync: false }
       - { key: CDN_BASE_URL, sync: false }
       - { key: TRUSTED_PROXIES, sync: false }

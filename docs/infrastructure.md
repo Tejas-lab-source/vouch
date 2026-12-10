@@ -78,6 +78,12 @@ Set in Render → service → Environment. `sync: false` means Render asks for t
 | `COOKIE_SECRET`                                             | yes         | `gen-secrets.js`                                                                     |
 | `ADMIN_TOTP_KEY`                                            | yes         | `gen-secrets.js`; never change it                                                    |
 | `METRICS_SCRAPE_TOKEN`                                      | yes         | `gen-secrets.js`; also in Grafana and GitHub                                         |
+| `PII_ENCRYPTION_KEY`, `PHONE_HMAC_SECRET`                   | yes         | `gen-secrets.js`; never change them (back them up in a password manager)             |
+| `WEB_APP_URL`                                               | no          | `https://app.example.app` (links in emails)                                          |
+| `MSG91_AUTH_KEY`                                            | yes         | MSG91 dashboard → API keys                                                           |
+| `MSG91_TEMPLATE_ID`, `DLT_ENTITY_ID`, `SMS_SENDER_ID`       | no          | MSG91 and TRAI DLT registration (the sender id is 6 capital letters)                 |
+| `FACE_AWS_ACCESS_KEY_ID`, `FACE_AWS_SECRET_ACCESS_KEY`      | yes         | IAM user `vouch-face` (a separate user from moderation)                              |
+| `FACE_LIVENESS_CLIENT_ROLE_ARN`                             | no          | The liveness client role in the same AWS account                                     |
 | `CORS_ORIGINS`                                              | no          | `https://app.example.app,https://admin.example.app`                                  |
 | `CDN_BASE_URL`                                              | no          | `https://cdn.example.app`                                                            |
 | `TRUSTED_PROXIES`                                           | no          | Render's proxy CIDRs (confirmed at first deploy)                                     |
@@ -94,7 +100,7 @@ Set in Render → service → Environment. `sync: false` means Render asks for t
 | `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | header: yes | B10: `Authorization=Basic%20<base64 of instance-id:token>` (the space written `%20`) |
 
 Values fixed in `render.yaml`: `NODE_ENV=production`, `DEPLOY_ENV`, `ROLE=serve` (API) or `worker`, the
-providers (`resend`, `turnstile`, `expo`, `rekognition`), `MODERATION_AWS_REGION=ap-south-1`,
+providers (`resend`, `turnstile`, `expo`, `rekognition`), `MODERATION_AWS_REGION=ap-south-1`, `SMS_PROVIDER=msg91`, `FACE_PROVIDER=rekognition`, `FACE_AWS_REGION=ap-south-1`,
 `PRIVACY_NOTICE_VERSION` and `OTEL_RESOURCE_ATTRIBUTES`.
 
 ### Backup job (`vouch-backup`, `vouch-backup-staging`)
