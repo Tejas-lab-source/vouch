@@ -285,6 +285,15 @@ export const adminGetFairnessReports = (client, input = {}) =>
   client.call(ENDPOINTS.adminGetFairnessReports, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/events/host-applications/{id}/document — Phase 23 follow-up: an organiser document, decrypted for review. Logged.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminGetHostApplicationDocument.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminGetHostApplicationDocument.response.schema>>}
+ */
+export const adminGetHostApplicationDocument = (client, input) =>
+  client.call(ENDPOINTS.adminGetHostApplicationDocument, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/lawful-requests/{id}/package — Phase 15A: the approved, watermarked package (until it expires). Audited.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getLawfulPackage.params>, signal?: AbortSignal }} input
@@ -1048,6 +1057,15 @@ export const createClubPostUpload = (client, input) =>
  */
 export const createEvent = (client, input) =>
   client.call(ENDPOINTS.createEvent, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/events/uploads — Phase 23 follow-up: an upload for an event cover (hosts) or an organiser document.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createEventUpload.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createEventUpload.response.schema>>}
+ */
+export const createEventUpload = (client, input) =>
+  client.call(ENDPOINTS.createEventUpload, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/verification/face-check/web-link — Phase 15A: "Finish your face check on the web" when the app cannot run it.
@@ -2528,6 +2546,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminGetHostApplicationDocument: {
+    id: 'adminGetHostApplicationDocument',
+    method: 'GET',
+    path: '/v1/admin/events/host-applications/{id}/document',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminGetLawfulPackage: {
     id: 'adminGetLawfulPackage',
     method: 'GET',
@@ -3122,6 +3147,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/events',
     auth: 'user',
     idempotency: 'body',
+  },
+  createEventUpload: {
+    id: 'createEventUpload',
+    method: 'POST',
+    path: '/v1/events/uploads',
+    auth: 'user',
+    idempotency: 'header',
   },
   createFaceCheckWebLink: {
     id: 'createFaceCheckWebLink',

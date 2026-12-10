@@ -16,7 +16,7 @@ import {
 import { t, tx } from '@vouch/i18n';
 import { Button, Chip, Input, Sheet, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { Image, Share, View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { ReportSheet } from './ReportSheet.jsx';
 
@@ -160,6 +160,14 @@ export function EventDetail({ eventId, onBack, onManage, onEdit }) {
   return (
     <View style={{ gap: space[3] }}>
       <Button variant="ghost" title={t('events.back')} onPress={onBack} />
+      {e.coverUrl ? (
+        <Image
+          source={{ uri: e.coverUrl }}
+          accessibilityIgnoresInvertColors
+          accessibilityLabel={t('events.card.cover')}
+          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }}
+        />
+      ) : null}
       <Text variant="h1">{`${e.emoji} ${e.title}`}</Text>
       <Text>
         {t('events.detail.when', {

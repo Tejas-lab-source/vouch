@@ -99,6 +99,8 @@ const EXPECTED_MIGRATIONS = [
   '20261223100200_platform_events_grants',
   '20261223100300_events_schema',
   '20261223100400_platform_events_consistency',
+  '20261224100000_media_event_purposes',
+  '20261224100100_events_cover_and_documents',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -143,6 +145,7 @@ const EXPECTED_TABLES = [
   'discovery.user_vectors',
   'events.address_access_log',
   'events.categories',
+  'events.cover_images',
   'events.events',
   'events.host_applications',
   'events.hosts',

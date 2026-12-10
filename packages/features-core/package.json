@@ -4,6 +4,7 @@
   "private": true,
   "description": "Session, config and flags hooks; the client feature registry and slots.",
   "type": "module",
+  "sideEffects": false,
   "engines": {
     "node": ">=24 <25"
   },

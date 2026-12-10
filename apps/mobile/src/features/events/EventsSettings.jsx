@@ -4,8 +4,12 @@ import { t } from '@vouch/i18n';
 import { Card, Text, useTheme } from '@vouch/ui-native';
 import { View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
+import { TrustedContact } from './TrustedContact.jsx';
 
-/** Settings row: hide event cards from my feed (Phase 23). Not shown while `events.v1` is off. */
+/**
+ * Settings row (Phase 23): hide event cards from my feed, and the optional trusted contact. Not
+ * shown while `events.v1` is off.
+ */
 export function EventsSettings() {
   const { space } = useTheme();
   const enabled = useEventsEnabled();
@@ -25,6 +29,7 @@ export function EventsSettings() {
           onPress={() => update.mutate({ hideFromFeed: !hidden })}
         />
         <Text muted>{t('events.settings.hideFeedBody')}</Text>
+        <TrustedContact value={settings.data.trustedContact} />
       </View>
     </Card>
   );

@@ -1,6 +1,6 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
-import { en } from '../src/index.js';
+import { en } from '../src/all.js';
 
 describe('Radar copy (Phase 18)', () => {
   const radar = Object.entries(en).filter(([key]) => key.startsWith('radar.'));

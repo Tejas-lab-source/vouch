@@ -4,7 +4,7 @@
  * Hindi victim-help strings (Phase 15A): the only Hindi the first screen needs. NEEDS REVIEW by a
  * native speaker before launch. The rest of Hindi (`hi.js`) loads on demand (`loadHindi`), so it
  * stays out of the initial web bundle (Phase 23: budget 200 KB).
- * @type {Partial<Record<keyof typeof import('./en.js').en, string>>}
+ * @type {Partial<Record<import('./translator.js').MessageKey, string>>}
  */
 export const hiCore = {
   'help.title': 'क्या कोई आपको धमका रहा है या ब्लैकमेल कर रहा है?',

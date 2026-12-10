@@ -4,6 +4,7 @@ import {
   cancelEvent,
   cancelEventJoin,
   createEvent,
+  createEventUpload,
   decideEventJoinRequests,
   getEvent,
   getEventAddress,
@@ -25,6 +26,7 @@ import {
   updateEvent,
 } from '@vouch/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { uploadClubImage } from '../clubs/index.js';
 import { useFlags, useServices } from '../react.jsx';
 
 /**
@@ -176,7 +178,8 @@ export function blankEventForm(seed = {}) {
     womenOnly: false,
     audience: /** @type {'my_college' | 'all'} */ ('my_college'),
     autoApprove: false,
-    coverUploadId: null,
+    /** Null: no cover; undefined (an edit): keep the current one. */
+    coverUploadId: /** @type {string | null | undefined} */ (null),
   };
 }
 
@@ -237,21 +240,72 @@ export function useUpdateEventSettings() {
   const { client } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    /** @param {{ hideFromFeed: boolean }} change  The trusted contact (kept sealed on the server) is carried over unchanged. */
+    /**
+     * Changes one or both settings; the one left out is carried over unchanged (the trusted
+     * contact is kept sealed on the server).
+     * @param {{ hideFromFeed?: boolean, trustedContact?: { name: string, contact: string } | null }} change
+     */
     mutationFn: (change) => {
-      const current = /** @type {{ trustedContact?: any } | undefined} */ (
+      const current = /** @type {{ hideFromFeed?: boolean, trustedContact?: any } | undefined} */ (
         queryClient.getQueryData(eventKeys.settings())
       );
       return putEventSettings(client, {
         body: {
-          hideFromFeed: change.hideFromFeed,
-          trustedContact: current?.trustedContact ?? null,
+          hideFromFeed: change.hideFromFeed ?? current?.hideFromFeed ?? false,
+          trustedContact:
+            change.trustedContact !== undefined
+              ? change.trustedContact
+              : (current?.trustedContact ?? null),
         },
       });
     },
     onSuccess: (settings) => {
       queryClient.setQueryData(eventKeys.settings(), settings);
       void queryClient.invalidateQueries({ queryKey: eventKeys.config() });
+    },
+  });
+}
+
+/** Longest trusted-contact name and phone/email the server keeps (contracts `EventSettings`). */
+export const TRUSTED_CONTACT_LIMITS = Object.freeze({ name: 80, contact: 120 });
+
+/**
+ * What is wrong with a trusted contact before saving (an i18n key), or null. Both fields are
+ * needed; the contact must look like a phone number or an email address.
+ * @param {{ name: string, contact: string }} value
+ * @returns {'events.settings.trusted.needName' | 'events.settings.trusted.needContact' | 'events.settings.trusted.badContact' | null}
+ */
+export function trustedContactProblem({ name, contact }) {
+  const n = name.trim();
+  const c = contact.trim();
+  if (!n || n.length > TRUSTED_CONTACT_LIMITS.name) return 'events.settings.trusted.needName';
+  if (!c) return 'events.settings.trusted.needContact';
+  const phone = /^\+?[0-9][0-9 ()-]{6,18}[0-9]$/.test(c);
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
+  if (c.length > TRUSTED_CONTACT_LIMITS.contact || (!phone && !email)) {
+    return 'events.settings.trusted.badContact';
+  }
+  return null;
+}
+
+/**
+ * Uploads an event cover (hosts) or an organiser document (Verified Organiser applications):
+ * create, PUT, confirm, through the same media pipeline as photos. A cover is checked before the
+ * event can go live; a document is private (staff only). Returns the upload id.
+ */
+export function useEventUpload() {
+  const { client, photoIo } = useServices();
+  return useMutation({
+    /** @param {{ purpose: 'event_cover' | 'event_organiser_doc', file: any, onProgress?: (f: number) => void }} input */
+    mutationFn: ({ purpose, file, onProgress }) => {
+      if (!photoIo) throw new Error('no photo io');
+      return uploadClubImage({
+        client,
+        io: photoIo,
+        file,
+        onProgress,
+        create: (f) => createEventUpload(client, { body: { purpose, file: f } }),
+      });
     },
   });
 }

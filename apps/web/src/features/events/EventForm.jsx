@@ -5,6 +5,7 @@ import {
   eventFormProblem,
   useCreateEvent,
   useEventsConfig,
+  useEventUpload,
   useUpdateEvent,
 } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
@@ -47,13 +48,18 @@ export function EventForm({ event, onDone }) {
           womenOnly: event.womenOnly,
           audience: event.audience,
           autoApprove: event.autoApprove,
+          // Left out: the current cover stays unless the host picks another or removes it.
+          coverUploadId: undefined,
         }
       : blankEventForm(),
   );
   const [problem, setProblem] = useState(/** @type {string | null} */ (null));
+  const cover = useEventUpload();
+  const [coverNote, setCoverNote] = useState(/** @type {string | null} */ (null));
+  const shownCover = form.coverUploadId === undefined ? (event?.coverUrl ?? null) : null;
   const data = config.data;
   const categories = (data?.categories ?? []).filter((/** @type {any} */ c) => c.available);
-  const busy = create.isPending || update.isPending;
+  const busy = create.isPending || update.isPending || cover.isPending;
   const error = create.error ?? update.error;
   const kind = error ? eventErrorKind(error) : null;
 
@@ -267,6 +273,49 @@ export function EventForm({ event, onDone }) {
           <option value="all">{t('events.form.audienceAll')}</option>
         </select>
       </label>
+      <fieldset className="w-stack">
+        <legend>{t('events.form.cover')}</legend>
+        <p className="w-muted">{t('events.form.coverHelp')}</p>
+        {shownCover ? (
+          <img src={shownCover} alt={t('events.form.coverCurrent')} width={200} />
+        ) : null}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          aria-label={t('events.form.coverPick')}
+          disabled={cover.isPending}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setCoverNote('events.form.coverUploading');
+            cover.mutate(
+              { purpose: 'event_cover', file },
+              {
+                onSuccess: (uploadId) => {
+                  set({ coverUploadId: uploadId });
+                  setCoverNote('events.form.coverReady');
+                },
+                onError: () => setCoverNote('events.form.coverFailed'),
+              },
+            );
+          }}
+        />
+        {shownCover || form.coverUploadId ? (
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => {
+              set({ coverUploadId: null });
+              setCoverNote(null);
+            }}
+          >
+            {t('events.form.coverRemove')}
+          </Button>
+        ) : null}
+        {coverNote ? (
+          <p role={coverNote === 'events.form.coverFailed' ? 'alert' : 'status'}>{tx(coverNote)}</p>
+        ) : null}
+      </fieldset>
       {form.venueType === 'public' ? (
         <label className="w-row">
           <input

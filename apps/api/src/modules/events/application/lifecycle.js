@@ -1,6 +1,6 @@
 // @ts-check
-import { ServiceError } from '@vouch/contracts';
-import { AAD } from './common.js';
+import { eventApproved, ServiceError } from '@vouch/contracts';
+import { AAD, COVER_PENDING_NOTE, COVER_REJECTED_NOTE } from './common.js';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -77,6 +77,15 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
       done.purged += 1;
     }
 
+    // Organiser documents go EVENTS_DOCUMENT_RETENTION_DAYS after the final decision.
+    const due = await read((/** @type {any} */ s) => s.applications.documentsDue(now, 100));
+    if (due.length > 0) {
+      await deps.media.privateObjects.remove(due.map((/** @type {any} */ d) => d.key));
+      await uow.run(({ stores }) =>
+        stores.applications.dropDocuments(due.map((/** @type {any} */ d) => d.id)),
+      );
+    }
+
     const since = new Date(now.getTime() - settings.pauseWindowDays * DAY_MS);
     for (const hostId of await read((/** @type {any} */ s) => s.hosts.activeIds(since, 200))) {
       if (await ratings.checkPause(hostId)) done.paused += 1;
@@ -115,6 +124,62 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
   }
 
   const consumers = {
+    /**
+     * `photo.approved.v1` / `photo.rejected.v1` for an event cover (follow-up). Recorded by upload
+     * id under the lock an edit takes, so neither misses the other. An event waiting for its cover
+     * goes on (to `live` or the admin queue) only when the check passes; a rejected or failed check
+     * sends it back to the host. A live event never shows an unchecked cover.
+     * @param {any} payload @param {'approved' | 'rejected'} status @param {{ tx: any, emit: any }} context
+     */
+    async onCover(payload, status, context) {
+      if (payload.purpose !== 'event_cover') return;
+      const stores = /** @type {any} */ (deps).storesFor(context.tx);
+      const at = clock.now();
+      await stores.covers.lock(payload.uploadId);
+      const key400 = status === 'approved' ? payload.keys?.w400 : null;
+      const key1080 = status === 'approved' ? payload.keys?.w1080 : null;
+      await stores.covers.record({ uploadId: payload.uploadId, status, key400, key1080, at });
+      for (const e of await stores.covers.eventsUsing(payload.uploadId)) {
+        const waiting = e.status === 'pending_moderation' && e.afterCover !== null;
+        if (status === 'approved') {
+          const next = waiting ? e.afterCover : e.status;
+          await stores.events.update(e.id, {
+            coverKey400: key400,
+            coverKey1080: key1080,
+            ...(waiting
+              ? {
+                  status: next,
+                  afterCover: null,
+                  reviewNote: e.reviewNote === COVER_PENDING_NOTE ? null : e.reviewNote,
+                  ...(next === 'live' ? { approvedBy: 'auto' } : {}),
+                }
+              : {}),
+            updatedAt: at,
+          });
+          if (waiting && next === 'live') {
+            await context.emit(eventApproved, {
+              eventId: e.id,
+              hostId: e.hostId,
+              tier: e.tier,
+              by: 'auto',
+              at: at.toISOString(),
+            });
+          }
+        } else {
+          await stores.events.update(e.id, {
+            coverUploadId: null,
+            coverKey400: null,
+            coverKey1080: null,
+            reviewNote: COVER_REJECTED_NOTE,
+            ...(waiting ? { status: 'changes_requested', afterCover: null } : {}),
+            updatedAt: at,
+          });
+        }
+        metrics.count('vouch_events_cover_checks_total', 'Event cover checks applied.', {
+          outcome: status,
+        });
+      }
+    },
     /** `feature.restricted.v1` for `events_host`. @param {{ userId: string, feature: string }} p */
     async onFeatureRestricted({ userId, feature }) {
       if (feature !== 'events_host') return;
@@ -133,10 +198,15 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
       await cancelHostedEvents(userId, 'account_deleted');
       const at = clock.now();
       const open = await read((/** @type {any} */ s) => s.joins.openOf(userId));
+      // Organiser documents are private objects; they go with the account.
+      const documents = await read((/** @type {any} */ s) => s.applications.documentKeysOf(userId));
+      if (documents.length > 0) await deps.media.privateObjects.remove(documents);
       await uow.run(async ({ stores }) => {
         await stores.events.clearAddresses(userId, at);
         await stores.joins.erase(userId);
         await stores.hosts.erase(userId);
+        await stores.covers.forget(await stores.covers.uploadsOfHost(userId));
+        await stores.covers.clearOfHost(userId);
         await stores.applications.erase(userId);
         await stores.settings.erase(userId);
         await stores.ratings.anonymise(userId);

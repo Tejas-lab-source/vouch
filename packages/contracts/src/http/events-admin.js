@@ -82,6 +82,32 @@ export const adminDecideHostApplication = defineEndpoint({
   errors: ['NOT_FOUND', 'CONFLICT'],
 });
 
+export const adminGetHostApplicationDocument = defineEndpoint({
+  id: 'adminGetHostApplicationDocument',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/events/host-applications/{id}/document',
+  auth: 'admin',
+  summary: 'Phase 23 follow-up: an organiser document, decrypted for review. Logged.',
+  description:
+    'Each view writes `platform.pii_access_log` (purpose `event_host_review`) and the audit log. ' +
+    'The document is never served publicly; it is deleted EVENTS_DOCUMENT_RETENTION_DAYS after ' +
+    'the decision.',
+  params: z.strictObject({ id: Id }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      document: z
+        .strictObject({
+          contentType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
+          base64: z.string().max(16_000_000),
+        })
+        .nullable(),
+    }),
+  },
+  errors: ['NOT_FOUND'],
+});
+
 export const AdminEventApproval = z.strictObject({
   eventId: Id,
   title: z.string().max(EVENT_LIMITS.titleMax),
@@ -286,6 +312,7 @@ export const adminListAddressAccess = defineEndpoint({
 export const eventsAdminEndpoints = [
   adminListHostApplications,
   adminDecideHostApplication,
+  adminGetHostApplicationDocument,
   adminListEventApprovals,
   adminDecideEvent,
   adminCancelEvent,

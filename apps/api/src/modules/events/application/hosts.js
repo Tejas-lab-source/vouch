@@ -1,10 +1,25 @@
 // @ts-check
-import { EVENT_PAYMENT_NOTICE, hostApproved, ServiceError } from '@vouch/contracts';
+import {
+  EVENT_PAYMENT_NOTICE,
+  hostApproved,
+  MAX_UPLOAD_BYTES,
+  ServiceError,
+} from '@vouch/contracts';
 import { recordAudit } from '../../../platform/uow.js';
 import { hostMayHost, parseEmergency } from '../domain/rules.js';
 import { AAD } from './common.js';
 
 const DAY_MS = 86_400_000;
+
+/**
+ * The image type of a document from its first bytes (uploads accept JPEG, PNG and WebP only).
+ * @param {Buffer} bytes @returns {'image/jpeg' | 'image/png' | 'image/webp'}
+ */
+function sniffImage(bytes) {
+  if (bytes[0] === 0x89 && bytes[1] === 0x50) return 'image/png';
+  if (bytes.subarray(8, 12).toString('latin1') === 'WEBP') return 'image/webp';
+  return 'image/jpeg';
+}
 
 /**
  * Host applications, eligibility, the config and settings (Phase 23, ADRs 0104, 0105).
@@ -121,9 +136,10 @@ export function makeHosts(deps, common, events) {
       if (!elig.eligible) {
         throw new ServiceError('EVENT_HOST_INELIGIBLE', { details: { missing: elig.missing } });
       }
-      if (input.documentUploadId || input.organisation?.documentUploadId) {
+      const documentUploadId = input.organisation?.documentUploadId;
+      if (documentUploadId && input.hostType !== 'verified_organiser') {
         throw new ServiceError('VALIDATION_FAILED', {
-          message: 'Document upload is not available yet. Add the registration details as text.',
+          message: 'Only a Verified Organiser adds a document.',
         });
       }
       // Categories must exist, be in an open tier and be hostable by this host type.
@@ -138,6 +154,15 @@ export function makeHosts(deps, common, events) {
       const at = clock.now();
       const id = newId();
       const org = input.organisation;
+      // The document is read once from the private upload, sealed and written to private
+      // storage; the upload itself is deleted by media (ADR 0040 pattern, never processed).
+      let documentKey = null;
+      if (documentUploadId) {
+        const bytes = await deps.media.takeProof(documentUploadId, user.id, 'event_organiser_doc');
+        if (!bytes) throw new ServiceError('UPLOAD_NOT_UPLOADED');
+        documentKey = `verification/event-organiser/${id}.enc`;
+        await deps.media.privateObjects.write(documentKey, pii.seal(bytes, AAD.document(id)));
+      }
       await uow.run(async ({ stores }) => {
         await stores.applications.insert({
           id,
@@ -152,7 +177,7 @@ export function makeHosts(deps, common, events) {
           orgRegistrationSealed: org?.registration
             ? pii.seal(org.registration, AAD.registration(id))
             : null,
-          documentKey: null,
+          documentKey,
           createdAt: at,
         });
       });
@@ -161,6 +186,34 @@ export function makeHosts(deps, common, events) {
       });
       const row = await read((/** @type {any} */ s) => s.applications.find(id));
       return applicationView(row);
+    },
+  );
+
+  /**
+   * An upload for an event cover (an active host) or an organiser document (someone who may
+   * apply). Media checks the size and type, and caps open uploads per purpose.
+   */
+  const createUpload = useCase(
+    'events.createUpload',
+    /** @param {{ purpose: 'event_cover' | 'event_organiser_doc', file: { contentType: any, sizeBytes: number } }} input */
+    async (input, ctx) => {
+      const user = await gate(ctx);
+      if (input.purpose === 'event_cover') {
+        await events.requireHost(user.id);
+      } else {
+        const restricted = await safety.restrictions.restrictedAmong([user.id], 'events_host');
+        if (restricted.length > 0) throw new ServiceError('FEATURE_RESTRICTED');
+        const elig = await eligibilityOf(user.id);
+        if (!elig.eligible) {
+          throw new ServiceError('EVENT_HOST_INELIGIBLE', { details: { missing: elig.missing } });
+        }
+      }
+      return deps.media.createUpload({
+        userId: user.id,
+        purpose: input.purpose,
+        contentType: input.file.contentType,
+        sizeBytes: input.file.sizeBytes,
+      });
     },
   );
 
@@ -282,6 +335,44 @@ export function makeHosts(deps, common, events) {
   }
 
   const admin = {
+    /**
+     * An organiser document, decrypted for staff. Each view is logged (`event_host_review`) and
+     * audited in one transaction; the bytes are never served from a public URL.
+     * @param {{ id: string, staffId: string, trail: any }} input
+     */
+    async document({ id, staffId, trail }) {
+      const a = await read((/** @type {any} */ s) => s.applications.find(id));
+      if (!a) throw new ServiceError('NOT_FOUND');
+      const bytes = a.documentKey
+        ? pii.open(
+            await deps.media.privateObjects.read(a.documentKey, 2 * MAX_UPLOAD_BYTES),
+            AAD.document(a.id),
+          )
+        : null;
+      await uow.run(async ({ stores, emit }) => {
+        if (bytes) {
+          await stores.pii.log({
+            subjectId: a.userId,
+            kind: 'event.organiser_document',
+            purpose: 'event_host_review',
+            actorId: staffId,
+            reference: a.id,
+            at: clock.now(),
+          });
+        }
+        await recordAudit(emit, trail, {
+          action: 'events.host_application.document_viewed',
+          targetType: 'host_application',
+          targetId: a.id,
+          details: { present: Boolean(bytes) },
+        });
+      });
+      return {
+        document: bytes
+          ? { contentType: sniffImage(bytes), base64: bytes.toString('base64') }
+          : null,
+      };
+    },
     /** @param {{ status: string, cursor?: string, limit: number }} q */
     async list(q) {
       const rows = await read((/** @type {any} */ s) =>
@@ -314,6 +405,13 @@ export function makeHosts(deps, common, events) {
           by: input.staffId,
           at,
         });
+        // The organiser document is kept only while it is needed for the decision.
+        if (status !== 'needs_info') {
+          await stores.applications.setDocumentPurge(
+            a.id,
+            new Date(at.getTime() + settings.documentRetentionDays * DAY_MS),
+          );
+        }
         if (status === 'approved') {
           await stores.hosts.upsert(
             {
@@ -348,5 +446,15 @@ export function makeHosts(deps, common, events) {
     },
   };
 
-  return { eligibilityOf, getHost, apply, config, getSettings, putSettings, settingsView, admin };
+  return {
+    eligibilityOf,
+    getHost,
+    apply,
+    createUpload,
+    config,
+    getSettings,
+    putSettings,
+    settingsView,
+    admin,
+  };
 }

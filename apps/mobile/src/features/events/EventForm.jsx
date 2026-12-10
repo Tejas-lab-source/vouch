@@ -5,13 +5,15 @@ import {
   eventFormProblem,
   useCreateEvent,
   useEventsConfig,
+  useEventUpload,
   useUpdateEvent,
 } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
 import { Button, Input, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
+import { pickImage } from './pick-image.js';
 
 /**
  * Create or edit an event. A private venue's address is sent once, stored encrypted, and never
@@ -42,10 +44,27 @@ export function EventForm({ event, onDone }) {
           womenOnly: event.womenOnly,
           audience: event.audience,
           autoApprove: event.autoApprove,
+          // Left out: the current cover stays unless the host picks another or removes it.
+          coverUploadId: undefined,
         }
       : blankEventForm(),
   );
   const [problem, setProblem] = useState(/** @type {string | null} */ (null));
+  const cover = useEventUpload();
+  const [coverNote, setCoverNote] = useState(/** @type {string | null} */ (null));
+  const shownCover = form.coverUploadId === undefined ? (event?.coverUrl ?? null) : null;
+  const chooseCover = async () => {
+    const file = await pickImage();
+    if (!file) return;
+    setCoverNote('events.form.coverUploading');
+    try {
+      const uploadId = await cover.mutateAsync({ purpose: 'event_cover', file });
+      set({ coverUploadId: uploadId });
+      setCoverNote('events.form.coverReady');
+    } catch {
+      setCoverNote('events.form.coverFailed');
+    }
+  };
   const data = config.data;
   const categories = (data?.categories ?? []).filter((/** @type {any} */ c) => c.available);
   const error = create.error ?? update.error;
@@ -233,6 +252,36 @@ export function EventForm({ event, onDone }) {
           onPress={() => set({ audience: 'all' })}
         />
       </View>
+      <Text variant="label">{t('events.form.cover')}</Text>
+      <Text>{t('events.form.coverHelp')}</Text>
+      {shownCover ? (
+        <Image
+          source={{ uri: shownCover }}
+          accessibilityLabel={t('events.form.coverCurrent')}
+          style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }}
+        />
+      ) : null}
+      <Button
+        variant="secondary"
+        title={t('events.form.coverPick')}
+        loading={cover.isPending}
+        onPress={() => void chooseCover()}
+      />
+      {shownCover || form.coverUploadId ? (
+        <Button
+          variant="secondary"
+          title={t('events.form.coverRemove')}
+          onPress={() => {
+            set({ coverUploadId: null });
+            setCoverNote(null);
+          }}
+        />
+      ) : null}
+      {coverNote ? (
+        <Text accessibilityRole={coverNote === 'events.form.coverFailed' ? 'alert' : undefined}>
+          {tx(coverNote)}
+        </Text>
+      ) : null}
       {form.venueType === 'public' ? (
         <Choice
           kind="checkbox"
@@ -251,7 +300,7 @@ export function EventForm({ event, onDone }) {
       ) : null}
       <Button
         title={t(event ? 'events.form.save' : 'events.form.submit')}
-        loading={create.isPending || update.isPending}
+        loading={create.isPending || update.isPending || cover.isPending}
         onPress={submit}
       />
       <Button variant="secondary" title={t('events.back')} onPress={() => onDone(null)} />

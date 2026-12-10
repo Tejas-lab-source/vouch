@@ -33,7 +33,7 @@ export function createMediaApi(deps) {
   const uploads = makeUploadUseCases(deps);
   return {
     /**
-     * @param {{ userId: string, purpose: 'post_image' | 'club_logo' | 'club_proof', contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number }} input
+     * @param {{ userId: string, purpose: 'post_image' | 'club_logo' | 'club_proof' | 'event_cover' | 'event_organiser_doc', contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number }} input
      */
     createUpload: (input) => uploads.create(input),
     uploadOf: uploads.uploadOf,

@@ -41530,7 +41530,7 @@
       "post": {
         "operationId": "applyAsHost",
         "summary": "Phase 23: apply to host events (stores the Host Agreement version).",
-        "description": "Verified Organisers add the organisation details; the optional document is uploaded first through the normal upload flow (purpose `host_document`) and stays private.",
+        "description": "Verified Organisers add the organisation details; the optional document is uploaded first with `POST /v1/events/uploads` (purpose `event_organiser_doc`) and confirmed. It is never processed or published: it is stored sealed in private storage, shown only to staff (each view logged) and deleted after the decision (EVENTS_DOCUMENT_RETENTION_DAYS).",
         "tags": [
           "events"
         ],
@@ -41550,6 +41550,7 @@
           "FEATURE_RESTRICTED",
           "CONFLICT",
           "EVENT_HOST_INELIGIBLE",
+          "UPLOAD_NOT_UPLOADED",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
           "INTERNAL"
@@ -41759,7 +41760,237 @@
             }
           },
           "409": {
-            "description": "Error codes: CONFLICT, EVENT_HOST_INELIGIBLE.",
+            "description": "Error codes: CONFLICT, EVENT_HOST_INELIGIBLE, UPLOAD_NOT_UPLOADED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/uploads": {
+      "post": {
+        "operationId": "createEventUpload",
+        "summary": "Phase 23 follow-up: an upload for an event cover (hosts) or an organiser document.",
+        "description": "Confirm it with `POST /v1/media/uploads/{id}/confirm`. A cover (`event_cover`) is checked like a profile photo; an event using it waits in `pending_moderation` until the check passes (a rejected or failed check sends it back with `changes_requested`). An organiser document (`event_organiser_doc`) is private: never processed or published.",
+        "tags": [
+          "events"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "EVENT_HOST_REQUIRED",
+          "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
+          "EVENT_HOST_INELIGIBLE",
+          "PHOTO_LIMIT_REACHED",
+          "FILE_TOO_LARGE",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "event_cover",
+                      "event_organiser_doc"
+                    ]
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "sizeBytes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10485760
+                      }
+                    },
+                    "required": [
+                      "contentType",
+                      "sizeBytes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "purpose",
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Phase 23 follow-up: an upload for an event cover (hosts) or an organiser document.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploadId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "method": {
+                      "type": "string",
+                      "const": "PUT"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "uploadId",
+                    "url",
+                    "method",
+                    "headers",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, EVENT_HOST_REQUIRED, FEATURE_DISABLED, FEATURE_RESTRICTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: EVENT_HOST_INELIGIBLE, PHOTO_LIMIT_REACHED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error codes: FILE_TOO_LARGE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -42734,6 +42965,7 @@
                         "type": "boolean"
                       },
                       "coverUploadId": {
+                        "description": "A confirmed `event_cover` upload (`POST /v1/events/uploads`). Null removes the cover; left out on an edit, the current cover stays.",
                         "anyOf": [
                           {
                             "type": "string",
@@ -42763,8 +42995,7 @@
                       "minAge",
                       "womenOnly",
                       "audience",
-                      "autoApprove",
-                      "coverUploadId"
+                      "autoApprove"
                     ],
                     "additionalProperties": false
                   }
@@ -44100,6 +44331,7 @@
           "FORBIDDEN",
           "NOT_FOUND",
           "EVENT_NOT_EDITABLE",
+          "UPLOAD_NOT_UPLOADED",
           "EVENT_TEXT_REJECTED",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
@@ -44250,6 +44482,7 @@
                         "type": "boolean"
                       },
                       "coverUploadId": {
+                        "description": "A confirmed `event_cover` upload (`POST /v1/events/uploads`). Null removes the cover; left out on an edit, the current cover stays.",
                         "anyOf": [
                           {
                             "type": "string",
@@ -44279,8 +44512,7 @@
                       "minAge",
                       "womenOnly",
                       "audience",
-                      "autoApprove",
-                      "coverUploadId"
+                      "autoApprove"
                     ],
                     "additionalProperties": false
                   }
@@ -44699,7 +44931,7 @@
             }
           },
           "409": {
-            "description": "Error codes: EVENT_NOT_EDITABLE.",
+            "description": "Error codes: EVENT_NOT_EDITABLE, UPLOAD_NOT_UPLOADED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -47954,6 +48186,174 @@
           },
           "409": {
             "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/events/host-applications/{id}/document": {
+      "get": {
+        "operationId": "adminGetHostApplicationDocument",
+        "summary": "Phase 23 follow-up: an organiser document, decrypted for review. Logged.",
+        "description": "Each view writes `platform.pii_access_log` (purpose `event_host_review`) and the audit log. The document is never served publicly; it is deleted EVENTS_DOCUMENT_RETENTION_DAYS after the decision.",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "NOT_FOUND",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 23 follow-up: an organiser document, decrypted for review. Logged.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "document": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "contentType": {
+                              "type": "string",
+                              "enum": [
+                                "image/jpeg",
+                                "image/png",
+                                "image/webp"
+                              ]
+                            },
+                            "base64": {
+                              "type": "string",
+                              "maxLength": 16000000
+                            }
+                          },
+                          "required": [
+                            "contentType",
+                            "base64"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "document"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
             "content": {
               "application/json": {
                 "schema": {

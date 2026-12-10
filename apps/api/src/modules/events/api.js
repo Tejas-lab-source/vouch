@@ -13,6 +13,7 @@ export function createEventsApi(handlers) {
     admin: {
       listHostApplications: handlers.hostApplications.list,
       decideHostApplication: handlers.hostApplications.decide,
+      hostApplicationDocument: handlers.hostApplications.document,
       listApprovals: handlers.approvals.list,
       decideEvent: handlers.approvals.decide,
       cancelEvent: handlers.approvals.cancel,

@@ -1,0 +1,19 @@
+// @ts-check
+import { enAdmin } from './en-admin.js';
+import { en as enCore } from './en.js';
+import { enEvents } from './en-events.js';
+import { enGames } from './en-games.js';
+import { enGossip } from './en-gossip.js';
+import { enRadar } from './en-radar.js';
+import { enSearch } from './en-search.js';
+
+/** Every English string, core and features (tests and tooling; never in a web bundle). */
+export const en = Object.freeze({
+  ...enCore,
+  ...enRadar,
+  ...enGossip,
+  ...enSearch,
+  ...enEvents,
+  ...enGames,
+  ...enAdmin,
+});

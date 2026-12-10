@@ -3,7 +3,7 @@
 /**
  * Hindi for Events (Phase 23). NEEDS REVIEW by a native speaker before launch, like the rest of
  * Hindi. Placeholders match English exactly (a test checks this).
- * @type {Partial<Record<keyof typeof import('./en.js').en, string>>}
+ * @type {Partial<Record<import('./translator.js').MessageKey, string>>}
  */
 export const hiEvents = {
   'home.tabs.events': 'इवेंट',
@@ -40,6 +40,7 @@ export const hiEvents = {
   'events.card.going': '{count} सत्यापित छात्र जा रहे हैं',
   'events.card.spots': '{capacity} में से {count} जगहें भरी',
   'events.card.full': 'भरा हुआ',
+  'events.card.cover': 'इवेंट की कवर इमेज',
   'events.card.women': 'केवल महिलाओं के लिए',
   'events.card.alcohol': 'शराब, {age}+',
   'events.card.free': 'मुफ़्त',
@@ -159,6 +160,15 @@ export const hiEvents = {
   'events.form.audienceCollege': 'मेरा कॉलेज',
   'events.form.audienceAll': 'सभी कॉलेज',
   'events.form.autoApprove': 'अनुरोध अपने-आप स्वीकार करें (केवल सार्वजनिक, कम जोखिम वाले इवेंट)',
+  'events.form.cover': 'कवर इमेज (वैकल्पिक)',
+  'events.form.coverHelp':
+    'इवेंट लाइव होने से पहले इसे प्रोफ़ाइल फ़ोटो की तरह जाँचा जाता है। इमेज में संपर्क विवरण या भुगतान कोड न हों।',
+  'events.form.coverPick': 'कवर इमेज चुनें',
+  'events.form.coverCurrent': 'मौजूदा कवर इमेज',
+  'events.form.coverUploading': 'कवर इमेज अपलोड हो रही है…',
+  'events.form.coverReady': 'कवर इमेज अपलोड हो गई। इवेंट लाइव होने से पहले इसकी जाँच होगी।',
+  'events.form.coverFailed': 'कवर इमेज अपलोड नहीं हो सकी। कोई दूसरी इमेज आज़माएँ।',
+  'events.form.coverRemove': 'कवर इमेज हटाएँ',
   'events.form.noContacts':
     'पाठ में फ़ोन नंबर, लिंक या भुगतान आईडी न डालें। वे दिखाए नहीं जाते और इवेंट अस्वीकार हो सकता है।',
   'events.form.submit': 'समीक्षा के लिए भेजें',
@@ -195,6 +205,11 @@ export const hiEvents = {
   'events.apply.orgName': 'संस्था का नाम',
   'events.apply.orgContact': 'संस्था का संपर्क',
   'events.apply.orgRegistration': 'पंजीकरण विवरण (वैकल्पिक)',
+  'events.apply.doc': 'पंजीकरण दस्तावेज़ की इमेज (वैकल्पिक)',
+  'events.apply.docHelp':
+    'एन्क्रिप्ट और निजी रखा जाता है: केवल इस आवेदन की समीक्षा करने वाला Vouch स्टाफ़ इसे देख सकता है, और निर्णय के 30 दिन बाद इसे हटा दिया जाता है।',
+  'events.apply.docFailed': 'दस्तावेज़ अपलोड नहीं हो सका। कोई दूसरी इमेज आज़माएँ।',
+  'events.apply.docChosen': 'दस्तावेज़ की इमेज चुन ली गई।',
   'events.apply.agreement': 'मैंने मेज़बान समझौता (संस्करण {version}) पढ़ लिया है और स्वीकार करता/करती हूँ।',
   'events.apply.agreementDraft': 'मसौदा — वकील की समीक्षा लंबित',
   'events.apply.submit': 'आवेदन भेजें',
@@ -210,6 +225,23 @@ export const hiEvents = {
   'events.settings.row': 'इवेंट',
   'events.settings.hideFeed': 'मेरी फ़ीड से इवेंट कार्ड छिपाएँ',
   'events.settings.hideFeedBody': 'आपकी फ़ीड में इवेंट कार्ड हर बार कुछ ही दिखते हैं। आप उन्हें बंद कर सकते हैं।',
+  'events.settings.trusted.title': 'भरोसेमंद संपर्क',
+  'events.settings.trusted.body':
+    'कोई ऐसा व्यक्ति जिस पर आप भरोसा करते हैं, जिसे आप इवेंट पर जाते समय अपनी योजना बता सकें। इसे केवल आप देख सकते हैं। Vouch इसे एन्क्रिप्ट करके रखता है, उनसे कभी संपर्क नहीं करता और आपका अकाउंट हटने पर इसे हटा देता है।',
+  'events.settings.trusted.none': 'अभी कोई भरोसेमंद संपर्क नहीं है।',
+  'events.settings.trusted.name': 'भरोसेमंद संपर्क का नाम',
+  'events.settings.trusted.contact': 'उनका फ़ोन नंबर या ईमेल',
+  'events.settings.trusted.add': 'भरोसेमंद संपर्क जोड़ें',
+  'events.settings.trusted.edit': 'बदलें',
+  'events.settings.trusted.save': 'संपर्क सहेजें',
+  'events.settings.trusted.cancel': 'रद्द करें',
+  'events.settings.trusted.remove': 'संपर्क हटाएँ',
+  'events.settings.trusted.saved': 'सहेज लिया गया।',
+  'events.settings.trusted.removed': 'हटा दिया गया।',
+  'events.settings.trusted.failed': 'सहेजा नहीं जा सका। फिर से कोशिश करें।',
+  'events.settings.trusted.needName': 'उनका नाम लिखें।',
+  'events.settings.trusted.needContact': 'उनका फ़ोन नंबर या ईमेल लिखें।',
+  'events.settings.trusted.badContact': 'फ़ोन नंबर या ईमेल पता लिखें।',
   'events.feed.title': 'आपके पास के इवेंट',
   'events.feed.seeAll': 'सभी इवेंट देखें',
   'events.report.title': 'रिपोर्ट',

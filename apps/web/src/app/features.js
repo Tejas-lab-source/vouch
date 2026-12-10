@@ -5,21 +5,21 @@ import { DiscoverPage } from '../pages/discover/DiscoverPage.jsx';
 import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
 import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
-import { RadarSettings } from '../features/radar/RadarSettings.jsx';
-import { GossipSettings } from '../features/gossip/GossipSettings.jsx';
-import { GameBar } from '../features/games/GameBar.jsx';
-import { GameButton } from '../features/games/GameButton.jsx';
-import { GameCard } from '../features/games/GameCard.jsx';
-import { GameSettings } from '../features/games/GameSettings.jsx';
-import { SearchSettings } from '../features/search/SearchSettings.jsx';
 import {
   ChatsPage,
   EventsPage,
   EventsSettings,
   FeedPage,
+  GameBar,
+  GameButton,
+  GameCard,
+  GameSettings,
   GossipPage,
+  GossipSettings,
   RadarPage,
+  RadarSettings,
   SearchPage,
+  SearchSettings,
 } from './lazy-pages.jsx';
 
 /**

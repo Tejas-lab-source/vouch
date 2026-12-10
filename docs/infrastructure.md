@@ -41,15 +41,15 @@ Play ($25 once). The report gives the first actual bill.
 
 ## Domains and DNS (Cloudflare, A1)
 
-| Host                       | Points to                                 | Proxy    | Notes                                    |
-| -------------------------- | ----------------------------------------- | -------- | ---------------------------------------- |
-| `example.app`              | Pages project `vouch-landing`             | On       | The landing page                         |
-| `app.example.app`          | Pages project `vouch-web`                 | On       | The web app                              |
-| `admin.example.app`        | Pages project `vouch-admin`               | On       | WAF rule: only `ADMIN_IP_ALLOWLIST` (C6) |
-| `api.example.app`          | Render `vouch-api` (custom domain, CNAME) | **Off**  | Render terminates TLS; WebSockets direct |
-| `cdn.example.app`          | R2 bucket `vouch-prod` (custom domain)    | On       | WAF rule: serve `photos/*` only          |
-| `staging.example.app` etc. | The staging projects and services         | as above | Same layout with a `staging.` prefix     |
-| `mail.example.app`         | Resend (SPF, DKIM, DMARC records)         | Off      | DNS only (grey cloud)                    |
+| Host                       | Points to                                 | Proxy    | Notes                                                             |
+| -------------------------- | ----------------------------------------- | -------- | ----------------------------------------------------------------- |
+| `example.app`              | Pages project `vouch-landing`             | On       | The landing page                                                  |
+| `app.example.app`          | Pages project `vouch-web`                 | On       | The web app                                                       |
+| `admin.example.app`        | Pages project `vouch-admin`               | On       | WAF rule: only `ADMIN_IP_ALLOWLIST` (C6)                          |
+| `api.example.app`          | Render `vouch-api` (custom domain, CNAME) | **Off**  | Render terminates TLS; WebSockets direct                          |
+| `cdn.example.app`          | R2 bucket `vouch-prod` (custom domain)    | On       | WAF rule: serve `photos/*`, `posts/*`, `clubs/*`, `events/*` only |
+| `staging.example.app` etc. | The staging projects and services         | as above | Same layout with a `staging.` prefix                              |
+| `mail.example.app`         | Resend (SPF, DKIM, DMARC records)         | Off      | DNS only (grey cloud)                                             |
 
 - **The API stays DNS-only** (grey cloud): Render issues its certificate and the socket
   connects directly. `TRUSTED_PROXIES` is then Render's proxy range, not Cloudflare's.

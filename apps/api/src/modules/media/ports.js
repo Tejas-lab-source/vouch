@@ -75,7 +75,7 @@
 /**
  * @typedef {object} MediaSettings
  * @property {number} photosMax
- * @property {Partial<Record<'post_image' | 'club_logo' | 'club_proof', number>>} [purposeLimits]  Phase 15B.
+ * @property {Partial<Record<'post_image' | 'club_logo' | 'club_proof' | 'event_cover' | 'event_organiser_doc', number>>} [purposeLimits]  Phase 15B; event purposes since the Phase 23 follow-up.
  * @property {number} uploadMaxBytes
  * @property {number} uploadUrlTtlSeconds
  * @property {string} cdnBaseUrl

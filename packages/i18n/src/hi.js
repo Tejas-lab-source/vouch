@@ -10,7 +10,7 @@ import { hiSearch } from './hi-search.js';
 /**
  * All Hindi strings (Phase 15A help + later features), loaded on demand. Hindi (Phase 15A): the victim help screen only, for now. NEEDS REVIEW by a native speaker
  * before launch (owner decision: Hindi marked for review). Keys not here fall back to English.
- * @type {Partial<Record<keyof typeof import('./en.js').en, string>>}
+ * @type {Partial<Record<import('./translator.js').MessageKey, string>>}
  */
 export const hi = {
   ...hiCore,

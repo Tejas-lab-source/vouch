@@ -36,7 +36,7 @@ are never shown to other people.
 ## C. Privacy notice section (Events)
 
 - **What we collect:** your host application (bio, categories, agreement version and time, organisation details and an
-  optional document, kept sealed), events you create (title, description, rules, time, area and city, capacity, cost),
+  optional document image, kept sealed, seen only by staff reviewing it and deleted [30] days after the decision), events you create (title, description, rules, time, area and city, capacity, cost),
   your requests to join and the host's decision, whether you attended (marked by the host), your ratings and tags,
   reports, and a log of who opened a private address and when.
 - **The private address:** encrypted when stored. It is shown only to the host and guests the host approved, from

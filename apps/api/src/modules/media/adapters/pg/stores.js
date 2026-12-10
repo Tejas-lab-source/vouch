@@ -66,17 +66,21 @@ export function createMediaStores(tx) {
         await tx`DELETE FROM media.uploads WHERE id = ${id}`;
       },
       // Phase 15B (ADR 0040): profile photos and club proofs are the user's own; post images
-      // and club logos belong to a club, and clubs releases them on its own schedule.
+      // and club logos belong to a club, and clubs releases them on its own schedule. Phase 23
+      // follow-up: event covers and organiser documents are the user's own too.
       removeForUser: async (userId) =>
         (
           await tx`DELETE FROM media.uploads WHERE user_id = ${userId}
-            AND purpose IN ('profile_photo', 'club_proof')`
+            AND purpose IN ('profile_photo', 'club_proof', 'event_cover', 'event_organiser_doc')`
         ).count,
       purgeFinished: async (olderThan, limit) =>
         /** @type {any} */ (
           await tx`DELETE FROM media.uploads WHERE id IN (
               SELECT id FROM media.uploads
-              WHERE status IN ('rejected', 'expired', 'pending') AND created_at < ${olderThan}
+              WHERE (status IN ('rejected', 'expired', 'pending')
+                  -- A private document confirmed but never taken by its module (Phase 23).
+                  OR (status = 'uploaded' AND purpose IN ('club_proof', 'event_organiser_doc')))
+                AND created_at < ${olderThan}
               ORDER BY created_at LIMIT ${limit})
             RETURNING id, photo_key, purpose`
         ),

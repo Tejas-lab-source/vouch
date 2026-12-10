@@ -1,6 +1,8 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
-import { createTranslator, en, t } from '../src/index.js';
+import '../src/strings/all.js';
+import { en } from '../src/all.js';
+import { createTranslator, t } from '../src/index.js';
 
 describe('i18n', () => {
   it('fills placeholders and leaves unknown ones visible', () => {

@@ -1,5 +1,5 @@
 // @ts-check
-export { LOCALES, createTranslator, loadHindi, t, tx } from './translator.js';
+export { LOCALES, createTranslator, loadHindi, registerStrings, t, tx } from './translator.js';
 export { en } from './en.js';
 
 /** @typedef {import('./translator.js').MessageKey} MessageKey */
