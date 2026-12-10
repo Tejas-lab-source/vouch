@@ -12,7 +12,8 @@
 #   and the migrations need a session) into DATABASE_URL.
 #
 # Free web services have no pre-deploy step, so the migrations run when the service starts
-# (expand-only, ADR 0006): a failed migration stops the start and the old instance keeps serving.
+# (src/start-with-migrations.js; expand-only, ADR 0006): a failed migration stops the start and
+# the old instance keeps serving.
 #
 # Paid services, off until bought (each one is switched on by changing its settings here):
 # - SMS_PROVIDER=off and FACE_PROVIDER=off: phone and face checks refuse (FEATURE_DISABLED), and
@@ -26,11 +27,9 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    # Render runs this through a shell itself, so no `sh -c` wrapper (with one, the quoted line
-    # becomes a single command name and the start fails with "not found").
-    dockerCommand: >-
-      node migrations/run.js up && exec node --max-old-space-size-percentage=75
-      --import ./src/otel-preload.js src/main.js
+    # One plain command: Render passes the start command to the program as-is (no shell), so
+    # the migrations and the server start are chained inside this script.
+    dockerCommand: node src/start-with-migrations.js
     region: singapore
     plan: free
     autoDeploy: false # deploy by hand: Render → vouch-api → Manual Deploy
