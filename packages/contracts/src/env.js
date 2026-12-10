@@ -253,7 +253,10 @@ export const EnvSchema = z
       .string()
       .regex(/^[a-z0-9_-]+$/)
       .default('dev')
-      .describe("'dev' or 'rekognition' (Phase 7, ADR 0013)."),
+      .describe(
+        "'rekognition' (Phase 7, ADR 0013); 'manual' sends every photo to human review (production " +
+          "before Rekognition is set up); 'dev' approves everything (development only).",
+      ),
     MODERATION_API_KEY: z
       .string()
       .min(1)
@@ -437,7 +440,13 @@ export const EnvSchema = z
     SECURITY_LINK_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(24),
 
     // SMS (Path 2 phone OTP; ADR 0039). MSG91 + TRAI DLT ids from the owner's MSG91 dashboard.
-    SMS_PROVIDER: z.enum(['dev', 'msg91']).default('dev'),
+    SMS_PROVIDER: z
+      .enum(['dev', 'msg91', 'off'])
+      .default('dev')
+      .describe(
+        "'msg91' sends phone codes; 'off' (production before MSG91 is set up) refuses them, and " +
+          'then ID_CARD_FALLBACK must be false. `dev` logs them (development only).',
+      ),
     MSG91_AUTH_KEY: z.string().min(1).optional().describe('MSG91 dashboard → API keys. Secret.'),
     MSG91_TEMPLATE_ID: z.string().min(1).optional().describe('MSG91 OTP template id (DLT-linked).'),
     DLT_ENTITY_ID: z.string().min(1).optional().describe('TRAI DLT Principal Entity id.'),
@@ -458,7 +467,13 @@ export const EnvSchema = z
 
     // Face verification (Path 2 and verification requests; ADR 0032). A separate IAM user from
     // moderation (owner item V1), least privilege, ap-south-1 only.
-    FACE_PROVIDER: z.enum(['dev', 'rekognition']).default('dev'),
+    FACE_PROVIDER: z
+      .enum(['dev', 'rekognition', 'off'])
+      .default('dev')
+      .describe(
+        "'rekognition' runs face checks; 'off' (production before AWS is set up) refuses them, " +
+          'and then ID_CARD_FALLBACK must be false. `dev` passes them (development only).',
+      ),
     FACE_AWS_ACCESS_KEY_ID: z.string().min(1).optional().describe('IAM user vouch-face (V1).'),
     FACE_AWS_SECRET_ACCESS_KEY: z
       .string()
@@ -967,7 +982,8 @@ export const EnvSchema = z
     if (!env.R2_ENDPOINT && !env.R2_ACCOUNT_ID) {
       fail('R2_ACCOUNT_ID', 'required for Cloudflare R2 (or set R2_ENDPOINT locally)');
     }
-    if (env.MODERATION_PROVIDER !== 'dev' && !env.MODERATION_API_KEY) {
+    const keyless = env.MODERATION_PROVIDER === 'dev' || env.MODERATION_PROVIDER === 'manual';
+    if (!keyless && !env.MODERATION_API_KEY) {
       fail('MODERATION_API_KEY', 'required for a real moderation provider');
     }
     if (env.MODERATION_PROVIDER === 'rekognition' && !env.MODERATION_AWS_ACCESS_KEY_ID) {
@@ -1025,6 +1041,10 @@ export const EnvSchema = z
         'set a real, monitored address in production when GOSSIP_ENABLED is true',
       );
     if (!env.PHONE_HMAC_SECRET) fail('PHONE_HMAC_SECRET', 'required in production');
+    // An ID-card sign-up needs a phone code and a face check; with either service off it would
+    // leave the account stuck, so it must be switched off too.
+    if (env.ID_CARD_FALLBACK && (env.SMS_PROVIDER === 'off' || env.FACE_PROVIDER === 'off'))
+      fail('ID_CARD_FALLBACK', 'must be false while SMS_PROVIDER or FACE_PROVIDER is off');
     if (!env.WEB_APP_URL) fail('WEB_APP_URL', 'required in production (links in emails)');
     if (env.SMS_PROVIDER === 'dev') fail('SMS_PROVIDER', 'dev is development-only');
     if (env.FACE_PROVIDER === 'dev') fail('FACE_PROVIDER', 'dev is development-only');

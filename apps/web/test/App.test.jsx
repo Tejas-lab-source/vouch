@@ -1,5 +1,5 @@
 // @ts-check
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/app/App.jsx';
 import { createWebRegistry } from '../src/app/features.js';
@@ -36,6 +36,45 @@ describe('web app', () => {
       ),
     ).toBeTruthy();
     expect(window.location.pathname).toBe('/sign-in');
+  });
+
+  it('offers the student-ID sign-up only while the server allows it (auth.id_card)', async () => {
+    /** @param {Record<string, boolean>} flags */
+    const withFlags = (flags) =>
+      /** @type {any} */ (
+        async (/** @type {string} */ url) =>
+          new URL(url).pathname === '/v1/config'
+            ? new Response(JSON.stringify({ flags, privacyNoticeVersion: '2026-12-draft' }))
+            : signedOutFetch(url)
+      );
+    const switchName = 'No college email? Sign up with your student ID';
+    window.history.pushState({}, '', '/sign-in');
+    const off = render(
+      <App
+        services={createServices({
+          fetch: withFlags({ 'auth.id_card': false }),
+          baseUrl: 'http://localhost',
+        })}
+      />,
+    );
+    await screen.findByRole(
+      'heading',
+      { name: 'Sign in with your college email' },
+      { timeout: 5000 },
+    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: switchName })).toBeNull());
+    off.unmount();
+
+    window.history.pushState({}, '', '/sign-in');
+    render(
+      <App
+        services={createServices({
+          fetch: withFlags({ 'auth.id_card': true }),
+          baseUrl: 'http://localhost',
+        })}
+      />,
+    );
+    expect(await screen.findByRole('button', { name: switchName }, { timeout: 5000 })).toBeTruthy();
   });
 
   it('registers the four home tabs in order, and Feed second while the club.feed flag is on', () => {

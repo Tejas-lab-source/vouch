@@ -6,6 +6,7 @@ import {
   errorKey,
   gradYearChoices,
   useConfig,
+  useFlags,
   useServices,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -49,6 +50,8 @@ export function SignInForm() {
   const [consent, setConsent] = useState(false);
   // Phase 15A, Path 2: a personal email and a student ID, for students without a college email.
   const [idCard, setIdCard] = useState(false);
+  // Offered only while the server allows it (`auth.id_card`: off until SMS and face checks are set up).
+  const idCardOffered = useFlags()['auth.id_card'] !== false;
   const [collegeId, setCollegeId] = useState('');
   const [biometric, setBiometric] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -111,17 +114,19 @@ export function SignInForm() {
         <Button type="submit" block loading={busy}>
           {t('common.continue')}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          block
-          onClick={() => {
-            setIdCard(!idCard);
-            setError(null);
-          }}
-        >
-          {t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
-        </Button>
+        {idCardOffered ? (
+          <Button
+            type="button"
+            variant="ghost"
+            block
+            onClick={() => {
+              setIdCard(!idCard);
+              setError(null);
+            }}
+          >
+            {t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
+          </Button>
+        ) : null}
         <p className="w-fineprint">{t('auth.welcome.terms')}</p>
       </form>
     );

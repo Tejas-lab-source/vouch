@@ -106,6 +106,9 @@ Moderation rejections (`photo.rejected.v1`, reason `moderation`) are counted per
 - **Failures:** any provider error throws; media retries 3 times, then rejects the photo as
   `processing_failed`.
 - **Development:** `MODERATION_PROVIDER=dev` approves everything (refused in production).
+- **Before Rekognition is bought:** `MODERATION_PROVIDER=manual` sends every photo to the human
+  review queue (allowed in production; `docs/runbooks/free-start.md`). `FACE_PROVIDER=off` makes
+  every face check answer `FEATURE_DISABLED` (and `ID_CARD_FALLBACK` must then be false).
 
 ## Tables owned (schema `safety`)
 
