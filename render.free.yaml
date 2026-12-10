@@ -26,9 +26,11 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
+    # Render runs this through a shell itself, so no `sh -c` wrapper (with one, the quoted line
+    # becomes a single command name and the start fails with "not found").
     dockerCommand: >-
-      sh -c "node migrations/run.js up && exec node --max-old-space-size-percentage=75
-      --import ./src/otel-preload.js src/main.js"
+      node migrations/run.js up && exec node --max-old-space-size-percentage=75
+      --import ./src/otel-preload.js src/main.js
     region: singapore
     plan: free
     autoDeploy: false # deploy by hand: Render → vouch-api → Manual Deploy
