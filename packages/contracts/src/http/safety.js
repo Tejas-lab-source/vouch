@@ -261,7 +261,7 @@ export const startFaceCheck = defineEndpoint({
     '`FACE_CHECK_ATTEMPTS_PER_DAY` attempts a day (FACE_CHECK_LIMIT).',
   body: EmptyBody,
   response: { status: 201, schema: FaceCheckStart },
-  errors: ['FORBIDDEN', 'VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT'],
+  errors: ['FORBIDDEN', 'VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT', 'FEATURE_DISABLED'],
 });
 
 export const completeFaceCheck = defineEndpoint({
@@ -293,7 +293,7 @@ export const createFaceCheckWebLink = defineEndpoint({
     'attempt. The token is in the URL fragment.',
   body: EmptyBody,
   response: { status: 201, schema: z.strictObject({ url: z.url(), expiresAt: Timestamp }) },
-  errors: ['VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT'],
+  errors: ['VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT', 'FEATURE_DISABLED'],
 });
 
 const LinkToken = z.string().min(20).max(100);
@@ -307,7 +307,7 @@ export const startFaceCheckFromLink = defineEndpoint({
   summary: 'Phase 15A: start the face check from a web-fallback link (no sign-in on that browser).',
   body: z.strictObject({ token: LinkToken }),
   response: { status: 201, schema: FaceCheckStart },
-  errors: ['SECURITY_LINK_INVALID', 'FACE_CHECK_LIMIT', 'RATE_LIMITED'],
+  errors: ['SECURITY_LINK_INVALID', 'FACE_CHECK_LIMIT', 'RATE_LIMITED', 'FEATURE_DISABLED'],
 });
 
 export const completeFaceCheckFromLink = defineEndpoint({

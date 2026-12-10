@@ -20,7 +20,9 @@ import { makePath2 } from '../application/path2.js';
 import { createPiiCrypto } from '../../../platform/pii-crypto.js';
 import { createDevFaceVerification } from './face/dev.js';
 import { createRekognitionFaceVerification } from './face/rekognition.js';
+import { createOffFaceVerification } from './face/off.js';
 import { createDevModeration } from './moderation/dev.js';
+import { createManualModeration } from './moderation/manual.js';
 import { createRekognitionModeration } from './moderation/rekognition.js';
 import { createSafetyStores } from './pg/stores.js';
 import { createBlockCache } from './redis/block-cache.js';
@@ -33,6 +35,7 @@ const definedOn = new WeakSet();
  */
 function moderationProvider(config) {
   if (config.MODERATION_PROVIDER === 'dev') return createDevModeration();
+  if (config.MODERATION_PROVIDER === 'manual') return createManualModeration();
   if (config.MODERATION_PROVIDER === 'rekognition') {
     return createRekognitionModeration({
       region: config.MODERATION_AWS_REGION,
@@ -63,6 +66,7 @@ function faceProvider(config) {
       ...(config.FACE_ENDPOINT ? { endpoint: config.FACE_ENDPOINT } : {}),
     });
   }
+  if (config.FACE_PROVIDER === 'off') return createOffFaceVerification();
   return createDevFaceVerification();
 }
 

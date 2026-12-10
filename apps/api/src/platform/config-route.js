@@ -46,6 +46,9 @@ export function configRoute({ config, db, flags, apis, sections }) {
    */
   const evaluated = async (subject) => ({
     ...(await flags.evaluateAll(subject)),
+    // Sign-up with an ID card instead of a college email (ID_CARD_FALLBACK). Off while the SMS or
+    // face service is not set up, so the clients hide the option instead of failing at its end.
+    'auth.id_card': config.ID_CARD_FALLBACK ?? true,
     'club.feed': flags.isEnabledOr
       ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? true)
       : false,

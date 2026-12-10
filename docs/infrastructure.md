@@ -8,6 +8,9 @@ The checklist items (A1, B2, …) refer to the owner setup checklist in
 `docs/phases/PHASE-15.md`. Where this file and that checklist differ, this file is current:
 see "Changes from the Start Plan" at the end.
 
+Starting on free plans, with the paid services off until bought: `render.free.yaml` and
+`docs/runbooks/free-start.md`.
+
 Placeholders: `example.app` stands for the owner's domain (checklist A1) until it is known.
 
 ## Overview

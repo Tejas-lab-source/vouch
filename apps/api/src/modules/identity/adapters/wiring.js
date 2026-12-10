@@ -18,6 +18,7 @@ import { createIdentityCrypto } from './crypto/node-crypto.js';
 import { createConsoleEmailProvider } from './email/console.js';
 import { createResendEmailProvider } from './email/resend.js';
 import { createConsoleSms } from './sms/console.js';
+import { createOffSms } from './sms/off.js';
 import { createMsg91Sms } from './sms/msg91.js';
 import { createIdentityStores } from './pg/stores.js';
 import { createOtpStore } from './redis/otp-store.js';
@@ -64,6 +65,7 @@ function smsSender(config, logger) {
       ...(config.SMS_ENDPOINT ? { endpoint: config.SMS_ENDPOINT } : {}),
     });
   }
+  if (config.SMS_PROVIDER === 'off') return createOffSms();
   return createConsoleSms({ logger });
 }
 

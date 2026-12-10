@@ -1,0 +1,103 @@
+# Render Blueprint for the free start (owner, December 2026): the whole backend on free plans,
+# with every paid service switched off safely until the owner buys it. Guide:
+# docs/runbooks/free-start.md. When real students arrive, move to `render.yaml` (paid plans,
+# a separate worker, backups, staging).
+#
+# What runs where:
+# - vouch-api: one free web service running everything (`ROLE=all`: HTTP, sockets, jobs). It
+#   sleeps after about 15 minutes without visitors and wakes in about a minute.
+# - vouch-kv: free Key Value (Redis) for queues and rate limits.
+# - The database is Neon's free Postgres 17 (it does not expire, unlike Render's free one).
+#   Paste Neon's DIRECT connection string (not the "-pooler" one: the app uses LISTEN/NOTIFY
+#   and the migrations need a session) into DATABASE_URL.
+#
+# Free web services have no pre-deploy step, so the migrations run when the service starts
+# (expand-only, ADR 0006): a failed migration stops the start and the old instance keeps serving.
+#
+# Paid services, off until bought (each one is switched on by changing its settings here):
+# - SMS_PROVIDER=off and FACE_PROVIDER=off: phone and face checks refuse (FEATURE_DISABLED), and
+#   the student-ID sign-up is off (ID_CARD_FALLBACK=false; the apps hide it).
+# - MODERATION_PROVIDER=manual: every photo waits for a moderator in the admin panel.
+# - Gossip (OpenAI) and every other feature flag stay off, as in render.yaml.
+
+services:
+  - type: web
+    name: vouch-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: >-
+      sh -c "node migrations/run.js up && exec node --max-old-space-size-percentage=75
+      --import ./src/otel-preload.js src/main.js"
+    region: singapore
+    plan: free
+    autoDeploy: false # deploy by hand: Render → vouch-api → Manual Deploy
+    healthCheckPath: /ready
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: DEPLOY_ENV, value: production }
+      - { key: ROLE, value: all }
+      - { key: LOG_LEVEL, value: info }
+      - { key: DATABASE_URL, sync: false } # Neon → Connection string (direct, not pooled)
+      - key: REDIS_URL
+        fromService: { type: keyvalue, name: vouch-kv, property: connectionString }
+      # Generated on your own computer: `node scripts/gen-secrets.js production`.
+      - { key: JWT_SIGNING_KEYS, sync: false }
+      - { key: JWT_ACTIVE_KID, sync: false }
+      - { key: EMAIL_HMAC_SECRET, sync: false }
+      - { key: COOKIE_SECRET, sync: false }
+      - { key: ADMIN_TOTP_KEY, sync: false }
+      - { key: METRICS_SCRAPE_TOKEN, sync: false }
+      - { key: PII_ENCRYPTION_KEY, sync: false }
+      - { key: PHONE_HMAC_SECRET, sync: false }
+      # Your addresses (after the domain is bought; until then the onrender.com ones).
+      - { key: WEB_APP_URL, sync: false } # https://app.<domain>
+      - { key: CORS_ORIGINS, sync: false } # https://app.<domain>,https://admin.<domain>
+      - { key: CDN_BASE_URL, sync: false } # https://cdn.<domain>
+      - { key: SUPPORT_EMAIL, sync: false }
+      # Render's load balancer reaches the app from its private network; trusting it gives each
+      # student their own rate limits. Check at the first deploy that the logs show real client IPs.
+      - { key: TRUSTED_PROXIES, value: 10.0.0.0/8 }
+      # Optional: your own IP address(es), comma-separated, to allow staff sign-in only from them.
+      - { key: ADMIN_IP_ALLOWLIST, sync: false }
+      - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
+      # Photos: Cloudflare R2 (free up to 10 GB).
+      - { key: R2_ACCOUNT_ID, sync: false }
+      - { key: R2_BUCKET, sync: false }
+      - { key: R2_ACCESS_KEY_ID, sync: false }
+      - { key: R2_SECRET_ACCESS_KEY, sync: false }
+      # Login emails: Resend (free, 3,000 a month; needs your domain verified).
+      - { key: EMAIL_PROVIDER, value: resend }
+      - { key: EMAIL_FROM, sync: false } # login@mail.<domain>
+      - { key: RESEND_API_KEY, sync: false }
+      - { key: ADMIN_ALERT_EMAIL, sync: false }
+      # Captcha: Cloudflare Turnstile (free).
+      - { key: CAPTCHA_PROVIDER, value: turnstile }
+      - { key: TURNSTILE_SECRET_KEY, sync: false }
+      # Push: Expo (free).
+      - { key: PUSH_PROVIDER, value: expo }
+      # Paid services, off for now (see the top of this file).
+      - { key: MODERATION_PROVIDER, value: manual }
+      - { key: SMS_PROVIDER, value: 'off' }
+      - { key: FACE_PROVIDER, value: 'off' }
+      - { key: ID_CARD_FALLBACK, value: 'false' }
+      # Features: all off until each launch checklist is done (as in render.yaml).
+      - { key: FEED_ENABLED, value: 'false' }
+      - { key: RADAR_ENABLED, value: 'false' }
+      - { key: GOSSIP_ENABLED, value: 'false' }
+      - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
+      - { key: SEARCH_ENABLED, value: 'false' }
+      - { key: SEARCH_CROSS_COLLEGE_ENABLED, value: 'false' }
+      - { key: CHAT_GAMES_ENABLED, value: 'false' }
+      - { key: CHAT_GAMES_NUDGES_ENABLED, value: 'false' }
+      - { key: EVENTS_ENABLED, value: 'false' }
+      - { key: EVENTS_PRIVATE_VENUES_ENABLED, value: 'false' }
+      - { key: EVENTS_TRIPS_ENABLED, value: 'false' }
+      - { key: RECS_TRACKING_ENABLED, value: 'false' }
+
+  - type: keyvalue
+    name: vouch-kv
+    region: singapore
+    plan: free
+    maxmemoryPolicy: noeviction # BullMQ needs every key kept
+    ipAllowList: [] # internal network only

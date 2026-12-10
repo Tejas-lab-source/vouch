@@ -6,6 +6,7 @@ import {
   errorKey,
   gradYearChoices,
   useConfig,
+  useFlags,
   useServices,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -47,6 +48,8 @@ export function SignInForm() {
   const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
   // Phase 15A, Path 2: a personal email and a student ID, for students without a college email.
   const [idCard, setIdCard] = useState(false);
+  // Offered only while the server allows it (`auth.id_card`: off until SMS and face checks are set up).
+  const idCardOffered = useFlags()['auth.id_card'] !== false;
   const [collegeId, setCollegeId] = useState('');
   const [biometric, setBiometric] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -111,14 +114,16 @@ export function SignInForm() {
               : setError(t('auth.email.invalid'))
           }
         />
-        <Button
-          variant="ghost"
-          title={t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
-          onPress={() => {
-            setIdCard(!idCard);
-            setError(null);
-          }}
-        />
+        {idCardOffered ? (
+          <Button
+            variant="ghost"
+            title={t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
+            onPress={() => {
+              setIdCard(!idCard);
+              setError(null);
+            }}
+          />
+        ) : null}
         <Text variant="caption" muted style={{ textAlign: 'center', marginTop: space[3] }}>
           {t('auth.welcome.terms')}
         </Text>

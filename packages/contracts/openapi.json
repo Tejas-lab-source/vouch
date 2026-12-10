@@ -1200,6 +1200,7 @@
           "VALIDATION_FAILED",
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
           "FORBIDDEN",
           "PHONE_IN_USE",
           "APP_VERSION_UNSUPPORTED",
@@ -1293,7 +1294,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -20777,6 +20778,7 @@
           "VALIDATION_FAILED",
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
           "FORBIDDEN",
           "VERIFICATION_STEP_MISSING",
           "APP_VERSION_UNSUPPORTED",
@@ -20916,7 +20918,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21181,6 +21183,7 @@
           "VALIDATION_FAILED",
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
           "VERIFICATION_STEP_MISSING",
           "APP_VERSION_UNSUPPORTED",
           "FACE_CHECK_LIMIT",
@@ -21269,7 +21272,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21335,6 +21338,7 @@
         "x-error-codes": [
           "SECURITY_LINK_INVALID",
           "VALIDATION_FAILED",
+          "FEATURE_DISABLED",
           "APP_VERSION_UNSUPPORTED",
           "FACE_CHECK_LIMIT",
           "RATE_LIMITED",
@@ -21462,6 +21466,16 @@
           },
           "400": {
             "description": "Error codes: SECURITY_LINK_INVALID, VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FEATURE_DISABLED.",
             "content": {
               "application/json": {
                 "schema": {

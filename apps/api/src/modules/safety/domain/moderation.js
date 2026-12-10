@@ -23,6 +23,8 @@ const BLOCKED = new Set(BLOCKED_LABELS);
  * @typedef {object} ModerationFindings
  * @property {{ name: string, parent: string | null, confidence: number }[]} labels
  * @property {{ ageHigh: number | null }[]} faces  Empty when the age check is off.
+ * @property {string} [review]  Set by a provider that cannot judge the image itself
+ *   (`MODERATION_PROVIDER=manual`): the photo always goes to human review, never approval.
  */
 
 /**
@@ -40,7 +42,7 @@ const BLOCKED = new Set(BLOCKED_LABELS);
  * @param {ModerationThresholds} thresholds
  * @returns {{ verdict: 'approve' | 'reject' | 'review', reasons: string[] }}
  */
-export function judgeModeration({ labels, faces }, thresholds) {
+export function judgeModeration({ labels, faces, review }, thresholds) {
   const blocked = labels.filter((l) => BLOCKED.has(l.name) || BLOCKED.has(l.parent ?? ''));
   const describe = (/** @type {typeof labels[number]} */ l) =>
     `${l.name} ${Math.round(l.confidence)}%`;
@@ -53,5 +55,6 @@ export function judgeModeration({ labels, faces }, thresholds) {
   if (possibleMinors.length > 0) {
     reasons.push(`face estimated under ${thresholds.minorAge} (${possibleMinors.length})`);
   }
+  if (review) reasons.push(review);
   return reasons.length > 0 ? { verdict: 'review', reasons } : { verdict: 'approve', reasons: [] };
 }

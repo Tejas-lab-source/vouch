@@ -379,6 +379,7 @@ export const requestPhoneOtp = defineEndpoint({
     'RATE_LIMITED',
     'ACCOUNT_BANNED',
     'TEMPORARILY_UNAVAILABLE',
+    'FEATURE_DISABLED',
   ],
 });
 
