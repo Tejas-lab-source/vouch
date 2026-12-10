@@ -50,6 +50,9 @@ export function buildMediaDeps(ctx) {
         post_image: config.MEDIA_LIMIT_POST_IMAGE ?? 24,
         club_logo: config.MEDIA_LIMIT_CLUB_LOGO ?? 2,
         club_proof: config.MEDIA_LIMIT_CLUB_PROOF ?? 3,
+        // Phase 23 follow-up: open uploads per user for event covers and organiser documents.
+        event_cover: 6,
+        event_organiser_doc: 3,
       },
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
       uploadUrlTtlSeconds: config.UPLOAD_URL_TTL_SECONDS,

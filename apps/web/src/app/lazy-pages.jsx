@@ -102,7 +102,8 @@ function part(load, name) {
 export const ChatsPage = page(() => import('../pages/chats/ChatsPage.jsx'), 'ChatsPage');
 export const ChatPage = page(() => import('../pages/chat/ChatPage.jsx'), 'ChatPage');
 export const OnboardingPage = page(
-  () => import('../pages/onboarding/OnboardingPage.jsx'),
+  // The last screen shows the discoverability choice, in the search strings.
+  withStrings(['search'], () => import('../pages/onboarding/OnboardingPage.jsx')),
   'OnboardingPage',
 );
 export const SettingsPage = page(

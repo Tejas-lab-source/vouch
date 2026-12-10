@@ -323,6 +323,13 @@ h2.w-title {
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
+.w-event-cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+}
 .w-card__media {
   position: relative;
 }

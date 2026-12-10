@@ -16,7 +16,13 @@ import {
   sectionOf,
   significantChange,
 } from '../domain/rules.js';
-import { AAD, decodeCursor, encodeCursor } from './common.js';
+import {
+  AAD,
+  COVER_PENDING_NOTE,
+  COVER_REJECTED_NOTE,
+  decodeCursor,
+  encodeCursor,
+} from './common.js';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -89,7 +95,12 @@ export function makeEvents(deps, common) {
    * Validates an input against the catalog and the host. Returns what the row needs.
    * @param {any} user @param {any} host @param {any} input
    */
-  async function resolveInput(user, host, input) {
+  async function resolveInput(
+    user,
+    host,
+    input,
+    options = /** @type {{ currentCover?: string | null }} */ ({}),
+  ) {
     const [category, locality] = await read(async (/** @type {any} */ s) =>
       Promise.all([s.categories.find(input.category), s.localities.find(input.localityId)]),
     );
@@ -114,10 +125,8 @@ export function makeEvents(deps, common) {
     if (category.tier === 'private_venue' && input.venueType !== 'private') {
       throw new ServiceError('VALIDATION_FAILED', { message: 'This category is a private venue.' });
     }
-    if (input.coverUploadId) {
-      throw new ServiceError('VALIDATION_FAILED', {
-        message: 'Cover images are not available yet.',
-      });
+    if (input.coverUploadId && input.coverUploadId !== options.currentCover) {
+      await checkCoverUpload(user, input.coverUploadId);
     }
     const now = clock.now();
     const startsAt = new Date(input.startsAt);
@@ -130,6 +139,81 @@ export function makeEvents(deps, common) {
     }
     scanText(input);
     return { category, locality, startsAt, endsAt };
+  }
+
+  /**
+   * A cover must be the host's own confirmed `event_cover` upload that was not refused.
+   * @param {any} user @param {string} uploadId
+   */
+  async function checkCoverUpload(user, uploadId) {
+    const upload = await deps.media.uploadOf(uploadId);
+    if (!upload || upload.userId !== user.id || upload.purpose !== 'event_cover') {
+      throw new ServiceError('VALIDATION_FAILED', { message: 'Unknown cover image.' });
+    }
+    if (upload.status === 'pending' || upload.status === 'expired') {
+      throw new ServiceError('UPLOAD_NOT_UPLOADED');
+    }
+    if (upload.status === 'rejected') {
+      throw new ServiceError('VALIDATION_FAILED', { message: COVER_REJECTED_NOTE });
+    }
+  }
+
+  /**
+   * The cover columns and status of an event (in the writing transaction, under the cover's lock,
+   * so the check's consumer and this write never miss each other). Fail closed: until the photo
+   * check has passed, an event that would be live or queued waits in `pending_moderation`
+   * (`afterCover` says where it goes next); a live event being edited keeps its status but shows
+   * no cover until the new one passes.
+   * @param {any} stores @param {string | null} uploadId @param {'live' | 'pending_approval'} intended
+   * @param {string | null} note @param {{ keepLive?: boolean }} [options]
+   */
+  async function coverState(stores, uploadId, intended, note, options = {}) {
+    if (!uploadId) {
+      return {
+        coverUploadId: null,
+        coverKey400: null,
+        coverKey1080: null,
+        afterCover: null,
+        status: intended,
+        reviewNote: note,
+      };
+    }
+    await stores.covers.lock(uploadId);
+    const check = await stores.covers.find(uploadId);
+    if (check?.status === 'rejected') {
+      throw new ServiceError('VALIDATION_FAILED', { message: COVER_REJECTED_NOTE });
+    }
+    if (check?.status === 'approved') {
+      return {
+        coverUploadId: uploadId,
+        coverKey400: check.key400,
+        coverKey1080: check.key1080,
+        afterCover: null,
+        status: intended,
+        reviewNote: note,
+      };
+    }
+    const keepLive = Boolean(options.keepLive) && intended === 'live';
+    return {
+      coverUploadId: uploadId,
+      coverKey400: null,
+      coverKey1080: null,
+      afterCover: keepLive ? null : intended,
+      status: keepLive ? 'live' : 'pending_moderation',
+      reviewNote: note ?? (keepLive ? null : COVER_PENDING_NOTE),
+    };
+  }
+
+  /** Forgets a cover upload no event uses any more (best effort). @param {string} uploadId @param {string} userId */
+  async function releaseCover(uploadId, userId) {
+    try {
+      const used = await read((/** @type {any} */ s) => s.events.coverInUse(uploadId));
+      if (used) return;
+      await deps.media.releaseUpload(uploadId, userId);
+      await uow.run(({ stores }) => stores.covers.forget([uploadId]));
+    } catch (err) {
+      deps.logger.warn({ err: /** @type {any} */ (err)?.name }, 'event cover release failed');
+    }
   }
 
   /** @param {any} input @param {string} id */
@@ -218,7 +302,7 @@ export function makeEvents(deps, common) {
         flags: user.flags,
       });
       if (route === 'unavailable') throw new ServiceError('NOT_FOUND');
-      const live = route === 'auto_live' && verdict === 'pass';
+      const intended = route === 'auto_live' && verdict === 'pass' ? 'live' : 'pending_approval';
       const now = clock.now();
       const row = {
         id: input.eventId,
@@ -244,14 +328,17 @@ export function makeEvents(deps, common) {
         womenOnly: e.womenOnly,
         audience: e.audience,
         autoApprove: e.autoApprove,
-        coverUploadId: null,
-        status: live ? 'live' : 'pending_approval',
-        reviewNote: verdict === 'hold' ? 'Held for a text check.' : null,
-        approvedBy: live ? 'auto' : null,
         createdAt: now,
       };
-      await uow.run(async ({ stores, emit }) => {
-        await stores.events.insert(row);
+      const live = await uow.run(async ({ stores, emit }) => {
+        const cover = await coverState(
+          stores,
+          e.coverUploadId ?? null,
+          intended,
+          verdict === 'hold' ? 'Held for a text check.' : null,
+        );
+        const isLive = cover.status === 'live';
+        await stores.events.insert({ ...row, ...cover, approvedBy: isLive ? 'auto' : null });
         await emit(eventCreated, {
           eventId: row.id,
           hostId: user.id,
@@ -260,7 +347,7 @@ export function makeEvents(deps, common) {
           startsAt: startsAt.toISOString(),
           createdAt: now.toISOString(),
         });
-        if (live) {
+        if (isLive) {
           await emit(eventApproved, {
             eventId: row.id,
             hostId: user.id,
@@ -269,6 +356,7 @@ export function makeEvents(deps, common) {
             at: now.toISOString(),
           });
         }
+        return isLive;
       });
       metrics.count('vouch_events_created_total', 'Events created.', {
         tier: row.tier,
@@ -300,7 +388,9 @@ export function makeEvents(deps, common) {
       if (e.category !== before.category) {
         throw new ServiceError('VALIDATION_FAILED', { message: 'The category cannot change.' });
       }
-      const { category, locality, startsAt, endsAt } = await resolveInput(user, host, e);
+      const { category, locality, startsAt, endsAt } = await resolveInput(user, host, e, {
+        currentCover: before.coverUploadId,
+      });
       const verdict = await moderate(user.collegeId, e);
       const approved = await read((/** @type {any} */ s) => s.joins.countApproved(before.id));
       if (e.capacity < approved) {
@@ -327,9 +417,22 @@ export function makeEvents(deps, common) {
       });
       // Edits re-run moderation. A low-risk event past probation stays live on a clean pass;
       // anything else (a hold, a high-risk tier, a probation host) goes back to an admin.
-      const stayLive = route === 'auto_live' && verdict === 'pass' && before.status === 'live';
+      const wasLive =
+        before.status === 'live' ||
+        (before.status === 'pending_moderation' && before.afterCover === 'live');
+      const stayLive = route === 'auto_live' && verdict === 'pass' && wasLive;
       const now = clock.now();
+      // Left out on an edit: the current cover stays.
+      const coverId =
+        e.coverUploadId === undefined ? (before.coverUploadId ?? null) : e.coverUploadId;
       const notifyIds = await uow.run(async ({ stores }) => {
+        const cover = await coverState(
+          stores,
+          coverId,
+          stayLive ? 'live' : 'pending_approval',
+          verdict === 'hold' ? 'Held for a text check.' : null,
+          { keepLive: before.status === 'live' },
+        );
         await stores.events.update(before.id, {
           title: e.title,
           description: e.description,
@@ -349,9 +452,8 @@ export function makeEvents(deps, common) {
           womenOnly: e.womenOnly,
           audience: e.audience,
           autoApprove: e.autoApprove,
-          status: stayLive ? 'live' : 'pending_approval',
-          reviewNote: verdict === 'hold' ? 'Held for a text check.' : null,
-          approvedBy: stayLive ? before.approvedBy : null,
+          ...cover,
+          approvedBy: cover.status === 'live' ? before.approvedBy : null,
           addressPurgedAt: null,
           updatedAt: now,
         });
@@ -359,6 +461,9 @@ export function makeEvents(deps, common) {
           ? (await stores.joins.approvedOf(before.id)).map((/** @type {any} */ j) => j.userId)
           : [];
       });
+      if (before.coverUploadId && before.coverUploadId !== coverId) {
+        await releaseCover(before.coverUploadId, user.id);
+      }
       await notifyAll(notifyIds, 'event_changed', before.id, `${before.id}:${now.getTime()}`);
       const fresh = await read((/** @type {any} */ s) => s.events.find(before.id));
       return detailOf(user, fresh);

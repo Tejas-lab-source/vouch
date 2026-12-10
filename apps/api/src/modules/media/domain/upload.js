@@ -21,15 +21,36 @@ export const PHOTO_CACHE_CONTROL = 'public, max-age=31536000, immutable';
  * client and row. Post images and club logos are public like profile photos but under their
  * own prefix; a club proof is private, sealed by clubs and never processed or published.
  */
-export const PURPOSES = Object.freeze(['profile_photo', 'post_image', 'club_logo', 'club_proof']);
+export const PURPOSES = Object.freeze([
+  'profile_photo',
+  'post_image',
+  'club_logo',
+  'club_proof',
+  'event_cover',
+  'event_organiser_doc',
+]);
 
-/** @typedef {'profile_photo' | 'post_image' | 'club_logo' | 'club_proof'} UploadPurpose */
+/**
+ * Phase 23 follow-up: `event_cover` is public like a club logo, under `events/`;
+ * `event_organiser_doc` is private like a club proof (sealed by events, never processed).
+ * @typedef {'profile_photo' | 'post_image' | 'club_logo' | 'club_proof' | 'event_cover' | 'event_organiser_doc'} UploadPurpose
+ */
+
+/** Purposes that are private documents: never processed, published or emitted. */
+const PRIVATE_DOCUMENTS = new Map([
+  ['club_proof', 'verification/club-proof'],
+  ['event_organiser_doc', 'verification/event-organiser'],
+]);
+
+/** @param {UploadPurpose | undefined} purpose */
+export const isPrivateDocument = (purpose) => PRIVATE_DOCUMENTS.has(purpose ?? 'profile_photo');
 
 /** The public prefix of each published purpose (the CDN serves exactly these). */
 const PUBLIC_PREFIX = new Map([
   ['profile_photo', 'photos'],
   ['post_image', 'posts'],
   ['club_logo', 'clubs'],
+  ['event_cover', 'events'],
 ]);
 
 /** @param {UploadPurpose} purpose */
@@ -58,6 +79,12 @@ export const keys = Object.freeze({
     `${PUBLIC_PREFIX.get(purpose) ?? 'photos'}/${photoKey}/${photoId}_${widthOf(variant)}.webp`,
   /** @param {string} uploadId  A club proof's private upload (Phase 15B). */
   proof: (uploadId) => `verification/club-proof/${uploadId}`,
+  /**
+   * A private document's upload: a club proof or an event organiser document.
+   * @param {string} uploadId @param {UploadPurpose} purpose
+   */
+  document: (uploadId, purpose) =>
+    `${PRIVATE_DOCUMENTS.get(purpose) ?? 'verification/club-proof'}/${uploadId}`,
 });
 
 /**
@@ -67,7 +94,7 @@ export const keys = Object.freeze({
  */
 export function objectsOf(upload) {
   const purpose = upload.purpose ?? 'profile_photo';
-  if (purpose === 'club_proof') return [keys.proof(upload.id)];
+  if (isPrivateDocument(purpose)) return [keys.document(upload.id, purpose)];
   return [
     keys.raw(upload.id),
     ...VARIANT_NAMES.map((v) => keys.staging(upload.id, v)),
@@ -91,6 +118,7 @@ export const DELETABLE_PREFIXES = Object.freeze([
   'private-photos/',
   'posts/',
   'clubs/',
+  'events/',
   'uploads/',
   'review/',
   'verification/',
@@ -98,7 +126,7 @@ export const DELETABLE_PREFIXES = Object.freeze([
 
 /**
  * Phase 20 (ADR 0082): the hidden photos of private profiles. Never served by the CDN (its rule
- * is `photos/*`, `posts/*`, `clubs/*`), only through short-lived signed URLs.
+ * is `photos/*`, `posts/*`, `clubs/*`, `events/*`), only through short-lived signed URLs.
  */
 export const PRIVATE_PHOTO_PREFIX = 'private-photos/';
 

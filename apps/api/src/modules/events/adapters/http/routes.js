@@ -4,6 +4,7 @@ import {
   cancelEvent,
   cancelJoin,
   createEvent,
+  createEventUpload,
   decideJoinRequests,
   getEvent,
   getEventAddress,
@@ -54,6 +55,12 @@ export function eventsRoutes(h) {
     route(getEventsConfig, () => ({}), h.config);
     route(getEventHost, () => ({}), h.getHost);
     route(applyAsHost, (r) => r.body, h.apply);
+    app.route(
+      contractRoute(createEventUpload, async (request, reply) => {
+        reply.code(201);
+        return h.createUpload(request.body, contextOf(request));
+      }),
+    );
     route(getEventSettings, () => ({}), h.getSettings);
     route(putEventSettings, (r) => r.body, h.putSettings);
     // `/v1/events/mine` is registered before `/v1/events/:eventId` (the router prefers static).

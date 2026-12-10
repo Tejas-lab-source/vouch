@@ -675,6 +675,7 @@ export const EnvSchema = z
     EVENTS_REPORTS_PER_DAY: z.coerce.number().int().min(1).max(100).default(10),
     EVENTS_FEED_PER_PAGE: z.coerce.number().int().min(0).max(5).default(2),
     EVENTS_ARCHIVE_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+    EVENTS_DOCUMENT_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     EVENTS_RATING_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     EVENTS_REMINDER_HOURS: z.coerce.number().int().min(1).max(48).default(2),
     EVENTS_PAUSE_UPHELD_REPORTS: z.coerce.number().int().min(1).max(20).default(2),

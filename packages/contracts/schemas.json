@@ -27668,6 +27668,7 @@
         "FEATURE_RESTRICTED",
         "CONFLICT",
         "EVENT_HOST_INELIGIBLE",
+        "UPLOAD_NOT_UPLOADED",
         "APP_VERSION_UNSUPPORTED",
         "RATE_LIMITED",
         "INTERNAL"
@@ -27827,6 +27828,129 @@
           "decisionReason",
           "createdAt",
           "decidedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "createEventUpload": {
+      "module": "events",
+      "method": "POST",
+      "path": "/v1/events/uploads",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 201,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "EVENT_HOST_REQUIRED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "EVENT_HOST_INELIGIBLE",
+        "PHOTO_LIMIT_REACHED",
+        "FILE_TOO_LARGE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "purpose": {
+              "type": "string",
+              "enum": [
+                "event_cover",
+                "event_organiser_doc"
+              ]
+            },
+            "file": {
+              "type": "object",
+              "properties": {
+                "contentType": {
+                  "type": "string",
+                  "enum": [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                  ]
+                },
+                "sizeBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10485760
+                }
+              },
+              "required": [
+                "contentType",
+                "sizeBytes"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "purpose",
+            "file"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "method": {
+            "type": "string",
+            "const": "PUT"
+          },
+          "headers": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "uploadId",
+          "url",
+          "method",
+          "headers",
+          "expiresAt"
         ],
         "additionalProperties": false
       }
@@ -29163,6 +29287,7 @@
                   "type": "boolean"
                 },
                 "coverUploadId": {
+                  "description": "A confirmed `event_cover` upload (`POST /v1/events/uploads`). Null removes the cover; left out on an edit, the current cover stays.",
                   "anyOf": [
                     {
                       "type": "string",
@@ -29192,8 +29317,7 @@
                 "minAge",
                 "womenOnly",
                 "audience",
-                "autoApprove",
-                "coverUploadId"
+                "autoApprove"
               ],
               "additionalProperties": false
             }
@@ -29577,6 +29701,7 @@
         "FORBIDDEN",
         "NOT_FOUND",
         "EVENT_NOT_EDITABLE",
+        "UPLOAD_NOT_UPLOADED",
         "EVENT_TEXT_REJECTED",
         "APP_VERSION_UNSUPPORTED",
         "RATE_LIMITED",
@@ -29729,6 +29854,7 @@
                   "type": "boolean"
                 },
                 "coverUploadId": {
+                  "description": "A confirmed `event_cover` upload (`POST /v1/events/uploads`). Null removes the cover; left out on an edit, the current cover stays.",
                   "anyOf": [
                     {
                       "type": "string",
@@ -29758,8 +29884,7 @@
                 "minAge",
                 "womenOnly",
                 "audience",
-                "autoApprove",
-                "coverUploadId"
+                "autoApprove"
               ],
               "additionalProperties": false
             }
@@ -32191,6 +32316,92 @@
           "createdAt",
           "decidedAt",
           "decisionReason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminGetHostApplicationDocument": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/events/host-applications/{id}/document",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "contentType": {
+                    "type": "string",
+                    "enum": [
+                      "image/jpeg",
+                      "image/png",
+                      "image/webp"
+                    ]
+                  },
+                  "base64": {
+                    "type": "string",
+                    "maxLength": 16000000
+                  }
+                },
+                "required": [
+                  "contentType",
+                  "base64"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "document"
         ],
         "additionalProperties": false
       }
@@ -54225,7 +54436,8 @@
               "profile_photo",
               "post_image",
               "club_logo",
-              "club_proof"
+              "club_proof",
+              "event_cover"
             ]
           }
         },
@@ -54291,7 +54503,8 @@
               "profile_photo",
               "post_image",
               "club_logo",
-              "club_proof"
+              "club_proof",
+              "event_cover"
             ]
           }
         },
@@ -54354,7 +54567,8 @@
               "profile_photo",
               "post_image",
               "club_logo",
-              "club_proof"
+              "club_proof",
+              "event_cover"
             ]
           }
         },

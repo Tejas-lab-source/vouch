@@ -1,5 +1,11 @@
 // @ts-check
-import { codeKey, useApplyAsHost, useEventHost, useEventsConfig } from '@vouch/features-core';
+import {
+  codeKey,
+  useApplyAsHost,
+  useEventHost,
+  useEventsConfig,
+  useEventUpload,
+} from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
 import { Button, Input } from '@vouch/ui-web';
 import { useState } from 'react';
@@ -20,6 +26,8 @@ export function HostApply({ onBack }) {
   const [picked, setPicked] = useState(/** @type {string[]} */ ([]));
   const [org, setOrg] = useState({ name: '', contact: '', registration: '' });
   const [accepted, setAccepted] = useState(false);
+  const upload = useEventUpload();
+  const [doc, setDoc] = useState(/** @type {File | null} */ (null));
   const data = host.data;
   if (!data) return <p>{t('events.loading')}</p>;
   const app = data.application;
@@ -43,7 +51,16 @@ export function HostApply({ onBack }) {
     bio.trim() &&
     picked.length > 0 &&
     (hostType === 'student_host' || (org.name.trim() && org.contact.trim()));
-  const submit = () =>
+  const submit = async () => {
+    // The document goes to private storage first; only its upload id travels with the form.
+    let documentUploadId;
+    if (hostType === 'verified_organiser' && doc) {
+      try {
+        documentUploadId = await upload.mutateAsync({ purpose: 'event_organiser_doc', file: doc });
+      } catch {
+        return;
+      }
+    }
     apply.mutate(
       /** @type {any} */ ({
         hostType,
@@ -57,11 +74,13 @@ export function HostApply({ onBack }) {
                 name: org.name.trim(),
                 contact: org.contact.trim(),
                 ...(org.registration.trim() ? { registration: org.registration.trim() } : {}),
+                ...(documentUploadId ? { documentUploadId } : {}),
               },
             }
           : {}),
       }),
     );
+  };
 
   return (
     <div className="w-stack">
@@ -91,7 +110,7 @@ export function HostApply({ onBack }) {
           className="w-stack"
           onSubmit={(e) => {
             e.preventDefault();
-            if (ready) submit();
+            if (ready) void submit();
           }}
         >
           <fieldset className="w-fieldset">
@@ -159,6 +178,16 @@ export function HostApply({ onBack }) {
                 value={org.registration}
                 onChange={(e) => setOrg({ ...org, registration: e.target.value })}
               />
+              <label className="w-stack">
+                {t('events.apply.doc')}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setDoc(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <p className="w-muted">{t('events.apply.docHelp')}</p>
+              {upload.isError ? <p role="alert">{t('events.apply.docFailed')}</p> : null}
             </>
           ) : null}
           <p className="w-muted">{t('events.apply.agreementDraft')}</p>
@@ -171,7 +200,7 @@ export function HostApply({ onBack }) {
             {t('events.apply.agreement', { version: data.agreementVersion })}
           </label>
           {apply.isError ? <p role="alert">{t('events.apply.error')}</p> : null}
-          <Button type="submit" disabled={!ready} loading={apply.isPending}>
+          <Button type="submit" disabled={!ready} loading={apply.isPending || upload.isPending}>
             {t('events.apply.submit')}
           </Button>
         </form>

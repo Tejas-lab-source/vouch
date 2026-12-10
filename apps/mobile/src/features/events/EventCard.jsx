@@ -2,7 +2,7 @@
 import { codeKey, costText, eventStatusKey } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
 import { Card, Chip, Text, useTheme } from '@vouch/ui-native';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
 /**
  * One event in a list: title, when, area and city (never an address), cost, who is going.
@@ -20,6 +20,14 @@ export function EventCard({ event, onOpen }) {
         onPress={() => onOpen(event.eventId)}
         style={{ gap: space[2], minHeight: minTouchTarget }}
       >
+        {event.coverUrl ? (
+          <Image
+            source={{ uri: event.coverUrl }}
+            accessibilityIgnoresInvertColors
+            accessibilityLabel={t('events.card.cover')}
+            style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12 }}
+          />
+        ) : null}
         <Text variant="h2">{`${event.emoji} ${event.title}`}</Text>
         <Text muted>
           {`${new Date(event.startsAt).toLocaleString()} · ${t('events.card.where', { area: event.area, city: event.city })}`}

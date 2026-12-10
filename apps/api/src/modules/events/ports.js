@@ -10,6 +10,7 @@
  * @property {number} probationEvents @property {number} minAccountAgeDays @property {number} goodStandingDays
  * @property {number} createPerDay @property {number} joinPerDay @property {number} reportsPerDay
  * @property {number} feedPerPage @property {number} archiveDays @property {number} ratingDays
+ * @property {number} documentRetentionDays  EVENTS_DOCUMENT_RETENTION_DAYS (organiser documents)
  * @property {number} reminderHours @property {number} pauseUpheldReports @property {number} pauseWindowDays
  * @property {number} pauseMinRating @property {number} pauseMinRatings
  * @property {string} emergencyNumbers @property {string} agreementVersion

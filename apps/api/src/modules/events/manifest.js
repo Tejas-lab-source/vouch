@@ -47,6 +47,9 @@ export default defineModule({
     'user.deleted.v1': consumer((c) => c.onUserDeleted),
     'feature.restricted.v1': consumer((c) => c.onFeatureRestricted),
     'feature.restriction_lifted.v1': consumer((c) => c.onFeatureLifted),
+    // Event covers (follow-up): the media photo check's outcome, in the consumer's transaction.
+    'photo.approved.v1': consumer((c) => (p, ctx) => c.onCover(p, 'approved', ctx)),
+    'photo.rejected.v1': consumer((c) => (p, ctx) => c.onCover(p, 'rejected', ctx)),
   },
   jobs: {
     queue: 'bulk',

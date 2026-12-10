@@ -97,6 +97,11 @@ open this long after the end), `EVENTS_ADDRESS_PURGE_HOURS` 48 (sealed address e
 - Ratings, reports, host decisions and the address access log are kept (safety). The access log holds no address.
 - Reminders go out `EVENTS_REMINDER_HOURS` before the start to approved guests and the host. Push text never contains
   the address; it only asks the guest to open the app.
+- Organiser documents (sealed, private `verification/event-organiser/`) are deleted `EVENTS_DOCUMENT_RETENTION_DAYS` (30)
+  after the application is approved or declined, and at once on account deletion. Each staff view is in
+  `platform.pii_access_log` (purpose `event_host_review`) and the audit log.
+- Event covers live under the public `events/` prefix (EXIF-free WebP) only after the photo check passes. A cover
+  stuck in review keeps its event in `pending_moderation`: work the photo review queue. A replaced cover is deleted.
 - Account deletion cancels the person's upcoming hosted events (guests are told) and erases their personal event data
   (joins, settings, applications). Ratings stay without the rater's name.
 

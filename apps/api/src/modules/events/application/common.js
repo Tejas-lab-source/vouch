@@ -10,7 +10,12 @@ export const AAD = Object.freeze({
   contact: (/** @type {string} */ id) => `events.application.contact:${id}`,
   registration: (/** @type {string} */ id) => `events.application.registration:${id}`,
   trusted: (/** @type {string} */ userId) => `events.trusted_contact:${userId}`,
+  document: (/** @type {string} */ id) => `events.application.document:${id}`,
 });
+
+/** What a host sees while an event waits for its cover check, and after a cover is refused. */
+export const COVER_PENDING_NOTE = 'Waiting for the cover image check.';
+export const COVER_REJECTED_NOTE = 'The cover image was not accepted. Choose another one.';
 
 /** base64url JSON cursor. */
 export const encodeCursor = (/** @type {unknown} */ value) =>

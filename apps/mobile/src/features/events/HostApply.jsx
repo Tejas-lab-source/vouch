@@ -1,10 +1,17 @@
 // @ts-check
-import { codeKey, useApplyAsHost, useEventHost, useEventsConfig } from '@vouch/features-core';
+import {
+  codeKey,
+  useApplyAsHost,
+  useEventHost,
+  useEventsConfig,
+  useEventUpload,
+} from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
 import { Button, Input, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
+import { pickImage } from './pick-image.js';
 
 /**
  * Becoming a host: status, what is still missing, and the application (the agreement version is
@@ -23,6 +30,8 @@ export function HostApply({ onBack }) {
   const [picked, setPicked] = useState(/** @type {string[]} */ ([]));
   const [org, setOrg] = useState({ name: '', contact: '', registration: '' });
   const [accepted, setAccepted] = useState(false);
+  const upload = useEventUpload();
+  const [doc, setDoc] = useState(/** @type {any} */ (null));
   const data = host.data;
   if (!data) return <Text>{t('events.loading')}</Text>;
   const app = data.application;
@@ -45,7 +54,16 @@ export function HostApply({ onBack }) {
     bio.trim() &&
     picked.length > 0 &&
     (hostType === 'student_host' || (org.name.trim() && org.contact.trim()));
-  const submit = () =>
+  const submit = async () => {
+    // The document goes to private storage first; only its upload id travels with the form.
+    let documentUploadId;
+    if (hostType === 'verified_organiser' && doc) {
+      try {
+        documentUploadId = await upload.mutateAsync({ purpose: 'event_organiser_doc', file: doc });
+      } catch {
+        return;
+      }
+    }
     apply.mutate(
       /** @type {any} */ ({
         hostType,
@@ -59,11 +77,13 @@ export function HostApply({ onBack }) {
                 name: org.name.trim(),
                 contact: org.contact.trim(),
                 ...(org.registration.trim() ? { registration: org.registration.trim() } : {}),
+                ...(documentUploadId ? { documentUploadId } : {}),
               },
             }
           : {}),
       }),
     );
+  };
   return (
     <View style={{ gap: space[3] }}>
       <Text variant="h1">{t('events.apply.title')}</Text>
@@ -143,6 +163,16 @@ export function HostApply({ onBack }) {
                 value={org.registration}
                 onChangeText={(v) => setOrg({ ...org, registration: v })}
               />
+              <Button
+                variant="secondary"
+                title={t('events.apply.doc')}
+                onPress={() => void pickImage().then((file) => file && setDoc(file))}
+              />
+              {doc ? <Text>{t('events.apply.docChosen')}</Text> : null}
+              <Text muted>{t('events.apply.docHelp')}</Text>
+              {upload.isError ? (
+                <Text accessibilityRole="alert">{t('events.apply.docFailed')}</Text>
+              ) : null}
             </>
           ) : null}
           <Text muted>{t('events.apply.agreementDraft')}</Text>
@@ -157,8 +187,8 @@ export function HostApply({ onBack }) {
           <Button
             title={t('events.apply.submit')}
             disabled={!ready}
-            loading={apply.isPending}
-            onPress={submit}
+            loading={apply.isPending || upload.isPending}
+            onPress={() => void submit()}
           />
         </View>
       ) : null}

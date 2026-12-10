@@ -12,6 +12,16 @@ export function EventCard({ event, onOpen }) {
   const status = eventStatusKey(event.status);
   return (
     <li className="w-card w-stack">
+      {event.coverUrl ? (
+        <img
+          src={event.coverUrl}
+          alt=""
+          className="w-event-cover"
+          loading="lazy"
+          width={400}
+          height={225}
+        />
+      ) : null}
       <h3 className="w-subtitle">
         <button
           type="button"

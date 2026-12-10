@@ -4,6 +4,7 @@ import {
   cancelEvent,
   cancelEventJoin,
   createEvent,
+  createEventUpload,
   decideEventJoinRequests,
   getEvent,
   getEventAddress,
@@ -25,6 +26,7 @@ import {
   updateEvent,
 } from '@vouch/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { uploadClubImage } from '../clubs/index.js';
 import { useFlags, useServices } from '../react.jsx';
 
 /**
@@ -176,7 +178,8 @@ export function blankEventForm(seed = {}) {
     womenOnly: false,
     audience: /** @type {'my_college' | 'all'} */ ('my_college'),
     autoApprove: false,
-    coverUploadId: null,
+    /** Null: no cover; undefined (an edit): keep the current one. */
+    coverUploadId: /** @type {string | null | undefined} */ (null),
   };
 }
 
@@ -283,6 +286,28 @@ export function trustedContactProblem({ name, contact }) {
     return 'events.settings.trusted.badContact';
   }
   return null;
+}
+
+/**
+ * Uploads an event cover (hosts) or an organiser document (Verified Organiser applications):
+ * create, PUT, confirm, through the same media pipeline as photos. A cover is checked before the
+ * event can go live; a document is private (staff only). Returns the upload id.
+ */
+export function useEventUpload() {
+  const { client, photoIo } = useServices();
+  return useMutation({
+    /** @param {{ purpose: 'event_cover' | 'event_organiser_doc', file: any, onProgress?: (f: number) => void }} input */
+    mutationFn: ({ purpose, file, onProgress }) => {
+      if (!photoIo) throw new Error('no photo io');
+      return uploadClubImage({
+        client,
+        io: photoIo,
+        file,
+        onProgress,
+        create: (f) => createEventUpload(client, { body: { purpose, file: f } }),
+      });
+    },
+  });
 }
 
 /** Applies to host. */

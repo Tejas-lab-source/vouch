@@ -8,10 +8,11 @@ const ObjectKey = z.string().min(1).max(300);
 
 /**
  * Phase 15B (ADR 0040): what the upload is for. Absent means a profile photo, so old payloads
- * and consumers are unchanged; profiles ignores every other purpose.
+ * and consumers are unchanged; profiles ignores every other purpose. Phase 23 follow-up (additive):
+ * `event_cover`, which only events consumes. Private documents are never emitted.
  */
 const Purpose = z
-  .enum(['profile_photo', 'post_image', 'club_logo', 'club_proof'])
+  .enum(['profile_photo', 'post_image', 'club_logo', 'club_proof', 'event_cover'])
   .optional()
   .describe('Absent = profile_photo.');
 

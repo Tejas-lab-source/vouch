@@ -1,6 +1,12 @@
 // @ts-check
 import { photoUploaded, ServiceError } from '@vouch/contracts';
-import { countsTowardLimit, judgeConfirm, keys, objectsOf } from '../domain/upload.js';
+import {
+  countsTowardLimit,
+  isPrivateDocument,
+  judgeConfirm,
+  keys,
+  objectsOf,
+} from '../domain/upload.js';
 
 /** @typedef {import('../domain/upload.js').UploadPurpose} UploadPurpose */
 
@@ -32,7 +38,7 @@ export function makeUploadUseCases(deps) {
     if (sizeBytes > settings.uploadMaxBytes) throw new ServiceError('FILE_TOO_LARGE');
     const now = clock.now();
     const id = newId();
-    const rawKey = purpose === 'club_proof' ? keys.proof(id) : keys.raw(id);
+    const rawKey = isPrivateDocument(purpose) ? keys.document(id, purpose) : keys.raw(id);
 
     await uow.run(async ({ tx, stores }) => {
       // Serialise this user's presigns so two parallel requests cannot both pass the limit.
@@ -99,8 +105,9 @@ export function makeUploadUseCases(deps) {
 
         const at = clock.now();
         await stores.uploads.markUploaded(upload.id, at);
-        // A club proof is never processed or published: clubs reads and seals it (ADR 0040).
-        if (upload.purpose === 'club_proof') {
+        // A private document (club proof, event organiser document) is never processed or
+        // published: its module reads and seals it (ADR 0040).
+        if (isPrivateDocument(upload.purpose)) {
           return { uploadId: upload.id, status: /** @type {const} */ ('processing') };
         }
         await emit(photoUploaded, {
@@ -136,14 +143,16 @@ export function makeUploadUseCases(deps) {
   }
 
   /**
-   * Phase 15B (ADR 0040): a confirmed club proof's bytes, read once; the upload row and its
-   * private object are then deleted (clubs stores it sealed).
+   * Phase 15B (ADR 0040): a confirmed private document's bytes (a club proof, or since the Phase
+   * 23 follow-up an event organiser document), read once; the upload row and its private object
+   * are then deleted (the owning module stores it sealed).
    * @param {string} uploadId @param {string} userId
+   * @param {'club_proof' | 'event_organiser_doc'} [purpose]
    * @returns {Promise<Buffer | null>}
    */
-  async function takeProof(uploadId, userId) {
+  async function takeProof(uploadId, userId, purpose = 'club_proof') {
     const row = await deps.read((stores) => stores.uploads.findForUser(uploadId, userId));
-    if (!row || row.purpose !== 'club_proof' || row.status !== 'uploaded') return null;
+    if (!row || row.purpose !== purpose || row.status !== 'uploaded') return null;
     const bytes = await storage.read(row.rawKey, row.maxBytes);
     await uow.run(({ stores }) => stores.uploads.remove(row.id));
     await storage.remove(objectsOf(row));

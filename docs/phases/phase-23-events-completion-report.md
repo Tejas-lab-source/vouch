@@ -63,7 +63,7 @@ Chosen on the safer/more private side:
 
 - Hindi strings need native-speaker review; legal drafts need lawyer review.
 - No payment handling by design; hosts and guests settle between themselves.
-- Cover/organiser document upload, deep links and calendar export are not built.
+- Deep links and calendar export are not built. (Cover and organiser-document uploads were added in the follow-up below.)
 - k6 was not run against a real environment; in-process p95 only.
 - Moderation quality depends on the shared text filters; novel phrasing can slip through (reports and admin review are the backstop).
 
@@ -71,4 +71,28 @@ Chosen on the safer/more private side:
 
 1. `events.v1`: native Hindi review; lawyer review of `docs/legal/events-legal-drafts.md` (Host Agreement, guidelines) and decide on a privacy-notice version bump; seed localities; run `load/k6/events.js` on staging; enable for an allowlist, watch the dashboard and alerts (`docs/runbooks/events.md`), then widen.
 2. `events.private_venues`: staff rota for the approval queue (high-risk first); confirm address-purge job and access-log retention; legal sign-off on private-venue liability wording; enable only after `events.v1` is stable.
-3. `events.trips`: organiser-document process decided (uploads are not built yet); legal review of trip terms; enable last.
+3. `events.trips`: organiser-document uploads exist (follow-up below); confirm the 30-day document retention with the lawyer; legal review of trip terms; enable last.
+
+## Follow-up run (after approval)
+
+1. **Event cover images.** `POST /v1/events/uploads` (purpose `event_cover`, hosts only) reuses the media upload and
+   photo-check pipeline (EXIF stripped, WebP variants under the public `events/` prefix, content check, human review
+   holds). An event with an unchecked cover waits in `pending_moderation` and is never listed; it moves on only when
+   `photo.approved.v1` arrives. A rejected or failed check (fail closed) sends it back as `changes_requested` with a
+   note. A live event that changes its cover stays live with no cover until the new one passes. Web and mobile forms,
+   cards and detail show the cover; tests in `apps/api/test/modules/events/media.integration.test.js` and the clients.
+2. **Organiser documents.** Same upload route (purpose `event_organiser_doc`): private, never processed or served; the
+   application reads it once, seals it (`pii-crypto`, AAD per application) to `verification/event-organiser/{id}.enc`.
+   Staff see it only through `GET /v1/admin/events/host-applications/{id}/document` (moderator+), logged in
+   `platform.pii_access_log` (`event_host_review`) and the audit log; the admin Host applications panel has a
+   "Show the organiser document (logged)" button. Deleted `EVENTS_DOCUMENT_RETENTION_DAYS` (30) after an
+   approve/decline decision, and at once on account deletion. Images only (JPEG, PNG, WebP), like club proofs.
+3. **Trusted contact editing** in Settings → Events (web and mobile, English and Hindi), checked on the client
+   (phone or email) and kept sealed on the server.
+4. **Bundle headroom.** Each feature's pages, settings rows, chat-game parts and strings load with the feature:
+   initial web JS **198.2 KB → 178.1 KB** gzipped (budget 200 KB, target ≤ 185 KB).
+
+Assumptions: a cover check that never finishes keeps the event held (fail closed); `coverUploadId` left out on an
+edit keeps the current cover (null removes it); document retention 30 days after the final decision (a lawyer should
+confirm, `[30]` in the legal draft). **Owner action:** add `events/*` to the CDN WAF allow rule
+(`docs/infrastructure.md`) before covers are used in production.

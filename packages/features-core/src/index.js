@@ -291,6 +291,7 @@ export {
   MY_EVENT_ROLES,
   newEventId,
   useApplyAsHost,
+  useEventUpload,
   useCancelEvent,
   useCancelJoin,
   useCreateEvent,

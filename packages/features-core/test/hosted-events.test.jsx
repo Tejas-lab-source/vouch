@@ -1,6 +1,6 @@
 // @ts-check
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   blankEventForm,
   codeKey,
@@ -13,6 +13,7 @@ import {
   sharePlanText,
   trustedContactProblem,
   useEventAddress,
+  useEventUpload,
   useRequestJoin,
   useUpdateEventSettings,
 } from '../src/index.js';
@@ -145,5 +146,50 @@ describe('hosted events client rules (Phase 23)', () => {
       await result.current.mutateAsync({ trustedContact: null });
     });
     expect(api.calls[2]?.body).toEqual({ hideFromFeed: false, trustedContact: null });
+  });
+
+  it('uploads a cover through the media pipeline: create, put, confirm', async () => {
+    const upload = '01936f3e-8a4b-7c2d-9e1f-000000000399';
+    const api = fakeApi({
+      'POST /v1/events/uploads': (body) => [
+        201,
+        {
+          uploadId: upload,
+          url: 'http://s3/u',
+          method: 'PUT',
+          headers: { 'content-type': body.file.contentType },
+          expiresAt: '2026-12-31T10:00:00Z',
+        },
+      ],
+      'POST /v1/media/uploads/:id/confirm': () => [202, { uploadId: upload, status: 'processing' }],
+    });
+    const io = {
+      prepare: vi.fn(async () => ({
+        body: 'b',
+        contentType: /** @type {const} */ ('image/jpeg'),
+        sizeBytes: 3,
+      })),
+      put: vi.fn(async () => {}),
+    };
+    const { Wrapper } = wrapper(api, { photoIo: io });
+    const { result } = renderHook(() => useEventUpload(), { wrapper: Wrapper });
+    let id;
+    await act(async () => {
+      id = await result.current.mutateAsync({ purpose: 'event_cover', file: {} });
+    });
+    expect(id).toBe(upload);
+    expect(api.calls[0]?.body).toEqual({
+      purpose: 'event_cover',
+      file: { contentType: 'image/jpeg', sizeBytes: 3 },
+    });
+    expect(io.put).toHaveBeenCalledOnce();
+    expect(api.count('POST /v1/media/uploads/:id/confirm')).toBe(1);
+  });
+
+  it('a new form has no cover; an edit leaves the cover out so the current one stays', () => {
+    expect(blankEventForm().coverUploadId).toBeNull();
+    expect(
+      JSON.parse(JSON.stringify({ ...blankEventForm(), coverUploadId: undefined })),
+    ).not.toHaveProperty('coverUploadId');
   });
 });

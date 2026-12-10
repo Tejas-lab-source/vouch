@@ -176,6 +176,9 @@ export function EventDetail({ eventId, onBack, onManage, onEdit }) {
       <Button variant="ghost" onClick={onBack}>
         {t('events.back')}
       </Button>
+      {e.coverUrl ? (
+        <img src={e.coverUrl} alt="" className="w-event-cover" width={1080} height={608} />
+      ) : null}
       <h1 className="w-title">
         <span aria-hidden="true">{e.emoji} </span>
         {e.title}

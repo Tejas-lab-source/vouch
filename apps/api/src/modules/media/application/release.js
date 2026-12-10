@@ -2,6 +2,9 @@
 import { ServiceError } from '@vouch/contracts';
 import { DELETABLE_PREFIXES, objectsOf } from '../domain/upload.js';
 
+/** Purposes deleted with the account by media itself (the rest belong to a club). */
+const USERS_OWN = new Set(['profile_photo', 'club_proof', 'event_cover', 'event_organiser_doc']);
+
 /**
  * Removing media: a photo the user deleted, raw object keys given by profiles, and everything
  * of a deleted account. All of it is idempotent.
@@ -42,9 +45,10 @@ export function makeRelease({ uow, storage }) {
    * @param {import('../ports.js').MediaStores} stores
    */
   async function eraseUser({ userId }, stores) {
-    // Post images and club logos are club content, released by clubs (ADR 0040).
-    const uploads = (await stores.uploads.listForUser(userId)).filter(
-      (u) => (u.purpose ?? 'profile_photo') === 'profile_photo' || u.purpose === 'club_proof',
+    // Post images and club logos are club content, released by clubs (ADR 0040). Event covers
+    // and organiser documents are the user's own (Phase 23 follow-up).
+    const uploads = (await stores.uploads.listForUser(userId)).filter((u) =>
+      USERS_OWN.has(u.purpose ?? 'profile_photo'),
     );
     const objects = uploads.flatMap((upload) => objectsOf(upload));
     if (objects.length > 0) await storage.remove(objects);

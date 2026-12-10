@@ -574,6 +574,13 @@ export function makeAdmin(deps) {
     async (input, staff, trail) =>
       eventsAdmin().decideHostApplication({ ...input, staffId: staff.id, trail }),
   );
+  const getAdminHostApplicationDocument = action(
+    'getAdminHostApplicationDocument',
+    'moderator',
+    /** @param {{ id: string }} input */
+    async ({ id }, staff, trail) =>
+      eventsAdmin().hostApplicationDocument({ id, staffId: staff.id, trail }),
+  );
   const listAdminEventApprovals = reader(
     'listAdminEventApprovals',
     'moderator',
@@ -1003,6 +1010,7 @@ export function makeAdmin(deps) {
     listSearchAnomalies,
     listAdminHostApplications,
     decideAdminHostApplication,
+    getAdminHostApplicationDocument,
     listAdminEventApprovals,
     decideAdminEvent,
     cancelAdminEvent,

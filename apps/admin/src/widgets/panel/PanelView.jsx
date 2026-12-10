@@ -10,6 +10,7 @@ import { ActionButton } from '../../features/panel-action/ActionButton.jsx';
 import { getPath, rowId } from '../../shared/lib/panels.js';
 import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
 import { ClubEvidence } from '../../features/club-evidence/ClubEvidence.jsx';
+import { OrganiserDocument } from '../../features/organiser-document/OrganiserDocument.jsx';
 import { PanelForm } from '../../features/panel-form/PanelForm.jsx';
 import { CorpusExport } from '../../features/gossip-corpus/CorpusExport.jsx';
 import { PostAsVouch } from '../../features/post-as-vouch/PostAsVouch.jsx';
@@ -137,6 +138,9 @@ export function PanelView({ client, panel, role = 'moderator' }) {
                     ) : null}
                     {panel.id === 'clubs.club-requests' ? (
                       <ClubEvidence client={client} row={row} />
+                    ) : null}
+                    {panel.id === 'events.host-applications' ? (
+                      <OrganiserDocument client={client} row={row} />
                     ) : null}
                     {panel.id === 'clubs.posts' && role === 'admin' ? (
                       <PostHistory client={client} row={row} />

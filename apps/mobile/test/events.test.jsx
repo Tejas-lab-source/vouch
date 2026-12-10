@@ -33,12 +33,15 @@ vi.mock('react-native', async () => {
     Text: host('span'),
     Pressable: host('button'),
     ScrollView: host('div'),
+    Image: (/** @type {any} */ { source, accessibilityLabel }) =>
+      React.createElement('img', { src: source?.uri, alt: accessibilityLabel ?? '' }),
     Linking: {},
     useWindowDimensions: () => ({ width: 400, height: 800 }),
   };
 });
 vi.mock('expo-router', () => ({ useRouter: () => ({ push: () => {} }) }));
 vi.mock('lucide-react-native', () => ({ Check: () => null }));
+vi.mock('expo-image-picker', () => ({ launchImageLibraryAsync: async () => ({ canceled: true }) }));
 vi.mock('../src/entities/profile-card/ProfileCard.jsx', async () => {
   const React = await import('react');
   return {
@@ -75,6 +78,7 @@ vi.mock('@vouch/ui-native', async () => {
 const { EventCard } = await import('../src/features/events/EventCard.jsx');
 const { ReportSheet } = await import('../src/features/events/ReportSheet.jsx');
 const { TrustedContact } = await import('../src/features/events/TrustedContact.jsx');
+const { EventForm } = await import('../src/features/events/EventForm.jsx');
 
 /** @param {import('react').ReactNode} children */
 const inApp = (children) =>
@@ -135,5 +139,23 @@ describe('events (mobile)', () => {
     expect(set).toContain('Asha · asha@example.com');
     expect(set).toContain('Change');
     expect(set).toContain('Remove contact');
+  });
+
+  it('a card shows the checked cover image the server sends', () => {
+    const html = inApp(
+      <EventCard
+        event={{ ...event, coverUrl: 'https://cdn.example/events/k/c_400.webp' }}
+        onOpen={() => {}}
+      />,
+    );
+    expect(html).toContain('src="https://cdn.example/events/k/c_400.webp"');
+  });
+
+  it('the form offers a cover image and says it is checked before going live', () => {
+    const html = inApp(<EventForm onDone={() => {}} />);
+    expect(html).toContain('Cover image (optional)');
+    expect(html).toContain('Checked like a profile photo before your event can go live');
+    expect(html).toContain('Choose a cover image');
+    expect(html).not.toContain('Remove cover image');
   });
 });

@@ -14,6 +14,7 @@ import {
   HostApplicationStatus,
   eventText,
 } from '../common/events.js';
+import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
 import { PublicUserId, Timestamp, UploadId, Uuidv7 } from '../common/ids.js';
 import { ProfileCard } from '../common/entities.js';
 import { page, PageQuery } from '../common/pagination.js';
@@ -128,7 +129,9 @@ export const applyAsHost = defineEndpoint({
   summary: 'Phase 23: apply to host events (stores the Host Agreement version).',
   description:
     'Verified Organisers add the organisation details; the optional document is uploaded first ' +
-    'through the normal upload flow (purpose `host_document`) and stays private.',
+    'with `POST /v1/events/uploads` (purpose `event_organiser_doc`) and confirmed. It is never ' +
+    'processed or published: it is stored sealed in private storage, shown only to staff (each ' +
+    'view logged) and deleted after the decision (EVENTS_DOCUMENT_RETENTION_DAYS).',
   idempotency: 'header',
   body: z
     .strictObject({
@@ -153,7 +156,52 @@ export const applyAsHost = defineEndpoint({
       message: 'Organisation details are required for a Verified Organiser, and only for one.',
     }),
   response: { status: 200, schema: HostApplication },
-  errors: ['FEATURE_DISABLED', 'EVENT_HOST_INELIGIBLE', 'CONFLICT', 'FEATURE_RESTRICTED'],
+  errors: [
+    'FEATURE_DISABLED',
+    'EVENT_HOST_INELIGIBLE',
+    'CONFLICT',
+    'FEATURE_RESTRICTED',
+    'UPLOAD_NOT_UPLOADED',
+  ],
+});
+
+export const createEventUpload = defineEndpoint({
+  id: 'createEventUpload',
+  module: 'events',
+  method: 'POST',
+  path: '/v1/events/uploads',
+  auth: 'user',
+  summary: 'Phase 23 follow-up: an upload for an event cover (hosts) or an organiser document.',
+  description:
+    'Confirm it with `POST /v1/media/uploads/{id}/confirm`. A cover (`event_cover`) is checked ' +
+    'like a profile photo; an event using it waits in `pending_moderation` until the check passes ' +
+    '(a rejected or failed check sends it back with `changes_requested`). An organiser document ' +
+    '(`event_organiser_doc`) is private: never processed or published.',
+  body: z.strictObject({
+    purpose: z.enum(['event_cover', 'event_organiser_doc']),
+    file: z.strictObject({
+      contentType: ImageContentType,
+      sizeBytes: z.int().min(1).max(MAX_UPLOAD_BYTES),
+    }),
+  }),
+  response: {
+    status: 201,
+    schema: z.strictObject({
+      uploadId: Uuidv7,
+      url: z.url({ protocol: /^https?$/ }),
+      method: z.literal('PUT'),
+      headers: z.record(z.string(), z.string()),
+      expiresAt: Timestamp,
+    }),
+  },
+  errors: [
+    'FEATURE_DISABLED',
+    'EVENT_HOST_REQUIRED',
+    'EVENT_HOST_INELIGIBLE',
+    'FEATURE_RESTRICTED',
+    'PHOTO_LIMIT_REACHED',
+    'FILE_TOO_LARGE',
+  ],
 });
 
 export const EventSettings = z.strictObject({
@@ -259,7 +307,12 @@ const EventInputBase = z.strictObject({
   womenOnly: z.boolean(),
   audience: EventAudience,
   autoApprove: z.boolean(),
-  coverUploadId: UploadId.nullable(),
+  coverUploadId: UploadId.nullable()
+    .optional()
+    .describe(
+      'A confirmed `event_cover` upload (`POST /v1/events/uploads`). Null removes the cover; ' +
+        'left out on an edit, the current cover stays.',
+    ),
 });
 
 export const EventInput = EventInputBase.refine((b) => b.endsAt > b.startsAt, {
@@ -364,7 +417,13 @@ export const updateEvent = defineEndpoint({
   params: z.strictObject({ eventId: EventId }),
   body: z.strictObject({ event: EventInput }),
   response: { status: 200, schema: EventDetail },
-  errors: ['NOT_FOUND', 'EVENT_NOT_EDITABLE', 'EVENT_TEXT_REJECTED', 'FORBIDDEN'],
+  errors: [
+    'NOT_FOUND',
+    'EVENT_NOT_EDITABLE',
+    'EVENT_TEXT_REJECTED',
+    'FORBIDDEN',
+    'UPLOAD_NOT_UPLOADED',
+  ],
 });
 
 export const cancelEvent = defineEndpoint({
@@ -583,6 +642,7 @@ export const eventsEndpoints = [
   getEventsConfig,
   getEventHost,
   applyAsHost,
+  createEventUpload,
   getEventSettings,
   putEventSettings,
   listEvents,

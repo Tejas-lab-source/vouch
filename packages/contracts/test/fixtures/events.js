@@ -266,6 +266,36 @@ export const eventsFixtures = {
     ],
   },
   'applyAsHost.response': { valid: [HOST_APP], invalid: [{ ...HOST_APP, status: 'maybe' }] },
+  'createEventUpload.body': {
+    valid: [
+      { purpose: 'event_cover', file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+      { purpose: 'event_organiser_doc', file: { contentType: 'image/png', sizeBytes: 1000 } },
+    ],
+    invalid: [
+      { purpose: 'club_proof', file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+      { purpose: 'event_cover', file: { contentType: 'image/gif', sizeBytes: 1000 } },
+    ],
+  },
+  'createEventUpload.response': {
+    valid: [
+      {
+        uploadId: s.ID,
+        url: 'https://storage.example/u',
+        method: 'PUT',
+        headers: { 'content-type': 'image/jpeg' },
+        expiresAt: '2026-12-10T10:00:00.000Z',
+      },
+    ],
+    invalid: [
+      {
+        uploadId: s.ID,
+        url: 'https://storage.example/u',
+        method: 'POST',
+        headers: {},
+        expiresAt: '2026-12-10T10:00:00.000Z',
+      },
+    ],
+  },
   'getEventSettings.response': {
     valid: [{ hideFromFeed: false, trustedContact: null }],
     invalid: [{ hideFromFeed: 'no', trustedContact: null }],
@@ -382,6 +412,11 @@ export const eventsFixtures = {
     invalid: [{ decision: 'decline' }, { decision: 'maybe' }],
   },
   'adminDecideHostApplication.response': { valid: [ADMIN_APP], invalid: [{}] },
+  'adminGetHostApplicationDocument.params': idParams,
+  'adminGetHostApplicationDocument.response': {
+    valid: [{ document: null }, { document: { contentType: 'image/png', base64: 'iVBORw0KGgo=' } }],
+    invalid: [{ document: { contentType: 'application/pdf', base64: 'x' } }, {}],
+  },
   'adminListEventApprovals.query': {
     valid: [{}, { tier: 'trip' }],
     invalid: [{ tier: 'high' }],

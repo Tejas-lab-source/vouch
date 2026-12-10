@@ -33,6 +33,7 @@ const eventOf = (r) =>
     coverUploadId: r.coverUploadId,
     coverKey400: r.coverKey400,
     coverKey1080: r.coverKey1080,
+    afterCover: r.afterCover ?? null,
     status: r.status,
     reviewNote: r.reviewNote,
     approvedBy: r.approvedBy,
@@ -268,6 +269,102 @@ export function createEventsStores(tx) {
       erase: async (userId) => {
         await tx`DELETE FROM events.host_applications WHERE user_id = ${userId}`;
       },
+      /** Document keys of a person's applications (deleted with the account). @param {string} userId */
+      documentKeysOf: async (userId) =>
+        rowsOf(
+          await tx`SELECT document_key FROM events.host_applications
+            WHERE user_id = ${userId} AND document_key IS NOT NULL`,
+        ).map((r) => /** @type {string} */ (r.documentKey)),
+      /** @param {string} id @param {Date | null} after */
+      setDocumentPurge: async (id, after) => {
+        await tx`UPDATE events.host_applications SET purge_document_after = ${after}
+          WHERE id = ${id} AND document_key IS NOT NULL`;
+      },
+      /** Applications whose document is due for deletion. @param {Date} now @param {number} limit */
+      documentsDue: async (now, limit) =>
+        rowsOf(
+          await tx`SELECT id, document_key FROM events.host_applications
+            WHERE document_key IS NOT NULL AND purge_document_after <= ${now}
+            ORDER BY purge_document_after LIMIT ${limit}`,
+        ).map((r) => ({
+          id: /** @type {string} */ (r.id),
+          key: /** @type {string} */ (r.documentKey),
+        })),
+      /** @param {readonly string[]} ids */
+      dropDocuments: async (ids) => {
+        if (ids.length === 0) return;
+        await tx`UPDATE events.host_applications SET document_key = NULL, purge_document_after = NULL
+          WHERE id = ANY(${ids}::uuid[])`;
+      },
+    },
+
+    covers: {
+      /** Serialises a cover's check result with events that use it. @param {string} uploadId */
+      lock: async (uploadId) => {
+        await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'events.cover:' + uploadId}, 0))`;
+      },
+      /** @param {string} uploadId */
+      find: async (uploadId) => {
+        const [r] = rowsOf(
+          await tx`SELECT upload_id, status, key400, key1080 FROM events.cover_images
+            WHERE upload_id = ${uploadId}`,
+        );
+        return r
+          ? {
+              uploadId: /** @type {string} */ (r.uploadId),
+              status: /** @type {'approved' | 'rejected'} */ (r.status),
+              key400: /** @type {string | null} */ (r.key400),
+              key1080: /** @type {string | null} */ (r.key1080),
+            }
+          : null;
+      },
+      /** @param {{ uploadId: string, status: 'approved' | 'rejected', key400: string | null, key1080: string | null, at: Date }} c */
+      record: async (c) => {
+        await tx`INSERT INTO events.cover_images (upload_id, status, key400, key1080, decided_at)
+          VALUES (${c.uploadId}, ${c.status}, ${c.key400}, ${c.key1080}, ${c.at})
+          ON CONFLICT (upload_id) DO UPDATE SET status = EXCLUDED.status,
+            key400 = EXCLUDED.key400, key1080 = EXCLUDED.key1080, decided_at = EXCLUDED.decided_at`;
+      },
+      /** @param {readonly string[]} uploadIds */
+      forget: async (uploadIds) => {
+        if (uploadIds.length === 0) return;
+        await tx`DELETE FROM events.cover_images WHERE upload_id = ANY(${uploadIds}::uuid[])`;
+      },
+      /** Events using a cover, locked. @param {string} uploadId */
+      eventsUsing: async (uploadId) =>
+        rowsOf(
+          await tx`SELECT id, host_id, tier, status, after_cover, review_note FROM events.events
+            WHERE cover_upload_id = ${uploadId} FOR UPDATE`,
+        ).map((r) => ({
+          id: /** @type {string} */ (r.id),
+          hostId: /** @type {string} */ (r.hostId),
+          tier: /** @type {string} */ (r.tier),
+          status: /** @type {string} */ (r.status),
+          afterCover: /** @type {string | null} */ (r.afterCover),
+          reviewNote: /** @type {string | null} */ (r.reviewNote),
+        })),
+      /** Removes the covers from a host's events (account deletion). @param {string} hostId */
+      clearOfHost: async (hostId) => {
+        await tx`UPDATE events.events SET cover_upload_id = NULL, cover_key400 = NULL,
+            cover_key1080 = NULL, after_cover = NULL
+          WHERE host_id = ${hostId} AND cover_upload_id IS NOT NULL`;
+      },
+      /** Cover uploads of a host's events (account deletion). @param {string} hostId */
+      uploadsOfHost: async (hostId) =>
+        rowsOf(
+          await tx`SELECT cover_upload_id FROM events.events
+            WHERE host_id = ${hostId} AND cover_upload_id IS NOT NULL`,
+        ).map((r) => /** @type {string} */ (r.coverUploadId)),
+    },
+
+    pii: {
+      /** @param {{ subjectId: string, kind: string, purpose: string, actorId: string, reference: string, at: Date }} e */
+      log: async (e) => {
+        await tx`INSERT INTO platform.pii_access_log (subject_id, data_kind, purpose, actor_type,
+            actor_id, reference, accessed_at)
+          VALUES (${e.subjectId}, ${e.kind}, ${e.purpose}, 'staff', ${e.actorId}, ${e.reference},
+            ${e.at})`;
+      },
     },
 
     events: {
@@ -276,13 +373,14 @@ export function createEventsStores(tx) {
         await tx`INSERT INTO events.events (id, host_id, college_id, category, tier, title,
             description, rules, starts_at, ends_at, venue_type, locality_id, area, city,
             public_address, address_sealed, capacity, cost_kind, cost_amount, alcohol, min_age,
-            women_only, audience, auto_approve, cover_upload_id, status, review_note,
-            approved_by, created_at, updated_at)
+            women_only, audience, auto_approve, cover_upload_id, cover_key400, cover_key1080,
+            after_cover, status, review_note, approved_by, created_at, updated_at)
           VALUES (${e.id}, ${e.hostId}, ${e.collegeId}, ${e.category}, ${e.tier}, ${e.title},
             ${e.description}, ${e.rules}, ${e.startsAt}, ${e.endsAt}, ${e.venueType},
             ${e.localityId}, ${e.area}, ${e.city}, ${e.publicAddress}, ${e.addressSealed},
             ${e.capacity}, ${e.costKind}, ${e.costAmount}, ${e.alcohol}, ${e.minAge},
-            ${e.womenOnly}, ${e.audience}, ${e.autoApprove}, ${e.coverUploadId}, ${e.status},
+            ${e.womenOnly}, ${e.audience}, ${e.autoApprove}, ${e.coverUploadId},
+            ${e.coverKey400 ?? null}, ${e.coverKey1080 ?? null}, ${e.afterCover ?? null}, ${e.status},
             ${e.reviewNote ?? null}, ${e.approvedBy ?? null}, ${e.createdAt}, ${e.createdAt})`;
       },
       /** @param {string} id */
@@ -291,8 +389,8 @@ export function createEventsStores(tx) {
           await tx`SELECT id, host_id, college_id, category, tier, title, description, rules,
               starts_at, ends_at, venue_type, locality_id, area, city, public_address, capacity,
               cost_kind, cost_amount, alcohol, min_age, women_only, audience, auto_approve,
-              cover_upload_id, cover_key400, cover_key1080, status, review_note, approved_by,
-              cancelled_reason, disabled_at, reminded_at, rating_prompted_at, address_purged_at,
+              cover_upload_id, cover_key400, cover_key1080, after_cover, status, review_note,
+              approved_by, cancelled_reason, disabled_at, reminded_at, rating_prompted_at, address_purged_at,
               created_at, updated_at, NULL::bytea AS address_sealed
             FROM events.events WHERE id = ${id}`,
         );
@@ -302,6 +400,13 @@ export function createEventsStores(tx) {
       findForUpdate: async (id) => {
         const [r] = rowsOf(await tx`SELECT * FROM events.events WHERE id = ${id} FOR UPDATE`);
         return eventOf(r);
+      },
+      /** Whether any event still uses a cover upload. @param {string} uploadId */
+      coverInUse: async (uploadId) => {
+        const [r] = rowsOf(
+          await tx`SELECT 1 AS one FROM events.events WHERE cover_upload_id = ${uploadId} LIMIT 1`,
+        );
+        return Boolean(r);
       },
       /** The sealed address, read only by the reveal path and the host's own edit. @param {string} id */
       sealedAddress: async (id) => {
@@ -342,6 +447,7 @@ export function createEventsStores(tx) {
           audience: 'audience',
           autoApprove: 'auto_approve',
           coverUploadId: 'cover_upload_id',
+          afterCover: 'after_cover',
           category: 'category',
           tier: 'tier',
           updatedAt: 'updated_at',

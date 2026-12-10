@@ -13,6 +13,13 @@ Cloudflare R2 in production and SeaweedFS locally (ADR 0012).
 | `resolveReview(uploadId, decision)` | The moderation queue's decision (`approve` or `reject`) on a photo held for review; idempotent |
 | `photoUrl(key)`                     | `CDN_BASE_URL` + key                                                                           |
 
+Upload purposes: `profile_photo`, `post_image` (`posts/`), `club_logo` (`clubs/`), `event_cover`
+(`events/`, Phase 23 follow-up; at most 6 open uploads) are processed and published as WebP variants
+after the content check. `club_proof` and `event_organiser_doc` (at most 3 open) are **private
+documents**: stored raw under `verification/club-proof/` or `verification/event-organiser/`, never
+processed, emitted or served; the owning module reads one once with `takeProof(uploadId, userId,
+purpose)` and stores it sealed. Unused private documents are deleted with the retention sweep.
+
 Phase 10 adds:
 
 - `listInReview({ afterId, limit })`: photos waiting for review, with 5-minute signed URLs of

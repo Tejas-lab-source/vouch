@@ -6,6 +6,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { EventCard } from '../src/features/events/EventCard.jsx';
+import { EventForm } from '../src/features/events/EventForm.jsx';
 import { ReportDialog } from '../src/features/events/ReportDialog.jsx';
 import { TrustedContact } from '../src/features/events/TrustedContact.jsx';
 
@@ -140,5 +141,91 @@ describe('Trusted contact (Phase 23 follow-up)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove contact' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Removed.'));
     expect(sent).toEqual([{ hideFromFeed: false, trustedContact: null }]);
+  });
+});
+
+describe('Event covers (Phase 23 follow-up)', () => {
+  it('a card shows a checked cover image when the server sends one', () => {
+    const { container } = wrap(
+      <EventCard
+        event={{ ...event, coverUrl: 'https://cdn.example/events/k/c_400.webp' }}
+        onOpen={() => {}}
+      />,
+    );
+    const img = /** @type {HTMLImageElement} */ (container.querySelector('img'));
+    expect(img.src).toBe('https://cdn.example/events/k/c_400.webp');
+    expect(img.alt).toBe('');
+  });
+
+  it('uploads a chosen cover, says it is checked before going live, and sends its id', async () => {
+    const UPLOAD = '01936f3e-8a4b-7c2d-9e1f-000000000499';
+    /** @type {{ path: string, body: any }[]} */
+    const calls = [];
+    const fetch = /** @type {any} */ (
+      async (/** @type {string} */ url, /** @type {any} */ init) => {
+        const path = new URL(url).pathname;
+        calls.push({ path, body: init.body ? JSON.parse(init.body) : undefined });
+        const reply =
+          path === '/v1/events/uploads'
+            ? [
+                201,
+                {
+                  uploadId: UPLOAD,
+                  url: 'http://s3/u',
+                  method: 'PUT',
+                  headers: {},
+                  expiresAt: '2026-12-31T10:00:00Z',
+                },
+              ]
+            : path.endsWith('/confirm')
+              ? [202, { uploadId: UPLOAD, status: 'processing' }]
+              : [404, {}];
+        return new Response(JSON.stringify(reply[1]), {
+          status: /** @type {number} */ (reply[0]),
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+    );
+    const client = createApiClient({
+      baseUrl: 'http://api',
+      appVersion: '1.0.0',
+      fetch,
+      tokens: { get: () => 'token', refresh: async () => 'token' },
+    });
+    const photoIo = {
+      prepare: async () => ({ body: 'b', contentType: 'image/jpeg', sizeBytes: 3 }),
+      put: async () => {},
+    };
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['vouch', 'hosted-events', 'config'], {
+      categories: [],
+      localities: [],
+      privateVenues: false,
+      trips: false,
+    });
+    const services = /** @type {any} */ ({ client, photoIo, registry: createFeatureRegistry([]) });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AppServicesProvider services={services}>
+          <EventForm onDone={() => {}} />
+        </AppServicesProvider>
+      </QueryClientProvider>,
+    );
+    expect(
+      screen.getByText(/Checked like a profile photo before your event can go live/),
+    ).toBeTruthy();
+    const file = new File(['x'], 'cover.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByLabelText('Choose a cover image'), { target: { files: [file] } });
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toBe(
+        'Cover image uploaded. It is checked before your event goes live.',
+      ),
+    );
+    expect(calls.map((c) => c.path)).toEqual([
+      '/v1/events/uploads',
+      `/v1/media/uploads/${UPLOAD}/confirm`,
+    ]);
+    expect(calls[0]?.body.purpose).toBe('event_cover');
+    expect(screen.getByRole('button', { name: 'Remove cover image' })).toBeTruthy();
   });
 });
