@@ -1,4 +1,6 @@
 // @ts-check
+// Staff screens use the admin strings (their own catalog, never in the user web app).
+import '@vouch/i18n/admin';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 import { createStaffSession } from '../features/admin-auth/staff-session.js';

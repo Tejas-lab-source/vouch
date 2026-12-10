@@ -1,4 +1,6 @@
 // @ts-check
+// Every feature's strings at start: the mobile bundle has no first-download budget.
+import '@vouch/i18n/all';
 import { compareVersions } from '@vouch/domain';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';

@@ -4,6 +4,9 @@
   "private": true,
   "description": "Strings and the t() helper (English in v1).",
   "type": "module",
+  "sideEffects": [
+    "./src/strings/*.js"
+  ],
   "engines": {
     "node": ">=24 <25"
   },
@@ -11,7 +14,15 @@
     ".": "./src/index.js",
     "./club-guidelines": "./src/club-guidelines.js",
     "./privacy-notice": "./src/privacy-notice.js",
-    "./privacy-notice-versions": "./src/privacy-notice-versions.js"
+    "./privacy-notice-versions": "./src/privacy-notice-versions.js",
+    "./radar": "./src/strings/radar.js",
+    "./gossip": "./src/strings/gossip.js",
+    "./search": "./src/strings/search.js",
+    "./events": "./src/strings/events.js",
+    "./games": "./src/strings/games.js",
+    "./admin": "./src/strings/admin.js",
+    "./all": "./src/strings/all.js",
+    "./all-english": "./src/all.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

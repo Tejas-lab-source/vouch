@@ -3,6 +3,32 @@ import { Skeleton } from '@vouch/ui-web';
 import { lazy, Suspense } from 'react';
 
 /**
+ * Each feature's strings, as their own chunk (`@vouch/i18n/<feature>` registers them on import).
+ * Static `import()` calls, so the bundler splits each one.
+ */
+const STRINGS = {
+  radar: () => import('@vouch/i18n/radar'),
+  gossip: () => import('@vouch/i18n/gossip'),
+  search: () => import('@vouch/i18n/search'),
+  events: () => import('@vouch/i18n/events'),
+  games: () => import('@vouch/i18n/games'),
+};
+
+/**
+ * A loader that registers the named features' strings before the module it loads can render.
+ * @param {Array<keyof typeof STRINGS>} features @param {() => Promise<any>} load
+ */
+function withStrings(features, load) {
+  return async () => {
+    const [module] = await Promise.all([
+      load(),
+      ...features.map((f) => new Map(Object.entries(STRINGS)).get(f)?.()),
+    ]);
+    return module;
+  };
+}
+
+/**
  * Route splitting (Phase 15B, ADR 0047). Pages that are not on the first screen load as their
  * own chunks: settings, verification, the public pages, onboarding, chat and the club feed.
  * Chat and onboarding are also prefetched when the browser is idle right after the first
@@ -35,6 +61,37 @@ function page(load, name) {
           </main>
         }
       >
+        <Component {...props} />
+      </Suspense>
+    );
+  };
+  return Object.assign(Lazy, { preload });
+}
+
+/**
+ * A lazily loaded piece of a page (a settings row, a chat game part): its own chunk, rendered as
+ * nothing until it arrives, so feature code and strings stay out of the first download.
+ * @param {() => Promise<any>} load @param {string} name
+ */
+function part(load, name) {
+  /** @type {import('react').ComponentType<any> | null} */
+  let Loaded = null;
+  const preload = async () => {
+    const module = await load();
+    Loaded = new Map(Object.entries(module)).get(name);
+    return module;
+  };
+  const Component = /** @type {import('react').ComponentType<any>} */ (
+    lazy(async () => {
+      await preload();
+      return { default: /** @type {import('react').ComponentType<any>} */ (Loaded) };
+    })
+  );
+  /** @param {Record<string, unknown>} props */
+  const Lazy = (props) => {
+    if (Loaded) return <Loaded {...props} />;
+    return (
+      <Suspense fallback={null}>
         <Component {...props} />
       </Suspense>
     );
@@ -75,7 +132,10 @@ export const VictimHelpPage = page(
 );
 
 // Phase 15B: the club feed (its own chunk; the tab shows only while the flag is on).
-export const FeedPage = page(() => import('../pages/feed/FeedPage.jsx'), 'FeedPage');
+export const FeedPage = page(
+  withStrings(['events', 'gossip'], () => import('../pages/feed/FeedPage.jsx')),
+  'FeedPage',
+);
 export const PostPage = page(() => import('../pages/feed/PostPage.jsx'), 'PostPage');
 export const SavedPage = page(() => import('../pages/feed/SavedPage.jsx'), 'SavedPage');
 export const ClubPage = page(() => import('../pages/club/ClubPage.jsx'), 'ClubPage');
@@ -97,17 +157,60 @@ export const ClubGuidelinesPage = page(
 export const PREFETCH_ON_IDLE = [ChatsPage, ChatPage, OnboardingPage];
 
 // Phase 19: Gossip (its own chunk; the tab shows only while `gossip.v1` is on).
-export const GossipPage = page(() => import('../pages/gossip/GossipPage.jsx'), 'GossipPage');
+export const GossipPage = page(
+  withStrings(['gossip'], () => import('../pages/gossip/GossipPage.jsx')),
+  'GossipPage',
+);
 
 // Phase 18: Radar (its own chunk; the tab shows only while `radar.v1` is on).
-export const RadarPage = page(() => import('../pages/radar/RadarPage.jsx'), 'RadarPage');
+export const RadarPage = page(
+  withStrings(['radar'], () => import('../pages/radar/RadarPage.jsx')),
+  'RadarPage',
+);
 
 // Phase 21: People Search (its own chunk; the tab shows only while `search.v1` is on).
-export const SearchPage = page(() => import('../pages/search/SearchPage.jsx'), 'SearchPage');
+export const SearchPage = page(
+  withStrings(['search'], () => import('../pages/search/SearchPage.jsx')),
+  'SearchPage',
+);
 
 // Phase 23: Events (its own chunk; the tab shows only while `events.v1` is on).
-export const EventsPage = page(() => import('../pages/events/EventsPage.jsx'), 'EventsPage');
-export const EventsSettings = page(
-  () => import('../features/events/EventsSettings.jsx'),
+export const EventsPage = page(
+  withStrings(['events'], () => import('../pages/events/EventsPage.jsx')),
+  'EventsPage',
+);
+
+// Feature parts outside their own pages (settings rows, chat games): lazy too, so the first
+// download carries no Radar, Gossip, Search, Events or Games code or strings.
+export const EventsSettings = part(
+  withStrings(['events'], () => import('../features/events/EventsSettings.jsx')),
   'EventsSettings',
+);
+export const RadarSettings = part(
+  withStrings(['radar'], () => import('../features/radar/RadarSettings.jsx')),
+  'RadarSettings',
+);
+export const GossipSettings = part(
+  withStrings(['gossip'], () => import('../features/gossip/GossipSettings.jsx')),
+  'GossipSettings',
+);
+export const SearchSettings = part(
+  withStrings(['search'], () => import('../features/search/SearchSettings.jsx')),
+  'SearchSettings',
+);
+export const GameSettings = part(
+  withStrings(['games'], () => import('../features/games/GameSettings.jsx')),
+  'GameSettings',
+);
+export const GameBar = part(
+  withStrings(['games'], () => import('../features/games/GameBar.jsx')),
+  'GameBar',
+);
+export const GameButton = part(
+  withStrings(['games'], () => import('../features/games/GameButton.jsx')),
+  'GameButton',
+);
+export const GameCard = part(
+  withStrings(['games'], () => import('../features/games/GameCard.jsx')),
+  'GameCard',
 );

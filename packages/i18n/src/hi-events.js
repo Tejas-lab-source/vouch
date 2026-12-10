@@ -3,7 +3,7 @@
 /**
  * Hindi for Events (Phase 23). NEEDS REVIEW by a native speaker before launch, like the rest of
  * Hindi. Placeholders match English exactly (a test checks this).
- * @type {Partial<Record<keyof typeof import('./en.js').en, string>>}
+ * @type {Partial<Record<import('./translator.js').MessageKey, string>>}
  */
 export const hiEvents = {
   'home.tabs.events': 'इवेंट',
