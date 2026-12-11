@@ -37,21 +37,30 @@ const isNotFound = (error) =>
   ['NotFound', 'NoSuchKey'].includes(/** @type {any} */ (error)?.name);
 
 /**
- * `StorageProvider` on the S3 API: Cloudflare R2 in production, SeaweedFS locally (ADR 0012).
+ * `StorageProvider` on the S3 API: Cloudflare R2 in production, SeaweedFS locally (ADR 0012), or
+ * any other S3-compatible store given by `endpoint` and `region` (for example Supabase Storage).
  * Checksums are only added when the operation requires them, because a default checksum
  * in a presigned URL is computed over an empty body and makes every upload fail.
  * @param {{
  *   endpoint?: string,
  *   accountId?: string,
+ *   region?: string,
  *   accessKeyId: string,
  *   secretAccessKey: string,
  *   bucket: string,
  * }} options
  * @returns {import('../../ports.js').StorageProvider & { applyUploadCors: (origins: readonly string[]) => Promise<void> }}
  */
-export function createS3Storage({ endpoint, accountId, accessKeyId, secretAccessKey, bucket }) {
+export function createS3Storage({
+  endpoint,
+  accountId,
+  region = 'auto',
+  accessKeyId,
+  secretAccessKey,
+  bucket,
+}) {
   const client = new S3Client({
-    region: 'auto',
+    region,
     endpoint: endpoint ?? `https://${accountId}.r2.cloudflarestorage.com`,
     forcePathStyle: true,
     credentials: { accessKeyId, secretAccessKey },

@@ -217,7 +217,19 @@ export const EnvSchema = z
     R2_ACCESS_KEY_ID: z.string().min(1),
     R2_SECRET_ACCESS_KEY: z.string().min(1),
     R2_BUCKET: z.string().min(1),
-    R2_ENDPOINT: z.url().optional().describe('Local S3 endpoint (SeaweedFS) in development.'),
+    R2_ENDPOINT: z
+      .url()
+      .optional()
+      .describe(
+        'S3 endpoint other than Cloudflare R2: SeaweedFS in development, or an https S3-compatible store (for example Supabase Storage) in production.',
+      ),
+    R2_REGION: z
+      .string()
+      .min(1)
+      .default('auto')
+      .describe(
+        'S3 signing region: auto for R2, the project region (for example ap-south-1) for others.',
+      ),
     CDN_BASE_URL: z.url().describe('Public base URL for photo variants; keys are appended.'),
     IMAGE_WORKER_CONCURRENCY: z.coerce
       .number()
@@ -1011,7 +1023,9 @@ export const EnvSchema = z
     if (env.MODERATION_PROVIDER === 'dev') fail('MODERATION_PROVIDER', 'dev is development-only');
     if (!env.ADMIN_TOTP_KEY) fail('ADMIN_TOTP_KEY', 'required in production');
     if (env.MODERATION_ENDPOINT) fail('MODERATION_ENDPOINT', 'the endpoint override is test-only');
-    if (env.R2_ENDPOINT) fail('R2_ENDPOINT', 'the local S3 endpoint is development-only');
+    if (env.R2_ENDPOINT && !env.R2_ENDPOINT.startsWith('https://')) {
+      fail('R2_ENDPOINT', 'must be an https S3 endpoint in production');
+    }
     if (!env.PII_ENCRYPTION_KEY) fail('PII_ENCRYPTION_KEY', 'required in production');
     if (env.RADAR_ENABLED && env.SUPPORT_EMAIL.endsWith('.example'))
       fail(

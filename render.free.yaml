@@ -62,8 +62,11 @@ services:
       # Optional: your own IP address(es), comma-separated, to allow staff sign-in only from them.
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
       - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
-      # Photos: Cloudflare R2 (free up to 10 GB).
+      # Photos: Cloudflare R2 (free up to 10 GB; needs a card). Without a card, use Supabase Storage:
+      # leave R2_ACCOUNT_ID empty and set R2_ENDPOINT + R2_REGION (docs/infrastructure.md).
       - { key: R2_ACCOUNT_ID, sync: false }
+      - { key: R2_ENDPOINT, sync: false }
+      - { key: R2_REGION, sync: false }
       - { key: R2_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
