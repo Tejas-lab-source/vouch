@@ -71,9 +71,15 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
       out.push({ type: 'outgoing', key: `o-${o.clientMsgId}`, outgoing: o });
     return out.reverse(); // inverted list: newest first
   }, [chat]);
+  // Keyed on the numbers themselves: `chat` is a new object on every render, and the parent
+  // keeps this list in state, so a new array each time would re-render it without end.
+  const theirSeqsKey = chat.messages
+    .filter((m) => m.senderId !== chat.me)
+    .map((m) => m.seq)
+    .join(',');
   const theirSeqs = useMemo(
-    () => chat.messages.filter((m) => m.senderId !== chat.me).map((m) => m.seq),
-    [chat],
+    () => (theirSeqsKey ? theirSeqsKey.split(',').map(Number) : []),
+    [theirSeqsKey],
   );
   useEffect(() => {
     onTheirSeqs?.(theirSeqs);

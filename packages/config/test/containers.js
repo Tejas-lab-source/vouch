@@ -126,12 +126,15 @@ const STORAGE_CONFIG = JSON.stringify({
 
 /**
  * Starts a SeaweedFS S3 server (the local stand-in for R2). The bucket is not created: the
- * caller creates it through the storage adapter.
+ * caller creates it through the storage adapter. SeaweedFS grows 7 volumes per collection at a
+ * time, and the filer's own (unnamed) collection can take them first, so a cap of 5 sometimes left
+ * no writable volume for the bucket and every upload failed with a 500. Volumes on the tmpfs are
+ * sparse, so a higher cap costs nothing.
  * @returns {Promise<TestStorage>}
  */
 export async function startTestStorage() {
   const container = await new GenericContainer(STORAGE_IMAGE)
-    .withCommand(['server', '-s3', '-s3.config=/etc/vouch/s3.json', '-dir=/data', '-volume.max=5'])
+    .withCommand(['server', '-s3', '-s3.config=/etc/vouch/s3.json', '-dir=/data', '-volume.max=20'])
     .withCopyContentToContainer([{ content: STORAGE_CONFIG, target: '/etc/vouch/s3.json' }])
     .withTmpFs({ '/data': 'rw' })
     .withExposedPorts(8333)
