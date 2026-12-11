@@ -50,7 +50,7 @@ export function AppShell() {
     <div className="w-shell">
       <header className="w-header">
         <NavLink to="/" className="w-header__brand">
-          <Wordmark height={30} />
+          <Wordmark height={22} />
         </NavLink>
         <span className="w-header__actions">
           <NavLink

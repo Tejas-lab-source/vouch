@@ -32,7 +32,7 @@ export function PanelsPage({ client, staff, onSignOut }) {
     <div className="a-shell">
       <header className="a-header">
         <span className="a-brand">
-          <Wordmark height={24} />
+          <Wordmark height={18} />
           <strong>{t('admin.title')}</strong>
         </span>
         <span className="a-muted">

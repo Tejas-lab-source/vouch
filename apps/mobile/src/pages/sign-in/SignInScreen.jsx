@@ -25,7 +25,7 @@ export function SignInScreen() {
           }}
         >
           <View style={{ alignItems: 'center', gap: space[2], marginTop: space[8] }}>
-            <Wordmark height={72} />
+            <Wordmark height={48} />
             <Text variant="h2" style={{ textAlign: 'center' }}>
               {t('brand.motto')}
             </Text>
@@ -51,7 +51,7 @@ export function SignInScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={{ padding: space[5] }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'center', marginBottom: space[5] }}>
-          <Wordmark height={44} />
+          <Wordmark height={30} />
         </View>
         <SignInForm />
       </ScrollView>

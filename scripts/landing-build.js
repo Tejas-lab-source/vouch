@@ -27,6 +27,48 @@ export const FONT_FILES = Object.freeze([
 /** The illustrations (placeholders until the final art: replace the files, keep the names). */
 export const ART_FILES = Object.freeze(['campus-placeholder.svg', 'pattern-placeholder.svg']);
 
+/** The link preview image (1200 x 630), drawn from the brand (packages/ui-web/assets). */
+export const OG_IMAGE = 'og.png';
+
+/** The gradient the logo's loop is painted with (one id per document; identical copies). */
+function loopGradient() {
+  const { x1, x2, from, to } = wordmark.gradient;
+  return `<defs><linearGradient id="vouch-loop" x1="${x1}" x2="${x2}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>`;
+}
+
+/** The browser tab icon: the logo's loop on a dark navy tile. */
+export function faviconSvg() {
+  const [x, y, w, h] = wordmark.markViewBox.split(' ').map(Number);
+  const side = Math.max(Number(w), Number(h)) + 90;
+  const left = Number(x) - (side - Number(w)) / 2;
+  const top = Number(y) - (side - Number(h)) / 2;
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${side} ${side}">`,
+    loopGradient(),
+    `<rect x="${left}" y="${top}" width="${side}" height="${side}" rx="${side * 0.22}" fill="#05081F"/>`,
+    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
+    '</svg>',
+  ].join('');
+}
+
+/**
+ * robots.txt and sitemap.xml for the one public page.
+ * @param {string} siteUrl
+ */
+export function crawlerFiles(siteUrl) {
+  const origin = new URL(siteUrl).origin;
+  return {
+    'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+    'sitemap.xml': [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      `  <url><loc>${origin}/</loc></url>`,
+      '</urlset>',
+      '',
+    ].join('\n'),
+  };
+}
+
 /** `@font-face` rules for the copied files. */
 function fontFaces() {
   return FONT_FILES.map((file) => {
@@ -37,12 +79,13 @@ function fontFaces() {
   }).join('\n');
 }
 
-/** The wordmark as inline SVG (letters in the brand text colour, the heart in primary). */
+/** The logo as inline SVG (letters in the theme's text colour, the loop in its gradient). */
 function wordmarkSvg() {
   return [
     `<svg class="wordmark" viewBox="${wordmark.viewBox}" role="img" aria-label="Vouch">`,
-    `<path class="wordmark__letters" d="${wordmark.letters}"/>`,
-    `<path class="wordmark__heart" d="${wordmark.heart}"/>`,
+    loopGradient(),
+    `<path class="wordmark__letters" fill-rule="evenodd" d="${wordmark.letters}"/>`,
+    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }
@@ -91,6 +134,13 @@ export async function buildLanding(dist, values) {
   for (const file of ART_FILES) {
     await copyFile(join(root, 'packages/ui-web/assets', file), join(dist, 'art', file));
   }
+  await copyFile(join(root, 'packages/ui-web/assets', OG_IMAGE), join(dist, OG_IMAGE));
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
+  await writeFile(join(dist, 'favicon.svg'), faviconSvg());
+  for (const [name, body] of Object.entries(crawlerFiles(String(values.SITE_URL)))) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed names in dist
+    await writeFile(join(dist, name), body);
+  }
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
   await writeFile(join(dist, 'index.html'), renderLanding(html, values));
 }
@@ -102,5 +152,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     WEB_URL: process.env.WEB_URL,
     GRIEVANCE_EMAIL: process.env.GRIEVANCE_EMAIL,
   });
-  process.stdout.write('wrote apps/landing/dist/index.html, fonts/ and art/\n');
+  process.stdout.write(
+    'wrote apps/landing/dist: index.html, fonts/, art/, og.png, favicon.svg, robots.txt, sitemap.xml\n',
+  );
 }

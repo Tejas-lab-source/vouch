@@ -84,7 +84,7 @@ export function OnboardingScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView contentContainerStyle={{ padding: space[5] }} keyboardShouldPersistTaps="handled">
-        <Wordmark height={30} />
+        <Wordmark height={22} />
         {upgrade ? null : (
           <>
             <View

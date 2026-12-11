@@ -359,12 +359,14 @@ export function IconButton({
 }
 
 /**
- * The "Vouch" wordmark with its heart (SVG paths from the tokens; no font needed). The letters
- * use the brand text colour of the theme; the heart is always primary red.
+ * The "Vouch" logo (SVG paths from the tokens; no font needed). The letters use the theme's
+ * text colour; the loop is always the blue-to-teal gradient.
  * @param {{ height?: number, className?: string }} props
  */
 export function Wordmark({ height = 32, className }) {
   const [, , w, h] = wordmark.viewBox.split(' ').map(Number);
+  const gradientId = `v-wordmark-${useId().replace(/:/g, '')}`;
+  const { x1, x2, from, to } = wordmark.gradient;
   return (
     <svg
       className={cx('v-wordmark', className)}
@@ -374,8 +376,21 @@ export function Wordmark({ height = 32, className }) {
       role="img"
       aria-label={t('app.name')}
     >
-      <path className="v-wordmark__letters" d={wordmark.letters} />
-      <path className="v-wordmark__heart" d={wordmark.heart} />
+      <defs>
+        <linearGradient
+          id={gradientId}
+          x1={x1}
+          x2={x2}
+          y1="0"
+          y2="0"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0" stopColor={from} />
+          <stop offset="1" stopColor={to} />
+        </linearGradient>
+      </defs>
+      <path className="v-wordmark__letters" fillRule="evenodd" d={wordmark.letters} />
+      <path fill={`url(#${gradientId})`} fillRule="evenodd" d={wordmark.loop} />
     </svg>
   );
 }
