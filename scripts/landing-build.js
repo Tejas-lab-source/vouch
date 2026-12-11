@@ -24,8 +24,15 @@ export const FONT_FILES = Object.freeze([
   'inter/files/inter-latin-600-normal.woff2',
 ]);
 
-/** The illustrations (placeholders until the final art: replace the files, keep the names). */
-export const ART_FILES = Object.freeze(['campus-placeholder.svg', 'pattern-placeholder.svg']);
+/** The illustrations (apps/landing/art, WebP): the hero for wide and tall screens and the sections. */
+export const ART_FILES = Object.freeze([
+  'hero-wide.webp',
+  'hero-tall.webp',
+  'chai.webp',
+  'fest.webp',
+  'hangout.webp',
+  'safety.webp',
+]);
 
 /** The link preview image (1200 x 630), drawn from the brand (packages/ui-web/assets). */
 export const OG_IMAGE = 'og.png';
@@ -132,7 +139,7 @@ export async function buildLanding(dist, values) {
     await copyFile(from, join(dist, 'fonts', file.slice(file.lastIndexOf('/') + 1)));
   }
   for (const file of ART_FILES) {
-    await copyFile(join(root, 'packages/ui-web/assets', file), join(dist, 'art', file));
+    await copyFile(join(root, 'apps/landing/art', file), join(dist, 'art', file));
   }
   await copyFile(join(root, 'packages/ui-web/assets', OG_IMAGE), join(dist, OG_IMAGE));
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
