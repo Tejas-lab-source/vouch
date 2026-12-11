@@ -4,6 +4,7 @@ import { JOBS } from '@vouch/contracts';
 /** @type {Map<string, { queue: string, payload: import('zod').ZodType }>} */
 const JOB_DEFINITIONS = new Map(Object.entries(JOBS));
 import { Queue, Worker } from 'bullmq';
+import { Redis } from 'ioredis';
 import { runWithContext } from './context.js';
 
 /** Retry policy per queue class. Event-consumer queues (`evt.<module>`) use `events`. */
@@ -74,6 +75,12 @@ export function createJobs({
   concurrency = {},
 }) {
   const overrides = new Map(Object.entries(concurrency));
+  // One connection shared by every queue, dead-letter queue and worker. Each worker still opens
+  // its own blocking connection (BullMQ duplicates the shared one for it). Without sharing, every
+  // Queue and Worker opened its own, which doubled the count and, with the old and new instance
+  // both connected during a deploy, went past the free Key Value plan's connection limit.
+  const shared = new Redis({ ...connection, maxRetriesPerRequest: null });
+  shared.on('error', (err) => logger.warn({ err }, 'job queue redis error'));
   /** @type {Map<string, Queue>} */
   const queues = new Map();
   /** @type {Worker[]} */
@@ -85,7 +92,7 @@ export function createJobs({
     if (!existing) {
       const policy = QUEUE_POLICIES[policyFor(name)];
       existing = new Queue(name, {
-        connection,
+        connection: shared,
         prefix,
         defaultJobOptions: {
           attempts: policy.attempts,
@@ -118,7 +125,7 @@ export function createJobs({
         return runWithContext({ traceId: job.data?.traceId ?? null }, () => handler(job));
       },
       {
-        connection,
+        connection: shared,
         prefix,
         concurrency: overrides.get(policyFor(queueName)) ?? policy.concurrency,
         settings: { backoffStrategy: (attemptsMade) => backoffDelay(attemptsMade, policy, random) },
@@ -154,7 +161,7 @@ export function createJobs({
   const deadLetterQueue = (queueName) => {
     let dlq = dlqs.get(queueName);
     if (!dlq) {
-      dlq = new Queue(`dlq.${queueName}`, { connection, prefix });
+      dlq = new Queue(`dlq.${queueName}`, { connection: shared, prefix });
       dlqs.set(queueName, dlq);
     }
     return dlq;
@@ -175,6 +182,7 @@ export function createJobs({
     close: async () => {
       await Promise.all(workers.map((worker) => worker.close()));
       await Promise.all([...queues.values(), ...dlqs.values()].map((q) => q.close()));
+      await shared.quit().catch(() => shared.disconnect());
     },
     deadLetterQueue,
   };
