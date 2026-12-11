@@ -42,6 +42,10 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
     expect(file).toContain('Strict-Transport-Security: max-age=31536000');
     expect(file).toMatch(/\/assets\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
     expect(file).not.toContain('X-Robots-Tag');
+    // Radar needs the browser to ask for location on this site only.
+    expect(file).toContain(
+      'Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()',
+    );
   });
 
   it('admin: no Turnstile, no socket, no uploads, and not indexed', () => {
@@ -55,6 +59,7 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
     expect(policy.get('script-src')).toEqual(["'self'"]);
     expect(policy.get('frame-src')).toEqual(["'none'"]);
     expect(file).toContain('X-Robots-Tag: noindex, nofollow');
+    expect(file).toContain('geolocation=()');
   });
 
   it('refuses a non-HTTPS origin', () => {
