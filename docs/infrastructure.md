@@ -245,3 +245,19 @@ Differences from R2 to accept while this lasts:
 
 To move to R2 later: copy the objects, set `R2_ACCOUNT_ID`, clear `R2_ENDPOINT` and `R2_REGION`,
 set `CDN_BASE_URL` to the R2 CDN, and rebuild the web app with the R2 origins.
+
+## Demo data (look at the product before launch)
+
+`pnpm --filter @vouch/api demo:add` fills the database with demo content around one member
+(by default the earliest member; `DEMO_VIEWER_ID` picks another): 16 demo people who fit that
+member's preferences, 6 likes they received, 3 matches with short chats, 8 gossip posts with
+reactions, 3 clubs with feed posts, and 4 events. Every demo person says "Demo profile, not a
+real person." in their bio and has a generated photo marked DEMO. Everything lands in that
+member's college, so **everyone in that college sees it**: remove it before inviting students.
+
+It reads `DATABASE_URL` and the `R2_*` storage settings (the same values as Render) from
+`apps/api/.env.demo`, which git ignores. Run it again and nothing is duplicated.
+
+`pnpm --filter @vouch/api demo:remove` deletes every row that points at a demo id, in any table,
+including what members did with demo people (swipes, messages). Photo files stay in storage
+under random keys with nothing linking to them.
