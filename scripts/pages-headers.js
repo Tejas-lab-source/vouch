@@ -61,7 +61,8 @@ export function pagesHeaders({ app, api, cdn, upload, sentry }) {
     '  Strict-Transport-Security: max-age=31536000; includeSubDomains',
     '  X-Content-Type-Options: nosniff',
     '  Referrer-Policy: strict-origin-when-cross-origin',
-    `  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`,
+    // Radar (web only) asks for the location while its screen is open; nothing else may.
+    `  Permissions-Policy: camera=(), microphone=(), geolocation=${web ? '(self)' : '()'}, payment=()`,
     '  Cross-Origin-Opener-Policy: same-origin',
     ...(web ? [] : ['  X-Robots-Tag: noindex, nofollow']),
     '/assets/*',
