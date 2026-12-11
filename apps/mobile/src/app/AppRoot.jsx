@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { UpdateRequired } from '../pages/update/UpdateRequired.jsx';
 import { APP_VERSION } from '../shared/config/index.js';
+import { CaptchaHost } from '../shared/ui/CaptchaHost.jsx';
 import { startMonitoring } from './monitoring.js';
 import { createServices } from './services.js';
 
@@ -51,6 +52,7 @@ export function AppRoot({ children }) {
           <AppServicesProvider services={services}>
             <StatusBar style="auto" />
             {restored && fontsReady ? <UpdateGate>{children}</UpdateGate> : null}
+            <CaptchaHost />
           </AppServicesProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

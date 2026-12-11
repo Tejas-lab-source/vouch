@@ -35,6 +35,16 @@ if (variant !== 'development' && !apiUrl.startsWith('https://')) {
   throw new Error('VOUCH_API_URL must be https for store builds');
 }
 
+/** Turnstile's public site key: the production and staging APIs refuse the `dev` token. */
+const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY;
+if (variant !== 'development' && !turnstileSiteKey) {
+  throw new Error(`TURNSTILE_SITE_KEY is required for the ${variant} build`);
+}
+/** The web app's origin: the Turnstile page runs on it, a hostname the widget allows. */
+if (variant !== 'development' && !process.env.VOUCH_WEB_URL?.startsWith('https://')) {
+  throw new Error(`VOUCH_WEB_URL (https) is required for the ${variant} build`);
+}
+
 const bundleId = `app.vouch.mobile${naming.suffix}`;
 
 export default {
@@ -101,6 +111,7 @@ export default {
       ...(process.env.GRIEVANCE_EMAIL ? { grievanceEmail: process.env.GRIEVANCE_EMAIL } : {}),
       // Phase 15A: the web app, for the public grievance form (VOUCH_WEB_URL per build).
       ...(process.env.VOUCH_WEB_URL ? { webUrl: process.env.VOUCH_WEB_URL } : {}),
+      ...(turnstileSiteKey ? { turnstileSiteKey } : {}),
       ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
     },
     ...(process.env.EAS_OWNER ? { owner: process.env.EAS_OWNER } : {}),
