@@ -61,6 +61,8 @@ async function main() {
   for (const variant of ['development', 'preview', 'production']) {
     process.env.APP_VARIANT = variant;
     process.env.VOUCH_API_URL ??= 'https://api.example.test';
+    process.env.VOUCH_WEB_URL ??= 'https://app.example.test';
+    process.env.TURNSTILE_SITE_KEY ??= 'check-only-placeholder';
     const config = (await import(`${pathToFileURL(join(root, 'app.config.js')).href}?v=${variant}`))
       .default;
     problems.push(...findProblems(`app.config.js (${variant})`, JSON.stringify(config)));

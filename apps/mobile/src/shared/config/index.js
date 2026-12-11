@@ -29,3 +29,11 @@ export const WEB_URL = /** @type {string} */ (
 export const GRIEVANCE_EMAIL =
   /** @type {string | undefined} */ (expo.expoConfig?.extra?.grievanceEmail) ??
   'grievance@vouch.example';
+
+/**
+ * Cloudflare Turnstile (public site key, `extra.turnstileSiteKey` from TURNSTILE_SITE_KEY at build
+ * time). Unset in development, where the API accepts the `dev` token.
+ */
+export const TURNSTILE_SITE_KEY = /** @type {string | null} */ (
+  expo.expoConfig?.extra?.turnstileSiteKey ?? null
+);

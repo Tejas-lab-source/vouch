@@ -36,6 +36,20 @@
       "environment": "production",
       "env": { "APP_VARIANT": "production" },
       "android": { "buildType": "app-bundle" }
+    },
+    "apk": {
+      "extends": "base",
+      "channel": "production",
+      "distribution": "internal",
+      "environment": "production",
+      "env": {
+        "APP_VARIANT": "production",
+        "VOUCH_API_URL": "https://api.vouchapp.store",
+        "VOUCH_WEB_URL": "https://app.vouchapp.store",
+        "TURNSTILE_SITE_KEY": "0x4AAAAAAAGpYGYPw4fCXcZs1",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
+      },
+      "android": { "buildType": "apk" }
     }
   },
   "submit": {
