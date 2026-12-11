@@ -1,6 +1,10 @@
 {
-  "web-01-landing-light": [],
-  "web-01-landing-dark": [],
+  "web-01-landing-light": [
+    "color-contrast: .btn--small"
+  ],
+  "web-01-landing-dark": [
+    "color-contrast: .btn--small"
+  ],
   "web-02-sign-in-light": [],
   "web-02-sign-in-dark": [],
   "web-04-chat-light": [],
@@ -17,8 +21,12 @@
   "mobile-02-sign-in-dark": [],
   "mobile-03-enter-code-light": [],
   "mobile-03-enter-code-dark": [],
-  "mobile-03b-sign-up-details-light": [],
-  "mobile-03b-sign-up-details-dark": [],
+  "mobile-03b-sign-up-details-light": [
+    "aria-required-attr: div[aria-label=\"2027\"], div[aria-label=\"2028\"], div[aria-label=\"2029\"], div[aria-label=\"2030\"], div[aria-label=\"2031\"], div[aria-label=\"2032\"], div[aria-label=\"2033\"]"
+  ],
+  "mobile-03b-sign-up-details-dark": [
+    "aria-required-attr: div[aria-label=\"2027\"], div[aria-label=\"2028\"], div[aria-label=\"2029\"], div[aria-label=\"2030\"], div[aria-label=\"2031\"], div[aria-label=\"2032\"], div[aria-label=\"2033\"]"
+  ],
   "mobile-04-onboarding-light": [],
   "mobile-04-onboarding-dark": [],
   "mobile-04b-onboarding-who-light": [],
