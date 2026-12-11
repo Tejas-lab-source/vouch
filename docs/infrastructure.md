@@ -93,6 +93,7 @@ Set in Render → service → Environment. `sync: false` means Render asks for t
 | `ADMIN_IP_ALLOWLIST`                                        | no          | C6                                                                                   |
 | `R2_ACCOUNT_ID`, `R2_BUCKET`                                | no          | B4                                                                                   |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                  | yes         | B4 (one token per environment)                                                       |
+| `R2_ENDPOINT`, `R2_REGION`                                  | no          | Only for a non-R2 store, see "Photos without a card" below                           |
 | `EMAIL_FROM`, `ADMIN_ALERT_EMAIL`                           | no          | B7, C1                                                                               |
 | `RESEND_API_KEY`                                            | yes         | B7                                                                                   |
 | `TURNSTILE_SECRET_KEY`                                      | yes         | B6                                                                                   |
@@ -215,3 +216,32 @@ reviewer: every promotion waits for approval.
   environments), not repository secrets, so a staging run cannot read production values.
 - **New:** the GitHub variables above, `METRICS_SCRAPE_TOKEN` in GitHub, and the Grafana
   scrape job names.
+
+## Photos without a card (Supabase Storage)
+
+Cloudflare R2 needs a Visa or Mastercard. Until one is available, production can keep photos in
+Supabase Storage (free plan, 1 GB, no card) through its S3 endpoint:
+
+| Variable                                   | Value                                                                 |
+| ------------------------------------------ | --------------------------------------------------------------------- |
+| `R2_ACCOUNT_ID`                            | empty                                                                 |
+| `R2_ENDPOINT`                              | `https://<project-ref>.supabase.co/storage/v1/s3`                     |
+| `R2_REGION`                                | the project region, for example `ap-south-1`                          |
+| `R2_BUCKET`                                | the bucket name, for example `vouch-prod`                             |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an S3 access key from Storage settings                                |
+| `CDN_BASE_URL`                             | `https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>` |
+
+The web build's `pages-headers.js` takes `--cdn https://<project-ref>.supabase.co --upload
+https://<project-ref>.supabase.co`.
+
+Differences from R2 to accept while this lasts:
+
+- The bucket is public, so every object is readable by anyone who has its key. There is no
+  CDN rule limiting reads to `photos/`, `posts/`, `clubs/` and `events/`. Keys hold random ids
+  and `verification/` documents are sealed (`.enc`), but keep the ID-card path off.
+- There is no lifecycle rule for `uploads/raw/`, so abandoned uploads stay until cleaned by hand.
+- A free project pauses after about a week without activity, and photos stop loading until it
+  is restored in the Supabase dashboard.
+
+To move to R2 later: copy the objects, set `R2_ACCOUNT_ID`, clear `R2_ENDPOINT` and `R2_REGION`,
+set `CDN_BASE_URL` to the R2 CDN, and rebuild the web app with the R2 origins.

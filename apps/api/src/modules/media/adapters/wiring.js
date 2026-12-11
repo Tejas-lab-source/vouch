@@ -34,6 +34,7 @@ export function buildMediaDeps(ctx) {
       createS3Storage({
         endpoint: config.R2_ENDPOINT,
         accountId: config.R2_ACCOUNT_ID,
+        region: config.R2_REGION,
         accessKeyId: config.R2_ACCESS_KEY_ID,
         secretAccessKey: config.R2_SECRET_ACCESS_KEY,
         bucket: config.R2_BUCKET,

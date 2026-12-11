@@ -65,6 +65,32 @@ describe('production before the paid services are bought', () => {
     expect(() => loadConfig(clean(launchEnv({ FACE_PROVIDER: 'dev' })))).toThrow(/FACE_PROVIDER/);
   });
 
+  it('uses Cloudflare R2 with the auto signing region by default', () => {
+    const config = loadConfig(clean(launchEnv()));
+    expect(config.R2_ENDPOINT).toBeUndefined();
+    expect(config.R2_REGION).toBe('auto');
+  });
+
+  it('accepts an https S3-compatible store (Supabase Storage) with its region', () => {
+    const config = loadConfig(
+      clean(
+        launchEnv({
+          R2_ACCOUNT_ID: '',
+          R2_ENDPOINT: 'https://project.supabase.co/storage/v1/s3',
+          R2_REGION: 'ap-south-1',
+        }),
+      ),
+    );
+    expect(config.R2_ENDPOINT).toBe('https://project.supabase.co/storage/v1/s3');
+    expect(config.R2_REGION).toBe('ap-south-1');
+  });
+
+  it('refuses a plain-http storage endpoint in production', () => {
+    expect(() =>
+      loadConfig(clean(launchEnv({ R2_ENDPOINT: 'http://localhost:8333', R2_ACCOUNT_ID: '' }))),
+    ).toThrow(/R2_ENDPOINT/);
+  });
+
   it('manual moderation never approves a photo: it always goes to review', async () => {
     const step = imageModerationStep({ moderation: createManualModeration(), thresholds: T });
     const verdict = await step.run({ kind: 'photo', image: new Uint8Array([1, 2, 3]) });
