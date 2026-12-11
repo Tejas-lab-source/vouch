@@ -43,23 +43,23 @@ describe('design tokens', () => {
       t.danger,
     ];
     expect(spec(light)).toEqual([
-      '#D62828',
-      '#F8D7DA',
-      '#FFF7F0',
+      '#DB2777',
+      '#FCE7F1',
+      '#FAF6FF',
       '#FFFFFF',
-      '#1F2937',
-      '#6B7280',
+      '#1E1436',
+      '#665C80',
       '#16A34A',
       '#DC2626',
     ]);
     expect(spec(dark)).toEqual([
-      '#D62828',
-      '#3B1F1F',
-      '#0B0B0F',
-      '#1F1F24',
+      '#DB2777',
+      '#3A1F4F',
+      '#1A0F35',
+      '#261848',
       '#FFFFFF',
-      '#9CA3AF',
-      '#16A34A',
+      '#B9AEDB',
+      '#22C55E',
       '#DC2626',
     ]);
   });
@@ -86,8 +86,8 @@ describe('design tokens', () => {
 
   it('emits CSS variables for both themes, fonts, shadows and reduced motion', () => {
     const css = cssVariables();
-    expect(css).toContain('--color-primary: #D62828;');
-    expect(css).toContain('--color-background: #0B0B0F;');
+    expect(css).toContain('--color-primary: #DB2777;');
+    expect(css).toContain('--color-background: #1A0F35;');
     expect(css).toContain("[data-theme='dark']");
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain('--touch-target: 44px;');

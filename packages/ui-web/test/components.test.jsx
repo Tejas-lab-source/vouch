@@ -198,6 +198,6 @@ describe('ui-web components', () => {
     expect(shipped).toContain('prefers-color-scheme: dark');
     expect(shipped).toContain(':focus-visible');
     expect(shipped).toContain('min-width: var(--touch-target)');
-    expect(shipped).toContain('--color-primary: #D62828;');
+    expect(shipped).toContain('--color-primary: #DB2777;');
   });
 });

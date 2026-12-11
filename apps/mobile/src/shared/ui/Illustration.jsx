@@ -30,7 +30,7 @@ export function CampusIllustration({ width = 320 }) {
           <Circle cx="140" cy="150" r="30" />
           <Circle cx="500" cy="150" r="30" />
         </G>
-        <G fill="#FFF7F0" opacity={opacity}>
+        <G fill="#FAF6FF" opacity={opacity}>
           <Path d="M180 240v-46a14 14 0 0 1 28 0v46zM228 240v-46a14 14 0 0 1 28 0v46zM384 240v-46a14 14 0 0 1 28 0v46zM432 240v-46a14 14 0 0 1 28 0v46z" />
           <Path d="M302 240v-60a18 18 0 0 1 36 0v60z" />
           <Circle cx="320" cy="110" r="14" />
@@ -41,7 +41,7 @@ export function CampusIllustration({ width = 320 }) {
           <Circle cx="585" cy="196" r="38" />
           <Rect x="581" y="196" width="8" height="44" />
         </G>
-        <Path d="M314 16h12M320 10v12" stroke="#D62828" strokeWidth="3" strokeLinecap="round" />
+        <Path d="M314 16h12M320 10v12" stroke="#DB2777" strokeWidth="3" strokeLinecap="round" />
         <SvgText x="632" y="252" textAnchor="end" fontSize="10" fill="#B07A5E" opacity={0.8}>
           placeholder art
         </SvgText>
