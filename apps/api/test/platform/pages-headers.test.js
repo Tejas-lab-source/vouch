@@ -92,6 +92,9 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
     expect(out).toContain('href="https://app.example.app/settings"');
     expect(out).toContain('content="https://example.app/og.png"');
     expect(out).not.toMatch(/<script/i);
+    expect(out).toContain('rel="icon" type="image/svg+xml" href="/favicon.svg"');
+    // No link to a page that does not exist yet (the terms come after legal review).
+    expect(out).not.toContain('/terms"');
     // The brand comes from @vouch/ui-tokens: colours, self-hosted fonts and the wordmark.
     expect(out).toContain('--color-primary: #D62828;');
     expect(out).toContain('src: url(/fonts/poppins-latin-700-normal.woff2)');
@@ -115,6 +118,18 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
         FONT_FILES.map((f) => f.slice(f.lastIndexOf('/') + 1)).sort(),
       );
       expect((await readdir(join(dist, 'art'))).sort()).toEqual([...ART_FILES].sort());
+      // The link preview, the tab icon and the crawler files sit next to the page.
+      const top = await readdir(dist);
+      expect(top).toEqual(
+        expect.arrayContaining(['og.png', 'favicon.svg', 'robots.txt', 'sitemap.xml']),
+      );
+      const { readFile: read } = await import('node:fs/promises');
+      expect(await read(join(dist, 'robots.txt'), 'utf8')).toContain(
+        'Sitemap: https://example.app/sitemap.xml',
+      );
+      expect(await read(join(dist, 'sitemap.xml'), 'utf8')).toContain(
+        '<loc>https://example.app/</loc>',
+      );
     } finally {
       await rm(dist, { recursive: true, force: true });
     }

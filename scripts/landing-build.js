@@ -27,6 +27,37 @@ export const FONT_FILES = Object.freeze([
 /** The illustrations (placeholders until the final art: replace the files, keep the names). */
 export const ART_FILES = Object.freeze(['campus-placeholder.svg', 'pattern-placeholder.svg']);
 
+/** The link preview image (1200 x 630), drawn from the brand (packages/ui-web/assets). */
+export const OG_IMAGE = 'og.png';
+
+/** The browser tab icon: the wordmark's heart, white on the brand red. */
+export function faviconSvg() {
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="3118 -1045 440 440">',
+    '<rect x="3118" y="-1045" width="440" height="440" rx="96" fill="#D62828"/>',
+    `<path d="${wordmark.heart}" fill="#FFFFFF" transform="translate(-14 0)"/>`,
+    '</svg>',
+  ].join('');
+}
+
+/**
+ * robots.txt and sitemap.xml for the one public page.
+ * @param {string} siteUrl
+ */
+export function crawlerFiles(siteUrl) {
+  const origin = new URL(siteUrl).origin;
+  return {
+    'robots.txt': `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
+    'sitemap.xml': [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      `  <url><loc>${origin}/</loc></url>`,
+      '</urlset>',
+      '',
+    ].join('\n'),
+  };
+}
+
 /** `@font-face` rules for the copied files. */
 function fontFaces() {
   return FONT_FILES.map((file) => {
@@ -91,6 +122,13 @@ export async function buildLanding(dist, values) {
   for (const file of ART_FILES) {
     await copyFile(join(root, 'packages/ui-web/assets', file), join(dist, 'art', file));
   }
+  await copyFile(join(root, 'packages/ui-web/assets', OG_IMAGE), join(dist, OG_IMAGE));
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
+  await writeFile(join(dist, 'favicon.svg'), faviconSvg());
+  for (const [name, body] of Object.entries(crawlerFiles(String(values.SITE_URL)))) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed names in dist
+    await writeFile(join(dist, name), body);
+  }
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
   await writeFile(join(dist, 'index.html'), renderLanding(html, values));
 }
@@ -102,5 +140,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     WEB_URL: process.env.WEB_URL,
     GRIEVANCE_EMAIL: process.env.GRIEVANCE_EMAIL,
   });
-  process.stdout.write('wrote apps/landing/dist/index.html, fonts/ and art/\n');
+  process.stdout.write(
+    'wrote apps/landing/dist: index.html, fonts/, art/, og.png, favicon.svg, robots.txt, sitemap.xml\n',
+  );
 }
