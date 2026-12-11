@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import {
   ART_FILES,
   buildLanding,
+  faviconSvg,
   FONT_FILES,
   renderLanding,
 } from '../../../../scripts/landing-build.js';
@@ -101,6 +102,17 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
     expect(out).toContain('aria-label="Vouch"');
     expect(out).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
     expect(() => renderLanding(html, { SITE_URL: 'https://example.app' })).toThrow(/WEB_URL/);
+  });
+
+  it('the web and staff tab icons match the landing build (the logo loop)', async () => {
+    for (const app of ['web', 'admin']) {
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- two fixed files
+      const file = await readFile(
+        new URL(`../../../../apps/${app}/public/favicon.svg`, import.meta.url),
+        'utf8',
+      );
+      expect(file.trim()).toBe(faviconSvg());
+    }
   });
 
   it('landing build: copies the fonts and the art next to the page', async () => {

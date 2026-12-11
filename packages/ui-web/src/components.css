@@ -517,15 +517,12 @@ a {
   font-weight: 600;
 }
 
-/* The wordmark: letters in the brand text colour, the heart always primary. */
+/* The logo: letters in the theme's text colour; the loop carries its own gradient. */
 .v-wordmark {
   display: block;
 }
 .v-wordmark__letters {
-  fill: var(--color-primary-text);
-}
-.v-wordmark__heart {
-  fill: var(--color-primary);
+  fill: var(--color-text);
 }
 
 .v-illustration {

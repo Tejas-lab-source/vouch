@@ -19,7 +19,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Path, Svg } from 'react-native-svg';
+import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
 import { useTheme } from './theme.js';
 
 /**
@@ -624,18 +624,32 @@ export function Chip({ children, icon }) {
 }
 
 /**
- * The "Vouch" wordmark with its heart (SVG paths from the tokens). The letters use the brand
- * text colour of the theme; the heart is always primary.
+ * The "Vouch" logo (SVG paths from the tokens). The letters use the theme's text colour; the
+ * loop is always the blue-to-teal gradient.
  * @param {{ height?: number }} props
  */
 export function Wordmark({ height = 32 }) {
   const { colors } = useTheme();
   const [, , w, h] = wordmark.viewBox.split(' ').map(Number);
+  const { x1, x2, from, to } = wordmark.gradient;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t('app.name')}>
       <Svg viewBox={wordmark.viewBox} height={height} width={(height * (w ?? 1)) / (h ?? 1)}>
-        <Path d={wordmark.letters} fill={colors.primaryText} />
-        <Path d={wordmark.heart} fill={colors.primary} />
+        <Defs>
+          <LinearGradient
+            id="vouchLoop"
+            x1={x1}
+            x2={x2}
+            y1="0"
+            y2="0"
+            gradientUnits="userSpaceOnUse"
+          >
+            <Stop offset="0" stopColor={from} />
+            <Stop offset="1" stopColor={to} />
+          </LinearGradient>
+        </Defs>
+        <Path d={wordmark.letters} fill={colors.text} fillRule="evenodd" />
+        <Path d={wordmark.loop} fill="url(#vouchLoop)" fillRule="evenodd" />
       </Svg>
     </View>
   );

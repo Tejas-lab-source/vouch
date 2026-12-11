@@ -17,7 +17,7 @@ export function LoginPage({ onSignIn }) {
   return (
     <main className="a-page">
       <div className="a-login">
-        <Wordmark height={40} />
+        <Wordmark height={28} />
         <h1 className="a-login__title">{t('admin.title')}</h1>
         <form
           aria-label={t('admin.title')}

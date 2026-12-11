@@ -10,7 +10,7 @@ export function SignInPage() {
       <section className="w-auth__brand" aria-labelledby="brand-title">
         <Illustration name="pattern" className="w-auth__pattern" width={120} height={120} />
         <h1 id="brand-title" className="w-auth__wordmark">
-          <Wordmark height={64} />
+          <Wordmark height={44} />
         </h1>
         <p className="w-auth__motto">{t('brand.motto')}</p>
         <p className="w-auth__audience">{t('brand.audience')}</p>

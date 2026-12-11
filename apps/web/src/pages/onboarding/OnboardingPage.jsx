@@ -94,7 +94,7 @@ export function OnboardingPage() {
   return (
     <main className="w-page w-page--narrow">
       <div className="w-brand">
-        <Wordmark height={32} />
+        <Wordmark height={22} />
       </div>
       {upgrade ? null : (
         <>

@@ -24,7 +24,7 @@ export function ScreenHeader({ title, brand = false, right = null }) {
         backgroundColor: colors.background,
       }}
     >
-      {brand ? <Wordmark height={30} /> : <Text variant="h1">{title}</Text>}
+      {brand ? <Wordmark height={22} /> : <Text variant="h1">{title}</Text>}
       {right}
     </View>
   );

@@ -30,12 +30,23 @@ export const ART_FILES = Object.freeze(['campus-placeholder.svg', 'pattern-place
 /** The link preview image (1200 x 630), drawn from the brand (packages/ui-web/assets). */
 export const OG_IMAGE = 'og.png';
 
-/** The browser tab icon: the wordmark's heart, white on the brand red. */
+/** The gradient the logo's loop is painted with (one id per document; identical copies). */
+function loopGradient() {
+  const { x1, x2, from, to } = wordmark.gradient;
+  return `<defs><linearGradient id="vouch-loop" x1="${x1}" x2="${x2}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>`;
+}
+
+/** The browser tab icon: the logo's loop on a dark navy tile. */
 export function faviconSvg() {
+  const [x, y, w, h] = wordmark.markViewBox.split(' ').map(Number);
+  const side = Math.max(Number(w), Number(h)) + 90;
+  const left = Number(x) - (side - Number(w)) / 2;
+  const top = Number(y) - (side - Number(h)) / 2;
   return [
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="3118 -1045 440 440">',
-    '<rect x="3118" y="-1045" width="440" height="440" rx="96" fill="#D62828"/>',
-    `<path d="${wordmark.heart}" fill="#FFFFFF" transform="translate(-14 0)"/>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${side} ${side}">`,
+    loopGradient(),
+    `<rect x="${left}" y="${top}" width="${side}" height="${side}" rx="${side * 0.22}" fill="#05081F"/>`,
+    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }
@@ -68,12 +79,13 @@ function fontFaces() {
   }).join('\n');
 }
 
-/** The wordmark as inline SVG (letters in the brand text colour, the heart in primary). */
+/** The logo as inline SVG (letters in the theme's text colour, the loop in its gradient). */
 function wordmarkSvg() {
   return [
     `<svg class="wordmark" viewBox="${wordmark.viewBox}" role="img" aria-label="Vouch">`,
-    `<path class="wordmark__letters" d="${wordmark.letters}"/>`,
-    `<path class="wordmark__heart" d="${wordmark.heart}"/>`,
+    loopGradient(),
+    `<path class="wordmark__letters" fill-rule="evenodd" d="${wordmark.letters}"/>`,
+    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }
