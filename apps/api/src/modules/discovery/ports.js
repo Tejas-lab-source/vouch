@@ -3,7 +3,10 @@
 /**
  * @typedef {import('zod').output<typeof import('@vouch/contracts').Candidate>} CandidateShape
  * @typedef {CandidateShape & { collegeId: string }} Candidate
- * @typedef {Candidate & { clusterId: string }} Viewer
+ * @typedef {Candidate & { clusterId: string, effectiveClusterId?: string, visiting?: boolean, settingsVersion?: number }} Viewer
+ *   Phase 24: `clusterId` is the home cluster; `effectiveClusterId` the cluster the viewer
+ *   discovers in (their discovery cluster when `discovery.clusters.v1` is on, else home);
+ *   `visiting` whether visitors count; `settingsVersion` the discovery settings version.
  */
 
 /**
@@ -13,7 +16,7 @@
  * @property {(userId: string, today: Date) => Promise<Viewer | null>} viewer  Null unless active.
  * @property {(viewer: Viewer, today: Date, limit: number) => Promise<Candidate[]>} candidates
  *   Eligible people in the viewer's cluster only, most recently active first.
- * @property {(clusterId: string, today: Date, limit: number) => Promise<Candidate[]>} clusterPool
+ * @property {(clusterId: string, today: Date, limit: number, visiting?: boolean) => Promise<Candidate[]>} clusterPool
  *   Phase 17: the cluster's most recently active eligible people, for the cold deck.
  * @property {(ids: readonly string[]) => Promise<Map<string, number>>} pendingLikes
  *   Phase 17: unanswered incoming likes per person (counts only; people with none are absent).
@@ -22,7 +25,7 @@
  * @property {(viewer: Viewer, ids: readonly string[], exempt: ReadonlySet<string>, now: Date) => Promise<(Candidate & { publicId: string })[]>} eligibleAmong
  *   Phase 18 (Radar): the read check for `ids` with the data the preference filters need; `exempt` ids skip only the "already swiped" rule.
  * @property {(viewerId: string, ids: readonly string[]) => Promise<Set<string>>} swipedAmong
- * @property {(viewerId: string, ids: readonly string[], now: Date) => Promise<{ viewerActive: boolean, allowed: Map<string, string> }>} readCheck
+ * @property {(viewerId: string, ids: readonly string[], now: Date) => Promise<{ viewerActive: boolean, version?: number | null, clusterId?: string | null, visitors?: Set<string>, allowed: Map<string, string> }>} readCheck
  *   Phase 17 follow-up (ADR 0063): the read-time safety check for a page, in one statement. `allowed`
  *   maps each id that may still be shown to its public id; everything else is dropped.
  * @property {(viewer: Viewer, ids: readonly string[]) => Promise<Set<string>>} [otherCollegeOnlyAmong]
@@ -32,7 +35,9 @@
 /**
  * Decks, served sets and exposure counters in Redis.
  * @typedef {object} DeckStore
- * @property {(userId: string, ids: readonly string[], extras?: { slots?: number[], why?: string[] }) => Promise<void>} write  Replaces the deck, resets served. `extras` (Phase 17) are parallel to `ids`: the slot kind (0 ranked, 1 exploration) and the compact reasons.
+ * @property {(userId: string, ids: readonly string[], extras?: { slots?: number[], why?: string[], version?: number }) => Promise<boolean>} write  Replaces the deck, keeps served. `extras` (Phase 17) are parallel to `ids`: the slot kind (0 ranked, 1 exploration) and the compact reasons. Phase 24: with `version`, written only if no newer settings version was announced (false = stale, nothing written).
+ * @property {(userId: string, count: number) => Promise<{ ids: string[], version: number } | null>} popWithVersion  Phase 24: pop with the settings version the deck was built for.
+ * @property {(userId: string, version: number) => Promise<void>} invalidate  Phase 24: a settings change to `version`: drop the deck and refuse older builds.
  * @property {(userId: string, ids: readonly string[]) => Promise<{ buildId: string, positions: number[], slots: number[], why: Array<Array<Record<string, any>>> } | null>} positions
  *   The build the deck came from and each card's position in it; null when unknown (expired).
  * @property {(userId: string, count: number) => Promise<string[] | null>} pop  Null when no deck exists.
@@ -106,7 +111,7 @@
  * @property {{ blockPolicy: { blockedAmong: (viewerId: string, ids: readonly string[]) => Promise<Set<string>> }, bannedAmong: (ids: readonly string[]) => Promise<Set<string>> }} safety
  * @property {{ getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]> }} profiles
  * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]> }} identity
- * @property {{ enqueueBuild: (userId: string, reason: 'initial' | 'refill' | 'eligibility_changed') => Promise<void> }} builds
+ * @property {{ enqueueBuild: (userId: string, reason: keyof typeof import('./domain/deck.js').BUILD_PRIORITY) => Promise<void> }} builds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger
  * @property {{ count: (name: string, help: string, labels: Record<string, string>, amount?: number) => void }} [metrics]

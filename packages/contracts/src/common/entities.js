@@ -140,6 +140,13 @@ export const DeckReason = z.discriminatedUnion('kind', [
 /** A card in the deck: the profile card plus, additively, why it is there (Phase 17). */
 export const DeckCard = ProfileCard.extend({
   why: z.array(DeckReason).max(2).optional(),
+  visiting: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 24 (ADR 0113): the person is visiting this cluster from their own college. ' +
+        'Shown as "Visiting from <collegeShortName>". Never set on preview-only details.',
+    ),
 });
 
 /** Graduation re-verification state of the signed-in user (Phase 15A, ADR 0038). */
@@ -185,8 +192,96 @@ export const OnboardingState = z.strictObject({
 });
 
 /** The signed-in user's own profile. */
+/**
+ * The student's own profile status (Phase 24, ADR 0117). Computed on the server; every client
+ * shows exactly this. `hidden.reason` is one of a few safe codes and never says who reported,
+ * what for, or anything about a review.
+ */
+export const ProfileState = z.strictObject({
+  status: z.enum(['pending', 'active', 'hidden', 'under_review']),
+  completion: z.strictObject({
+    percent: z
+      .int()
+      .min(0)
+      .max(100)
+      .describe('done ÷ total, rounded down. In-review photos do not count.'),
+    done: z.int().min(0).max(9),
+    total: z.literal(9),
+    items: z
+      .array(
+        z.strictObject({
+          key: z.enum([
+            'name',
+            'gender',
+            'interestedIn',
+            'photos',
+            'lookingFor',
+            'bio',
+            'interests',
+            'prompts',
+            'privacy',
+          ]),
+          state: z.enum(['done', 'missing', 'in_review']),
+          action: z.enum([
+            'edit_name',
+            'edit_basics',
+            'add_photos',
+            'edit_looking_for',
+            'edit_bio',
+            'edit_interests',
+            'edit_prompts',
+            'choose_privacy',
+          ]),
+        }),
+      )
+      .length(9),
+    optional: z
+      .array(
+        z.strictObject({
+          key: z.enum([
+            'lifestyle',
+            'languages',
+            'course',
+            'homeState',
+            'heightCm',
+            'relationshipStyle',
+          ]),
+          state: z.enum(['done', 'missing']),
+        }),
+      )
+      .describe('Optional answers, shown separately; never part of the percentage.'),
+  }),
+  hidden: z
+    .strictObject({
+      reason: z.enum([
+        'under_review',
+        'complete_verification',
+        'reverify_student',
+        'choose_cover_photo',
+        'update_profile',
+      ]),
+      action: z
+        .enum(['open_verification', 'open_reverification', 'choose_cover_photo', 'open_completion'])
+        .nullable(),
+    })
+    .nullable(),
+  activatedAt: Timestamp.nullable(),
+  showActivation: z
+    .boolean()
+    .describe('Show the one-time "Your profile is live" screen, then call markActivationSeen.'),
+});
+
 export const OwnProfile = z.strictObject({
   userId: PublicUserId,
+  profileState: ProfileState.optional().describe('Phase 24 (ADR 0117).'),
+  collegeFilter: z
+    .enum(['my_college', 'all_colleges'])
+    .optional()
+    .describe('Phase 24 (ADR 0115): whom I see. Changed with putDiscoverySettings.'),
+  collegeVisibility: z
+    .enum(['my_college', 'all_colleges'])
+    .optional()
+    .describe('Phase 24 (ADR 0115): who can see me. Changed with putDiscoverySettings.'),
   status: z.enum(['pending', 'active', 'hidden']),
   name: z.string().min(1).max(50).nullable(),
   gender: Gender.nullable(),

@@ -260,6 +260,8 @@ describe('the read path fails closed (Phase 17, Stage 5)', () => {
         },
         decks: {
           pop: async () => (popped++ === 0 ? ids : []),
+          popWithVersion: async () => ({ ids: popped++ === 0 ? ids : [], version: 0 }),
+          drop: async () => {},
           remaining: async () => 50,
           markServed: async () => {},
           countExposure: async () => {},

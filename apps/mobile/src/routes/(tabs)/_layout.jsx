@@ -1,5 +1,12 @@
 // @ts-check
-import { useGossipName, useOnboarding, useSession, useSlotItems } from '@vouch/features-core';
+import {
+  useConfig,
+  useFlags,
+  useGossipName,
+  useOnboarding,
+  useSession,
+  useSlotItems,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   CalendarDays,
@@ -45,10 +52,16 @@ const TAB_ICONS = new Map([
 
 function OnboardedTabs() {
   const onboarding = useOnboarding();
+  const config = useConfig();
+  const flags = useFlags();
   const tabs = useSlotItems('home.tabs');
   const gossipName = useGossipName();
   const { colors, icon, shadow } = useTheme();
-  if (onboarding.isLoading || (!onboarding.step && !onboarding.isError))
+  if (
+    onboarding.isLoading ||
+    (!onboarding.step && !onboarding.isError) ||
+    (config.isLoading && onboarding.step !== 'done')
+  )
     return <Skeleton height={32} />;
   // Phase 15A, Path 2: an account waiting for review finishes its steps first.
   if (
@@ -56,7 +69,10 @@ function OnboardedTabs() {
   ) {
     return <Redirect href="/verify" />;
   }
-  if (onboarding.step && onboarding.step !== 'done') return <Redirect href="/onboarding" />;
+  // Phase 24 (D6): with onboarding.v2 a pending profile may use the tabs; Discover shows the
+  // completion hub and the server refuses what a pending profile cannot do.
+  const v2 = flags['onboarding.v2'] === true && onboarding.step !== 'upgrade';
+  if (onboarding.step && onboarding.step !== 'done' && !v2) return <Redirect href="/onboarding" />;
   const visible = new Set(tabs.map((tab) => tab.id));
   return (
     <MatchMomentProvider>

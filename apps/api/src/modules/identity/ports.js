@@ -157,6 +157,8 @@
  * @property {string} id
  * @property {string} clusterId
  * @property {string[]} emailDomains
+ * @property {string} [name]  Phase 24 (D8): shown read-only at sign-up.
+ * @property {string | null} [shortName]
  */
 
 /**

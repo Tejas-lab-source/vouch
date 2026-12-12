@@ -1,7 +1,7 @@
 // @ts-check
 import { z } from 'zod';
 import { AGE, Gender, InterestedIn } from '../common/codes.js';
-import { PhotoId, Timestamp } from '../common/ids.js';
+import { PhotoId, Timestamp, Uuidv7 } from '../common/ids.js';
 import {
   CourseId,
   Dealbreakers,
@@ -291,6 +291,119 @@ export const getProfilePreview = defineEndpoint({
   response: { status: 200, schema: z.strictObject({ card: ProfileCard }) },
 });
 
+// --- Phase 24: discovery clusters and college settings (ADRs 0113, 0115) -------------------
+
+export const CollegeSetting = z.enum(['my_college', 'all_colleges']);
+
+export const DiscoveryClusterEntry = z.strictObject({
+  id: Uuidv7,
+  name: z.string().min(1).max(100),
+  city: z.string().min(1).max(100),
+  isHome: z.boolean(),
+  lowActivity: z
+    .boolean()
+    .describe('Few active students here yet. Never a count: counts are not published.'),
+  selectable: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is ' +
+        'neither home nor the current choice (shown as "Few people here yet").',
+    ),
+});
+
+export const DiscoverySettings = z.strictObject({
+  homeCluster: DiscoveryClusterEntry,
+  discoveryCluster: DiscoveryClusterEntry.describe('Equals the home cluster when none is chosen.'),
+  collegeFilter: CollegeSetting.describe('Who you see in Discover (effective value).'),
+  collegeVisibility: CollegeSetting.describe('Who may see your profile.'),
+  filterLocked: z
+    .boolean()
+    .describe('True when your visibility is `my_college`: the filter stays on your college.'),
+  filterAvailable: z
+    .boolean()
+    .describe('False outside your home cluster: `my_college` cannot be chosen there.'),
+  clusterSwitchAllowed: z
+    .boolean()
+    .describe(
+      'False when the flag is off, your profile is not active, or your visibility is `my_college`.',
+    ),
+  notice: z
+    .enum(['cluster_reset'])
+    .nullable()
+    .describe('`cluster_reset`: the cluster you chose is gone, so you are back home.'),
+  version: z.int().min(0),
+});
+
+export const listDiscoveryClusters = defineEndpoint({
+  id: 'listDiscoveryClusters',
+  module: 'profiles',
+  method: 'GET',
+  path: '/v1/discovery/clusters',
+  auth: 'user',
+  summary: 'Clusters you may discover in (Phase 24, ADR 0113).',
+  description:
+    'Your home cluster always, plus clusters with enough active students. Never returns counts.',
+  response: {
+    status: 200,
+    schema: z.strictObject({ clusters: z.array(DiscoveryClusterEntry).max(500) }),
+  },
+});
+
+export const getDiscoverySettings = defineEndpoint({
+  id: 'getDiscoverySettings',
+  module: 'profiles',
+  method: 'GET',
+  path: '/v1/me/discovery-settings',
+  auth: 'user',
+  summary: 'Your home and discovery cluster and college settings (Phase 24).',
+  response: { status: 200, schema: DiscoverySettings },
+});
+
+export const putDiscoverySettings = defineEndpoint({
+  id: 'putDiscoverySettings',
+  module: 'profiles',
+  method: 'PUT',
+  path: '/v1/me/discovery-settings',
+  auth: 'user',
+  summary: 'Change the discovery cluster, college filter or college visibility (Phase 24).',
+  description:
+    'Send any of them. `clusterId: null` returns home. Leaving home turns the `my_college` ' +
+    'filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and ' +
+    'locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, ' +
+    '`COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs ' +
+    'an active profile), `RATE_LIMITED`. Repeating a request is safe.',
+  body: z.strictObject({
+    clusterId: Uuidv7.nullable().optional(),
+    collegeFilter: CollegeSetting.optional(),
+    collegeVisibility: CollegeSetting.optional(),
+  }),
+  response: {
+    status: 200,
+    schema: DiscoverySettings.extend({
+      autoChanged: z.array(z.enum(['collegeFilter', 'discoveryCluster'])),
+    }),
+  },
+  errors: [
+    'DISCOVERY_CLUSTER_UNAVAILABLE',
+    'DISCOVERY_FILTER_LOCKED',
+    'COLLEGE_FILTER_NOT_AVAILABLE',
+    'FEATURE_DISABLED',
+    'PROFILE_INCOMPLETE',
+    'RATE_LIMITED',
+  ],
+});
+
+export const markActivationSeen = defineEndpoint({
+  id: 'markActivationSeen',
+  module: 'profiles',
+  method: 'PUT',
+  path: '/v1/me/profile/activation-seen',
+  auth: 'user',
+  summary: 'The one-time "Your profile is ready" screen was shown (Phase 24, ADR 0118).',
+  response: { status: 200, schema: z.strictObject({ seen: z.literal(true) }) },
+});
+
 export const profilesEndpoints = [
   getMyProfile,
   updateMyProfile,
@@ -305,4 +418,9 @@ export const profilesEndpoints = [
   putProfilePrivacy,
   snoozeProfilePrivacyPrompt,
   getProfilePreview,
+  // Phase 24.
+  listDiscoveryClusters,
+  getDiscoverySettings,
+  putDiscoverySettings,
+  markActivationSeen,
 ];

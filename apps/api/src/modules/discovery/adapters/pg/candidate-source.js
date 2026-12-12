@@ -1,4 +1,5 @@
 // @ts-check
+import { ownCollegeOnly } from '../../domain/college.js';
 
 /**
  * @param {any} row
@@ -16,6 +17,11 @@ const toCandidate = (row) => ({
   createdAt: row.createdAt.toISOString(),
   approvedPhotos: row.approvedPhotos,
   onlyMyCollege: row.onlyMyCollege ?? false,
+  // Phase 24 (ADRs 0113, 0115): the split college settings and the home / discovery cluster.
+  collegeFilter: row.collegeFilter ?? (row.onlyMyCollege ? 'my_college' : 'all_colleges'),
+  collegeVisibility: row.collegeVisibility ?? (row.onlyMyCollege ? 'my_college' : 'all_colleges'),
+  ...(row.clusterId ? { clusterId: row.clusterId } : {}),
+  discoveryClusterId: row.discoveryClusterId ?? null,
   // Phase 17 (ADR 0059): Profile v2 features. Absent on a row from an older view.
   lookingFor: row.lookingFor ?? null,
   interests: row.interests ?? [],
@@ -32,10 +38,21 @@ const toCandidate = (row) => ({
 /**
  * `CandidateSource` on the published views, as `vouch_discovery` (read only). The candidate
  * query reads one cluster only and runs on the read replica when one is configured.
- * @param {{ db: import('../../../../platform/db.js').Database }} deps
+ *
+ * Phase 24 (ADR 0113): a person is *present in* cluster K when their home cluster is K or they
+ * chose K as their discovery cluster ("visiting"). With `discovery.clusters.v1` off
+ * (`clustersOn` false) discovery clusters are ignored everywhere: every viewer discovers in
+ * their home cluster and nobody visits, which is the Phase 23 behaviour.
+ * @param {{ db: import('../../../../platform/db.js').Database, clustersOn?: (userId: string) => Promise<boolean> }} deps
  * @returns {import('../../ports.js').CandidateSource}
  */
-export function createCandidateSource({ db }) {
+export function createCandidateSource({ db, clustersOn = async () => false }) {
+  /**
+   * Fails closed: an unreadable flag means "no visiting". Evaluated for the viewer: with the flag
+   * off for them, their own discovery cluster is ignored and visitors are not shown to them.
+   * @param {string} userId
+   */
+  const visitingOn = (userId) => clustersOn(userId).catch(() => false);
   /** @type {Map<string, { at: number, value: any }>} */
   const featureMemo = new Map();
   const FEATURE_MEMO_MS = 5 * 60_000;
@@ -50,7 +67,8 @@ export function createCandidateSource({ db }) {
           SELECT c.user_id, c.college_id, c.cluster_id, c.gender, c.interested_in,
             date_part('year', age(${day(today)}::date, c.birth_date))::int AS age,
             c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-            c.only_my_college,
+            c.only_my_college, c.college_filter, c.college_visibility, c.discovery_cluster_id,
+            c.discovery_settings_version,
             c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
             c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
             c.dealbreakers, c.relationship_style
@@ -58,7 +76,17 @@ export function createCandidateSource({ db }) {
           JOIN identity.active_users_v u ON u.id = c.user_id
           WHERE c.user_id = ${userId}`,
       );
-      return row ? { ...toCandidate(row), clusterId: row.clusterId } : null;
+      if (!row) return null;
+      const visiting = await visitingOn(userId);
+      const discoveryClusterId = visiting ? (row.discoveryClusterId ?? null) : null;
+      return {
+        ...toCandidate(row),
+        clusterId: row.clusterId,
+        discoveryClusterId,
+        effectiveClusterId: discoveryClusterId ?? row.clusterId,
+        visiting,
+        settingsVersion: Number(row.discoverySettingsVersion ?? 0),
+      };
     },
 
     candidates: (viewer, today, limit) =>
@@ -69,7 +97,8 @@ export function createCandidateSource({ db }) {
             await tx`
               SELECT c.user_id, c.college_id, c.gender, c.interested_in, a.age,
                 c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-                c.only_my_college,
+                c.only_my_college, c.college_filter, c.college_visibility, c.cluster_id,
+                c.discovery_cluster_id,
                 c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
                 c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
                 c.dealbreakers, c.relationship_style
@@ -78,14 +107,16 @@ export function createCandidateSource({ db }) {
               CROSS JOIN LATERAL (
                 SELECT date_part('year', age(${day(today)}::date, c.birth_date))::int AS age
               ) a
-              WHERE c.cluster_id = ${viewer.clusterId}
+              WHERE (c.cluster_id = ${viewer.effectiveClusterId ?? viewer.clusterId}
+                  OR (${viewer.visiting ?? false}::boolean
+                    AND c.discovery_cluster_id = ${viewer.effectiveClusterId ?? viewer.clusterId}))
                 AND c.user_id <> ${viewer.userId}
                 AND c.gender = ANY(${viewer.interestedIn}::smallint[])
                 AND ${viewer.gender}::smallint = ANY(c.interested_in)
                 AND a.age BETWEEN ${viewer.minAge} AND ${viewer.maxAge}
                 AND ${viewer.age} BETWEEN c.min_age AND c.max_age
-                AND (NOT ${viewer.onlyMyCollege ?? false}::boolean OR c.college_id = ${viewer.collegeId})
-                AND (NOT c.only_my_college OR c.college_id = ${viewer.collegeId})
+                AND (NOT ${ownCollegeOnly(viewer)}::boolean OR c.college_id = ${viewer.collegeId})
+                AND (c.college_visibility = 'all_colleges' OR c.college_id = ${viewer.collegeId})
                 AND NOT EXISTS (SELECT 1 FROM matching.seen_v s
                   WHERE s.swiper_id = ${viewer.userId} AND s.target_id = c.user_id)
                 AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
@@ -154,7 +185,7 @@ export function createCandidateSource({ db }) {
     },
 
     // Phase 17 (cold deck): the cluster's most recently active people, not tied to a viewer.
-    clusterPool: (clusterId, today, limit) =>
+    clusterPool: (clusterId, today, limit, visiting = false) =>
       db.read(
         'discovery',
         async (tx) =>
@@ -162,7 +193,8 @@ export function createCandidateSource({ db }) {
             await tx`
               SELECT c.user_id, c.college_id, c.gender, c.interested_in, a.age,
                 c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-                c.only_my_college,
+                c.only_my_college, c.college_filter, c.college_visibility, c.cluster_id,
+                c.discovery_cluster_id,
                 c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
                 c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
                 c.dealbreakers, c.relationship_style
@@ -171,7 +203,8 @@ export function createCandidateSource({ db }) {
               CROSS JOIN LATERAL (
                 SELECT date_part('year', age(${day(today)}::date, c.birth_date))::int AS age
               ) a
-              WHERE c.cluster_id = ${clusterId}
+              WHERE (c.cluster_id = ${clusterId}
+                OR (${visiting}::boolean AND c.discovery_cluster_id = ${clusterId}))
               ORDER BY c.last_active_at DESC
               LIMIT ${limit}`
           ).map(toCandidate),
@@ -189,7 +222,7 @@ export function createCandidateSource({ db }) {
                 'discovery',
                 (tx) => tx`SELECT c.user_id FROM profiles.candidates_v c
                   WHERE c.user_id = ANY(${ids}) AND c.college_id <> ${viewer.collegeId}
-                    AND (c.only_my_college OR ${viewer.onlyMyCollege ?? false}::boolean)`,
+                    AND (c.college_visibility = 'my_college' OR ${ownCollegeOnly(viewer)}::boolean)`,
               )
             ).map((row) => /** @type {string} */ (row.userId)),
           ),
@@ -201,21 +234,37 @@ export function createCandidateSource({ db }) {
     // hidden by "only my college". It also returns each person's public id, so no second lookup is
     // needed. Anything it does not return is not shown.
     readCheck: async (viewerId, ids, now) => {
+      const visiting = await visitingOn(viewerId);
       const rows = await db.read(
         'discovery',
         (tx) => tx`
-          WITH v AS (
-            SELECT c.user_id, c.college_id, c.only_my_college
+          WITH v0 AS (
+            SELECT c.user_id, c.college_id, c.cluster_id, c.college_filter, c.college_visibility,
+              CASE WHEN ${visiting}::boolean THEN c.effective_cluster_id ELSE c.cluster_id END
+                AS effective_cluster_id,
+              c.discovery_settings_version
             FROM profiles.candidates_v c
             JOIN identity.active_users_v u ON u.id = c.user_id
-            WHERE c.user_id = ${viewerId})
-          SELECT true AS is_viewer, NULL::uuid AS user_id, NULL::text AS public_id FROM v
+            WHERE c.user_id = ${viewerId}),
+          v AS (
+            SELECT v0.*, (v0.college_visibility = 'my_college'
+                OR (v0.college_filter = 'my_college' AND v0.effective_cluster_id = v0.cluster_id))
+                AS own_only
+            FROM v0)
+          SELECT true AS is_viewer, NULL::uuid AS user_id, NULL::text AS public_id,
+            v.discovery_settings_version AS version, v.effective_cluster_id AS cluster_id
+          FROM v
           UNION ALL
-          SELECT false, c.user_id, u.public_id
+          SELECT false, c.user_id, u.public_id, NULL::int, c.cluster_id
           FROM v
           JOIN profiles.candidates_v c ON c.user_id = ANY(${[...ids]}::uuid[]) AND c.user_id <> v.user_id
           JOIN identity.active_users_v u ON u.id = c.user_id
-          WHERE NOT (c.college_id <> v.college_id AND (c.only_my_college OR v.only_my_college))
+          -- Phase 24: present in the viewer's CURRENT effective cluster, and the college rules
+          -- (ADRs 0113, 0115). A card from a deck built for another cluster or setting is dropped.
+          WHERE (c.cluster_id = v.effective_cluster_id
+              OR (${visiting}::boolean AND c.discovery_cluster_id = v.effective_cluster_id))
+            AND (NOT v.own_only OR c.college_id = v.college_id)
+            AND (c.college_visibility = 'all_colleges' OR c.college_id = v.college_id)
             AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
               WHERE b.user_id = v.user_id AND b.other_id = c.user_id)
             AND NOT EXISTS (SELECT 1 FROM safety.active_bans_v n
@@ -223,8 +272,17 @@ export function createCandidateSource({ db }) {
             AND NOT EXISTS (SELECT 1 FROM matching.seen_v s
               WHERE s.swiper_id = v.user_id AND s.target_id = c.user_id)`,
       );
+      const self = rows.find((row) => row.isViewer);
       return {
-        viewerActive: rows.some((row) => row.isViewer),
+        viewerActive: Boolean(self),
+        version: self ? Number(self.version ?? 0) : null,
+        clusterId: self ? /** @type {string} */ (self.clusterId) : null,
+        // Phase 24: the people whose home cluster is not the viewer's current one (visitors).
+        visitors: new Set(
+          rows
+            .filter((row) => !row.isViewer && self && row.clusterId !== self.clusterId)
+            .map((row) => /** @type {string} */ (row.userId)),
+        ),
         allowed: new Map(
           rows
             .filter((row) => !row.isViewer)
@@ -250,7 +308,8 @@ export function createCandidateSource({ db }) {
               (tx) => tx`
                 SELECT c.user_id, u.public_id, c.college_id, c.gender, c.interested_in, a.age,
                   c.min_age, c.max_age, c.last_active_at, c.created_at, c.approved_photos::int,
-                  c.only_my_college,
+                  c.only_my_college, c.college_filter, c.college_visibility, c.cluster_id,
+                  c.discovery_cluster_id,
                   c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
                   c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
                   c.dealbreakers, c.relationship_style
@@ -260,9 +319,11 @@ export function createCandidateSource({ db }) {
                   SELECT date_part('year', age(${day(now)}::date, c.birth_date))::int AS age
                 ) a
                 WHERE c.user_id = ANY(${[...ids]}::uuid[]) AND c.user_id <> ${viewer.userId}
+                  -- Radar and Search stay in the home cluster (Phase 24, D10).
                   AND c.cluster_id = ${viewer.clusterId}
-                  AND NOT (c.college_id <> ${viewer.collegeId}
-                    AND (c.only_my_college OR ${viewer.onlyMyCollege ?? false}::boolean))
+                  AND (NOT ${ownCollegeOnly({ ...viewer, discoveryClusterId: null })}::boolean
+                    OR c.college_id = ${viewer.collegeId})
+                  AND (c.college_visibility = 'all_colleges' OR c.college_id = ${viewer.collegeId})
                   AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
                     WHERE b.user_id = ${viewer.userId} AND b.other_id = c.user_id)
                   AND NOT EXISTS (SELECT 1 FROM safety.active_bans_v n

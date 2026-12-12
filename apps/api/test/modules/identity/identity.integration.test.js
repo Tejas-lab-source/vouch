@@ -148,6 +148,14 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
       device: { platform: 'ios' },
     });
     expect(needsDetails.json().error.code).toBe('SIGNUP_DETAILS_REQUIRED');
+    // Phase 24 (D8): only the code holder learns which college verified the email (public).
+    expect(needsDetails.json().error.details).toMatchObject({
+      collegeName: expect.any(String),
+    });
+    expect(Object.keys(needsDetails.json().error.details).sort()).toEqual([
+      'collegeName',
+      'collegeShortName',
+    ]);
 
     const verified = await post(app, '/v1/auth/verify', {
       email,

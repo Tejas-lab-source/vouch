@@ -35,6 +35,10 @@ export const profileUpdated = defineEvent({
           'onboarding',
           // Phase 20 (additive): visibility mode, preview fields or cover photo changed.
           'privacy',
+          // Phase 24 (additive, ADRs 0113, 0115): discovery settings.
+          'discoveryCluster',
+          'collegeFilter',
+          'collegeVisibility',
         ]),
       )
       .min(1),
@@ -88,9 +92,25 @@ export const profileTextFlagged = defineEvent({
   }),
 });
 
+export const discoverySettingsChanged = defineEvent({
+  name: 'discovery.settings_changed.v1',
+  producer: 'profiles',
+  description:
+    'Phase 24 (ADRs 0113, 0114): a student changed their discovery cluster, college filter or ' +
+    'college visibility (or a change was made for them). Ids, the new settings version and the ' +
+    'field names only; never the clusters or colleges.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    version: z.int().min(0),
+    changed: z.array(z.enum(['discoveryCluster', 'collegeFilter', 'collegeVisibility'])).min(1),
+    changedAt: Timestamp,
+  }),
+});
+
 export const profilesEvents = [
   profileUpdated,
   profileOnboarded,
   profileTextFlagged,
   profilePrivacyChanged,
+  discoverySettingsChanged,
 ];

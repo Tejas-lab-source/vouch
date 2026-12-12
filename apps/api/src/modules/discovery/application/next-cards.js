@@ -43,7 +43,15 @@ export function makeNextCards(deps) {
    * @param {string[] | null} [from]  Ids to use instead of popping the deck (cold deck).
    */
   async function take(viewerId, count, from = null) {
-    const ids = from ?? (await decks.pop(viewerId, count));
+    /** @type {number | null} */
+    let deckVersion = null;
+    /** @type {string[] | null} */
+    let ids = from;
+    if (ids === null) {
+      const popped = await decks.popWithVersion(viewerId, count);
+      ids = popped?.ids ?? null;
+      deckVersion = popped?.version ?? null;
+    }
     if (ids === null) return null;
     if (ids.length === 0) return { cards: [], shown: [] };
     const [check, blocked] = await Promise.all([
@@ -51,6 +59,19 @@ export function makeNextCards(deps) {
       safety.blockPolicy.blockedAmong(viewerId, ids),
     ]);
     if (!check.viewerActive) throw new ServiceError('PROFILE_INCOMPLETE');
+    // Phase 24 (ADR 0114): a deck built for older discovery settings is never served. It is
+    // dropped, a build is queued, and the caller serves the cold deck (built from the current
+    // settings) meanwhile. The read check filters every id by the current settings anyway.
+    if (deckVersion !== null && check.version !== undefined && deckVersion !== check.version) {
+      await quietly(() => decks.drop(viewerId));
+      await bounded(() => builds.enqueueBuild(viewerId, 'settings_changed'));
+      deps.metrics?.count(
+        'vouch_deck_stale_discards_total',
+        'Decks discarded because discovery settings changed while they were built or served.',
+        { stage: 'serve' },
+      );
+      return null;
+    }
     const cards = await profiles.getCardsFor(
       viewerId,
       ids.filter((id) => check.allowed.has(id) && !blocked.has(id)),
@@ -61,7 +82,7 @@ export function makeNextCards(deps) {
     for (const card of cards) {
       const id = internalOf.get(card.userId);
       if (id === undefined) continue; // not from the checked set: never shown
-      kept.push(card);
+      kept.push(check.visitors?.has(id) ? { ...card, visiting: true } : card);
       shown.push(id);
     }
     return { cards: kept, shown };

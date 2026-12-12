@@ -101,6 +101,8 @@ const EXPECTED_MIGRATIONS = [
   '20261223100400_platform_events_consistency',
   '20261224100000_media_event_purposes',
   '20261224100100_events_cover_and_documents',
+  '20261225100000_profiles_discovery_settings',
+  '20261225100100_platform_campus_clusters_v',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

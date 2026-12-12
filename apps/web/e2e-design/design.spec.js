@@ -107,10 +107,10 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   const { writeFile } = await import('node:fs/promises');
-  await writeFile(
-    new URL('axe.json', OUT),
-    `${JSON.stringify(Object.fromEntries(AXE), null, 2)}\n`,
-  );
+  // Written in the repo's Prettier style, so `format:check` passes without a manual step.
+  const { format } = await import('prettier');
+  const json = JSON.stringify(Object.fromEntries(AXE));
+  await writeFile(new URL('axe.json', OUT), await format(json, { parser: 'json' }));
 });
 
 test('design screenshots: web, admin and every mobile screen', async ({ browser }) => {

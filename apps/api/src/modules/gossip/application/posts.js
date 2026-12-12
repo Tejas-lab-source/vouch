@@ -54,6 +54,18 @@ export function makeGossip(deps) {
     return /** @type {{ id: string, collegeId: string, createdAt: Date }} */ (user);
   }
 
+  /**
+   * Phase 24 (owner decision D6): only an active profile posts or reacts; everyone signed in
+   * may read. Fails closed: a failed read refuses.
+   * @param {string} userId
+   */
+  async function requireActiveProfile(userId) {
+    const active = await read((/** @type {any} */ stores) =>
+      stores.colleges.profileActive(userId),
+    ).catch(() => false);
+    if (!active) throw new ServiceError('PROFILE_INCOMPLETE');
+  }
+
   /** A restricted user gets only the generic FEATURE_RESTRICTED. @param {string} userId */
   async function refuseIfRestricted(userId) {
     if ((await safety.restrictions.restrictedAmong([userId], 'gossip')).length > 0)
@@ -339,6 +351,7 @@ export function makeGossip(deps) {
     async (input, ctx) => {
       const user = await gate(ctx);
       await refuseIfRestricted(user.id);
+      await requireActiveProfile(user.id);
       if (!(await consentGiven(user.id))) throw new ServiceError('CONSENT_REQUIRED');
       const now = clock.now();
       const minAge = settings.minAccountAgeDays * DAY_MS;
@@ -686,6 +699,7 @@ export function makeGossip(deps) {
     async (input, ctx) => {
       const user = await gate(ctx);
       await refuseIfRestricted(user.id);
+      await requireActiveProfile(user.id);
       await rateLimiter.hit([
         { key: `gossip:react:${user.id}`, max: settings.reactPerMinute, windowMs: 60_000 },
       ]);

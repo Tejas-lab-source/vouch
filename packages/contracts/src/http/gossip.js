@@ -109,6 +109,7 @@ export const createGossipPost = defineEndpoint({
   }),
   response: { status: 200, schema: PostResult },
   errors: [
+    'PROFILE_INCOMPLETE',
     'FEATURE_DISABLED',
     'FEATURE_RESTRICTED',
     'CONSENT_REQUIRED',
@@ -155,7 +156,7 @@ export const putGossipReaction = defineEndpoint({
   params: z.strictObject({ id: GossipPostId }),
   body: z.strictObject({ reaction: GossipReaction }),
   response: { status: 200, schema: GossipPost },
-  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'NOT_FOUND'],
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'NOT_FOUND', 'PROFILE_INCOMPLETE'],
 });
 
 export const deleteGossipReaction = defineEndpoint({

@@ -1,4 +1,5 @@
 // @ts-check
+import { checkProfileText } from '../domain/text.js';
 import { nextPhotoPosition } from '../domain/profile.js';
 import { applyChange } from './changes.js';
 import { makeProfileModeration } from './moderation.js';
@@ -34,11 +35,16 @@ export function makeProfileConsumers(deps) {
   return {
     /**
      * `user.created.v1`: create exactly one empty profile.
-     * @param {{ userId: string, collegeId: string, clusterId: string, birthDate: string }} payload
+     * Phase 24 (ADR 0119): the first name from sign-up is kept when it passes the same text
+     * rules as any profile text (no links or phone numbers); otherwise the profile asks for it.
+     * @param {{ userId: string, collegeId: string, clusterId: string, birthDate: string, firstName?: string }} payload
      * @param {Scope} scope
      */
     async onUserCreated(payload, { stores }) {
-      await createEmptyProfile(stores, payload);
+      const { firstName, ...user } = payload;
+      const name = firstName?.trim();
+      const usable = name && checkProfileText(name).errors.length === 0 ? name : null;
+      await createEmptyProfile(stores, { ...user, name: usable });
     },
 
     /**

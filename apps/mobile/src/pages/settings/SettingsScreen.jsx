@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot } from '@vouch/features-core';
+import { Slot, useFlags } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Ban,
@@ -21,6 +21,7 @@ import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSet
 import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
+import { WhoCanSeeSetting } from '../../features/college-privacy/WhoCanSeeSetting.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
 
 /** A section title with its icon. @param {{ text: string, icon: any }} props */
@@ -65,6 +66,7 @@ function LinkRow({ title, onPress }) {
 /** Settings: notifications, blocked people, safety and privacy, account and data. */
 export function SettingsScreen() {
   const { space } = useTheme();
+  const flags = useFlags();
   const router = useRouter();
   return (
     <ScrollView
@@ -82,7 +84,12 @@ export function SettingsScreen() {
       <Card>
         <Heading icon={Lock} text={t('settings.privacy.chat.title')} />
         <ReadReceiptsSetting />
-        <OnlyMyCollegeSetting />
+        {/* Phase 24 (ADR 0115): the split setting replaces the single switch. */}
+        {flags['discovery.college_filter.v1'] === true ? (
+          <WhoCanSeeSetting />
+        ) : (
+          <OnlyMyCollegeSetting />
+        )}
         <PersonalisationSettings />
       </Card>
       <Card>

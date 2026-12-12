@@ -1412,6 +1412,19 @@ cancels upcoming events. A scheduled `events.tick` ends, reminds, archives, purg
 a capped few event cards (hideable). Details: ADRs 0103 to 0112, `apps/api/src/modules/events/README.md`,
 `docs/runbooks/events.md`, `docs/legal/events-legal-drafts.md`.
 
+## 15G. Discovery clusters, college filter and onboarding v2 (Phase 24)
+
+ADRs 0113–0120. A student's **home cluster** follows their verified college; with `discovery.clusters.v1` they may
+discover in another cluster ("visiting", two-way, labelled on cards). The single `only_my_college` setting is split
+into the **college filter** (whom I see) and **college visibility** (who sees me), both enforced both ways in the
+candidate SQL and the read check; visibility `my_college` locks the filter and keeps the student home (D14). Decks are
+**versioned** by the discovery-settings version, so a deck built for old settings is never served. Rebuilds are
+prioritised and debounced. The profiles module computes **profileState** (done ÷ 9, safe hidden reasons) and
+**activates** a profile automatically the first time it becomes active. Pending profiles may use the app
+(`onboarding.v2`), but the server refuses deck cards, swipes, Search, Radar, Gossip posting and event joins. Scoring,
+ranking, taste/CF and arrangement are unchanged; Radar and Search keep the home cluster. Runbook:
+`docs/runbooks/discovery-clusters.md`.
+
 ## 16. Decisions, risks and open items
 
 ### 16.1 Architecture decisions

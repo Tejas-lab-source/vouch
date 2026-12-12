@@ -15,6 +15,46 @@ export const positionsKey = (uid) => `discovery:deckpos:${uid}`;
 /** @param {string} day @param {string} uid */
 export const exposureKey = (day, uid) => `discovery:exposure:${day}:${uid}`;
 
+/** Phase 24 (ADR 0114): the discovery settings version a deck was built for. */
+/** @param {string} uid */
+export const versionKey = (uid) => `discovery:deckver:${uid}`;
+/** Phase 24: the lowest version a deck may still be written for (raised by a settings change). */
+/** @param {string} uid */
+export const minVersionKey = (uid) => `discovery:minver:${uid}`;
+const MIN_VERSION_TTL_SECONDS = 48 * 3600;
+
+/**
+ * Replaces a deck only when it was built for a settings version at least the current minimum
+ * (compare-and-set, ADR 0114). KEYS: deck, build, positions, version, minversion.
+ * ARGV: ttl, buildId, version, n, ids (n), position values (n). Returns 1 written, 0 stale.
+ */
+const WRITE_DECK = `
+local minv = tonumber(redis.call('GET', KEYS[5]) or '-1')
+local v = tonumber(ARGV[3])
+if minv > v then return 0 end
+redis.call('DEL', KEYS[1], KEYS[2], KEYS[3], KEYS[4])
+local n = tonumber(ARGV[4])
+if n > 0 then
+  for i = 1, n do
+    redis.call('RPUSH', KEYS[1], ARGV[4 + i])
+    redis.call('HSET', KEYS[3], ARGV[4 + i], ARGV[4 + n + i])
+  end
+  redis.call('EXPIRE', KEYS[1], ARGV[1])
+  redis.call('EXPIRE', KEYS[3], ARGV[1])
+  redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[1])
+  redis.call('SET', KEYS[4], ARGV[3], 'EX', ARGV[1])
+end
+return 1
+`;
+
+/** Raises the minimum version (never lowers it) and drops the deck. KEYS: minversion, deck, build, positions, version. */
+const INVALIDATE = `
+local cur = tonumber(redis.call('GET', KEYS[1]) or '-1')
+if tonumber(ARGV[1]) > cur then redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2]) end
+redis.call('DEL', KEYS[2], KEYS[3], KEYS[4], KEYS[5])
+return 1
+`;
+
 /** Exposure counters outlive their day a little, so a late read still finds them. */
 const EXPOSURE_TTL_SECONDS = 48 * 3600;
 
@@ -29,7 +69,28 @@ export function createDeckStore({ redis }) {
       // The served set is kept: it has its own 24-hour TTL, and a rebuild queued right after a
       // page was served (a refill) must not make those cards unswipeable (NOT_SERVED).
       const ttl = deckTtlSeconds();
-      const batch = redis.multi().del(deckKey(uid), buildKey(uid), positionsKey(uid));
+      if (extras.version !== undefined) {
+        // Phase 24 (ADR 0114): written only if no newer settings version exists.
+        const written = await redis.eval(
+          WRITE_DECK,
+          5,
+          deckKey(uid),
+          buildKey(uid),
+          positionsKey(uid),
+          versionKey(uid),
+          minVersionKey(uid),
+          String(ttl),
+          randomUUID(),
+          String(extras.version),
+          String(ids.length),
+          ...ids,
+          ...ids.map((_, i) => `${i}|${extras.slots?.at(i) ?? 0}|${extras.why?.at(i) ?? ''}`),
+        );
+        return Number(written) === 1;
+      }
+      const batch = redis
+        .multi()
+        .del(deckKey(uid), buildKey(uid), positionsKey(uid), versionKey(uid));
       if (ids.length > 0) {
         batch.rpush(deckKey(uid), ...ids).expire(deckKey(uid), ttl);
         batch.set(buildKey(uid), randomUUID(), 'EX', ttl);
@@ -45,6 +106,33 @@ export function createDeckStore({ redis }) {
           .expire(positionsKey(uid), ttl);
       }
       await batch.exec();
+      return true;
+    },
+    popWithVersion: async (uid, count) => {
+      const [[, exists], [, ids], [, version]] = /** @type {[any, any][]} */ (
+        await redis
+          .multi()
+          .exists(deckKey(uid))
+          .lpop(deckKey(uid), count)
+          .get(versionKey(uid))
+          .exec()
+      );
+      if (!exists) return null;
+      // A deck written before Phase 24 has no version: it was built for version 0.
+      return { ids: ids ?? [], version: version === null ? 0 : Number(version) };
+    },
+    invalidate: async (uid, version) => {
+      await redis.eval(
+        INVALIDATE,
+        5,
+        minVersionKey(uid),
+        deckKey(uid),
+        buildKey(uid),
+        positionsKey(uid),
+        versionKey(uid),
+        String(version),
+        String(MIN_VERSION_TTL_SECONDS),
+      );
     },
     positions: async (uid, ids) => {
       if (ids.length === 0) return null;
@@ -85,7 +173,7 @@ export function createDeckStore({ redis }) {
       await redis.lrem(deckKey(uid), 0, otherId);
     },
     drop: async (uid) => {
-      await redis.del(deckKey(uid), buildKey(uid), positionsKey(uid));
+      await redis.del(deckKey(uid), buildKey(uid), positionsKey(uid), versionKey(uid));
     },
     exposure: async (ids, day) => {
       /** @type {Map<string, number>} */

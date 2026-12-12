@@ -33,6 +33,16 @@ export {
   verifyHref,
 } from './privacy/index.js';
 export {
+  clusterLabelKey,
+  completionRows,
+  stateCodeKey,
+  DISCOVERY_SETTINGS_KEY,
+  useDiscoveryClusters,
+  useDiscoverySettings,
+  useMarkActivationSeen,
+  useSetDiscoverySettings,
+} from './discovery-settings/index.js';
+export {
   CLUB_CATEGORIES,
   CLUB_FEED_FLAG,
   clubKeys,
@@ -164,6 +174,9 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./onboarding/index.js').OnboardingStep} OnboardingStep
  * @typedef {import('./deck/index.js').ProfileCard} ProfileCard
  * @typedef {import('./privacy/index.js').ProfilePrivacy} ProfilePrivacy
+ * @typedef {import('./discovery-settings/index.js').DiscoverySettings} DiscoverySettings
+ * @typedef {import('./discovery-settings/index.js').ClusterEntry} ClusterEntry
+ * @typedef {import('./profile/index.js').ProfileState} ProfileState
  * @typedef {import('./privacy/index.js').PreviewField} PreviewField
  * @typedef {import('./matches/index.js').MatchSummary} MatchSummary
  * @typedef {import('./profile/index.js').OwnProfile} OwnProfile

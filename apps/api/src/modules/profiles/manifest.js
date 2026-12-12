@@ -14,7 +14,7 @@ async function handlersOf(ctx) {
   return byContext.get(ctx);
 }
 
-/** @param {any} ctx @param {'photoVisibility' | 'tick' | 'nightly'} name */
+/** @param {any} ctx @param {'photoVisibility' | 'tick' | 'nightly' | 'collegeClusters'} name */
 async function jobOf(ctx, name) {
   const jobs = (await handlersOf(ctx)).jobs;
   const run = new Map(Object.entries(jobs)).get(name);
@@ -46,11 +46,14 @@ export default defineModule({
       'profiles.photoVisibility': (/** @type {any} */ ctx) => jobOf(ctx, 'photoVisibility'),
       'profiles.privacyTick': (/** @type {any} */ ctx) => jobOf(ctx, 'tick'),
       'profiles.privacyNightly': (/** @type {any} */ ctx) => jobOf(ctx, 'nightly'),
+      'profiles.collegeClusters': (/** @type {any} */ ctx) => jobOf(ctx, 'collegeClusters'),
     },
   },
   schedules: [
     { id: 'profiles.privacyTick', cron: '*/5 * * * *', job: 'profiles.privacyTick' },
     { id: 'profiles.privacyNightly', cron: '41 3 * * *', job: 'profiles.privacyNightly' },
+    // Phase 24 (D15): a college moved cluster; its students follow within minutes.
+    { id: 'profiles.collegeClusters', cron: '*/10 * * * *', job: 'profiles.collegeClusters' },
   ],
   contribute: {
     'profiles.cardFields': async () => (await import('./application/prompts.js')).promptsCardStep(),

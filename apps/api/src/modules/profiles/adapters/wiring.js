@@ -2,6 +2,7 @@
 import { PIPELINES } from '@vouch/contracts';
 import { COVER_FACE_CHECK } from '../application/privacy.js';
 import { makeCardQueries, CARD_FIELDS_PIPELINE } from '../application/cards.js';
+import { makeDiscoverySettings } from '../application/discovery-settings.js';
 import { makeProfileConsumers } from '../application/events.js';
 import { makeProfileModeration } from '../application/moderation.js';
 import { makeProfileUseCases } from '../application/profile.js';
@@ -56,6 +57,13 @@ export function buildProfilesDeps(ctx) {
       moveBatch: config.PROFILE_PRIVACY_MOVE_BATCH ?? 50,
     },
     metrics: ctx.metrics,
+    // Phase 24 (ADRs 0113, 0115).
+    rateLimiter: ctx.rateLimiter,
+    discoverySettings: {
+      minActive: config.DISCOVERY_CLUSTER_MIN_ACTIVE ?? 30,
+      switchPerDay: config.DISCOVERY_CLUSTER_SWITCH_PER_DAY ?? 10,
+      clustersDefault: config.DISCOVERY_CLUSTERS_ENABLED ?? false,
+    },
     movedKey,
     // Best effort: the reliable path is the `profile.privacy_changed.v1` consumer and the
     // five-minute tick, which picks up anything a lost job left behind.
@@ -79,10 +87,25 @@ export function buildProfilesHandlers(deps) {
     previewOf: cardQueries.previewOf,
     applyHidden: moderation.applyHidden,
   });
+  const discovery = makeDiscoverySettings(deps, { ensureProfile: useCases.ensureProfile });
   return {
-    useCases: { ...useCases, ...privacy },
+    useCases: {
+      ...useCases,
+      ...privacy,
+      listDiscoveryClusters: discovery.listDiscoveryClusters,
+      getDiscoverySettings: discovery.getDiscoverySettings,
+      putDiscoverySettings: discovery.putDiscoverySettings,
+    },
     queries: { ...cardQueries, ...moderation },
     consumers: makeProfileConsumers({ ...deps, createEmptyProfile: useCases.createEmptyProfile }),
-    jobs: makeVisibilityJobs(deps, privacy),
+    jobs: {
+      ...makeVisibilityJobs(deps, privacy),
+      // Phase 24 (D15): students follow their college to a new cluster.
+      collegeClusters: async () => {
+        const synced = await discovery.syncCollegeClusters();
+        await discovery.recordFunnel();
+        return synced;
+      },
+    },
   };
 }

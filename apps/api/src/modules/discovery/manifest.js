@@ -40,6 +40,9 @@ export default defineModule({
     'user.blocked.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'user.blocked.v1'),
     'match.created.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'match.created.v1'),
     'profile.updated.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'profile.updated.v1'),
+    // Phase 24 (ADR 0114): a settings change drops the deck and refuses older builds.
+    'discovery.settings_changed.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'discovery.settings_changed.v1'),
     'photo.approved.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'photo.approved.v1'),
     // Phase 16 (ADRs 0053, 0054): the first deck, and the interaction log.
     'profile.onboarded.v1': (/** @type {any} */ ctx) => handlerFor(ctx, 'profile.onboarded.v1'),

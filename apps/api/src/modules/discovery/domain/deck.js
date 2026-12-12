@@ -59,4 +59,12 @@ export function deckTtlSeconds(random = Math.random) {
 }
 
 /** BullMQ priorities: lower runs first. First and empty decks beat routine refills. */
-export const BUILD_PRIORITY = Object.freeze({ initial: 1, eligibility_changed: 2, refill: 5 });
+export const BUILD_PRIORITY = Object.freeze({
+  initial: 1,
+  eligibility_changed: 2,
+  // Phase 24 (ADR 0114): a discovery settings change is as urgent as an eligibility change.
+  settings_changed: 2,
+  refill: 5,
+  // Phase 24 (ADR 0120): an edit that only changes ranking, coalesced (delayed) and low priority.
+  profile_tuned: 5,
+});

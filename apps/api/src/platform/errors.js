@@ -69,6 +69,10 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
     'Private mode needs a clear photo of your face that matches your verified face. Add or choose one first.',
   PROFILE_PRIVACY_UNAVAILABLE: 'Profile privacy is not available yet.',
   ONBOARDING_INCOMPLETE: 'Finish the missing steps of your profile first.',
+  DISCOVERY_CLUSTER_UNAVAILABLE: 'That cluster cannot be chosen right now.',
+  DISCOVERY_FILTER_LOCKED:
+    'Your profile is visible to your college only, so you discover your own college in your home cluster. Change it in Settings, Privacy.',
+  COLLEGE_FILTER_NOT_AVAILABLE: 'Only my college is available in your home cluster only.',
   BAN_EVASION_OVERRIDE_REQUIRED:
     'This face matches a banned account. Approve only with the override and a written reason.',
   SECURITY_LINK_INVALID:

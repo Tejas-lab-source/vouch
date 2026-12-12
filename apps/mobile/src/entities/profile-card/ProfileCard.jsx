@@ -94,6 +94,10 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
         <Text variant="h2">{label}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           <Chip icon={GraduationCap}>{collegeChip(card)}</Chip>
+          {/* Phase 24 (ADR 0113, D1): someone from another campus in the cluster. */}
+          {card.visiting ? (
+            <Chip>{t('discovery.visiting', { college: collegeChip(card) })}</Chip>
+          ) : null}
           {/* Phase 15A (ADR 0029): every card says how the student was verified. */}
           <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>
           {badges}

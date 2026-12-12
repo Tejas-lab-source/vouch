@@ -40,10 +40,14 @@ export function SignInForm() {
   // Why the last session ended (another device signed in), shown once above the form.
   const [endedNotice] = useState(() => endedNoticeKey(session));
   const config = useConfig();
+  // Phase 24 (D8): the new sign-up (first name, verified college) behind onboarding.v2.
+  const askName = /** @type {any} */ (config.data)?.flags?.['onboarding.v2'] === true;
   const [state, setState] = useState(/** @type {any} */ ({ step: 'signedOut' }));
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  // Phase 24 (D8): the first name is asked at sign-up.
+  const [firstName, setFirstName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
   const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
@@ -177,6 +181,7 @@ export function SignInForm() {
           }
           if (!noticeShown || !noticeVersion) return setError(t('privacy.notice.unavailable'));
           if (!consent) return setError(t('auth.signup.consent.required'));
+          if (askName && !firstName.trim()) return setError(t('signup.firstName.required'));
           if (idCard && !collegeId) return setError(t('auth.idCard.college.required'));
           if (idCard && !biometric) return setError(t('auth.idCard.biometric.required'));
           void run(() =>
@@ -186,6 +191,7 @@ export function SignInForm() {
               idCard,
               signup: {
                 birthDate,
+                ...(askName && firstName.trim() ? { firstName: firstName.trim() } : {}),
                 ...(idCard
                   ? { collegeId, biometricConsent: /** @type {const} */ (true) }
                   : { gradYear }),
@@ -198,6 +204,23 @@ export function SignInForm() {
       >
         <StepIcon icon={Lock} />
         <h2 className="w-title">{t('auth.signup.title')}</h2>
+        {/* Phase 24 (D8): the college comes from the verified email, read-only. */}
+        {askName && !idCard && state.college ? (
+          <p className="w-muted" role="note">
+            {t('signup.verifiedAs', { college: state.college.shortName ?? state.college.name })}
+          </p>
+        ) : null}
+        {askName ? (
+          <Input
+            label={t('signup.firstName.label')}
+            hint={t('signup.firstName.hint')}
+            autoComplete="given-name"
+            maxLength={50}
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+            required
+          />
+        ) : null}
         <Input
           label={t('auth.signup.birthDate')}
           hint={t('auth.signup.birthDate.hint')}

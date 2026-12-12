@@ -76,6 +76,14 @@ services:
       # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
       - { key: GOSSIP_ENABLED, value: 'false' }
       - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
+      # Phase 24 (ADRs 0113-0120): discovery clusters, the college filter UI and the new sign-up.
+      # All OFF until the owner completes docs/runbooks/discovery-clusters.md.
+      - { key: DISCOVERY_CLUSTERS_ENABLED, value: 'false' }
+      - { key: DISCOVERY_COLLEGE_FILTER_ENABLED, value: 'false' }
+      - { key: ONBOARDING_V2_ENABLED, value: 'false' }
+      - { key: DISCOVERY_CLUSTER_MIN_ACTIVE, value: '30' }
+      - { key: DISCOVERY_CLUSTER_SWITCH_PER_DAY, value: '10' }
+      - { key: DISCOVERY_REBUILD_DEBOUNCE_SECONDS, value: '30' }
       # Phase 21 (ADRs 0087-0094): People Search. OFF, and cross-college OFF. Turning either on needs
       # the two secrets (SEARCH_RANK_SECRET, SEARCH_LOG_SECRET; `node scripts/gen-secrets.js`); the API
       # refuses to start without them when Search is on. See docs/runbooks/search.md.
@@ -194,6 +202,14 @@ services:
       # the API refuses to start without TEXT_MODERATION_PROVIDER=openai and an OPENAI_API_KEY.
       - { key: GOSSIP_ENABLED, value: 'false' }
       - { key: PROFILE_PRIVACY_ENABLED, value: 'false' }
+      # Phase 24 (ADRs 0113-0120): discovery clusters, the college filter UI and the new sign-up.
+      # All OFF until the owner completes docs/runbooks/discovery-clusters.md.
+      - { key: DISCOVERY_CLUSTERS_ENABLED, value: 'false' }
+      - { key: DISCOVERY_COLLEGE_FILTER_ENABLED, value: 'false' }
+      - { key: ONBOARDING_V2_ENABLED, value: 'false' }
+      - { key: DISCOVERY_CLUSTER_MIN_ACTIVE, value: '30' }
+      - { key: DISCOVERY_CLUSTER_SWITCH_PER_DAY, value: '10' }
+      - { key: DISCOVERY_REBUILD_DEBOUNCE_SECONDS, value: '30' }
       # Phase 21 (ADRs 0087-0094): People Search. OFF, and cross-college OFF. Turning either on needs
       # the two secrets (SEARCH_RANK_SECRET, SEARCH_LOG_SECRET; `node scripts/gen-secrets.js`); the API
       # refuses to start without them when Search is on. See docs/runbooks/search.md.

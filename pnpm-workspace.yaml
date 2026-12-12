@@ -27,5 +27,8 @@ overrides:
   'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
   'node-forge@<1.4.4': ^1.4.4
   'engine.io@<6.6.13': ^6.6.13
+  # Phase 24: pnpm audit --prod (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), via
+  # react-native-svg > css-select 5 > css-what 6. Same API in 8.1 (parse, isTraversal, the enums).
+  'css-what@<8.1.0': ^8.1.0
   '@expo/cli': 58.1.19
   '@expo/router-server': 58.0.21

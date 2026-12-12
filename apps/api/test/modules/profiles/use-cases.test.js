@@ -51,12 +51,35 @@ function setup() {
           onboardingCompletedAt: completedAt,
         }),
       setPrivacy: async () => {},
+      setDiscoverySettings: async () => 1,
+      markActivated: async () => {
+        if (state.profile.activatedAt) return false;
+        // As the real store: activation also completes the onboarding (ADR 0118).
+        state.profile.activatedAt = new Date();
+        state.profile.onboardingStep = 12;
+        return true;
+      },
+      markActivationSeen: async () => {},
+      funnelCounts: async () => ({
+        pending: 0,
+        active: 0,
+        hidden: 0,
+        activated: 0,
+        activationSeen: 0,
+      }),
+      syncCollegeCluster: async () => [],
       findActiveMany: async () => [],
       remove: async () => {
         state.profile = null;
         state.photos.clear();
         return 1;
       },
+    },
+    clusters: {
+      list: async () => [],
+      byId: async () => null,
+      activeCounts: async () => new Map(),
+      collegeMoves: async () => [],
     },
     access: { viewsFor: async () => new Map() },
     photos: {

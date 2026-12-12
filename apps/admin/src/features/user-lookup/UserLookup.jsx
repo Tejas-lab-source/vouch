@@ -114,6 +114,26 @@ export function UserLookup({ client, role }) {
               {user.searchDiscoverability ?? t('admin.privacy.none')}
             </p>
           ) : null}
+          {/* Phase 24 (ADRs 0113, 0115, 0118): where and whom they discover. Never a count. */}
+          {user.discovery ? (
+            <p>
+              {t('admin.discovery.clusters', {
+                home: user.discovery.homeCluster ?? '—',
+                discovering: user.discovery.discoveryCluster ?? user.discovery.homeCluster ?? '—',
+              })}
+              <br />
+              {t('admin.discovery.college', {
+                filter: user.discovery.collegeFilter,
+                visibility: user.discovery.collegeVisibility,
+              })}
+              <br />
+              {t('admin.discovery.activated', {
+                at: user.discovery.activatedAt
+                  ? new Date(user.discovery.activatedAt).toLocaleString()
+                  : '—',
+              })}
+            </p>
+          ) : null}
           <p>{t('admin.users.reports', { count: user.reportsReceived })}</p>
           {user.activeBan ? (
             <p>

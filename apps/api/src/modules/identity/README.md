@@ -106,3 +106,10 @@ No plaintext email is stored: `email_hmac` is HMAC-SHA256 of the normalised addr
 | ----------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `EmailProvider`   | Resend (HTTP, 5 s timeout)                                          | console: logs the code with an email-HMAC prefix, never the address; refused in production |
 | `CaptchaVerifier` | Turnstile (HTTP, 5 s timeout; a network failure means not verified) | always passes; refused in production                                                       |
+
+## Phase 24: sign-up first name and verified college (D8)
+
+- `signup.firstName` (optional, 1–50 characters) is carried in `user.created.v1`; profiles checks it.
+- After a correct code for a new college email, `SIGNUP_DETAILS_REQUIRED` carries
+  `details: { collegeName, collegeShortName }` so the app can show "Verified as a <college> student" read-only. Only the
+  code holder learns it, and it is public information. ID-card sign-ups keep their college picker.

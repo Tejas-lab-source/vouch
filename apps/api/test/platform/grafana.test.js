@@ -99,6 +99,26 @@ const MODULE_GAUGES = new Map([
   ['vouch_cf_model_lift', '../../src/modules/discovery/application/cf.js'],
   ['vouch_cf_model_students', '../../src/modules/discovery/application/cf.js'],
   ['vouch_deck_cold_total', '../../src/modules/discovery/application/next-cards.js'],
+  // Phase 24 (ADRs 0113–0120)
+  ['vouch_profile_funnel', '../../src/modules/profiles/application/discovery-settings.js'],
+  [
+    'vouch_discovery_cluster_switches_total',
+    '../../src/modules/profiles/application/discovery-settings.js',
+  ],
+  [
+    'vouch_discovery_college_filter_changes_total',
+    '../../src/modules/profiles/application/discovery-settings.js',
+  ],
+  [
+    'vouch_discovery_auto_changed_total',
+    '../../src/modules/profiles/application/discovery-settings.js',
+  ],
+  [
+    'vouch_discovery_college_cluster_syncs_total',
+    '../../src/modules/profiles/application/discovery-settings.js',
+  ],
+  ['vouch_deck_stale_discards_total', '../../src/modules/discovery/application/build-deck.js'],
+  ['vouch_deck_build_failures_total', '../../src/modules/discovery/application/build-deck.js'],
   ['vouch_deck_build_seconds', '../../src/modules/discovery/application/build-deck.js'],
   [
     'vouch_recs_metrics_computed_timestamp_seconds',
@@ -232,7 +252,7 @@ describe('Grafana as code (Phase 15)', () => {
       fetch: fakeFetch,
     });
     await sync.syncAll();
-    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(18);
+    expect(calls.filter((c) => c.url.endsWith('/api/dashboards/db'))).toHaveLength(19);
     expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/api/folders'))).toBe(true);
     const rules = calls.find((c) => c.method === 'PUT');
     expect(rules?.url).toBe(

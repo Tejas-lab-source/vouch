@@ -87,7 +87,18 @@ function createBacklogCounts(source) {
  */
 export function buildDiscoveryDeps(ctx) {
   const { config, db, redis, jobs, clock, logger, pipelines } = ctx;
-  const source = createCandidateSource({ db });
+  // Phase 24 (ADR 0113): discovery clusters ("visiting") behind `discovery.clusters.v1`.
+  const source = createCandidateSource({
+    db,
+    clustersOn: (userId) =>
+      ctx.flags
+        ? ctx.flags.isEnabledOr(
+            'discovery.clusters.v1',
+            { userId },
+            config.DISCOVERY_CLUSTERS_ENABLED,
+          )
+        : Promise.resolve(false),
+  });
   const decks = createDeckStore({ redis: redis.command });
   const exposure = createExposureCounts(decks);
   const settings = {
@@ -179,7 +190,7 @@ export function buildDiscoveryDeps(ctx) {
     safety,
     profiles: ctx.deps.profiles,
     identity: ctx.deps.identity,
-    builds: createBuildQueue({ jobs }),
+    builds: createBuildQueue({ jobs, debounceSeconds: config.DISCOVERY_REBUILD_DEBOUNCE_SECONDS }),
     clock,
     logger: logger.child({ module: 'discovery' }),
     exposure,

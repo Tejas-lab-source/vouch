@@ -2501,6 +2501,12 @@
                   "signup": {
                     "type": "object",
                     "properties": {
+                      "firstName": {
+                        "description": "Phase 24 (ADR 0119): the first name shown on the profile, asked at sign-up. Optional so older clients keep working; the profile then asks for it.",
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50
+                      },
                       "birthDate": {
                         "type": "string",
                         "format": "date",
@@ -3960,6 +3966,34 @@
                       ],
                       "additionalProperties": false
                     },
+                    "discovery": {
+                      "description": "Phase 24 (ADR 0113): the caller’s home campus cluster and the daily limit on switching the discovery cluster. Never a count of people.",
+                      "type": "object",
+                      "properties": {
+                        "homeClusterName": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "clusterSwitchesPerDay": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100
+                        }
+                      },
+                      "required": [
+                        "homeClusterName",
+                        "clusterSwitchesPerDay"
+                      ],
+                      "additionalProperties": false
+                    },
                     "gossipName": {
                       "description": "Phase 19: what the apps call Gossip (GOSSIP_DISPLAY_NAME). The name may change.",
                       "type": "string",
@@ -4118,6 +4152,215 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{16,32}$",
                       "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "profileState": {
+                      "description": "Phase 24 (ADR 0117).",
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "hidden",
+                            "under_review"
+                          ]
+                        },
+                        "completion": {
+                          "type": "object",
+                          "properties": {
+                            "percent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100,
+                              "description": "done ÷ total, rounded down. In-review photos do not count."
+                            },
+                            "done": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9
+                            },
+                            "total": {
+                              "type": "number",
+                              "const": 9
+                            },
+                            "items": {
+                              "minItems": 9,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "gender",
+                                      "interestedIn",
+                                      "photos",
+                                      "lookingFor",
+                                      "bio",
+                                      "interests",
+                                      "prompts",
+                                      "privacy"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing",
+                                      "in_review"
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "edit_name",
+                                      "edit_basics",
+                                      "add_photos",
+                                      "edit_looking_for",
+                                      "edit_bio",
+                                      "edit_interests",
+                                      "edit_prompts",
+                                      "choose_privacy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state",
+                                  "action"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "optional": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lifestyle",
+                                      "languages",
+                                      "course",
+                                      "homeState",
+                                      "heightCm",
+                                      "relationshipStyle"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Optional answers, shown separately; never part of the percentage."
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "done",
+                            "total",
+                            "items",
+                            "optional"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hidden": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "under_review",
+                                    "complete_verification",
+                                    "reverify_student",
+                                    "choose_cover_photo",
+                                    "update_profile"
+                                  ]
+                                },
+                                "action": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "open_verification",
+                                        "open_reverification",
+                                        "choose_cover_photo",
+                                        "open_completion"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "reason",
+                                "action"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "activatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "showActivation": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"Your profile is live\" screen, then call markActivationSeen."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "completion",
+                        "hidden",
+                        "activatedAt",
+                        "showActivation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "collegeFilter": {
+                      "description": "Phase 24 (ADR 0115): whom I see. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
+                    "collegeVisibility": {
+                      "description": "Phase 24 (ADR 0115): who can see me. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -5053,6 +5296,215 @@
                       "pattern": "^[A-Za-z0-9_-]{16,32}$",
                       "description": "Random public id of a user. Internal user UUIDs are never exposed."
                     },
+                    "profileState": {
+                      "description": "Phase 24 (ADR 0117).",
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "hidden",
+                            "under_review"
+                          ]
+                        },
+                        "completion": {
+                          "type": "object",
+                          "properties": {
+                            "percent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100,
+                              "description": "done ÷ total, rounded down. In-review photos do not count."
+                            },
+                            "done": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9
+                            },
+                            "total": {
+                              "type": "number",
+                              "const": 9
+                            },
+                            "items": {
+                              "minItems": 9,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "gender",
+                                      "interestedIn",
+                                      "photos",
+                                      "lookingFor",
+                                      "bio",
+                                      "interests",
+                                      "prompts",
+                                      "privacy"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing",
+                                      "in_review"
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "edit_name",
+                                      "edit_basics",
+                                      "add_photos",
+                                      "edit_looking_for",
+                                      "edit_bio",
+                                      "edit_interests",
+                                      "edit_prompts",
+                                      "choose_privacy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state",
+                                  "action"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "optional": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lifestyle",
+                                      "languages",
+                                      "course",
+                                      "homeState",
+                                      "heightCm",
+                                      "relationshipStyle"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Optional answers, shown separately; never part of the percentage."
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "done",
+                            "total",
+                            "items",
+                            "optional"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hidden": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "under_review",
+                                    "complete_verification",
+                                    "reverify_student",
+                                    "choose_cover_photo",
+                                    "update_profile"
+                                  ]
+                                },
+                                "action": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "open_verification",
+                                        "open_reverification",
+                                        "choose_cover_photo",
+                                        "open_completion"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "reason",
+                                "action"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "activatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "showActivation": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"Your profile is live\" screen, then call markActivationSeen."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "completion",
+                        "hidden",
+                        "activatedAt",
+                        "showActivation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "collegeFilter": {
+                      "description": "Phase 24 (ADR 0115): whom I see. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
+                    "collegeVisibility": {
+                      "description": "Phase 24 (ADR 0115): who can see me. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -5912,6 +6364,215 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{16,32}$",
                       "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "profileState": {
+                      "description": "Phase 24 (ADR 0117).",
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "hidden",
+                            "under_review"
+                          ]
+                        },
+                        "completion": {
+                          "type": "object",
+                          "properties": {
+                            "percent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100,
+                              "description": "done ÷ total, rounded down. In-review photos do not count."
+                            },
+                            "done": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9
+                            },
+                            "total": {
+                              "type": "number",
+                              "const": 9
+                            },
+                            "items": {
+                              "minItems": 9,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "gender",
+                                      "interestedIn",
+                                      "photos",
+                                      "lookingFor",
+                                      "bio",
+                                      "interests",
+                                      "prompts",
+                                      "privacy"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing",
+                                      "in_review"
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "edit_name",
+                                      "edit_basics",
+                                      "add_photos",
+                                      "edit_looking_for",
+                                      "edit_bio",
+                                      "edit_interests",
+                                      "edit_prompts",
+                                      "choose_privacy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state",
+                                  "action"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "optional": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lifestyle",
+                                      "languages",
+                                      "course",
+                                      "homeState",
+                                      "heightCm",
+                                      "relationshipStyle"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Optional answers, shown separately; never part of the percentage."
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "done",
+                            "total",
+                            "items",
+                            "optional"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hidden": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "under_review",
+                                    "complete_verification",
+                                    "reverify_student",
+                                    "choose_cover_photo",
+                                    "update_profile"
+                                  ]
+                                },
+                                "action": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "open_verification",
+                                        "open_reverification",
+                                        "choose_cover_photo",
+                                        "open_completion"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "reason",
+                                "action"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "activatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "showActivation": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"Your profile is live\" screen, then call markActivationSeen."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "completion",
+                        "hidden",
+                        "activatedAt",
+                        "showActivation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "collegeFilter": {
+                      "description": "Phase 24 (ADR 0115): whom I see. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
+                    "collegeVisibility": {
+                      "description": "Phase 24 (ADR 0115): who can see me. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -7179,6 +7840,215 @@
                       "pattern": "^[A-Za-z0-9_-]{16,32}$",
                       "description": "Random public id of a user. Internal user UUIDs are never exposed."
                     },
+                    "profileState": {
+                      "description": "Phase 24 (ADR 0117).",
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "hidden",
+                            "under_review"
+                          ]
+                        },
+                        "completion": {
+                          "type": "object",
+                          "properties": {
+                            "percent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100,
+                              "description": "done ÷ total, rounded down. In-review photos do not count."
+                            },
+                            "done": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9
+                            },
+                            "total": {
+                              "type": "number",
+                              "const": 9
+                            },
+                            "items": {
+                              "minItems": 9,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "gender",
+                                      "interestedIn",
+                                      "photos",
+                                      "lookingFor",
+                                      "bio",
+                                      "interests",
+                                      "prompts",
+                                      "privacy"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing",
+                                      "in_review"
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "edit_name",
+                                      "edit_basics",
+                                      "add_photos",
+                                      "edit_looking_for",
+                                      "edit_bio",
+                                      "edit_interests",
+                                      "edit_prompts",
+                                      "choose_privacy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state",
+                                  "action"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "optional": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lifestyle",
+                                      "languages",
+                                      "course",
+                                      "homeState",
+                                      "heightCm",
+                                      "relationshipStyle"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Optional answers, shown separately; never part of the percentage."
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "done",
+                            "total",
+                            "items",
+                            "optional"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hidden": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "under_review",
+                                    "complete_verification",
+                                    "reverify_student",
+                                    "choose_cover_photo",
+                                    "update_profile"
+                                  ]
+                                },
+                                "action": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "open_verification",
+                                        "open_reverification",
+                                        "choose_cover_photo",
+                                        "open_completion"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "reason",
+                                "action"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "activatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "showActivation": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"Your profile is live\" screen, then call markActivationSeen."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "completion",
+                        "hidden",
+                        "activatedAt",
+                        "showActivation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "collegeFilter": {
+                      "description": "Phase 24 (ADR 0115): whom I see. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
+                    "collegeVisibility": {
+                      "description": "Phase 24 (ADR 0115): who can see me. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
                     "status": {
                       "type": "string",
                       "enum": [
@@ -7862,6 +8732,215 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{16,32}$",
                       "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "profileState": {
+                      "description": "Phase 24 (ADR 0117).",
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "hidden",
+                            "under_review"
+                          ]
+                        },
+                        "completion": {
+                          "type": "object",
+                          "properties": {
+                            "percent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100,
+                              "description": "done ÷ total, rounded down. In-review photos do not count."
+                            },
+                            "done": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9
+                            },
+                            "total": {
+                              "type": "number",
+                              "const": 9
+                            },
+                            "items": {
+                              "minItems": 9,
+                              "maxItems": 9,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "name",
+                                      "gender",
+                                      "interestedIn",
+                                      "photos",
+                                      "lookingFor",
+                                      "bio",
+                                      "interests",
+                                      "prompts",
+                                      "privacy"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing",
+                                      "in_review"
+                                    ]
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "edit_name",
+                                      "edit_basics",
+                                      "add_photos",
+                                      "edit_looking_for",
+                                      "edit_bio",
+                                      "edit_interests",
+                                      "edit_prompts",
+                                      "choose_privacy"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state",
+                                  "action"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "optional": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "key": {
+                                    "type": "string",
+                                    "enum": [
+                                      "lifestyle",
+                                      "languages",
+                                      "course",
+                                      "homeState",
+                                      "heightCm",
+                                      "relationshipStyle"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "done",
+                                      "missing"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "state"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "description": "Optional answers, shown separately; never part of the percentage."
+                            }
+                          },
+                          "required": [
+                            "percent",
+                            "done",
+                            "total",
+                            "items",
+                            "optional"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "hidden": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "enum": [
+                                    "under_review",
+                                    "complete_verification",
+                                    "reverify_student",
+                                    "choose_cover_photo",
+                                    "update_profile"
+                                  ]
+                                },
+                                "action": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "open_verification",
+                                        "open_reverification",
+                                        "choose_cover_photo",
+                                        "open_completion"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "reason",
+                                "action"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "activatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "showActivation": {
+                          "type": "boolean",
+                          "description": "Show the one-time \"Your profile is live\" screen, then call markActivationSeen."
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "completion",
+                        "hidden",
+                        "activatedAt",
+                        "showActivation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "collegeFilter": {
+                      "description": "Phase 24 (ADR 0115): whom I see. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
+                    },
+                    "collegeVisibility": {
+                      "description": "Phase 24 (ADR 0115): who can see me. Changed with putDiscoverySettings.",
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ]
                     },
                     "status": {
                       "type": "string",
@@ -9641,6 +10720,846 @@
         }
       }
     },
+    "/v1/discovery/clusters": {
+      "get": {
+        "operationId": "listDiscoveryClusters",
+        "summary": "Clusters you may discover in (Phase 24, ADR 0113).",
+        "description": "Your home cluster always, plus clusters with enough active students. Never returns counts.",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clusters you may discover in (Phase 24, ADR 0113).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clusters": {
+                      "maxItems": 500,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "city": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 100
+                          },
+                          "isHome": {
+                            "type": "boolean"
+                          },
+                          "lowActivity": {
+                            "type": "boolean",
+                            "description": "Few active students here yet. Never a count: counts are not published."
+                          },
+                          "selectable": {
+                            "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "city",
+                          "isHome",
+                          "lowActivity"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "clusters"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/discovery-settings": {
+      "get": {
+        "operationId": "getDiscoverySettings",
+        "summary": "Your home and discovery cluster and college settings (Phase 24).",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Your home and discovery cluster and college settings (Phase 24).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "homeCluster": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "city": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "isHome": {
+                          "type": "boolean"
+                        },
+                        "lowActivity": {
+                          "type": "boolean",
+                          "description": "Few active students here yet. Never a count: counts are not published."
+                        },
+                        "selectable": {
+                          "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "city",
+                        "isHome",
+                        "lowActivity"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "discoveryCluster": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "city": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "isHome": {
+                          "type": "boolean"
+                        },
+                        "lowActivity": {
+                          "type": "boolean",
+                          "description": "Few active students here yet. Never a count: counts are not published."
+                        },
+                        "selectable": {
+                          "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "city",
+                        "isHome",
+                        "lowActivity"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Equals the home cluster when none is chosen."
+                    },
+                    "collegeFilter": {
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ],
+                      "description": "Who you see in Discover (effective value)."
+                    },
+                    "collegeVisibility": {
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ],
+                      "description": "Who may see your profile."
+                    },
+                    "filterLocked": {
+                      "type": "boolean",
+                      "description": "True when your visibility is `my_college`: the filter stays on your college."
+                    },
+                    "filterAvailable": {
+                      "type": "boolean",
+                      "description": "False outside your home cluster: `my_college` cannot be chosen there."
+                    },
+                    "clusterSwitchAllowed": {
+                      "type": "boolean",
+                      "description": "False when the flag is off, your profile is not active, or your visibility is `my_college`."
+                    },
+                    "notice": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cluster_reset"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "`cluster_reset`: the cluster you chose is gone, so you are back home."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "homeCluster",
+                    "discoveryCluster",
+                    "collegeFilter",
+                    "collegeVisibility",
+                    "filterLocked",
+                    "filterAvailable",
+                    "clusterSwitchAllowed",
+                    "notice",
+                    "version"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putDiscoverySettings",
+        "summary": "Change the discovery cluster, college filter or college visibility (Phase 24).",
+        "description": "Send any of them. `clusterId: null` returns home. Leaving home turns the `my_college` filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, `COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs an active profile), `RATE_LIMITED`. Repeating a request is safe.",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "COLLEGE_FILTER_NOT_AVAILABLE",
+          "DISCOVERY_CLUSTER_UNAVAILABLE",
+          "DISCOVERY_FILTER_LOCKED",
+          "PROFILE_INCOMPLETE",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clusterId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "collegeFilter": {
+                    "type": "string",
+                    "enum": [
+                      "my_college",
+                      "all_colleges"
+                    ]
+                  },
+                  "collegeVisibility": {
+                    "type": "string",
+                    "enum": [
+                      "my_college",
+                      "all_colleges"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Change the discovery cluster, college filter or college visibility (Phase 24).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "homeCluster": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "city": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "isHome": {
+                          "type": "boolean"
+                        },
+                        "lowActivity": {
+                          "type": "boolean",
+                          "description": "Few active students here yet. Never a count: counts are not published."
+                        },
+                        "selectable": {
+                          "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "city",
+                        "isHome",
+                        "lowActivity"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "discoveryCluster": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "city": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "isHome": {
+                          "type": "boolean"
+                        },
+                        "lowActivity": {
+                          "type": "boolean",
+                          "description": "Few active students here yet. Never a count: counts are not published."
+                        },
+                        "selectable": {
+                          "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "city",
+                        "isHome",
+                        "lowActivity"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Equals the home cluster when none is chosen."
+                    },
+                    "collegeFilter": {
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ],
+                      "description": "Who you see in Discover (effective value)."
+                    },
+                    "collegeVisibility": {
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all_colleges"
+                      ],
+                      "description": "Who may see your profile."
+                    },
+                    "filterLocked": {
+                      "type": "boolean",
+                      "description": "True when your visibility is `my_college`: the filter stays on your college."
+                    },
+                    "filterAvailable": {
+                      "type": "boolean",
+                      "description": "False outside your home cluster: `my_college` cannot be chosen there."
+                    },
+                    "clusterSwitchAllowed": {
+                      "type": "boolean",
+                      "description": "False when the flag is off, your profile is not active, or your visibility is `my_college`."
+                    },
+                    "notice": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "cluster_reset"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "`cluster_reset`: the cluster you chose is gone, so you are back home."
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "autoChanged": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "collegeFilter",
+                          "discoveryCluster"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "homeCluster",
+                    "discoveryCluster",
+                    "collegeFilter",
+                    "collegeVisibility",
+                    "filterLocked",
+                    "filterAvailable",
+                    "clusterSwitchAllowed",
+                    "notice",
+                    "version",
+                    "autoChanged"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: COLLEGE_FILTER_NOT_AVAILABLE, DISCOVERY_CLUSTER_UNAVAILABLE, DISCOVERY_FILTER_LOCKED, PROFILE_INCOMPLETE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/me/profile/activation-seen": {
+      "put": {
+        "operationId": "markActivationSeen",
+        "summary": "The one-time \"Your profile is ready\" screen was shown (Phase 24, ADR 0118).",
+        "tags": [
+          "profiles"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The one-time \"Your profile is ready\" screen was shown (Phase 24, ADR 0118).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "seen": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "seen"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/media/uploads": {
       "post": {
         "operationId": "createUpload",
@@ -10549,6 +12468,10 @@
                                 }
                               ]
                             }
+                          },
+                          "visiting": {
+                            "description": "Phase 24 (ADR 0113): the person is visiting this cluster from their own college. Shown as \"Visiting from <collegeShortName>\". Never set on preview-only details.",
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -32990,6 +34913,7 @@
           "FORBIDDEN",
           "GOSSIP_ACCOUNT_TOO_NEW",
           "CONFLICT",
+          "PROFILE_INCOMPLETE",
           "APP_VERSION_UNSUPPORTED",
           "GOSSIP_COOLDOWN",
           "GOSSIP_DAILY_LIMIT",
@@ -33332,7 +35256,7 @@
             }
           },
           "409": {
-            "description": "Error codes: CONFLICT.",
+            "description": "Error codes: CONFLICT, PROFILE_INCOMPLETE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -33827,6 +35751,7 @@
           "FEATURE_DISABLED",
           "FEATURE_RESTRICTED",
           "NOT_FOUND",
+          "PROFILE_INCOMPLETE",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
           "INTERNAL"
@@ -34016,6 +35941,16 @@
           },
           "404": {
             "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: PROFILE_INCOMPLETE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -45164,6 +47099,7 @@
           "FORBIDDEN",
           "NOT_FOUND",
           "CONFLICT",
+          "PROFILE_INCOMPLETE",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
           "INTERNAL"
@@ -45279,7 +47215,7 @@
             }
           },
           "409": {
-            "description": "Error codes: CONFLICT.",
+            "description": "Error codes: CONFLICT, PROFILE_INCOMPLETE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -67147,6 +69083,68 @@
                         }
                       ]
                     },
+                    "discovery": {
+                      "description": "Phase 24: home and discovery cluster names (null discovery = home), the college filter and visibility, and when the profile first went live. Never a count.",
+                      "type": "object",
+                      "properties": {
+                        "homeCluster": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "discoveryCluster": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "collegeFilter": {
+                          "type": "string",
+                          "enum": [
+                            "my_college",
+                            "all_colleges"
+                          ]
+                        },
+                        "collegeVisibility": {
+                          "type": "string",
+                          "enum": [
+                            "my_college",
+                            "all_colleges"
+                          ]
+                        },
+                        "activatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "homeCluster",
+                        "discoveryCluster",
+                        "collegeFilter",
+                        "collegeVisibility",
+                        "activatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
                     "collegeName": {
                       "type": "string",
                       "minLength": 1,
@@ -71797,6 +73795,9 @@
                   "PROFILE_INCOMPLETE",
                   "PROFILE_TEXT_REJECTED",
                   "ONBOARDING_INCOMPLETE",
+                  "DISCOVERY_CLUSTER_UNAVAILABLE",
+                  "DISCOVERY_FILTER_LOCKED",
+                  "COLLEGE_FILTER_NOT_AVAILABLE",
                   "UNSUPPORTED_MEDIA_TYPE",
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",

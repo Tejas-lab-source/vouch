@@ -315,6 +315,19 @@ export const AdminUserView = z.strictObject({
   searchDiscoverability: Discoverability.nullable()
     .optional()
     .describe('Phase 21: who may find the person in Search (null until they choose).'),
+  discovery: z
+    .strictObject({
+      homeCluster: z.string().max(200).nullable(),
+      discoveryCluster: z.string().max(200).nullable(),
+      collegeFilter: z.enum(['my_college', 'all_colleges']),
+      collegeVisibility: z.enum(['my_college', 'all_colleges']),
+      activatedAt: Timestamp.nullable(),
+    })
+    .optional()
+    .describe(
+      'Phase 24: home and discovery cluster names (null discovery = home), the college filter ' +
+        'and visibility, and when the profile first went live. Never a count.',
+    ),
   collegeName: z.string().min(1).max(200),
   createdAt: Timestamp,
   reportsReceived: z.int().min(0),

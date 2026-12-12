@@ -12,7 +12,9 @@ export function createProfilesStores(tx) {
     only_my_college, hidden_reasons, looking_for, relationship_style,
     relationship_style_visibility, interests, drinking, smoking, workout, diet, languages,
     home_state, height_cm, course, dealbreakers, onboarding_step, onboarding_completed_at,
-    visibility_mode, privacy_chosen_at, visible_fields, cover_photo_id, privacy_prompt_snoozed_until`;
+    visibility_mode, privacy_chosen_at, visible_fields, cover_photo_id, privacy_prompt_snoozed_until,
+    college_filter, college_visibility, discovery_cluster_id, discovery_settings_version,
+    activated_at, activation_seen_at`;
   const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at,
     (disabled_at IS NOT NULL) AS disabled, location, target_location, face_match, face_checked_at`;
   /** @param {any[]} rows */
@@ -22,8 +24,8 @@ export function createProfilesStores(tx) {
     profiles: {
       insertIfMissing: async (p) =>
         (
-          await tx`INSERT INTO profiles.profiles (user_id, college_id, cluster_id, birth_date, created_at, updated_at, visibility_mode)
-            VALUES (${p.userId}, ${p.collegeId}, ${p.clusterId}, ${p.birthDate}, ${p.at}, ${p.at}, ${p.visibilityMode ?? null})
+          await tx`INSERT INTO profiles.profiles (user_id, college_id, cluster_id, birth_date, created_at, updated_at, visibility_mode, name)
+            VALUES (${p.userId}, ${p.collegeId}, ${p.clusterId}, ${p.birthDate}, ${p.at}, ${p.at}, ${p.visibilityMode ?? null}, ${p.name ?? null})
             ON CONFLICT (user_id) DO NOTHING`
         ).count === 1,
       find: async (userId) =>
@@ -36,7 +38,7 @@ export function createProfilesStores(tx) {
         await tx`UPDATE profiles.profiles SET
             name = ${fields.name}, gender = ${fields.gender}, interested_in = ${fields.interestedIn},
             bio = ${fields.bio}, min_age = ${fields.minAge}, max_age = ${fields.maxAge},
-            status = ${fields.status}, only_my_college = ${fields.onlyMyCollege ?? false},
+            status = ${fields.status},
             hidden_reasons = ${
               fields.status === 'hidden'
                 ? (fields.hiddenReasons ?? ['report'])
@@ -71,6 +73,65 @@ export function createProfilesStores(tx) {
             updated_at = ${at}
           WHERE user_id = ${userId}`;
       },
+      // Phase 24 (ADRs 0113, 0115): the discovery settings change only here, and always bump the
+      // version, so a deck built for older settings is never served (ADR 0114). The deprecated
+      // `only_my_college` follows the visibility.
+      setDiscoverySettings: async (userId, d, at) => {
+        const [row] = await tx`UPDATE profiles.profiles SET
+            discovery_cluster_id = ${d.discoveryClusterId ?? null},
+            college_filter = ${d.collegeFilter},
+            college_visibility = ${d.collegeVisibility},
+            only_my_college = ${d.collegeVisibility === 'my_college'},
+            discovery_settings_version = discovery_settings_version + 1,
+            updated_at = ${at}
+          WHERE user_id = ${userId}
+          RETURNING discovery_settings_version`;
+        return Number(row?.discoverySettingsVersion ?? 0);
+      },
+      // Phase 24 (ADR 0118): the first activation, once.
+      markActivated: async (userId, at) =>
+        (
+          await tx`UPDATE profiles.profiles SET activated_at = ${at}
+            WHERE user_id = ${userId} AND activated_at IS NULL`
+        ).count === 1,
+      // Phase 24 (ADR 0117): the onboarding funnel for the dashboard. Totals only.
+      funnelCounts: async () => {
+        const row = first(
+          await tx`SELECT count(*) FILTER (WHERE status = 'pending')::int AS pending,
+              count(*) FILTER (WHERE status = 'active')::int AS active,
+              count(*) FILTER (WHERE status = 'hidden')::int AS hidden,
+              count(*) FILTER (WHERE activated_at IS NOT NULL)::int AS activated,
+              count(*) FILTER (WHERE activation_seen_at IS NOT NULL)::int AS activation_seen
+            FROM profiles.profiles`,
+        );
+        return {
+          pending: Number(row?.pending ?? 0),
+          active: Number(row?.active ?? 0),
+          hidden: Number(row?.hidden ?? 0),
+          activated: Number(row?.activated ?? 0),
+          activationSeen: Number(row?.activationSeen ?? 0),
+        };
+      },
+      markActivationSeen: async (userId, at) => {
+        await tx`UPDATE profiles.profiles SET activation_seen_at = COALESCE(activation_seen_at, ${at})
+          WHERE user_id = ${userId}`;
+      },
+      // Phase 24 (D15): a college moved to another cluster; its students' home cluster follows.
+      // A discovery cluster equal to the new home is cleared. Returns the ids that changed.
+      syncCollegeCluster: async (collegeId, clusterId, at) =>
+        (
+          await tx`UPDATE profiles.profiles SET cluster_id = ${clusterId},
+              discovery_cluster_id = CASE WHEN discovery_cluster_id = ${clusterId} THEN NULL
+                ELSE discovery_cluster_id END,
+              discovery_settings_version = discovery_settings_version + 1,
+              updated_at = ${at}
+            WHERE college_id = ${collegeId} AND cluster_id <> ${clusterId}
+            RETURNING user_id, status, discovery_settings_version`
+        ).map((r) => ({
+          userId: /** @type {string} */ (r.userId),
+          status: r.status,
+          version: Number(r.discoverySettingsVersion),
+        })),
       setOnboarding: async (userId, step, completedAt, at) => {
         await tx`UPDATE profiles.profiles SET onboarding_step = ${step},
             onboarding_completed_at = ${completedAt}, updated_at = ${at}
@@ -231,6 +292,31 @@ export function createProfilesStores(tx) {
           : /** @type {any} */ (
               await tx`SELECT id, name, cluster_id, short_name FROM platform.colleges_v WHERE id = ANY(${ids})`
             ),
+    },
+    // Phase 24 (ADR 0113): clusters a student may discover in. Counts stay inside the server.
+    clusters: {
+      list: async () =>
+        /** @type {any} */ (
+          await tx`SELECT id, name, city FROM platform.campus_clusters_v ORDER BY name LIMIT 500`
+        ),
+      byId: async (id) =>
+        first(await tx`SELECT id, name, city FROM platform.campus_clusters_v WHERE id = ${id}`),
+      activeCounts: async () =>
+        new Map(
+          (
+            await tx`SELECT cluster_id, count(*)::int AS n FROM profiles.profiles
+              WHERE status = 'active' GROUP BY cluster_id`
+          ).map((r) => [/** @type {string} */ (r.clusterId), Number(r.n)]),
+        ),
+      // Phase 24 (D15): colleges whose students' home cluster no longer matches the college's.
+      collegeMoves: async () =>
+        /** @type {any} */ (
+          await tx`SELECT DISTINCT p.college_id, c.cluster_id
+            FROM profiles.profiles p
+            JOIN platform.colleges_v c ON c.id = p.college_id
+            WHERE p.cluster_id <> c.cluster_id
+            LIMIT 100`
+        ),
     },
   };
 }

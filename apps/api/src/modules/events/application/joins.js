@@ -78,6 +78,11 @@ export function makeJoins(deps, common, events) {
     /** @param {{ eventId: string, acceptedSafetyTips?: boolean, hideMe?: boolean }} input */
     async (input, ctx) => {
       const user = await gate(ctx);
+      // Phase 24 (owner decision D6): browsing events is open to everyone signed in; joining
+      // needs an active profile. Fails closed.
+      if (!(await Promise.resolve(profiles.isActive?.(user.id)).catch(() => false))) {
+        throw new ServiceError('PROFILE_INCOMPLETE');
+      }
       const { event, join: before } = await visibleEvent(user, input.eventId);
       if (event.hostId === user.id) throw new ServiceError('FORBIDDEN');
       if (event.status !== 'live' || event.endsAt <= clock.now())

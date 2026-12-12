@@ -1,5 +1,6 @@
 // @ts-check
 import { ageOn, legacyMissing, missingRequirements } from '../domain/profile.js';
+import { profileStateOf } from '../domain/profile-state.js';
 import { promptCountOf } from './changes.js';
 
 /**
@@ -57,8 +58,27 @@ export function ownProfileView({
   const visible = photos.filter((p) => p.status !== 'deleted');
   const approved = visible.filter((p) => p.status === 'approved').length;
   const missing = missingRequirements(profile, approved, promptCountOf(sections));
+  const inReview = visible.filter((p) => p.status === 'pending').length;
+  const profileState = profileStateOf(
+    profile,
+    missing,
+    { approved, inReview },
+    {
+      lifestyle: Boolean(profile.drinking || profile.smoking || profile.workout || profile.diet),
+      languages: (profile.languages ?? []).length > 0,
+      course: profile.course !== null && profile.course !== undefined,
+      homeState: Boolean(profile.homeState),
+      heightCm: profile.heightCm !== null && profile.heightCm !== undefined,
+      relationshipStyle: Boolean(profile.relationshipStyle),
+    },
+  );
   return {
     userId: publicId,
+    // Phase 24 (ADR 0117): the server-computed status card and completion hub.
+    profileState,
+    // Phase 24 (ADRs 0113, 0115): the student's own discovery settings, read-only here.
+    collegeFilter: profile.collegeFilter ?? 'all_colleges',
+    collegeVisibility: profile.collegeVisibility ?? 'all_colleges',
     status: profile.status,
     name: profile.name,
     gender: profile.gender,

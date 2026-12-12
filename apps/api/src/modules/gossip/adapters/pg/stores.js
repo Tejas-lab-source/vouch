@@ -607,6 +607,13 @@ export function createGossipStores(tx) {
             await tx`SELECT name FROM profiles.gossip_names_v WHERE college_id = ${collegeId}`
           ).map((r) => r.name)
         ),
+      /**
+       * Phase 24 (owner decision D6): whether the person's dating profile is active. A pending,
+       * hidden or under-review profile may read Gossip but not post or react.
+       * @param {string} userId
+       */
+      profileActive: async (userId) =>
+        (await tx`SELECT 1 FROM profiles.gossip_names_v WHERE user_id = ${userId}`).length > 0,
       /** Active colleges for the admin forms (names of colleges, never of people). */
       list: async () =>
         rowsOf(await tx`SELECT id, name FROM platform.colleges_v ORDER BY name, id`),
