@@ -103,6 +103,7 @@ const EXPECTED_MIGRATIONS = [
   '20261224100100_events_cover_and_documents',
   '20261225100000_profiles_discovery_settings',
   '20261225100100_platform_campus_clusters_v',
+  '20261226100000_identity_deleted_accounts',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -170,6 +171,7 @@ const EXPECTED_TABLES = [
   'identity.banned_emails',
   'identity.banned_phones',
   'identity.consents',
+  'identity.deleted_accounts',
   'identity.devices',
   'identity.invite_codes',
   'identity.legal_holds',

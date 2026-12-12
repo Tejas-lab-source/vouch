@@ -2,7 +2,8 @@
 
 /**
  * Handles `user.banned.v1`: signs the user out everywhere, marks the account banned, and keeps
- * the email HMAC while the ban lasts, so an erased account cannot sign up again (Phase 10).
+ * the email HMAC while the ban lasts (for good when the ban is permanent), so the email can
+ * neither sign in nor sign up again, even after the account is deleted (Phase 10).
  * The revocation is announced from inside the inbox transaction (a consumer has no
  * after-commit hook): if the transaction rolls back, the inbox retries and revokes again, so an
  * early marker never outlives a ban that did not happen for longer than one retry (ADR 0031).
@@ -14,14 +15,29 @@ export function makeOnUserBanned({ clock, revocations }) {
     const families = await stores.sessions.revokeAllForUser(userId, clock.now(), 'banned');
     await revocations?.announce(families, 'banned');
     const user = /** @type {any} */ (await stores.users.findById(userId));
-    if (!user) return;
-    await stores.bannedEmails.insert({
-      banId,
-      emailHmac: user.emailHmac,
-      expiresAt: expiresAt ? new Date(expiresAt) : null,
-    });
+    // A deleted account's email and phone HMACs are on the list of deleted accounts: a ban
+    // decided after the deletion still blocks that email (and phone) from signing up again.
+    const deleted = await stores.deletedAccounts.findByUser(userId);
+    if (!user && !deleted) return;
+    const emailHmac = user?.emailHmac ?? deleted?.emailHmac ?? null;
+    if (emailHmac) {
+      await stores.bannedEmails.insert({
+        banId,
+        emailHmac,
+        expiresAt: expiresAt ? new Date(expiresAt) : null,
+      });
+      // The person deleted the banned account and signed up again with the same email: that
+      // new account is signed out too, and the banned email cannot sign in again.
+      if (!user || user.status === 'deleted') {
+        const again = await stores.users.findByEmailHmac(emailHmac);
+        if (again && again.id !== userId) {
+          const more = await stores.sessions.revokeAllForUser(again.id, clock.now(), 'banned');
+          await revocations?.announce(more, 'banned');
+        }
+      }
+    }
     // Phase 15A: a Path 2 account's phone is banned with it (ban evasion by phone).
-    const phoneHmac = /** @type {any} */ (user).phoneHmac;
+    const phoneHmac = user?.phoneHmac ?? deleted?.phoneHmac ?? null;
     if (phoneHmac) {
       await stores.bannedPhones.insert({
         banId,
@@ -29,7 +45,7 @@ export function makeOnUserBanned({ clock, revocations }) {
         expiresAt: expiresAt ? new Date(expiresAt) : null,
       });
     }
-    if (user.status !== 'deleted') await stores.users.setStatus(userId, 'banned');
+    if (user && user.status !== 'deleted') await stores.users.setStatus(userId, 'banned');
   };
 }
 

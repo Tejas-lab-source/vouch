@@ -44,7 +44,9 @@ after its session is revoked. So these routes also check the session itself (`se
 - **Emits:** `user.created.v1` (on sign-up), `user.deleted.v1` (on deletion, once).
 - **Consumes:**
   - `user.banned.v1`: revokes every session, sets the status to `banned` and keeps the email
-    HMAC in `banned_emails` while the ban lasts (ban evasion across deletion, Phase 10)
+    HMAC in `banned_emails` while the ban lasts, for good when it is permanent (ban evasion
+    across deletion, Phase 10). For an already deleted account the HMAC comes from
+    `deleted_accounts`, and a new account made with that email is signed out (ADR 0121)
   - `user.unbanned.v1`: `banned` → `active`; the record goes
   - `verification.decided.v1`: an approved ID-card review activates a `pending_review`
     account
@@ -57,7 +59,9 @@ after its session is revoked. So these routes also check the session itself (`se
 
 ## Tables owned (schema `identity`)
 
-`users`, `devices`, `auth_sessions`, `consents`, `banned_emails`, `invite_codes`. View:
+`users`, `devices`, `auth_sessions`, `consents`, `banned_emails`, `deleted_accounts`,
+`invite_codes`. Deleting an account moves its email HMAC to `deleted_accounts`, so the email can
+sign up again at once (ADR 0121). View:
 `identity.active_users_v`.
 No plaintext email is stored: `email_hmac` is HMAC-SHA256 of the normalised address.
 

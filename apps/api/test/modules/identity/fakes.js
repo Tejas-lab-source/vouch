@@ -37,6 +37,7 @@ export function fakeDeps({
     devices: /** @type {Map<string, any>} */ (new Map()),
     consents: /** @type {any[]} */ ([]),
     bannedEmails: /** @type {Map<string, any>} */ (new Map()),
+    deletedAccounts: /** @type {Map<string, any>} */ (new Map()),
     bannedPhones: /** @type {Map<string, any>} */ (new Map()),
     appealTokens: /** @type {Map<string, any>} */ (new Map()),
     sms: /** @type {{ to: string, code: string }[]} */ ([]),
@@ -54,7 +55,7 @@ export function fakeDeps({
   const stores = {
     users: {
       findByEmailHmac: async (h) =>
-        [...state.users.values()].find((u) => u.emailHmac.equals(h)) ?? null,
+        [...state.users.values()].find((u) => u.emailHmac?.equals(h)) ?? null,
       findById: async (id) => state.users.get(id) ?? null,
       findManyByIds: async (ids) => ids.map((id) => state.users.get(id)).filter(Boolean),
       findManyByPublicIds: async (publicIds) =>
@@ -99,8 +100,23 @@ export function fakeDeps({
       },
       setSecurityReverify: async (id, at) =>
         void Object.assign(state.users.get(id), { securityReverifyAt: at }),
-      markDeleted: async (id, at) =>
-        void Object.assign(state.users.get(id), { status: 'deleted', deletedAt: at }),
+      markDeleted: async (id, at) => {
+        const u = state.users.get(id);
+        if (u.emailHmac && !state.deletedAccounts.has(id)) {
+          state.deletedAccounts.set(id, {
+            userId: id,
+            emailHmac: u.emailHmac,
+            phoneHmac: u.phoneHmac ?? null,
+            deletedAt: at,
+          });
+        }
+        Object.assign(u, {
+          status: 'deleted',
+          deletedAt: at,
+          emailHmac: null,
+          phoneHmac: null,
+        });
+      },
       setStatus: async (id, status) => void Object.assign(state.users.get(id), { status }),
       setErasureDeferred: async (id, at) =>
         void Object.assign(state.users.get(id), { erasureDeferredAt: at }),
@@ -200,6 +216,9 @@ export function fakeDeps({
         for (const d of holders) d.pushToken = null;
         return holders.length;
       },
+    },
+    deletedAccounts: {
+      findByUser: async (userId) => state.deletedAccounts.get(userId) ?? null,
     },
     bannedEmails: {
       insert: async (b) => void state.bannedEmails.set(b.banId, b),
