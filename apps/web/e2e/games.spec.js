@@ -22,9 +22,14 @@ async function startGame(me, them, gameName) {
 test('Would You Rather and the Compatibility Quiz, start to finish; Skip and End are always there', async ({
   browser,
 }) => {
-  const { a: leela, b: dev } = await matchedPair(browser, { woman: 'Leela', man: 'Dev' });
-  await openChat(leela.page, 'Dev');
-  await openChat(dev.page, 'Leela');
+  // A retry must not meet the first attempt's students in the deck (same names → no match).
+  const [her, him] = [
+    ['Leela', 'Dev'],
+    ['Tara', 'Neel'],
+  ][Math.min(test.info().retry, 1)] ?? ['Leela', 'Dev'];
+  const { a: leela, b: dev } = await matchedPair(browser, { woman: her, man: him });
+  await openChat(leela.page, him);
+  await openChat(dev.page, her);
 
   // The game button is on both sides; the picker offers Chill, General and English by default
   // (Flirty and Campus only appear when the server allows them).
@@ -78,9 +83,13 @@ test('Would You Rather and the Compatibility Quiz, start to finish; Skip and End
 });
 
 test('Truth or Dare: skip a dare, end the game, and report a game card', async ({ browser }) => {
-  const { a: sana, b: kabir } = await matchedPair(browser, { woman: 'Sana', man: 'Kabir' });
-  await openChat(sana.page, 'Kabir');
-  await openChat(kabir.page, 'Sana');
+  const [her, him] = [
+    ['Sana', 'Kabir'],
+    ['Ira', 'Rohan'],
+  ][Math.min(test.info().retry, 1)] ?? ['Sana', 'Kabir'];
+  const { a: sana, b: kabir } = await matchedPair(browser, { woman: her, man: him });
+  await openChat(sana.page, him);
+  await openChat(kabir.page, her);
   await startGame(sana.page, kabir.page, 'Truth or Dare');
 
   // The inviter picks first. Choose Dare: the prompt appears with the in-chat rules in view.

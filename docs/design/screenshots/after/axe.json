@@ -1,10 +1,6 @@
 {
-  "web-01-landing-light": [
-    "color-contrast: .btn--small"
-  ],
-  "web-01-landing-dark": [
-    "color-contrast: .btn--small"
-  ],
+  "web-01-landing-light": ["color-contrast: .btn--small"],
+  "web-01-landing-dark": ["color-contrast: .btn--small"],
   "web-02-sign-in-light": [],
   "web-02-sign-in-dark": [],
   "web-04-chat-light": [],

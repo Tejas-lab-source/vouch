@@ -1285,6 +1285,12 @@ h2.w-title {
 .w-game__report {
   justify-self: end;
 }
+/* On my own bubble (primary background) the ghost button's primary text has too little
+   contrast: use the bubble's own text colour, as the rest of the bubble does. */
+.w-msg--mine .w-game__report.v-button--ghost:not(:hover) {
+  color: inherit;
+  text-decoration: underline;
+}
 .w-game-bar {
   display: grid;
   gap: var(--space-2);
