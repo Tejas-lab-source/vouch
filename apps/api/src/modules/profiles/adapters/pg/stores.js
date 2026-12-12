@@ -91,9 +91,7 @@ export function createProfilesStores(tx) {
       // Phase 24 (ADR 0118): the first activation, once.
       markActivated: async (userId, at) =>
         (
-          await tx`UPDATE profiles.profiles SET activated_at = ${at},
-              onboarding_completed_at = COALESCE(onboarding_completed_at, ${at}),
-              onboarding_step = CASE WHEN onboarding_completed_at IS NULL THEN 12 ELSE onboarding_step END
+          await tx`UPDATE profiles.profiles SET activated_at = ${at}
             WHERE user_id = ${userId} AND activated_at IS NULL`
         ).count === 1,
       // Phase 24 (ADR 0117): the onboarding funnel for the dashboard. Totals only.

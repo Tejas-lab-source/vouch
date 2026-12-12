@@ -70,7 +70,7 @@ arrangement logic, and Radar and Search cluster logic (D10).
   - a deleted cluster resetting to home
   - `/v1/config`
   - the pending gates
-  - one-time activation with one onboarded event
+  - one-time activation that does not end onboarding (the summary still emits the one onboarded event)
   - D16
 
 ### Stale decks
@@ -130,6 +130,8 @@ No 5xx responses. k6 is not installed in this environment, so this replaces a k6
 - A first name that breaks the text rules is dropped, and the hub asks for it again.
 - D15 runs through the script and a job every 10 minutes.
 - Existing active users are backfilled as having seen the activation screen.
+- Activation does not complete onboarding (ADR 0118 amendment). The first version did, and the web
+  e2e suite showed it skipped the summary's required privacy and "who can find me" choices.
 - The sign-up first-name field and the verified-college line appear only when `onboarding.v2` is on,
   so behaviour with the flag off is unchanged.
 - Pending users get locked Search and Radar tabs. Gossip and Events stay browsable, and the server

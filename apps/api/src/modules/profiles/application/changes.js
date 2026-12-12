@@ -1,5 +1,5 @@
 // @ts-check
-import { AGE, profileOnboarded, profileUpdated } from '@vouch/contracts';
+import { AGE, profileUpdated } from '@vouch/contracts';
 import { ageOn, missingRequirements, nextStatus } from '../domain/profile.js';
 
 /**
@@ -63,19 +63,13 @@ export async function applyChange({ stores, emit }, profile, changed, at) {
   /** @type {import('../ports.js').ProfileRecord} */
   let next = { ...profile, status };
   await stores.profiles.update(profile.userId, next, at);
-  // Phase 24 (ADR 0118, D12): the first time a profile becomes active it is activated: the
-  // onboarding is complete without a separate step, and `profile.onboarded.v1` is emitted once
-  // (unless the explicit "complete onboarding" step already emitted it).
+  // Phase 24 (ADR 0118, D12): the first time a profile becomes active it is activated (the
+  // one-time success screen is due). Activation does NOT finish onboarding: the summary step
+  // still asks the required privacy and search choices, and `profile.onboarded.v1` is emitted
+  // only there. A status change already queues the deck build (`profile.updated.v1`).
   if (status === 'active' && !profile.activatedAt && stores.profiles.markActivated) {
     if (await stores.profiles.markActivated(profile.userId, at)) {
-      next = {
-        ...next,
-        activatedAt: at,
-        onboardingCompletedAt: profile.onboardingCompletedAt ?? at,
-      };
-      if (!profile.onboardingCompletedAt) {
-        await emit(profileOnboarded, { userId: profile.userId, completedAt: at.toISOString() });
-      }
+      next = { ...next, activatedAt: at };
     }
   }
   const fields = status === profile.status ? changed : [...new Set([...changed, 'status'])];

@@ -257,7 +257,7 @@ describe('Phase 24 API (ROLE=all, flags on by env)', () => {
       expect((await call(s.id, 'GET', '/v1/gossip')).status).not.toBe(403);
     });
 
-    it('the first time a profile becomes active it is activated once, with one onboarded event', async () => {
+    it('the first time a profile becomes active it is activated once; onboarding still ends at the summary', async () => {
       const s = student();
       await infra.admin`UPDATE profiles.profiles SET status = 'pending', activated_at = NULL,
         activation_seen_at = NULL, onboarding_completed_at = NULL WHERE user_id = ${s.id}`;
@@ -269,9 +269,18 @@ describe('Phase 24 API (ROLE=all, flags on by env)', () => {
       await call(s.id, 'PATCH', '/v1/me/profile', {
         bio: 'Another bio edit, also long enough here.',
       });
-      const events = await infra.admin`SELECT count(*)::int AS n FROM platform.outbox
-        WHERE name = 'profile.onboarded.v1' AND payload->>'userId' = ${s.id}`;
-      expect(events[0]?.n).toBe(1);
+      const onboarded = async () =>
+        (
+          await infra.admin`SELECT count(*)::int AS n FROM platform.outbox
+            WHERE name = 'profile.onboarded.v1' AND payload->>'userId' = ${s.id}`
+        )[0]?.n;
+      // Activation alone does not finish onboarding: the summary's required choices still come.
+      expect(await onboarded()).toBe(0);
+      const mid = await call(s.id, 'GET', '/v1/me/profile');
+      expect(mid.body.onboarding?.completedAt ?? null).toBeNull();
+      const done = await call(s.id, 'POST', '/v1/me/onboarding/complete');
+      expect(done.status).toBe(200);
+      expect(await onboarded()).toBe(1);
       const seen = await call(s.id, 'PUT', '/v1/me/profile/activation-seen');
       expect(seen.body).toEqual({ seen: true });
       const after = await call(s.id, 'GET', '/v1/me/profile');

@@ -56,7 +56,6 @@ function setup() {
         if (state.profile.activatedAt) return false;
         // As the real store: activation also completes the onboarding (ADR 0118).
         state.profile.activatedAt = new Date();
-        state.profile.onboardingCompletedAt ??= state.profile.activatedAt;
         state.profile.onboardingStep = 12;
         return true;
       },

@@ -99,8 +99,8 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
   (`DISCOVERY_CLUSTER_SWITCH_PER_DAY`). Behind `discovery.clusters.v1` (off: effective cluster = home).
 - **Profile status** (`profileState` on `GET /v1/me/profile`, `domain/profile-state.js`): done ÷ 9 computed here,
   photos in review do not count, optional fields separately, a safe hidden reason and its action (D11).
-- **Automatic activation** (ADR 0118): the first time `applyChange` makes a profile active it sets `activated_at`,
-  completes onboarding and emits `profile.onboarded.v1` once. `PUT /v1/me/profile/activation-seen` records the one-time
+- **Automatic activation** (ADR 0118): the first time `applyChange` makes a profile active it sets `activated_at`
+  (the success screen is due). Onboarding still ends at the summary step, which emits `profile.onboarded.v1`. `PUT /v1/me/profile/activation-seen` records the one-time
   success screen. Under-18 profiles are never active.
 - **First name at sign-up**: `user.created.v1` may carry `firstName`; it is checked like profile text, else null.
 - **D15**: job `profiles.collegeClusters` (every 10 min) moves students' home cluster when their college moved
