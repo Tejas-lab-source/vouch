@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot } from '@vouch/features-core';
+import { Slot, useFlags } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Ban, Bell, Card, ChevronRight, Icon, Lock, ShieldCheck, UserRound } from '@vouch/ui-web';
 import { Link } from 'react-router';
@@ -7,12 +7,14 @@ import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
+import { WhoCanSeeSetting } from '../../features/college-privacy/WhoCanSeeSetting.jsx';
 import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
 
 /** Settings: notifications, blocked people, safety and privacy, account and data. */
 export function SettingsPage() {
+  const flags = useFlags();
   return (
     <div className="w-page w-stack">
       <h1 className="w-title">{t('settings.title')}</h1>
@@ -36,7 +38,12 @@ export function SettingsPage() {
           {t('settings.privacy.chat.title')}
         </h2>
         <ReadReceiptsSetting />
-        <OnlyMyCollegeSetting />
+        {/* Phase 24 (ADR 0115): the split setting replaces the single checkbox. */}
+        {flags['discovery.college_filter.v1'] === true ? (
+          <WhoCanSeeSetting />
+        ) : (
+          <OnlyMyCollegeSetting />
+        )}
         <PersonalisationSettings />
       </Card>
       <Card as="section" aria-labelledby="s-blocked">

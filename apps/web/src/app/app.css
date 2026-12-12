@@ -1366,3 +1366,131 @@ h2.w-title {
     animation: none;
   }
 }
+
+/* Phase 24 (ADRs 0113, 0115, 0117): Discover header, college filter, profile status. */
+.w-discover-head {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.w-discover-head__cluster {
+  justify-self: start;
+  font-weight: var(--type-label-weight);
+}
+.w-discover-head__notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
+}
+.w-segmented-wrap {
+  display: grid;
+  gap: var(--space-1);
+}
+.w-segmented__label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+}
+.w-segmented {
+  display: inline-flex;
+  justify-self: start;
+  padding: 2px;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+.w-segmented__option {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.w-segmented__option[aria-checked='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+.w-segmented__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.w-cluster-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.w-cluster-list__item {
+  display: grid;
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.w-cluster-list__item[aria-current='true'] {
+  border-color: var(--color-primary-text);
+  background: var(--color-secondary);
+}
+.w-cluster-list__item:disabled:not([aria-current='true']) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.w-cluster-list__name {
+  font-weight: var(--type-label-weight);
+}
+.w-status-card {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.w-status-card__title {
+  margin: 0;
+  font-family: var(--font-heading);
+}
+.w-status-card__meta {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.w-status-card__items {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.w-status-item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--touch-target);
+}
+.w-status-item--done {
+  justify-content: flex-start;
+  color: var(--color-text-muted);
+}
+.w-progress {
+  overflow: hidden;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+.w-progress__bar {
+  height: 100%;
+  background: var(--color-primary);
+}

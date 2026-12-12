@@ -35,6 +35,7 @@ export {
 export {
   clusterLabelKey,
   completionRows,
+  stateCodeKey,
   DISCOVERY_SETTINGS_KEY,
   useDiscoveryClusters,
   useDiscoverySettings,

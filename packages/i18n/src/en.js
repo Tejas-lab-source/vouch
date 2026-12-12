@@ -867,6 +867,7 @@ export const en = Object.freeze({
   'profileState.activated.cta': 'Start discovering',
   'profileState.locked': 'Finish your profile to use this.',
   'signup.firstName.label': 'First name',
+  'signup.firstName.required': 'Enter your first name.',
   'signup.firstName.hint': 'This is how you appear to others.',
   'signup.verifiedAs': 'Verified as a {college} student',
 });

@@ -77,6 +77,10 @@ export function ProfileCard({
             <Icon icon={GraduationCap} size={14} />
             <span title={card.collegeName}>{collegeChip(card)}</span>
           </Chip>
+          {/* Phase 24 (ADR 0113, D1): someone from another campus in the cluster. */}
+          {card.visiting ? (
+            <Chip>{t('discovery.visiting', { college: collegeChip(card) })}</Chip>
+          ) : null}
           {/* Phase 15A (ADR 0029): every card says how the student was verified. */}
           <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>
           {badges}

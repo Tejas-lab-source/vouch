@@ -97,7 +97,7 @@ export function clusterLabelKey(cluster) {
  * A server code (snake_case) as a text-key segment (letters only, camelCase).
  * @param {string} code
  */
-export function codeKey(code) {
+export function stateCodeKey(code) {
   return code.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 }
 
@@ -108,7 +108,7 @@ export function codeKey(code) {
 export function completionRows(state) {
   return (state?.completion.items ?? []).map((item) => ({
     ...item,
-    labelKey: `profileState.item.${codeKey(item.key)}`,
-    stateKey: `profileState.itemState.${codeKey(item.state)}`,
+    labelKey: `profileState.item.${stateCodeKey(item.key)}`,
+    stateKey: `profileState.itemState.${stateCodeKey(item.state)}`,
   }));
 }

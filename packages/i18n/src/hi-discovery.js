@@ -64,6 +64,7 @@ export const hiDiscovery = {
   'profileState.activated.cta': 'खोजना शुरू करें',
   'profileState.locked': 'इसे इस्तेमाल करने के लिए प्रोफ़ाइल पूरी करें।',
   'signup.firstName.label': 'पहला नाम',
+  'signup.firstName.required': 'अपना पहला नाम लिखें।',
   'signup.firstName.hint': 'दूसरों को आप इसी नाम से दिखेंगे।',
   'signup.verifiedAs': '{college} के छात्र के रूप में सत्यापित',
 };

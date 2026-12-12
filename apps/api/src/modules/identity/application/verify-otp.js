@@ -143,7 +143,21 @@ export function makeVerifyOtp(deps) {
         // happens when that domain was removed; nobody gets in through a personal address.
         throw new ServiceError('EMAIL_DOMAIN_NOT_ALLOWED');
       }
-      if (!existing && !input.signup) throw new ServiceError('SIGNUP_DETAILS_REQUIRED');
+      if (!existing && !input.signup) {
+        // Phase 24 (D8): the email owner (who knows the code) sees which college verified them,
+        // read-only. Public information; nothing about the account.
+        const college = findCollegeForDomain(normalised.domain, await colleges.all());
+        throw new ServiceError('SIGNUP_DETAILS_REQUIRED', {
+          ...(college
+            ? {
+                details: {
+                  collegeName: college.name,
+                  collegeShortName: college.shortName ?? null,
+                },
+              }
+            : {}),
+        });
+      }
       // A new account: its college and, if the college is invite-only, the invite, both
       // checked before the code is used up.
       const admission = existing ? null : await admit(normalised.domain, input);

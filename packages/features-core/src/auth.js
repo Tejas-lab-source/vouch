@@ -9,7 +9,7 @@ import { ApiError, requestOtp, verifyOtp } from '@vouch/api-client';
  *                                 └─wrong / expired code: stays, with an error key
  *
  * Errors become i18n keys, so screens never show server text they do not control.
- * @typedef {{ step: 'signedOut' } | { step: 'codeSent', email: string } | { step: 'needsDetails', email: string, code: string } | { step: 'signedIn' }} AuthState
+ * @typedef {{ step: 'signedOut' } | { step: 'codeSent', email: string } | { step: 'needsDetails', email: string, code: string, college?: { name: string, shortName: string | null } } | { step: 'signedIn' }} AuthState
  */
 
 /** Server error codes → i18n keys shown to the user. */
@@ -91,7 +91,23 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
         return { step: 'signedIn' };
       } catch (error) {
         if (error instanceof ApiError && error.code === 'SIGNUP_DETAILS_REQUIRED') {
-          return { step: 'needsDetails', email, code };
+          // Phase 24 (D8): the college that verified this email, shown read-only.
+          const details =
+            /** @type {{ collegeName?: unknown, collegeShortName?: unknown } | undefined} */ (
+              error.details
+            );
+          return typeof details?.collegeName === 'string'
+            ? {
+                step: 'needsDetails',
+                email,
+                code,
+                college: {
+                  name: details.collegeName,
+                  shortName:
+                    typeof details.collegeShortName === 'string' ? details.collegeShortName : null,
+                },
+              }
+            : { step: 'needsDetails', email, code };
         }
         throw error;
       }

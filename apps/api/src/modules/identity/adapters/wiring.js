@@ -88,7 +88,7 @@ export async function buildIdentityDeps(ctx) {
         db.read(
           'identity',
           (/** @type {any} */ tx) =>
-            tx`SELECT id, cluster_id, email_domains FROM platform.colleges_v`,
+            tx`SELECT id, cluster_id, email_domains, name, short_name FROM platform.colleges_v`,
         ),
     },
     crypto: createIdentityCrypto({

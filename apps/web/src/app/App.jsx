@@ -1,5 +1,12 @@
 // @ts-check
-import { AppServicesProvider, useOnboarding, useSession, useServices } from '@vouch/features-core';
+import {
+  AppServicesProvider,
+  useConfig,
+  useFlags,
+  useOnboarding,
+  useSession,
+  useServices,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton } from '@vouch/ui-web';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -105,7 +112,13 @@ function RequireSession() {
 /** The home shell, once onboarding is done (otherwise onboarding resumes). */
 function RequireOnboarded() {
   const onboarding = useOnboarding();
-  if (onboarding.isLoading || (!onboarding.step && !onboarding.isError)) {
+  const config = useConfig();
+  const flags = useFlags();
+  if (
+    onboarding.isLoading ||
+    (!onboarding.step && !onboarding.isError) ||
+    (config.isLoading && onboarding.step !== 'done')
+  ) {
     return (
       <main className="w-page" aria-busy="true" aria-label={t('common.loading')}>
         <Skeleton height={32} />
@@ -127,7 +140,12 @@ function RequireOnboarded() {
       </main>
     );
   }
-  return onboarding.step === 'done' ? <AppShell /> : <Navigate to="/onboarding" replace />;
+  if (onboarding.step === 'done') return <AppShell />;
+  // Phase 24 (D6, ADR 0117): with onboarding.v2 a pending profile may use the app; Discover
+  // shows the completion hub and the server refuses deck cards, swipes, Search, Radar, Gossip
+  // posts and event joins. The older "upgrade" path still goes through onboarding.
+  if (flags['onboarding.v2'] === true && onboarding.step !== 'upgrade') return <AppShell />;
+  return <Navigate to="/onboarding" replace />;
 }
 
 /** The sign-in route (signed-in users go home). */
