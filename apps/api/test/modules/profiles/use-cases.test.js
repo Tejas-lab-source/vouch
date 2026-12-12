@@ -61,6 +61,13 @@ function setup() {
         return true;
       },
       markActivationSeen: async () => {},
+      funnelCounts: async () => ({
+        pending: 0,
+        active: 0,
+        hidden: 0,
+        activated: 0,
+        activationSeen: 0,
+      }),
       syncCollegeCluster: async () => [],
       findActiveMany: async () => [],
       remove: async () => {

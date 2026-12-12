@@ -365,8 +365,27 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
     return { colleges: moves.length, students };
   }
 
+  /**
+   * Phase 24 (ADR 0117): the onboarding funnel as gauges (pending, active, hidden, activated,
+   * saw the success screen). Run with the cluster sync job; totals only, no per-person data.
+   */
+  async function recordFunnel() {
+    if (!metrics?.setGauge) return null;
+    const counts = await read((stores) => stores.profiles.funnelCounts());
+    for (const [stage, value] of Object.entries(counts)) {
+      metrics.setGauge(
+        'vouch_profile_funnel',
+        'Profiles at each onboarding stage (Phase 24).',
+        { stage },
+        value,
+      );
+    }
+    return counts;
+  }
+
   return {
     syncCollegeClusters,
+    recordFunnel,
     listDiscoveryClusters,
     getDiscoverySettings,
     putDiscoverySettings,

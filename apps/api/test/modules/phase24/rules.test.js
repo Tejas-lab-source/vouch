@@ -9,6 +9,7 @@ import {
   TUNING_FIELDS,
 } from '../../../src/modules/discovery/application/consumers.js';
 import { createBuildQueue } from '../../../src/modules/discovery/adapters/jobs/builds.js';
+import { makeBuildDeck } from '../../../src/modules/discovery/application/build-deck.js';
 import { makeProfileConsumers } from '../../../src/modules/profiles/application/events.js';
 import { profileStateOf } from '../../../src/modules/profiles/domain/profile-state.js';
 import { effectiveSettings } from '../../../src/modules/profiles/application/discovery-settings.js';
@@ -296,5 +297,27 @@ describe('first name at sign-up (ADR 0119)', () => {
   });
   it('an older client without a first name still creates the profile', async () => {
     expect(await created(undefined)).toMatchObject({ userId: 'u', name: null });
+  });
+});
+
+describe('deck build failures are counted by reason (Phase 24 alert)', () => {
+  it('counts a failed build and rethrows, so the job retries', async () => {
+    /** @type {any[]} */
+    const counted = [];
+    const buildDeck = makeBuildDeck(
+      /** @type {any} */ ({
+        source: {
+          viewer: async () => {
+            throw new Error('db down');
+          },
+        },
+        clock: { now: () => new Date('2026-12-12T10:00:00Z') },
+        metrics: { count: (/** @type {any[]} */ ...args) => counted.push(args) },
+      }),
+    );
+    await expect(buildDeck({ userId: 'u', reason: 'settings_changed' })).rejects.toThrow('db down');
+    expect(counted).toEqual([
+      ['vouch_deck_build_failures_total', expect.any(String), { reason: 'settings_changed' }],
+    ]);
   });
 });

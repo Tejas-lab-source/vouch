@@ -69,3 +69,19 @@ with `NOT_SERVED`.
 
 `pg/candidate-source.js`, `redis/deck-store.js`, `ranker/hand-tuned.js`, `jobs/builds.js`,
 `events/consumers.js`, `http/routes.js`, `wiring.js`.
+
+## Phase 24: clusters, college filter, versioned decks (ADRs 0113–0116, 0119, 0120)
+
+- **Effective cluster**: candidates come from the viewer's discovery cluster (a visit) when `discovery.clusters.v1` is
+  on for that viewer, else the home cluster. Students of other campuses who chose the viewer's cluster appear too
+  (two-way visiting, D1) and are marked `visiting: true` on the card. `visitingOn` fails closed.
+- **College rules** (`domain/college.js`): the viewer's filter and the candidate's visibility are both applied, both
+  ways; `my_college` visibility is never bypassed.
+- **Versioned decks** (ADR 0114): a deck is written with the settings version it was built for (Lua compare-and-set);
+  an older build is refused (`vouch_deck_stale_discards_total{stage="build"}`) and the read path drops a deck whose
+  version no longer matches (`stage="serve"`), falling back to the cold deck, never to a stale one.
+- **Rebuild triggers** (ADR 0120): eligibility fields rebuild at priority 2, tuning fields (`profile_tuned`) are
+  debounced by `DISCOVERY_REBUILD_DEBOUNCE_SECONDS`; an urgent request promotes a delayed job.
+- **Unchanged**: scoring weights, scorers, ranker, taste/CF models and arrangement. Radar and Search keep the home
+  cluster (D10). `same_campus` is shown only when home clusters match.
+- Build failures are counted by reason (`vouch_deck_build_failures_total`).

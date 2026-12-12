@@ -854,6 +854,29 @@ const P = `job="${PRODUCTION_JOB}"`;
 
 /** @type {AlertSpec[]} */
 export const ALERTS = [
+  // Phase 24 (ADRs 0114, 0120; docs/runbooks/discovery-clusters.md).
+  {
+    uid: 'vouch-deck-stale-discards',
+    title: 'Stale deck discards spiking',
+    expr: `sum(rate(vouch_deck_stale_discards_total{${P}}[10m])) * 60`,
+    op: 'gt',
+    threshold: 30,
+    for: '10m',
+    severity: 'warning',
+    summary:
+      'More than 30 decks a minute are discarded because settings changed (docs/runbooks/discovery-clusters.md).',
+  },
+  {
+    uid: 'vouch-deck-build-failures-after-switch',
+    title: 'Deck builds failing after settings changes',
+    expr: `sum(rate(vouch_deck_build_failures_total{${P},reason="settings_changed"}[10m])) * 60`,
+    op: 'gt',
+    threshold: 1,
+    for: '10m',
+    severity: 'warning',
+    summary:
+      'Deck builds after a cluster or filter change keep failing. Consider turning discovery.clusters.v1 off (docs/runbooks/discovery-clusters.md).',
+  },
   {
     uid: 'vouch-api-down',
     title: 'API not scraped (down or unreachable)',
@@ -1345,6 +1368,67 @@ export function chatGamesDashboard() {
 }
 
 /** Every dashboard, by file name. */
+/**
+ * Phase 24 (ADRs 0113 to 0120): discovery clusters, the college filter and the new onboarding.
+ * Funnel, switches, automatic changes, stale decks and build failures. Cluster switches are
+ * counted by destination kind only (home or other); no person or cluster name is a label.
+ */
+export function discoveryClustersDashboard() {
+  return dashboard('vouch-discovery-clusters', 'Vouch — Discovery clusters and onboarding', [
+    {
+      title: 'Onboarding funnel (profiles at each stage)',
+      exprs: [[`max by (stage) (vouch_profile_funnel{${J}})`, '{{stage}}']],
+    },
+    {
+      title: 'Activation rate (activated ÷ all profiles)',
+      exprs: [
+        [
+          `max(vouch_profile_funnel{${J},stage="activated"}) / clamp_min(max(vouch_profile_funnel{${J},stage="pending"}) + max(vouch_profile_funnel{${J},stage="active"}) + max(vouch_profile_funnel{${J},stage="hidden"}), 1)`,
+          'activated share',
+        ],
+      ],
+      unit: 'percentunit',
+    },
+    {
+      title: 'Cluster switches per hour',
+      exprs: [
+        [`sum by (to) (increase(vouch_discovery_cluster_switches_total{${J}}[1h]))`, '{{to}}'],
+      ],
+    },
+    {
+      title: 'College filter changes per hour',
+      exprs: [
+        [
+          `sum by (value, auto) (increase(vouch_discovery_college_filter_changes_total{${J}}[1h]))`,
+          '{{value}} (auto={{auto}})',
+        ],
+      ],
+    },
+    {
+      title: 'Automatic setting changes per hour (autoChanged)',
+      exprs: [
+        [`sum by (field) (increase(vouch_discovery_auto_changed_total{${J}}[1h]))`, '{{field}}'],
+      ],
+    },
+    {
+      title: 'Stale decks discarded per minute',
+      exprs: [
+        [`sum by (stage) (rate(vouch_deck_stale_discards_total{${J}}[5m])) * 60`, '{{stage}}'],
+      ],
+    },
+    {
+      title: 'Deck build failures per minute, by reason',
+      exprs: [
+        [`sum by (reason) (rate(vouch_deck_build_failures_total{${J}}[5m])) * 60`, '{{reason}}'],
+      ],
+    },
+    {
+      title: 'Students moved by a college cluster change (D15), per hour',
+      exprs: [[`sum(increase(vouch_discovery_college_cluster_syncs_total{${J}}[1h]))`, 'moved']],
+    },
+  ]);
+}
+
 export function allDashboards() {
   return new Map([
     ['overview.json', overviewDashboard()],
@@ -1354,6 +1438,7 @@ export function allDashboards() {
     ['chat-games.json', chatGamesDashboard()],
     ['gossip.json', gossipDashboard()],
     ['profile-privacy.json', profilePrivacyDashboard()],
+    ['discovery-clusters.json', discoveryClustersDashboard()],
     ['recommendations-ingestion.json', recommendationsIngestionDashboard()],
     ['recommendations.json', recommendationsDashboard()],
     ...MODULES.map(

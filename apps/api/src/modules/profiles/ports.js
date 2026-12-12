@@ -83,6 +83,7 @@
  *   setDiscoverySettings(userId: string, d: { discoveryClusterId: string | null, collegeFilter: 'my_college' | 'all_colleges', collegeVisibility: 'my_college' | 'all_colleges' }, at: Date): Promise<number>,
  *   markActivated(userId: string, at: Date): Promise<boolean>,
  *   markActivationSeen(userId: string, at: Date): Promise<void>,
+ *   funnelCounts(): Promise<{ pending: number, active: number, hidden: number, activated: number, activationSeen: number }>,
  *   syncCollegeCluster(collegeId: string, clusterId: string, at: Date): Promise<{ userId: string, status: string, version: number }[]>,
  *   findActiveMany(ids: readonly string[]): Promise<ProfileRecord[]>,
  *   remove(userId: string): Promise<number>,

@@ -86,3 +86,23 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
   `profiles.privacyNightly` are the safety nets and publish `vouch_profile_privacy_*` gauges.
 - **API.** `GET/PUT /v1/me/profile-privacy`, `POST /v1/me/profile-privacy/prompt-dismissed`,
   `GET /v1/me/profile/preview`. Event `profile.privacy_changed.v1`.
+
+## Phase 24: discovery settings, profile status, automatic activation (ADRs 0113–0120)
+
+- **Settings** (`GET/PUT /v1/me/discovery-settings`, `GET /v1/discovery/clusters`): the discovery cluster
+  (`discovery_cluster_id`, null = home), the college filter and the college visibility, split from `only_my_college`
+  (backfilled; the legacy field writes both). Every change bumps `discovery_settings_version` and emits
+  `discovery.settings_changed.v1` in the same transaction. D14: visibility `my_college` locks the filter to
+  `my_college` and returns a visitor home; the answer lists what changed automatically (`autoChanged`).
+- **Clusters**: read through `platform.campus_clusters_v`. The home cluster is always selectable; another needs
+  `DISCOVERY_CLUSTER_MIN_ACTIVE` active home profiles. Counts never leave the server. Switches are rate limited
+  (`DISCOVERY_CLUSTER_SWITCH_PER_DAY`). Behind `discovery.clusters.v1` (off: effective cluster = home).
+- **Profile status** (`profileState` on `GET /v1/me/profile`, `domain/profile-state.js`): done ÷ 9 computed here,
+  photos in review do not count, optional fields separately, a safe hidden reason and its action (D11).
+- **Automatic activation** (ADR 0118): the first time `applyChange` makes a profile active it sets `activated_at`,
+  completes onboarding and emits `profile.onboarded.v1` once. `PUT /v1/me/profile/activation-seen` records the one-time
+  success screen. Under-18 profiles are never active.
+- **First name at sign-up**: `user.created.v1` may carry `firstName`; it is checked like profile text, else null.
+- **D15**: job `profiles.collegeClusters` (every 10 min) moves students' home cluster when their college moved
+  (`scripts/college-move.js`), and records the onboarding funnel gauges (`vouch_profile_funnel{stage}`).
+- **Admin**: `discoveryOf(userId)` (cluster names, settings, activation) for the staff user view.

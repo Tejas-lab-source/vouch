@@ -96,6 +96,24 @@ export function createProfilesStores(tx) {
               onboarding_step = CASE WHEN onboarding_completed_at IS NULL THEN 12 ELSE onboarding_step END
             WHERE user_id = ${userId} AND activated_at IS NULL`
         ).count === 1,
+      // Phase 24 (ADR 0117): the onboarding funnel for the dashboard. Totals only.
+      funnelCounts: async () => {
+        const row = first(
+          await tx`SELECT count(*) FILTER (WHERE status = 'pending')::int AS pending,
+              count(*) FILTER (WHERE status = 'active')::int AS active,
+              count(*) FILTER (WHERE status = 'hidden')::int AS hidden,
+              count(*) FILTER (WHERE activated_at IS NOT NULL)::int AS activated,
+              count(*) FILTER (WHERE activation_seen_at IS NOT NULL)::int AS activation_seen
+            FROM profiles.profiles`,
+        );
+        return {
+          pending: Number(row?.pending ?? 0),
+          active: Number(row?.active ?? 0),
+          hidden: Number(row?.hidden ?? 0),
+          activated: Number(row?.activated ?? 0),
+          activationSeen: Number(row?.activationSeen ?? 0),
+        };
+      },
       markActivationSeen: async (userId, at) => {
         await tx`UPDATE profiles.profiles SET activation_seen_at = COALESCE(activation_seen_at, ${at})
           WHERE user_id = ${userId}`;

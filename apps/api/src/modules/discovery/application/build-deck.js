@@ -51,7 +51,26 @@ export function makeBuildDeck({
    * @param {{ userId: string, reason: string }} input
    * @returns {Promise<{ built: boolean, size: number }>}
    */
-  return async function buildDeck({ userId, reason }) {
+  return async function buildDeck(input) {
+    try {
+      return await build(input);
+    } catch (error) {
+      // Phase 24 (alert "deck builds failing after settings changes"): failures by reason. The
+      // job retries; nothing is served from a failed build (the old deck was already dropped).
+      metrics?.count(
+        'vouch_deck_build_failures_total',
+        'Deck builds that threw, by build reason.',
+        { reason: String(input.reason ?? 'unknown') },
+      );
+      throw error;
+    }
+  };
+
+  /**
+   * @param {{ userId: string, reason: string }} input
+   * @returns {Promise<{ built: boolean, size: number }>}
+   */
+  async function build({ userId, reason }) {
     const now = clock.now();
     const started = performance.now();
     const viewer = await source.viewer(userId, now);
@@ -158,5 +177,5 @@ export function makeBuildDeck({
       'deck built',
     );
     return { built: true, size: deck.length };
-  };
+  }
 }

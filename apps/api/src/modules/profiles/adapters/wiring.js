@@ -101,7 +101,11 @@ export function buildProfilesHandlers(deps) {
     jobs: {
       ...makeVisibilityJobs(deps, privacy),
       // Phase 24 (D15): students follow their college to a new cluster.
-      collegeClusters: () => discovery.syncCollegeClusters(),
+      collegeClusters: async () => {
+        const synced = await discovery.syncCollegeClusters();
+        await discovery.recordFunnel();
+        return synced;
+      },
     },
   };
 }
