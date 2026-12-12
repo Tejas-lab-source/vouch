@@ -1271,6 +1271,18 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
 
+### Phase 24 — Discovery clusters, college filter split, profile status, new sign-up (added by the owner, 2026-12-12)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** Separate the home cluster (tied to the verified college) from a selectable discovery cluster with two-way visiting; split "only my college" into a viewer filter and an owner visibility setting; show a server-computed profile status and completion; collect the first name at sign-up, let pending users into a completion hub, and activate profiles automatically.
+
+**Depends on.** Phases 6, 7, 15A, 16, 17, 20 and 21.
+
+**Out of scope.** Radar and Search cluster changes, scoring or ranking changes, removing `only_my_college`.
+
+**Plan and decisions.** `docs/phases/PHASE-24.md` and ADRs 0113 to 0120 (accepted, owner approved). Flags `discovery.clusters.v1`, `discovery.college_filter.v1` and `onboarding.v2` are off in production.
+
 ### Phase 23 — Events (added by the owner, 2026-12-07)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

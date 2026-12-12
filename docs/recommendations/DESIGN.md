@@ -44,7 +44,7 @@ Things we deliberately **do not ask**: caste, religion, income, body type, or an
 
 **Relationship style needs care.** It is optional, it has "prefer not to say", and each student picks one of three visibility settings: show it on my profile, use it only for matching, or don't use it at all. The wording stays respectful and non-sexual ("something casual", not explicit terms), and the profile text checks still apply.
 
-**Editing later.** Every field is editable at any time. Each save fires the existing `profile.updated.v1` event, which already rebuilds the user's deck, so new answers take effect within seconds.
+**Editing later.** Every field is editable at any time. Each save fires `profile.updated.v1`. Until Phase 24 only six fields (gender, interested in, age range, status, photos, only my college) rebuilt the deck; the rest waited for the next refill or the 24-hour expiry. Since Phase 24 (ADR 0120) "looking for", dealbreakers and the discovery and college settings rebuild it at once, and interests, lifestyle, languages and relationship style rebuild it after a short coalescing delay (30 s), so a burst of edits causes one rebuild.
 
 **Existing accounts.** Vouch has no production users yet, so the new required fields join the rules for an active profile for everyone. Any existing test or seed account that lacks them moves to pending and sees a short "Complete your profile" screen asking only for what's missing (looking for, a 30+ character bio, 3 interests, one prompt), not the whole onboarding again. Onboarding progress moves from the device to the server, so a student can finish on another device.
 
@@ -291,7 +291,7 @@ Build R1 and R2 **before** the beta launch, because profile answers and swipe hi
 1. **R1 — Profile v2 (before launch).**
    - What: the new onboarding screens and fields from "Profile v2"; the 2-photo minimum; prompts, interests and lifestyle as new profile section types; dealbreakers; the relationship-style visibility setting; the "Complete your profile" screen for existing accounts; editing everything in Profile → Edit; the new privacy notice version.
    - Why: every later phase needs this data, and it makes cards better for students on its own.
-   - Done when: onboarding can't finish without 2 photos, "looking for", a 30+ character bio, 3 interests and 1 prompt; every field is editable on web and mobile; an edit rebuilds the deck; contracts stay additive.
+   - Done when: onboarding can't finish without 2 photos, "looking for", a 30+ character bio, 3 interests and 1 prompt; every field is editable on web and mobile; an edit that affects matching rebuilds the deck (corrected in Phase 24, ADR 0120); contracts stay additive.
 2. **R2 — Interaction tracking (before launch).**
    - What: the interaction log with the signals in "What we track"; a "profile opened" event from the apps; message counts (never text) from chat; 180-day retention by dropping monthly partitions.
    - Why: R4 and R5 learn only from this log.
