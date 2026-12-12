@@ -31,7 +31,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 21  | People Search (flags off) + Phase 20 follow-ups                                   | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
 | 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
 | 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
-| 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
+| 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Approved    | 2026-12-12 (single run)  | 2026-12-12 (PR #42 merged) | phases/phase-24-completion-report.md                 |
 
 ## Phase 24 run (owner, 2026-12-12)
 
