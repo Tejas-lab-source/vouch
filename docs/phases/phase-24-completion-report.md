@@ -97,7 +97,8 @@ No 5xx responses. k6 is not installed in this environment, so this replaces a k6
 
 | Suite                                                                  | Result                             |
 | ---------------------------------------------------------------------- | ---------------------------------- |
-| API (full suite)                                                       | see the PR description (final run) |
+| API (full suite)                                                       | 1371 passed, 13 skipped            |
+| Contracts                                                              | 1778 passed                        |
 | features-core                                                          | 112 passed                         |
 | i18n                                                                   | 28 passed                          |
 | Web component                                                          | 42 passed                          |
