@@ -7,6 +7,7 @@ import { hiCore } from './hi-core.js';
 import { hiEvents } from './hi-events.js';
 import { hiSearch } from './hi-search.js';
 import { hiDiscovery } from './hi-discovery.js';
+import { hiFeed } from './hi-feed.js';
 
 /**
  * All Hindi strings (Phase 15A help + later features), loaded on demand. Hindi (Phase 15A): the victim help screen only, for now. NEEDS REVIEW by a native speaker
@@ -21,4 +22,5 @@ export const hi = {
   ...hiGames,
   ...hiDiscovery,
   ...hiEvents,
+  ...hiFeed,
 };

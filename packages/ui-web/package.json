@@ -10,7 +10,8 @@
   "exports": {
     ".": "./src/index.js",
     "./styles.css": "./styles.css",
-    "./fonts.css": "./fonts.css"
+    "./fonts.css": "./fonts.css",
+    "./feed.css": "./src/feed.css"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

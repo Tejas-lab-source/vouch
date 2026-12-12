@@ -293,7 +293,7 @@ describe('feed v2 (Phase 25)', () => {
     await b.call('POST', `/v1/clubs/${club2}/follow`, { token: a.token });
     await b.call('PUT', `/v1/gossip/posts/${gossipIds[1]}/reaction`, {
       token: a.token,
-      body: { reaction: 'tea' },
+      body: { reaction: 'coffee' },
     });
     // "Today" is India time; make sure Demo day falls in it whatever the clock says.
     await b.infra.admin`UPDATE clubs.posts SET starts_at = now() + interval '1 minute'

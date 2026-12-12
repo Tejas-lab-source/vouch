@@ -22,7 +22,8 @@
     "./games": "./src/strings/games.js",
     "./admin": "./src/strings/admin.js",
     "./all": "./src/strings/all.js",
-    "./all-english": "./src/all.js"
+    "./all-english": "./src/all.js",
+    "./feed": "./src/strings/feed.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

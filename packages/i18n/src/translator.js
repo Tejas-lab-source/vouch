@@ -12,7 +12,8 @@ import { hiCore } from './hi-core.js';
  *   & typeof import('./en-search.js').enSearch
  *   & typeof import('./en-events.js').enEvents
  *   & typeof import('./en-games.js').enGames
- *   & typeof import('./en-admin.js').enAdmin)} MessageKey
+ *   & typeof import('./en-admin.js').enAdmin
+ *   & typeof import('./en-feed.js').enFeed)} MessageKey
  */
 
 /**
