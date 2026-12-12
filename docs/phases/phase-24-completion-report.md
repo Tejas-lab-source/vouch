@@ -1,6 +1,6 @@
 # Phase 24 — Discovery clusters, college filter split, profile status, new sign-up: completion report
 
-Status: **Report sent**. All three flags are off. The pull request is open and not merged.
+Status: **Approved** by the owner on 2026-12-12 ("Approved: Phase 24 complete"; PR #42 merged). All three flags are off.
 
 Plan: `docs/phases/PHASE-24.md`. Decisions: ADRs 0113–0120. Owner decisions D1–D16 were approved in
 the run request. Runbook: `docs/runbooks/discovery-clusters.md`.
