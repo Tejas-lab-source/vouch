@@ -288,6 +288,27 @@ export async function startBackend(env = {}, options = {}) {
     }, WAIT_MS);
   }
 
+  /**
+   * Phase 25: marks a user's profile active directly (for feed tests that only need the
+   * pending/active distinction, not a real profile).
+   * @param {{ id: string }} user
+   */
+  async function activateProfile(user) {
+    // The profile row is made by a consumer of the sign-up event, so wait for it.
+    const done = await eventually(async () => {
+      const rows = await infra.admin`UPDATE profiles.profiles SET status = 'active',
+          name = COALESCE(name, 'Test'), gender = COALESCE(gender, 0),
+          interested_in = CASE WHEN cardinality(interested_in) > 0 THEN interested_in
+            ELSE '{0,1,2}' END,
+          looking_for = COALESCE(looking_for, 'long_term'),
+          bio = COALESCE(bio, 'A complete bio that is comfortably longer than thirty characters.'),
+          interests = CASE WHEN cardinality(interests) >= 3 THEN interests ELSE '{101,201,301}' END
+        WHERE user_id = ${user.id} RETURNING user_id`;
+      return rows.length === 1 ? true : null;
+    }, WAIT_MS);
+    if (!done) throw new Error('no profile row to activate');
+  }
+
   /** A connected socket for a user. @param {string} token */
   async function socket(token) {
     const s = connect(url, {
@@ -431,6 +452,7 @@ export async function startBackend(env = {}, options = {}) {
     uploadPhoto,
     uploadReaches,
     completeProfile,
+    activateProfile,
     socket,
     registerPush,
     match,

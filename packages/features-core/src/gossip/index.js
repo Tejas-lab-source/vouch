@@ -61,6 +61,60 @@ export const gossipKeys = Object.freeze({
   support: () => /** @type {const} */ (['vouch', 'gossip', 'support']),
 });
 
+/**
+ * Every cache that can hold gossip cards: the Gossip list, the club feed (Phase 15B) and the
+ * unified feed (Phase 25). A reaction or report must update all of them, not only the list.
+ */
+export const GOSSIP_HOLDING_KEYS = Object.freeze([
+  gossipKeys.list(),
+  /** @type {const} */ (['vouch', 'clubs', 'feed']),
+  /** @type {const} */ (['vouch', 'feed']),
+]);
+
+/**
+ * Replaces the copy of one gossip post wherever it sits in cached data (any depth), keeping
+ * fields the answer does not carry (such as `kind` on feed items).
+ * @param {unknown} data @param {{ id: string } & Record<string, unknown>} post
+ * @returns {unknown}
+ */
+export function replaceGossipPost(data, post) {
+  if (Array.isArray(data)) {
+    let changed = false;
+    const next = data.map((item) => {
+      const value = replaceGossipPost(item, post);
+      if (value !== item) changed = true;
+      return value;
+    });
+    return changed ? next : data;
+  }
+  if (data && typeof data === 'object') {
+    const record = /** @type {Record<string, unknown>} */ (data);
+    if (record.id === post.id && 'reactions' in record) return { ...record, ...post };
+    let changed = false;
+    const entries = Object.entries(record).map(([key, value]) => {
+      const replaced = replaceGossipPost(value, post);
+      if (replaced !== value) changed = true;
+      return /** @type {[string, unknown]} */ ([key, replaced]);
+    });
+    return changed ? Object.fromEntries(entries) : data;
+  }
+  return data;
+}
+
+/** @param {import('@tanstack/react-query').QueryClient} queryClient @param {{ id: string }} post */
+function patchGossipEverywhere(queryClient, post) {
+  for (const queryKey of GOSSIP_HOLDING_KEYS) {
+    queryClient.setQueriesData({ queryKey }, (data) => replaceGossipPost(data, post));
+  }
+}
+
+/** @param {import('@tanstack/react-query').QueryClient} queryClient */
+function invalidateGossipEverywhere(queryClient) {
+  for (const queryKey of GOSSIP_HOLDING_KEYS) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
+}
+
 /** Whether Gossip is on for me. */
 export function useGossipEnabled() {
   return new Map(Object.entries(useFlags())).get(GOSSIP_FLAG) === true;
@@ -288,7 +342,11 @@ export function useDeleteGossipPost() {
 export function useGossipReaction() {
   const { client } = useServices();
   const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: gossipKeys.list() });
+  /** @param {any} post */
+  const refresh = (post) => {
+    if (post && typeof post.id === 'string') patchGossipEverywhere(queryClient, post);
+    invalidateGossipEverywhere(queryClient);
+  };
   const react = useMutation({
     /** @param {{ id: string, reaction: 'laugh' | 'fire' | 'wow' | 'coffee' | 'eyes' }} input */
     mutationFn: ({ id, reaction }) =>
@@ -312,7 +370,7 @@ export function useReportGossipPost() {
     mutationFn: ({ id, reason }) =>
       reportGossipPost(client, { params: { id }, body: /** @type {any} */ ({ reason }) }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: gossipKeys.list() });
+      invalidateGossipEverywhere(queryClient);
     },
   });
 }

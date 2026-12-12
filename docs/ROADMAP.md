@@ -1271,6 +1271,18 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
 
+### Phase 25 — Feed redesign, Instagram-style (added by the owner, 2026-12-12)
+
+> Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.
+
+**Objective.** One mixed feed (club posts, club events, events-module events, gossip, announcements) with sticky tabs, a stories row from existing data, a right rail, likes and follows for clubs, double-tap actions, infinite scroll and a "New posts" pill on web and mobile; pending profiles can read but not act.
+
+**Depends on.** Phases 15B, 19, 20, 23 and 24.
+
+**Out of scope.** User photo posts, new story or upload types, changes to the old feed.
+
+**Plan and decisions.** `docs/phases/PHASE-25.md` and ADRs 0122 to 0128 (accepted, owner approved). Flag `feed.v2` is off in production.
+
 ### Phase 24 — Discovery clusters, college filter split, profile status, new sign-up (added by the owner, 2026-12-12)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

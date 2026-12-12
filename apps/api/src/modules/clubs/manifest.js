@@ -31,7 +31,7 @@ export default defineModule({
   version: 1,
   // safety: clubs adds steps to the report pipelines safety defines (ADR 0041); safety never
   // depends on clubs.
-  dependsOn: ['identity', 'media', 'safety', 'gossip', 'events'],
+  dependsOn: ['identity', 'media', 'profiles', 'safety', 'gossip', 'events'],
   api: async (/** @type {any} */ ctx) => createClubsApi(await handlersOf(ctx)),
   exports: async (/** @type {any} */ ctx) => (await handlersOf(ctx)).exportFor,
   contribute: {

@@ -63,6 +63,9 @@
  * @typedef {object} ImageProcessor
  * @property {(input: Buffer) => Promise<ProcessedImage>} process
  *   Throws `ImageRejected` (`not_an_image` or `too_large`) for input it refuses.
+ * @property {(input: Buffer) => Promise<{ width: number, height: number, color: string } | null>} [describe]
+ *   Size and dominant colour (`#rrggbb`) of an encoded variant, for feed placeholders
+ *   (Phase 25, ADR 0127). Optional; null when it cannot tell.
  */
 
 /**

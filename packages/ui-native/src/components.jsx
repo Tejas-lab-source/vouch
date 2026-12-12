@@ -96,9 +96,11 @@ function buttonColours(c, variant, pressed, disabled) {
 }
 
 /**
- * @param {{ title: string, onPress?: () => void, variant?: 'primary' | 'secondary' | 'danger' | 'ghost', loading?: boolean, disabled?: boolean, testID?: string, accessibilityLabel?: string, icon?: import('react').ComponentType<any>, block?: boolean, compact?: boolean }} props
+ * @param {{ title: string, onPress?: () => void, variant?: 'primary' | 'secondary' | 'danger' | 'ghost', loading?: boolean, disabled?: boolean, testID?: string, accessibilityLabel?: string, icon?: import('react').ComponentType<any>, block?: boolean, compact?: boolean, selected?: boolean, locked?: boolean }} props
  *   `accessibilityLabel` names icon-like buttons for screen readers; `icon` is a Lucide icon
- *   before the title (decorative); `compact` is a smaller ghost-style row action.
+ *   before the title (decorative); `compact` is a smaller ghost-style row action. `selected`
+ *   marks a toggle that is on; `locked` reads as disabled but still takes presses (to explain
+ *   why, as for a pending profile).
  */
 export function Button({
   title,
@@ -111,6 +113,8 @@ export function Button({
   icon,
   block = false,
   compact = false,
+  selected,
+  locked = false,
 }) {
   const { colors, radius: r, minTouchTarget, space: sp, font, shadow } = useTheme();
   const inactive = disabled || loading;
@@ -119,7 +123,11 @@ export function Button({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityState={{
+        disabled: inactive || locked,
+        busy: loading,
+        ...(selected === undefined ? {} : { selected }),
+      }}
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => {
@@ -138,7 +146,7 @@ export function Button({
           flexDirection: 'row',
           gap: sp[2],
           alignSelf: block ? 'stretch' : undefined,
-          opacity: inactive && variant !== 'primary' ? 0.5 : 1,
+          opacity: locked || (inactive && variant !== 'primary') ? 0.5 : 1,
           transform: [{ scale: pressed && !inactive ? 0.98 : 1 }],
           ...(filled && !inactive ? shadow.button : {}),
         };

@@ -52,6 +52,12 @@ describe('club admin (Phase 15B, Stage 4)', () => {
     expect(history.body.author.type).toBe('staff');
     expect(await audited('club.post_created_by_staff', created.body.postId)).toBe(1);
     expect(await audited('club.post_history_viewed', created.body.postId)).toBe(1);
+    // The official club cannot be hidden (Phase 25).
+    const hide = await b.call('POST', `/v1/clubs/${created.body.club.clubId}/mute`, {
+      token: reader.token,
+    });
+    expect(hide.status).toBe(403);
+    expect(hide.body.error.code).toBe('FORBIDDEN');
     // Link rules still apply to staff.
     const short = await asVouch({ body: 'See https://bit.ly/x' });
     expect(short.body.error.code).toBe('LINK_NOT_ALLOWED');

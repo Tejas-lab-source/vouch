@@ -5,6 +5,7 @@ import './search.js';
 import './events.js';
 import './games.js';
 import './admin.js';
+import './feed.js';
 
 /**
  * Registers every feature catalog at once: apps without a bundle budget (mobile) and test

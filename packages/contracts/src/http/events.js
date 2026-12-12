@@ -16,7 +16,7 @@ import {
 } from '../common/events.js';
 import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
 import { PublicUserId, Timestamp, UploadId, Uuidv7 } from '../common/ids.js';
-import { ProfileCard } from '../common/entities.js';
+import { ProfileCard, SizedPhotoUrls } from '../common/entities.js';
 import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
 
@@ -252,6 +252,8 @@ const EventCardSchema = z.strictObject({
   capacity: z.int().min(1),
   full: z.boolean(),
   coverUrl: z.string().max(500).nullable(),
+  cover: SizedPhotoUrls.nullable().describe('Phase 25: the 400 and 1080 px cover, with its size.'),
+  audience: EventAudience.describe('Phase 25: "my_college" shows a lock on the card.'),
   mine: z.boolean().describe('You host it.'),
   join: EventJoinStatus.nullable().describe('Your request, if any.'),
   clubEvent: z.boolean().describe('A club announcement shown read-only.'),

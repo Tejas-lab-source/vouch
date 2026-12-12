@@ -941,6 +941,26 @@ export const EnvSchema = z
       .describe(
         'Comma-separated terms added to the built-in list; a match sends a post to review.',
       ),
+    // Phase 25 (ADRs 0122–0128): the redesigned feed.
+    FEED_V2_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `feed.v2` flag (new feed UI, /v1/feed/v2, highlights).'),
+    GOSSIP_FEED_RATIO: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(20)
+      .default(4)
+      .describe('Feed v2: at most one gossip card in this many (never more than 2 in a row).'),
+    FEED_V2_CANDIDATES: z.coerce
+      .number()
+      .int()
+      .min(50)
+      .max(1000)
+      .default(300)
+      .describe('Feed v2: how many recent club posts are ranked per paging session.'),
+    CLUB_LIKES_PER_HOUR: z.coerce.number().int().min(10).max(2000).default(240),
     FEED_ENABLED: z
       .stringbool()
       .default(true)

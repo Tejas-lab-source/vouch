@@ -64,6 +64,10 @@ export const USER_DATA = Object.freeze([
   ['clubs.guideline_acceptances', 'user_id'],
   ['clubs.mutes', 'user_id'],
   ['clubs.interests', 'user_id'],
+  // Phase 25 (ADRs 0123, 0124, 0128)
+  ['clubs.post_likes', 'user_id'],
+  ['clubs.post_saves', 'user_id'],
+  ['clubs.follows', 'user_id'],
   // Phase 16 (ADR 0054)
   ['discovery.interactions', 'user_id'],
   ['discovery.interactions', 'target_id'],

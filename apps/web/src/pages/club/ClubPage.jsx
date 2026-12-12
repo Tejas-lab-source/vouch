@@ -1,5 +1,12 @@
 // @ts-check
-import { useClub, useClubFeedEnabled, useClubPosts, useMuteClub } from '@vouch/features-core';
+import {
+  useClub,
+  useClubFeedEnabled,
+  useClubPosts,
+  useFeedV2Enabled,
+  useFollowClub,
+  useMuteClub,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Badge, Button, Card, EmptyState, Flag, Skeleton } from '@vouch/ui-web';
 import { useState } from 'react';
@@ -21,7 +28,10 @@ export function ClubPage() {
   const [when, setWhen] = useState(/** @type {'upcoming' | 'past' | 'updates'} */ ('upcoming'));
   const posts = useClubPosts(clubId, when);
   const mute = useMuteClub();
+  const follow = useFollowClub();
+  const v2 = useFeedV2Enabled();
   const [reporting, setReporting] = useState(false);
+  const [notice, setNotice] = useState(/** @type {string | null} */ (null));
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
   if (club.isLoading) return <Skeleton height={200} />;
   if (!club.data) return <EmptyState title={t('feed.notFound')} />;
@@ -36,8 +46,38 @@ export function ClubPage() {
             <h1 className="w-title">{c.name}</h1>
             {c.official ? <Badge tone="accent">{t('feed.official')}</Badge> : null}
             <p className="w-muted">{c.collegeName ?? 'Vouch'}</p>
+            {v2 ? (
+              <p className="w-muted">{t('club.followers', { count: c.followerCount ?? 0 })}</p>
+            ) : null}
           </div>
+          {v2 && (!c.official || c.following) ? (
+            <Button
+              variant={c.following ? 'secondary' : 'primary'}
+              aria-pressed={Boolean(c.following)}
+              loading={follow.isPending}
+              onClick={() =>
+                follow.mutate(
+                  { clubId: c.clubId, following: !c.following },
+                  {
+                    onError: (e) =>
+                      setNotice(
+                        /** @type {any} */ (e)?.code === 'PROFILE_INCOMPLETE'
+                          ? t('club.followPending')
+                          : t('common.error'),
+                      ),
+                  },
+                )
+              }
+            >
+              {c.following ? t('club.following') : t('club.follow')}
+            </Button>
+          ) : null}
         </header>
+        {notice ? (
+          <p role="status" className="w-muted">
+            {notice}
+          </p>
+        ) : null}
         {c.about ? (
           <>
             <h2 className="w-subtitle">{t('club.about')}</h2>

@@ -43,6 +43,10 @@ async function act(page, panel, text, action, note) {
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 }
 
+// Phase 25: this flow runs on the classic feed (feed.v2 off, the default). The redesigned feed
+// keeps the same semantics this spec relies on (role=article labelled by post-{id}, the club link,
+// "More actions for this post" → "Report post" → "Report this post", the Feed nav link); they are
+// checked under feed.v2 in feed-v2.spec.js.
 test.describe.configure({ timeout: 300_000 });
 
 test('club feed: request → approve → post → review → in the feed → reported → disabled at once', async ({

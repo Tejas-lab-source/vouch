@@ -33,7 +33,7 @@ export function makeFeed(deps, common, posts) {
   const useCase = /** @type {import('../../../platform/use-case.js').UseCaseFactory} */ (
     deps.useCase
   );
-  const { viewer, collegesOf, clubSummary, visible } = common;
+  const { viewer, collegesOf, clubSummary, visible, requireActiveProfile } = common;
   const { context, clubPost } = posts.views;
 
   // --- the per-viewer cache -------------------------------------------------------------------
@@ -85,25 +85,36 @@ export function makeFeed(deps, common, posts) {
   // --- views ----------------------------------------------------------------------------------
 
   /**
-   * Feed posts with my interest marks and pins.
+   * Feed posts with my interest marks, likes and pins. With `v2`, also my saves and whether I
+   * follow the club (Phase 25). Never who else liked, saved or followed.
    * @param {readonly any[]} rows @param {string} userId @param {Set<string>} [pinnedIds]
+   * @param {{ v2?: boolean }} [options]
    */
-  async function feedPosts(rows, userId, pinnedIds) {
+  async function feedPosts(rows, userId, pinnedIds, options = {}) {
     if (rows.length === 0) return [];
     const ids = rows.map((p) => p.id);
     const now = clock.now();
-    const [c, mine, pins] = await read(async (/** @type {any} */ stores) => [
+    const [c, mine, liked, pins, saved, follows] = await read(async (/** @type {any} */ stores) => [
       await context(rows, stores),
       await stores.interests.mine(userId, ids),
+      await stores.likes.mine(userId, ids),
       pinnedIds ? null : await stores.feed.pinnedOf(ids),
+      options.v2 ? await stores.saves.mine(userId, ids) : [],
+      options.v2 ? await stores.follows.clubIdsOf(userId) : [],
     ]);
     const interested = new Set(mine.map((/** @type {any} */ r) => r.postId));
+    const likedIds = new Set(liked.map((/** @type {any} */ r) => r.postId));
+    const savedIds = new Set(saved.map((/** @type {any} */ r) => r.postId));
+    const followed = new Set(follows);
     const pinned = pinnedIds ?? new Set(pins.map((/** @type {any} */ r) => r.postId));
     return rows.map((p) => ({
       ...clubPost(p, c),
       interested: interested.has(p.id),
       pinned: pinned.has(p.id),
       ended: eventEnded(p, now),
+      likeCount: Number(p.likeCount ?? 0),
+      liked: likedIds.has(p.id),
+      ...(options.v2 ? { saved: savedIds.has(p.id), following: followed.has(p.clubId) } : {}),
     }));
   }
 
@@ -309,6 +320,8 @@ export function makeFeed(deps, common, posts) {
       async (input, ctx) => {
         await limitToggles(ctx);
         const me = await viewer(ctx);
+        // Phase 25 (ADR 0128): pending profiles cannot mark interest (removing is allowed).
+        if (on) await requireActiveProfile(me.id);
         const post = await visiblePost(me, input.id);
         const at = clock.now();
         const count = await uow.run(async (/** @type {any} */ { stores }) => {
@@ -354,9 +367,14 @@ export function makeFeed(deps, common, posts) {
         const me = await viewer(ctx);
         const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
         if (!club || (on && !visible(club))) throw new ServiceError('NOT_FOUND');
+        // The official Vouch club carries safety and product news; it cannot be hidden.
+        if (on && club.official) throw new ServiceError('FORBIDDEN');
         await uow.run(async (/** @type {any} */ { stores }) => {
-          if (on) await stores.mutes.add(me.id, club.id, clock.now());
-          else await stores.mutes.remove(me.id, club.id);
+          if (on) {
+            await stores.mutes.add(me.id, club.id, clock.now());
+            // Phase 25 (ADR 0124): hiding a club also stops following it.
+            await stores.follows.remove(me.id, club.id);
+          } else await stores.mutes.remove(me.id, club.id);
         });
         await bump(me.id);
         return { muted: on };
@@ -391,6 +409,112 @@ export function makeFeed(deps, common, posts) {
     },
   );
 
+  // --- Phase 25: likes, saves, follows (ADRs 0123, 0124, 0128) --------------------------------
+
+  /** @param {any} ctx */
+  const limitLikes = (ctx) =>
+    rateLimiter.hit(
+      [
+        {
+          key: `clubs:likes:user:${ctx.actor?.userId}`,
+          max: settings.likesPerHour ?? 240,
+          windowMs: HOUR_MS,
+        },
+      ],
+      { failClosed: true },
+    );
+
+  /** @param {boolean} on */
+  const like = (on) =>
+    useCase(
+      on ? 'clubs.likePost' : 'clubs.unlikePost',
+      /** @param {{ id: string }} input */
+      async (input, ctx) => {
+        await limitLikes(ctx);
+        const me = await viewer(ctx);
+        await requireActiveProfile(me.id);
+        const post = await visiblePost(me, input.id);
+        const at = clock.now();
+        const count = await uow.run(async (/** @type {any} */ { stores }) => {
+          if (on) await stores.likes.add(post.id, me.id, at);
+          else await stores.likes.remove(post.id, me.id);
+          return (await stores.posts.find(post.id))?.likeCount ?? 0;
+        });
+        await bump(me.id);
+        return { liked: on, likeCount: Number(count) };
+      },
+    );
+
+  /** @param {boolean} on */
+  const save = (on) =>
+    useCase(
+      on ? 'clubs.savePost' : 'clubs.unsavePost',
+      /** @param {{ id: string }} input */
+      async (input, ctx) => {
+        await limitToggles(ctx);
+        const me = await viewer(ctx);
+        const post = await visiblePost(me, input.id);
+        const at = clock.now();
+        await uow.run(async (/** @type {any} */ { stores }) => {
+          if (on) await stores.saves.add(post.id, me.id, at);
+          else await stores.saves.remove(post.id, me.id);
+        });
+        await bump(me.id);
+        return { saved: on };
+      },
+    );
+
+  /** @param {boolean} on */
+  const follow = (on) =>
+    useCase(
+      on ? 'clubs.followClub' : 'clubs.unfollowClub',
+      /** @param {{ id: string }} input */
+      async (input, ctx) => {
+        await limitToggles(ctx);
+        const me = await viewer(ctx);
+        await requireActiveProfile(me.id);
+        const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
+        if (!club || !visible(club)) throw new ServiceError('NOT_FOUND');
+        const at = clock.now();
+        const count = await uow.run(async (/** @type {any} */ { stores }) => {
+          if (on) {
+            await stores.follows.add(me.id, club.id, at);
+            // Following a hidden club shows it again.
+            await stores.mutes.remove(me.id, club.id);
+          } else await stores.follows.remove(me.id, club.id);
+          return stores.follows.count(club.id);
+        });
+        await bump(me.id);
+        return { following: on, followerCount: Number(count) };
+      },
+    );
+
+  const listFollowedClubs = useCase(
+    'clubs.listFollowedClubs',
+    /** @param {{ cursor?: string, limit: number }} input */
+    async (input, ctx) => {
+      const me = await viewer(ctx);
+      const offset = input.cursor
+        ? Number(Buffer.from(input.cursor, 'base64url').toString()) || 0
+        : 0;
+      const follows = await read((/** @type {any} */ stores) => stores.follows.ofUser(me.id));
+      const ids = follows.map((/** @type {any} */ f) => f.clubId);
+      const clubs = await read((/** @type {any} */ stores) => stores.clubs.byIds(ids));
+      const byId = new Map(clubs.map((/** @type {any} */ c) => [c.id, c]));
+      /** @type {string[]} */
+      const shownIds = ids.filter((/** @type {string} */ id) => visible(byId.get(id)));
+      const page = shownIds.slice(offset, offset + input.limit);
+      const colleges = await collegesOf(page.map((id) => byId.get(id)?.collegeId));
+      return {
+        items: page.map((id) => clubSummary(byId.get(id), colleges)),
+        nextCursor:
+          shownIds.length > offset + input.limit
+            ? Buffer.from(String(offset + input.limit)).toString('base64url')
+            : null,
+      };
+    },
+  );
+
   return {
     getFeed,
     getFeedPost,
@@ -401,5 +525,14 @@ export function makeFeed(deps, common, posts) {
     muteClub: mute(true),
     unmuteClub: mute(false),
     listMutedClubs,
+    likePost: like(true),
+    unlikePost: like(false),
+    savePost: save(true),
+    unsavePost: save(false),
+    followClub: follow(true),
+    unfollowClub: follow(false),
+    listFollowedClubs,
+    // Shared with the unified feed (feed-v2.js).
+    internals: { cached, feedPosts, bump, visiblePost },
   };
 }

@@ -20,6 +20,15 @@ import {
   listClubs,
   renewClubAccess,
   requestClubAccess,
+  likePost,
+  unlikePost,
+  savePost,
+  unsavePost,
+  followClub,
+  unfollowClub,
+  listFollowedClubs,
+  getFeedV2,
+  getFeedHighlights,
 } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
 import { clientIpOf } from '../../../../platform/client-ip.js';
@@ -131,6 +140,13 @@ export function clubsRoutes(handlers) {
       [unmarkInterested, handlers.unmarkInterested],
       [muteClub, handlers.muteClub],
       [unmuteClub, handlers.unmuteClub],
+      // Phase 25 (ADRs 0123, 0124, 0128)
+      [likePost, handlers.likePost],
+      [unlikePost, handlers.unlikePost],
+      [savePost, handlers.savePost],
+      [unsavePost, handlers.unsavePost],
+      [followClub, handlers.followClub],
+      [unfollowClub, handlers.unfollowClub],
     ])) {
       app.route(
         contractRoute(endpoint, async (request) => handler(request.params, contextOf(request))),
@@ -144,6 +160,22 @@ export function clubsRoutes(handlers) {
     app.route(
       contractRoute(listMutedClubs, async (request) =>
         handlers.listMutedClubs(request.query, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(listFollowedClubs, async (request) =>
+        handlers.listFollowedClubs(request.query, contextOf(request)),
+      ),
+    );
+    // Phase 25 (ADRs 0122, 0125): the unified feed and highlights.
+    app.route(
+      contractRoute(getFeedV2, async (request) =>
+        handlers.getFeedV2(request.query, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(getFeedHighlights, async (request) =>
+        handlers.getFeedHighlights({}, contextOf(request)),
       ),
     );
     app.route(

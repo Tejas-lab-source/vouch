@@ -28,6 +28,20 @@ export const PhotoUrls = z.strictObject({
   w1080: z.url({ protocol: /^https?$/ }).describe('1080 px variant, used in detail views.'),
 });
 
+/**
+ * Phase 25 (ADR 0127): a feed image — both sizes, plus the size and dominant colour of the
+ * 1080 variant for new uploads, so clients can reserve the box and paint a placeholder.
+ */
+export const SizedPhotoUrls = z.strictObject({
+  ...PhotoUrls.shape,
+  width: z.int().min(1).max(20000).optional(),
+  height: z.int().min(1).max(20000).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/)
+    .optional(),
+});
+
 /** One profile section as stored and returned (extension point 9). */
 export const SectionEntry = z.strictObject({
   type: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),

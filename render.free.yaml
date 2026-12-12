@@ -95,6 +95,7 @@ services:
       - { key: DISCOVERY_CLUSTERS_ENABLED, value: 'false' }
       - { key: DISCOVERY_COLLEGE_FILTER_ENABLED, value: 'false' }
       - { key: ONBOARDING_V2_ENABLED, value: 'false' }
+      - { key: FEED_V2_ENABLED, value: 'false' }
       - { key: DISCOVERY_CLUSTER_MIN_ACTIVE, value: '30' }
       - { key: DISCOVERY_CLUSTER_SWITCH_PER_DAY, value: '10' }
       - { key: DISCOVERY_REBUILD_DEBOUNCE_SECONDS, value: '30' }

@@ -11,47 +11,54 @@ the web CSS variables (`@vouch/ui-web/styles.css`), the native theme (`@vouch/ui
 
 ## Colours
 
-**Evening campus** (owner decision, December 2026): the night-purple, gold-lights and pink look
-of the landing page, carried into the app. It replaces the earlier red palette.
+**Evening campus — one night theme** (owner decision, December 2026): the night-purple,
+gold-lights and pink look of the landing page, carried into the app. There is a single theme,
+`night`, in `packages/ui-tokens/src/index.js`; `light` and `dark` are deprecated aliases of the
+same object, and the web `:root` always sets `color-scheme: dark`. There is no light mode and
+no theme switch. The earlier red `#D62828` palette is gone and must not come back.
 
-| Role       | Light     | Dark      |
-| ---------- | --------- | --------- |
-| Primary    | `#DB2777` | `#DB2777` |
-| Secondary  | `#FCE7F1` | `#3A1F4F` |
-| Background | `#FAF6FF` | `#1A0F35` |
-| Surface    | `#FFFFFF` | `#261848` |
-| Text       | `#1E1436` | `#FFFFFF` |
-| Muted text | `#665C80` | `#B9AEDB` |
-| Success    | `#16A34A` | `#22C55E` |
-| Error      | `#DC2626` | `#DC2626` |
+| Role          | Token            | Value     |
+| ------------- | ---------------- | --------- |
+| Primary       | `primary`        | `#DB2777` |
+| Pressed       | `primaryPressed` | `#B51A5B` |
+| Pink text     | `primaryText`    | `#FF85B3` |
+| Gold accent   | `accent`         | `#FFC447` |
+| Background    | `background`     | `#1A0F35` |
+| Surface       | `surface`        | `#241446` |
+| Muted surface | `surfaceMuted`   | `#2F1F56` |
+| Secondary     | `secondary`      | `#33205C` |
+| Text          | `text`           | `#FFFFFF` |
+| Muted text    | `textMuted`      | `#B9AEDB` |
+| Success       | `success`        | `#22C55E` |
+| Error         | `danger`         | `#DC2626` |
+| Focus ring    | `focus`          | `#FFC447` |
 
-Dark mode is the night sky of the landing page; light mode is a soft lavender day version. Gold
-(`#FFC447`) is the dark theme's focus ring and warning colour.
+Fonts: Poppins for headings and the wordmark, Inter for body text.
 
 ### Accessibility (WCAG 2.2 AA)
 
 `CONTRAST_PAIRS` in the tokens lists every text/background pair the components use, and a test
-checks each in both themes (4.5:1 for text, 3:1 for outlines, icons and focus rings).
+checks each on the night theme (4.5:1 for text, 3:1 for outlines, icons and focus rings).
 
 - The landing page's bright pink `#FF4D8D` gives white text only 3.14:1, so filled buttons use
   `#DB2777` (4.6:1). Pressed is `#B51A5B`.
-- Pink **text** uses `primaryText`: `#C2185B` on light backgrounds, `#FF85B3` on the night
-  backgrounds.
-- Input outlines (`border`) are the only edge of a field, so they keep 3:1: `#8A80A3` /
-  `#7A6E9E`. Cards and dividers use the subtle `borderSubtle`.
-- Focus rings: violet `#7C3AED` in light mode, gold `#FFC447` in dark mode.
+- Pink **text** uses `primaryText` `#FF85B3` on the night backgrounds.
+- Input outlines (`border` `#7A6E9E`) are the only edge of a field, so they keep 3:1. Cards and
+  dividers use the subtle `borderSubtle` `#3A2A66`.
+- Focus rings are gold `#FFC447`.
 
 ### Supporting colours
 
-| Token                         | Light                 | Dark                  | Use                           |
-| ----------------------------- | --------------------- | --------------------- | ----------------------------- |
-| `successSoft` / `successText` | `#DCFCE7` / `#11813B` | `#123326` / `#4ADE80` | Verified badge                |
-| `warningSoft` / `warningText` | `#FEF3C7` / `#92400E` | `#3A2A12` / `#FFC447` | "Pending review" badge        |
-| `dangerSoft` / `dangerText`   | `#FEE2E2` / `#CA2121` | `#3D1A33` / `#FF8A8A` | "Rejected" badge, errors      |
-| `surfaceMuted`                | `#F1EAFB`             | `#2F1F56`             | Skeletons, photo placeholders |
-| `borderSubtle`                | `#E6DDF3`             | `#33245E`             | Card and list dividers        |
-| `primaryDisabled`             | `#F2B3CD`             | `#5A2A4F`             | Disabled primary              |
-| `celebrateFrom` / `To`        | `#5B2391` / `#1A0F35` | same                  | "It's a match" gradient       |
+| Token                         | Value                 | Use                           |
+| ----------------------------- | --------------------- | ----------------------------- |
+| `successSoft` / `successText` | `#123326` / `#4ADE80` | Verified badge                |
+| `warningSoft` / `warningText` | `#3A2A12` / `#FFC447` | "Pending review" badge        |
+| `dangerSoft` / `dangerText`   | `#3D1A33` / `#FF8A8A` | "Rejected" badge, errors      |
+| `surfaceMuted`                | `#2F1F56`             | Skeletons, photo placeholders |
+| `borderSubtle`                | `#3A2A66`             | Card and list dividers        |
+| `primaryDisabled`             | `#5A2A4F`             | Disabled primary              |
+| `celebrateFrom` / `To`        | `#5B2391` / `#1A0F35` | "It's a match" gradient       |
+| `primaryTo`                   | `#C81E68`             | End of the pink button glow   |
 
 ## Typography
 
@@ -218,3 +225,40 @@ closes (never cached). Hosts get **Manage event** (bulk approve or decline, gues
 sees **Rate the host** (1 to 5 stars, up to three tags). Controls are real radios, checkboxes and buttons with `aria`
 state, 44 px targets and visible labels; sheets close with the system back gesture. Strings are `events.*` in
 `packages/i18n` (English; Hindi in `hi-events.js`, flagged for native-speaker review).
+
+## Feed redesign (Phase 25)
+
+Night look tokens only (pink `#DB2777`, gold `#FFC447`, background `#1A0F35`, Poppins headings
+and Inter text; no new brand colours). Behind the flag `feed.v2`.
+
+- **Layout (web):** the columns follow the width the feed actually has (CSS container queries,
+  because the app's own navigation already takes part of the window): three columns when the
+  feed area is ≥1120 px — a slim left rail (Saved, All events, Gossip), a centre column of about
+  600 px with **no boxes**, cards separated by hairlines, and a sticky right rail (Happening today,
+  Clubs to follow, Trending Tea ☕); two columns at ≥820 px (the left rail folds away, as on a
+  1280 px laptop with the app navigation); one column on phones. The college name appears once in a card's meta
+  line, never repeated as "College · Only for College".
+- **Stories:** round rings in a scrolling row; a pink→gold gradient ring while unseen, a muted
+  ring once opened (seen state stays on the device). The visible label is the accessible name,
+  with ", new" added for screen readers. The viewer is a full-screen dialog with progress bars,
+  Previous / Next / Pause buttons, arrow keys and Escape; it auto-advances (web) unless reduced
+  motion or paused; on mobile it never auto-advances.
+- **Tabs:** For You · Events · Clubs · Gossip as a sticky `role=tablist` with roving focus
+  (arrows, Home, End). Gossip only with `gossip.v1`; Events with `events.v1` or club events.
+- **Card anatomy:** header (club logo, club link, Official badge, meta, Follow, "More actions
+  for this post") → media (swipe carousel with dots, aspect from the first image clamped
+  4:5–5:4 and its dominant colour behind it; or a date-badge hero for events; or the text on a
+  deterministic gradient for text-only posts) → action row (Interested 🔔 for events, Like ♥,
+  Share; Save on the right) → "N likes" (a count, never who) → caption (two lines, "more") →
+  links with their domain → "Edited".
+- **Double-tap:** like (updates), Interested (club events), open the event sheet (student
+  events), ☕ (gossip). Each shows a short burst (none under reduced motion) and has a button
+  that does the same.
+- **Pending profiles:** Like, Follow, Interested, reactions and joining look disabled
+  (`aria-disabled`, 50 % opacity) but still take a press, which shows "Complete your profile to
+  …". Save, Hide and Report stay normal.
+- **Feedback:** "New posts ↑" pill (checks every 60 s), pull to refresh, infinite scroll with a
+  "Load more" button fallback, optimistic likes/saves/follows that roll back with a note.
+- **Strings:** `newFeed.*` in `packages/i18n/src/en-feed.js` (Hindi in `hi-feed.js`, flagged for
+  native-speaker review). Components: `packages/ui-web/src/feed.jsx` and
+  `packages/ui-native/src/feed.jsx`.

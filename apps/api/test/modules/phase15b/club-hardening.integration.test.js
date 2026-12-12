@@ -148,6 +148,7 @@ describe('club feed hardening (Phase 15B, Stage 5)', () => {
       body: { clubId: grant.club.clubId, kind: 'update', body: 'Toggle me' },
     });
     const reader = await b.signUp();
+    await b.activateProfile(reader);
     const path = `/v1/feed/posts/${created.body.postId}/interest`;
     /** @type {number[]} */
     const statuses = [];

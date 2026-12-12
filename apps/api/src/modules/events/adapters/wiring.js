@@ -105,6 +105,7 @@ export function buildEventsHandlers(deps) {
     notifyAddressReady: joins.notifyAddressReady,
     consumers: lifecycle.consumers,
     feedItems: lifecycle.feedItems,
+    feedPage: lifecycle.feedPage,
     exportFor: lifecycle.exportFor,
     // staff (wrapped by the admin module)
     hostApplications: hosts.admin,

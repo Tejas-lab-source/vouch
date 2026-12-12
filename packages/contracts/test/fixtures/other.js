@@ -282,8 +282,25 @@ export const eventFixtures = {
         keys: { w400: 'a', w1080: 'b' },
         approvedAt: s.TS,
       }),
+      envelope('photo.approved.v1', 1, {
+        photoId: s.ID,
+        uploadId: s.ID2,
+        userId: s.ID,
+        keys: { w400: 'a', w1080: 'b' },
+        approvedAt: s.TS,
+        purpose: 'post_image',
+        meta: { width: 1080, height: 720, color: '#aabbcc' },
+      }),
     ],
     invalid: [
+      envelope('photo.approved.v1', 1, {
+        photoId: s.ID,
+        uploadId: s.ID2,
+        userId: s.ID,
+        keys: { w400: 'a', w1080: 'b' },
+        approvedAt: s.TS,
+        meta: { width: 0, height: 720, color: 'red' },
+      }),
       envelope('photo.approved.v1', 1, {
         photoId: s.ID,
         uploadId: s.ID2,

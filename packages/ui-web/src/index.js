@@ -19,11 +19,29 @@ export {
   Wordmark,
 } from './components.jsx';
 export { Illustration } from './illustration.jsx';
+// Phase 25 (ADR 0126): the feed's shared pieces (styles in `@vouch/ui-web/feed.css`).
+export {
+  ActionBar,
+  AvatarDotStack,
+  Burst,
+  Carousel,
+  DateBadge,
+  GradientTextCard,
+  InfiniteScrollSentinel,
+  NewPostsPill,
+  Sheet,
+  StoriesRow,
+  StoryRing,
+  StoryViewer,
+  Tabs,
+  useDoubleTap,
+} from './feed.jsx';
 // The Lucide icons the design uses (outline, drawn at 1.8 stroke through <Icon>).
 export {
   ArrowLeft,
   Ban,
   Bell,
+  Bookmark,
   CalendarDays,
   Camera,
   ChevronLeft,
@@ -38,11 +56,13 @@ export {
   Mail,
   MessageCircle,
   MessagesSquare,
+  MoreHorizontal,
   Newspaper,
   Radar,
   Search,
   Send,
   Settings,
+  Share2,
   ShieldCheck,
   Trash2,
   UserRound,

@@ -794,6 +794,23 @@ export const en = Object.freeze({
   // Components
   'ui.toast.dismiss': 'Dismiss notification',
   'ui.modal.close': 'Close dialog',
+  // Phase 25: the feed's shared pieces.
+  'ui.story.unseen': '{label}, new',
+  'ui.story.unseenSuffix': ', new',
+  'ui.story.position': '{n} of {total}',
+  'ui.story.play': 'Play',
+  'ui.story.pause': 'Pause',
+  'ui.story.close': 'Close story',
+  'ui.story.prev': 'Previous',
+  'ui.story.next': 'Next',
+  'ui.carousel.slide': 'Photo {n} of {total}',
+  'ui.carousel.prev': 'Previous photo',
+  'ui.carousel.next': 'Next photo',
+  'ui.feed.newPosts': 'New posts',
+  'club.followers': '{count} followers',
+  'club.follow': 'Follow',
+  'club.following': 'Following',
+  'club.followPending': 'Complete your profile to follow clubs.',
   'ui.otp.digit': 'Digit {n} of {total}',
   // Phase 24 (ADRs 0113, 0115, 0117, 0119): discovery clusters, college filter, profile status.
   'discovery.discoveringIn': 'Discovering in {cluster}',

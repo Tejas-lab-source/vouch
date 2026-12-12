@@ -4,6 +4,7 @@ import { makeAccess } from '../application/access.js';
 import { makeCommon } from '../application/common.js';
 import { makeClubConsumers } from '../application/consumers.js';
 import { makeFeed } from '../application/feed.js';
+import { makeFeedV2 } from '../application/feed-v2.js';
 import { makePosts } from '../application/posts.js';
 import { createClubsStores } from './pg/stores.js';
 
@@ -32,6 +33,8 @@ export function buildClubsDeps(ctx) {
     gossip: ctx.deps.gossip,
     // Phase 23 (ADR 0112): event cards in the feed (events' in-process API; one direction).
     events: ctx.deps.events,
+    // Phase 25 (ADR 0128): pending profiles can read but not like, follow or mark interest.
+    profiles: ctx.deps.profiles,
     flags: ctx.flags,
     redis: ctx.redis?.command,
     rateLimiter: ctx.rateLimiter,
@@ -61,6 +64,12 @@ export function buildClubsDeps(ctx) {
       feedEnabled: config.FEED_ENABLED ?? true,
       legalRetentionDays: config.LEGAL_RETENTION_DAYS ?? 180,
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
+      // Phase 25 (ADRs 0122–0125)
+      feedV2Enabled: config.FEED_V2_ENABLED ?? false,
+      gossipRatio: config.GOSSIP_FEED_RATIO ?? 4,
+      candidates: config.FEED_V2_CANDIDATES ?? 300,
+      eventsPerPage: config.EVENTS_FEED_PER_PAGE ?? 2,
+      likesPerHour: config.CLUB_LIKES_PER_HOUR ?? 240,
     },
   };
 }
@@ -75,10 +84,12 @@ export function buildClubsHandlers(deps) {
     onUserGone: posts.eraseUser,
   });
   const feed = makeFeed(deps, common, posts);
+  const feedV2 = makeFeedV2(deps, common, feed);
   return {
     ...access,
     ...posts,
     ...feed,
+    ...feedV2,
     admin: { ...access.admin, ...posts.admin },
     consumers,
     tick: async () => ({ ...(await access.accessTick()), ...(await posts.purgeTick()) }),
@@ -148,6 +159,16 @@ export function buildClubsHandlers(deps) {
         })),
         interestedIn: (await deps.read((stores) => stores.interests.ofUser(userId))).map(
           (/** @type {any} */ i) => ({ postId: i.postId, at: i.createdAt.toISOString() }),
+        ),
+        // Phase 25 (ADRs 0123, 0124, 0128)
+        liked: (await deps.read((stores) => stores.likes.ofUser(userId))).map(
+          (/** @type {any} */ i) => ({ postId: i.postId, at: i.createdAt.toISOString() }),
+        ),
+        saved: (await deps.read((stores) => stores.saves.ofUser(userId))).map(
+          (/** @type {any} */ i) => ({ postId: i.postId, at: i.createdAt.toISOString() }),
+        ),
+        following: (await deps.read((stores) => stores.follows.ofUser(userId))).map(
+          (/** @type {any} */ f) => ({ clubId: f.clubId, at: f.createdAt.toISOString() }),
         ),
         hiddenClubs: (await deps.read((stores) => stores.mutes.ofUser(userId))).map(
           (/** @type {any} */ m) => ({ clubId: m.clubId, at: m.createdAt.toISOString() }),

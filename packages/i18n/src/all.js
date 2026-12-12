@@ -2,6 +2,7 @@
 import { enAdmin } from './en-admin.js';
 import { en as enCore } from './en.js';
 import { enEvents } from './en-events.js';
+import { enFeed } from './en-feed.js';
 import { enGames } from './en-games.js';
 import { enGossip } from './en-gossip.js';
 import { enRadar } from './en-radar.js';
@@ -16,4 +17,5 @@ export const en = Object.freeze({
   ...enEvents,
   ...enGames,
   ...enAdmin,
+  ...enFeed,
 });

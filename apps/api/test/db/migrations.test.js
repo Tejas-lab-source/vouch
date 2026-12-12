@@ -104,6 +104,9 @@ const EXPECTED_MIGRATIONS = [
   '20261225100000_profiles_discovery_settings',
   '20261225100100_platform_campus_clusters_v',
   '20261226100000_identity_deleted_accounts',
+  '20261227100000_clubs_likes_follows_saves',
+  '20261227100100_events_cover_meta',
+  '20261227100200_platform_clubs_feed_v2_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -126,6 +129,7 @@ const EXPECTED_TABLES = [
   'clubs.access_requests',
   'clubs.approved_images',
   'clubs.clubs',
+  'clubs.follows',
   'clubs.grants',
   'clubs.guideline_acceptances',
   'clubs.interests',
@@ -133,6 +137,8 @@ const EXPECTED_TABLES = [
   'clubs.pins',
   'clubs.post_edits',
   'clubs.post_images',
+  'clubs.post_likes',
+  'clubs.post_saves',
   'clubs.posts',
   'discovery.cf_models',
   'discovery.experiment_assignments',

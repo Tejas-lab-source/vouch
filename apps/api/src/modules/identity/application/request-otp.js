@@ -62,7 +62,6 @@ export function makeRequestOtp({
       }
 
       const code = crypto.randomCode();
-      console.log('[OTP DEBUG] Generated OTP:', code);
       await orUnavailable(() => otpStore.save(key, crypto.hashCode(emailHmac, code), OTP_TTL_MS));
       await orUnavailable(() => email.sendOtp({ to: normalised.address, code, emailHmac }));
       return { sent: /** @type {const} */ (true) };

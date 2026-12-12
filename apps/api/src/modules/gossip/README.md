@@ -12,3 +12,9 @@ Phase 19 (ADRs 0072 to 0078): anonymous campus posts by verified students. **Off
 - **Tables owned:** schema `gossip` (see `migrations/`): posts, reactions, reports, nicknames and college toggles, blocklist versions, settings, moderation log. Published views for cross-module reads: `profiles.gossip_names_v`.
 - **Admin panels:** `gossip.urgent`, `gossip.review`, `gossip.reported` (moderators and admins); `gossip.nicknames`, `gossip.blocklist` (admins). Revealing an author is admin only and audited (`platform.pii_access_log` and the audit log).
 - **Operations:** `docs/runbooks/gossip.md`. **Legal drafts:** `docs/legal/gossip-legal-drafts.md`.
+- **Phase 25 (feed v2, ADR 0122):** `feedItems` also serves the unified feed: one gossip card
+  after every `GOSSIP_FEED_RATIO − 1` other cards in For You (never more than two in a row, never
+  a page of tea alone), the Gossip tab, "Tea of the day" and "Trending Tea ☕" in the highlights.
+  The card shows the nickname only. A double-tap on a card is the ☕ reaction (`coffee`); a
+  pending profile cannot react (`409 PROFILE_INCOMPLETE`). The anonymity walker test covers
+  `/v1/feed/v2`, `?tab=gossip` and `/v1/feed/highlights`.

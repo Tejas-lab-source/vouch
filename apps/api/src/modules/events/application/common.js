@@ -149,6 +149,23 @@ export function makeCommon(deps) {
         capacity: e.capacity,
         full: going >= e.capacity,
         coverUrl: e.coverKey400 && media?.photoUrl ? media.photoUrl(e.coverKey400) : null,
+        // Phase 25 (ADR 0127): both sizes, with size and colour for the placeholder.
+        cover:
+          e.coverKey400 && e.coverKey1080 && media?.photoUrl
+            ? {
+                w400: media.photoUrl(e.coverKey400),
+                w1080: media.photoUrl(e.coverKey1080),
+                ...(e.coverMeta?.width && e.coverMeta?.height
+                  ? {
+                      width: e.coverMeta.width,
+                      height: e.coverMeta.height,
+                      color: e.coverMeta.color,
+                    }
+                  : {}),
+              }
+            : null,
+        // Phase 25: who may see it (the lock icon on college-only events).
+        audience: e.audience,
         mine: isMine,
         join: mine.get(e.id) ?? null,
         clubEvent: false,

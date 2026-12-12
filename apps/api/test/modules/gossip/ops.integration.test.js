@@ -30,6 +30,7 @@ describe('gossip operations (Phase 19)', () => {
       GOSSIP_AUTORESTRICT_BLOCKED: '3',
       GOSSIP_MODERATION_ATTEMPTS: '1',
       GOSSIP_FEED_PER_PAGE: '2',
+      FEED_V2_ENABLED: 'true',
     });
     g = gossipHelpers(b);
     mod = await (await b.createStaff('moderator')).login();
@@ -606,6 +607,10 @@ describe('gossip operations (Phase 19)', () => {
       const { id } = await g.postAndSettle(poster, 'a line to scan for author leaks around campus');
       const bodies = [
         await b.call('GET', '/v1/gossip?limit=50', { token: reader.token }),
+        // Phase 25: the unified feed, its Gossip tab and the highlights (tea of the day).
+        await b.call('GET', '/v1/feed/v2', { token: reader.token }),
+        await b.call('GET', '/v1/feed/v2?tab=gossip', { token: reader.token }),
+        await b.call('GET', '/v1/feed/highlights', { token: reader.token }),
         await b.call('PUT', `/v1/gossip/posts/${id}/reaction`, {
           token: reader.token,
           body: { reaction: 'eyes' },
@@ -622,6 +627,10 @@ describe('gossip operations (Phase 19)', () => {
         await b.call('GET', '/v1/admin/gossip/posts?queue=held', { token: mod }),
         await b.call('GET', '/v1/admin/gossip/posts?queue=urgent', { token: mod }),
       ];
+      // The new feed surfaces answered, and the Gossip tab carried the post (so the scan below
+      // is not vacuous). For You is empty here: gossip never fills the feed alone (ADR 0122).
+      for (const res of bodies.slice(1, 4)) expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(JSON.stringify(bodies[2]?.body)).toContain(id);
       for (const res of bodies) seenBodies.push(JSON.stringify(res.body));
       const everything = seenBodies.join('\n');
       // The author's own views legitimately contain nothing but their own data; others' never do.

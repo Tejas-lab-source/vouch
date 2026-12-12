@@ -13,7 +13,12 @@ describe('events: feed and discovery (Phase 23)', () => {
   let e;
 
   beforeAll(async () => {
-    b = await startBackend({ ...EVENTS_ENV, CLUB_FEED_ENABLED: 'true', EVENTS_FEED_PER_PAGE: '2' });
+    b = await startBackend({
+      ...EVENTS_ENV,
+      CLUB_FEED_ENABLED: 'true',
+      EVENTS_FEED_PER_PAGE: '2',
+      FEED_V2_ENABLED: 'true',
+    });
     e = eventsHelpers(b);
   }, HOOK_TIMEOUT_MS);
   afterAll(async () => {
@@ -69,5 +74,25 @@ describe('events: feed and discovery (Phase 23)', () => {
     expect(blocked.status).toBe(200);
     const after = await b.call('GET', '/v1/events?category=badminton', { token: viewer.token });
     expect(after.body.items).toEqual([]);
+  });
+
+  it('Phase 25: feed v2 (For You, Events tab) and highlights carry event cards, never an address', async () => {
+    const host = await e.host({ name: 'V2 host' }, { categories: ['chai_meetup'] });
+    const live = await e.liveEvent(host, { title: 'Chai v2' });
+    const viewer = await e.person({ name: 'V2 scroller' });
+    const bodies = [];
+    for (const path of ['/v1/feed/v2', '/v1/feed/v2?tab=events', '/v1/feed/highlights']) {
+      const res = await b.call('GET', path, { token: viewer.token });
+      expect(res.status, `${path} ${JSON.stringify(res.body)}`).toBe(200);
+      bodies.push(JSON.stringify(res.body));
+    }
+    const forYou = JSON.parse(/** @type {string} */ (bodies[0]));
+    const cards = forYou.items.filter((/** @type {any} */ i) => i.type === 'event');
+    expect(cards.length).toBeGreaterThan(0);
+    // No club posts here, so student events may fill the page (the per-page cap applies only
+    // while club content remains; feed-mix.test.js covers the cap).
+    const tab = JSON.parse(/** @type {string} */ (bodies[1]));
+    expect(tab.items.map((/** @type {any} */ i) => i.key)).toContain(`e:${live}`);
+    for (const body of bodies) expect(body).not.toMatch(/FC Road|address|hostId/i);
   });
 });

@@ -20,12 +20,31 @@ export {
   Wordmark,
 } from './components.jsx';
 export { FadedArt, FairyLights, GoldPill, NightSky } from './decor.jsx';
+export {
+  ActionBar,
+  AvatarDotStack,
+  Burst,
+  Carousel,
+  DateBadge,
+  DOUBLE_TAP_MS,
+  FeedTabs,
+  GRADIENTS,
+  GradientTextCard,
+  gradientFor,
+  NewPostsPill,
+  StoriesRow,
+  StoryRing,
+  useBurst,
+  useDoubleTapGesture,
+  useReducedMotion,
+} from './feed.jsx';
 export { font, useTheme } from './theme.js';
 // The Lucide icons the design uses (outline; drawn at 1.8 stroke through <Icon>).
 export {
   ArrowLeft,
   Ban,
   Bell,
+  Bookmark,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -40,10 +59,12 @@ export {
   LogOut,
   Mail,
   MessageCircle,
+  MoreHorizontal,
   Newspaper,
   Search,
   Send,
   Settings,
+  Share2,
   ShieldCheck,
   Trash2,
   UserRound,

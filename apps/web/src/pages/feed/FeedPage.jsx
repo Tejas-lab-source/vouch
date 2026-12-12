@@ -1,8 +1,13 @@
 // @ts-check
-import { CLUB_CATEGORIES as CATEGORIES, useClubFeedEnabled, useFeed } from '@vouch/features-core';
+import {
+  CLUB_CATEGORIES as CATEGORIES,
+  useClubFeedEnabled,
+  useFeed,
+  useFeedV2Enabled,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Illustration, Skeleton } from '@vouch/ui-web';
-import { Fragment, useState } from 'react';
+import { Fragment, lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
@@ -31,8 +36,27 @@ function Segmented({ label, value, options, onChange }) {
   );
 }
 
-/** The Feed tab (Phase 15B): pinned, upcoming events, then updates, with filters. */
+// Phase 25: the redesigned feed (flag `feed.v2`), its own chunk with its strings.
+const FeedV2Page = lazy(async () => {
+  const [module] = await Promise.all([import('./FeedV2Page.jsx'), import('@vouch/i18n/feed')]);
+  return { default: module.FeedV2Page };
+});
+
+/** The Feed tab: the redesigned feed when `feed.v2` is on, else the Phase 15B feed. */
 export function FeedPage() {
+  const v2 = useFeedV2Enabled();
+  if (v2) {
+    return (
+      <Suspense fallback={<Skeleton height={320} />}>
+        <FeedV2Page />
+      </Suspense>
+    );
+  }
+  return <ClassicFeed />;
+}
+
+/** The Phase 15B feed: pinned, upcoming events, then updates, with filters. */
+function ClassicFeed() {
   const enabled = useClubFeedEnabled();
   const [kind, setKind] = useState(/** @type {'all' | 'event' | 'update'} */ ('all'));
   const [scope, setScope] = useState(/** @type {'all' | 'college'} */ ('all'));
