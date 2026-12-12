@@ -327,6 +327,14 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       collegeName: 'Northfield Institute',
       reportsReceived: 0,
       activeBan: null,
+      // Phase 24: discovery settings for staff (names, never counts).
+      discovery: {
+        homeCluster: expect.any(String),
+        discoveryCluster: null,
+        collegeFilter: 'all_colleges',
+        collegeVisibility: 'all_colleges',
+        activatedAt: null,
+      },
     });
     expect(
       (await b.call('GET', '/v1/admin/users/unknownUserId000000', { token: adminToken })).status,

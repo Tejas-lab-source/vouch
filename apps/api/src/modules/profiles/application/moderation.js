@@ -164,5 +164,26 @@ export function makeProfileModeration({ uow, read, cards, clock, media }) {
           }
         : null;
     },
+    /**
+     * Phase 24 (ADRs 0113, 0115, 0117): where and whom a user discovers, and their profile
+     * state, for staff (admin user panel). Cluster names only; never counts.
+     * @param {string} userId
+     */
+    discoveryOf: async (userId) =>
+      read(async (stores) => {
+        const profile = await stores.profiles.find(userId);
+        if (!profile) return null;
+        const name = async (/** @type {string | null | undefined} */ id) =>
+          id ? ((await stores.clusters.byId(id))?.name ?? null) : null;
+        return {
+          homeCluster: await name(profile.clusterId),
+          discoveryCluster: profile.discoveryClusterId
+            ? await name(profile.discoveryClusterId)
+            : null,
+          collegeFilter: profile.collegeFilter ?? 'all_colleges',
+          collegeVisibility: profile.collegeVisibility ?? 'all_colleges',
+          activatedAt: profile.activatedAt ? new Date(profile.activatedAt).toISOString() : null,
+        };
+      }),
   };
 }

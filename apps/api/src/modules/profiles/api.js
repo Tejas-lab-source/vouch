@@ -46,6 +46,11 @@ export function createProfilesApi(queries) {
       /** @type {(userId: string) => Promise<{ mode: 'public' | 'private' | null, visibleFields: string[], coverChosen: boolean } | null>} */ (
         extra.visibilityOf
       ),
+    /** Phase 24: cluster names, college settings and activation for the admin user view. */
+    discoveryOf:
+      /** @type {(userId: string) => Promise<{ homeCluster: string | null, discoveryCluster: string | null, collegeFilter: string, collegeVisibility: string, activatedAt: string | null } | null>} */ (
+        extra.discoveryOf
+      ),
     /** Phase 15A: lift one hide reason (a passed verification request). */
     lift: /** @type {(userId: string, reason: string) => Promise<{ status: string } | null>} */ (
       extra.lift

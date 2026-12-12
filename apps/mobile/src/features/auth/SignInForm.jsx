@@ -43,6 +43,9 @@ export function SignInForm() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  // Phase 24 (D8): the first name is asked at sign-up, behind onboarding.v2.
+  const [firstName, setFirstName] = useState('');
+  const askName = /** @type {any} */ (config.data)?.flags?.['onboarding.v2'] === true;
   const [inviteCode, setInviteCode] = useState('');
   // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
   const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
@@ -160,6 +163,22 @@ export function SignInForm() {
     return (
       <View>
         <StepHead icon={Lock} title={t('auth.signup.title')} />
+        {/* Phase 24 (D8): the college comes from the verified email, read-only. */}
+        {askName && !idCard && state.college ? (
+          <Text muted accessibilityRole="text">
+            {t('signup.verifiedAs', { college: state.college.shortName ?? state.college.name })}
+          </Text>
+        ) : null}
+        {askName ? (
+          <Input
+            label={t('signup.firstName.label')}
+            hint={t('signup.firstName.hint')}
+            autoComplete="given-name"
+            maxLength={50}
+            value={firstName}
+            onChangeText={setFirstName}
+          />
+        ) : null}
         <Input
           label={t('auth.signup.birthDate')}
           hint={t('auth.signup.birthDate.hint')}
@@ -249,6 +268,7 @@ export function SignInForm() {
               return setError(t('auth.signup.underage'));
             if (!noticeShown || !noticeVersion) return setError(t('privacy.notice.unavailable'));
             if (!consent) return setError(t('auth.signup.consent.required'));
+            if (askName && !firstName.trim()) return setError(t('signup.firstName.required'));
             if (idCard && !collegeId) return setError(t('auth.idCard.college.required'));
             if (idCard && !biometric) return setError(t('auth.idCard.biometric.required'));
             void run(() =>
@@ -258,6 +278,7 @@ export function SignInForm() {
                 idCard,
                 signup: {
                   birthDate,
+                  ...(askName && firstName.trim() ? { firstName: firstName.trim() } : {}),
                   ...(idCard
                     ? { collegeId, biometricConsent: /** @type {const} */ (true) }
                     : { gradYear }),

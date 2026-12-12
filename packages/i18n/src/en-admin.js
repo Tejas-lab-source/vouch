@@ -98,6 +98,10 @@ export const enAdmin = Object.freeze({
   'admin.flags.on': 'On',
   'admin.flags.off': 'Off',
   'admin.flags.toggle': 'Turn {key} {state}',
+  // Phase 24: the user's discovery settings, for staff.
+  'admin.discovery.clusters': 'Home cluster: {home} · Discovering in: {discovering}',
+  'admin.discovery.college': 'College filter: {filter} · Who can see them: {visibility}',
+  'admin.discovery.activated': 'First live: {at}',
   'admin.privacy.mode': 'Profile visibility',
   'admin.privacy.visibleFields': 'Fields on the preview',
   'admin.privacy.cover': 'Cover photo',
