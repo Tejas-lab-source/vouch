@@ -10549,6 +10549,10 @@
                                 }
                               ]
                             }
+                          },
+                          "visiting": {
+                            "description": "Phase 24 (ADR 0113): the person is visiting this cluster from their own college. Shown as \"Visiting from <collegeShortName>\". Never set on preview-only details.",
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -71797,6 +71801,9 @@
                   "PROFILE_INCOMPLETE",
                   "PROFILE_TEXT_REJECTED",
                   "ONBOARDING_INCOMPLETE",
+                  "DISCOVERY_CLUSTER_UNAVAILABLE",
+                  "DISCOVERY_FILTER_LOCKED",
+                  "COLLEGE_FILTER_NOT_AVAILABLE",
                   "UNSUPPORTED_MEDIA_TYPE",
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",

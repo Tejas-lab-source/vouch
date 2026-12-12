@@ -35,6 +35,12 @@
  * @property {string[]} [visibleFields]  Preview fields the owner shows (private mode).
  * @property {string | null} [coverPhotoId]
  * @property {Date | null} [privacyPromptSnoozedUntil]
+ * @property {'my_college' | 'all_colleges'} [collegeFilter]  Phase 24 (ADR 0115): who I want to see.
+ * @property {'my_college' | 'all_colleges'} [collegeVisibility]  Phase 24 (ADR 0115): who may see me.
+ * @property {string | null} [discoveryClusterId]  Phase 24 (ADR 0113): null = home cluster.
+ * @property {number} [discoverySettingsVersion]  Phase 24 (ADR 0114).
+ * @property {Date | null} [activatedAt]  Phase 24 (ADR 0118): first activation.
+ * @property {Date | null} [activationSeenAt]  Phase 24: the success screen was seen.
  */
 
 /** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover'} HiddenReason */
@@ -68,12 +74,16 @@
 /**
  * @typedef {object} ProfilesStores
  * @property {{
- *   insertIfMissing(p: { userId: string, collegeId: string, clusterId: string, birthDate: string, at: Date, visibilityMode?: 'public' | 'private' | null }): Promise<boolean>,
+ *   insertIfMissing(p: { userId: string, collegeId: string, clusterId: string, birthDate: string, at: Date, visibilityMode?: 'public' | 'private' | null, name?: string | null }): Promise<boolean>,
  *   find(userId: string): Promise<ProfileRecord | null>,
  *   findForUpdate(userId: string): Promise<ProfileRecord | null>,
  *   update(userId: string, fields: Omit<ProfileRecord, 'userId' | 'collegeId' | 'clusterId' | 'birthDate'>, at: Date): Promise<void>,
  *   setHiddenReasons(userId: string, reasons: HiddenReason[]): Promise<void>,
  *   setOnboarding(userId: string, step: number, completedAt: Date | null, at: Date): Promise<void>,
+ *   setDiscoverySettings(userId: string, d: { discoveryClusterId: string | null, collegeFilter: 'my_college' | 'all_colleges', collegeVisibility: 'my_college' | 'all_colleges' }, at: Date): Promise<number>,
+ *   markActivated(userId: string, at: Date): Promise<boolean>,
+ *   markActivationSeen(userId: string, at: Date): Promise<void>,
+ *   syncCollegeCluster(collegeId: string, clusterId: string, at: Date): Promise<{ userId: string, status: string }[]>,
  *   findActiveMany(ids: readonly string[]): Promise<ProfileRecord[]>,
  *   remove(userId: string): Promise<number>,
  *   setPrivacy(userId: string, p: { visibilityMode?: 'public' | 'private', visibleFields?: string[], coverPhotoId?: string | null, chosenAt?: Date | null, snoozedUntil?: Date | null }, at: Date): Promise<void>,
@@ -104,6 +114,8 @@
  *   remove(userId: string, type: string): Promise<number>,
  * }} sections
  * @property {{ byIds(ids: readonly string[]): Promise<{ id: string, name: string, clusterId: string, shortName?: string | null }[]> }} colleges
+ * @property {{ list(): Promise<{ id: string, name: string, city: string }[]>, byId(id: string): Promise<{ id: string, name: string, city: string } | null>, activeCounts(): Promise<Map<string, number>> }} clusters
+ *   Phase 24: discovery clusters (counts never leave the server).
  */
 
 /**
@@ -146,6 +158,8 @@
  * @property {CardCache} cards
  * @property {{ isEnabledOr: (key: string, subject: unknown, fallback: boolean) => Promise<boolean> }} [flags]  Phase 20.
  * @property {boolean} [privacyDefault]  `PROFILE_PRIVACY_ENABLED`: the flag's default.
+ * @property {{ hit: (limits: { key: string, max: number, windowMs: number }[], options?: { failClosed?: boolean }) => Promise<void> }} [rateLimiter]  Phase 24.
+ * @property {{ minActive?: number, switchPerDay?: number, clustersDefault?: boolean }} [discoverySettings]  Phase 24 (ADR 0113).
  * @property {IdentityApi} identity
  * @property {MediaApi} media
  * @property {Map<string, Readonly<import('@vouch/contracts').SectionDefinition>>} sections

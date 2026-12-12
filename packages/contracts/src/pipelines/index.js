@@ -39,7 +39,16 @@ export const Candidate = z.strictObject({
   onlyMyCollege: z
     .boolean()
     .optional()
-    .describe('Phase 15A: this person only sees, and is only seen by, their own college.'),
+    .describe(
+      'Phase 15A, deprecated in Phase 24: kept equal to `collegeVisibility === my_college`.',
+    ),
+  // Phase 24 (ADR 0115): who this person wants to see, and who may see them.
+  collegeFilter: z.enum(['my_college', 'all_colleges']).optional(),
+  collegeVisibility: z.enum(['my_college', 'all_colleges']).optional(),
+  // Phase 24 (ADR 0113): home cluster (from the verified college) and the chosen discovery
+  // cluster (null = home).
+  clusterId: Uuidv7.optional(),
+  discoveryClusterId: Uuidv7.nullable().optional(),
   // Phase 17 (ADR 0059): the Profile v2 features, from `profiles.candidates_v`. All optional,
   // so older sources and tests that build a Candidate by hand stay valid.
   lookingFor: LookingFor.nullable().optional(),

@@ -1,0 +1,328 @@
+// @ts-check
+import { discoverySettingsChanged, profileUpdated } from '@vouch/contracts';
+import { ServiceError } from '@vouch/contracts';
+
+/** Phase 24 flags (ADRs 0113, 0115). */
+export const CLUSTERS_FLAG = 'discovery.clusters.v1';
+
+const DAY_MS = 24 * 3600 * 1000;
+
+/**
+ * @typedef {'my_college' | 'all_colleges'} CollegeSetting
+ * @typedef {{ id: string, name: string, city: string, isHome: boolean, lowActivity: boolean }} ClusterEntry
+ * @typedef {'discoveryCluster' | 'collegeFilter' | 'collegeVisibility'} SettingField
+ */
+
+/**
+ * The settings a profile has right now, with the rules applied (ADR 0115): visibility
+ * `my_college` locks the filter; `my_college` filtering exists in the home cluster only.
+ * @param {import('../ports.js').ProfileRecord} profile
+ * @param {boolean} clustersOn
+ */
+export function effectiveSettings(profile, clustersOn) {
+  const visibility =
+    profile.collegeVisibility ?? (profile.onlyMyCollege ? 'my_college' : 'all_colleges');
+  const stored = profile.collegeFilter ?? (profile.onlyMyCollege ? 'my_college' : 'all_colleges');
+  const discoveryClusterId = clustersOn ? (profile.discoveryClusterId ?? null) : null;
+  const atHome = !discoveryClusterId || discoveryClusterId === profile.clusterId;
+  const locked = visibility === 'my_college';
+  /** @type {CollegeSetting} */
+  const collegeFilter = locked ? 'my_college' : atHome ? stored : 'all_colleges';
+  return {
+    visibility: /** @type {CollegeSetting} */ (visibility),
+    collegeFilter,
+    discoveryClusterId: atHome ? null : discoveryClusterId,
+    effectiveClusterId: atHome ? profile.clusterId : /** @type {string} */ (discoveryClusterId),
+    locked,
+    atHome,
+  };
+}
+
+/**
+ * Discovery settings (Phase 24): the clusters a student may choose, and the discovery cluster,
+ * college filter and college visibility. The profiles module owns the columns; discovery reads
+ * them through `profiles.candidates_v` and rebuilds decks from `profile.updated.v1`.
+ * @param {import('../ports.js').ProfilesDeps} deps
+ * @param {{ ensureProfile: (userId: string) => Promise<unknown> }} helpers
+ */
+export function makeDiscoverySettings(deps, { ensureProfile }) {
+  const { useCase, uow, read, clock, metrics } = deps;
+  const settings = {
+    minActive: deps.discoverySettings?.minActive ?? 30,
+    switchPerDay: deps.discoverySettings?.switchPerDay ?? 10,
+  };
+
+  /** Fails closed: an unreadable flag means "no cluster switching". @param {string} userId */
+  const clustersOn = async (userId) =>
+    deps.flags
+      ? deps.flags
+          .isEnabledOr(CLUSTERS_FLAG, { userId }, deps.discoverySettings?.clustersDefault ?? false)
+          .catch(() => false)
+      : false;
+
+  /**
+   * The cluster list with home and activity marks. Counts never leave this function.
+   * @param {import('../ports.js').ProfilesStores} stores
+   * @param {import('../ports.js').ProfileRecord} profile
+   */
+  async function clustersFor(stores, profile) {
+    const [all, counts] = await Promise.all([
+      stores.clusters.list(),
+      stores.clusters.activeCounts(),
+    ]);
+    /** @type {Map<string, ClusterEntry>} */
+    const byId = new Map(
+      all.map((c) => [
+        c.id,
+        {
+          id: c.id,
+          name: c.name,
+          city: c.city,
+          isHome: c.id === profile.clusterId,
+          lowActivity: (counts.get(c.id) ?? 0) < settings.minActive,
+        },
+      ]),
+    );
+    const home = byId.get(profile.clusterId) ?? {
+      // A home cluster whose colleges were all deactivated is still home.
+      id: profile.clusterId,
+      name: 'Home',
+      city: 'Home',
+      isHome: true,
+      lowActivity: true,
+    };
+    /** Home, the student's current choice (kept even when it gets quiet), and active clusters. */
+    const selectable = (/** @type {ClusterEntry} */ c) =>
+      c.isHome || c.id === profile.discoveryClusterId || !c.lowActivity;
+    return { byId, home, selectable };
+  }
+
+  /**
+   * @param {import('../ports.js').ProfileRecord} profile
+   * @param {Awaited<ReturnType<typeof clustersFor>>} clusters
+   * @param {boolean} on
+   * @param {'cluster_reset' | null} notice
+   */
+  function viewOf(profile, clusters, on, notice) {
+    const e = effectiveSettings(profile, on);
+    return {
+      homeCluster: clusters.home,
+      discoveryCluster: e.discoveryClusterId
+        ? (clusters.byId.get(e.discoveryClusterId) ?? clusters.home)
+        : clusters.home,
+      collegeFilter: e.collegeFilter,
+      collegeVisibility: e.visibility,
+      filterLocked: e.locked,
+      filterAvailable: e.atHome,
+      clusterSwitchAllowed: on && profile.status === 'active' && !e.locked,
+      notice,
+      version: profile.discoverySettingsVersion ?? 0,
+    };
+  }
+
+  /**
+   * Saves new settings (bumping the version) and emits the events, in the caller's transaction.
+   * @param {{ stores: import('../ports.js').ProfilesStores, emit: (event: any, payload: unknown) => Promise<number> }} scope
+   * @param {import('../ports.js').ProfileRecord} profile
+   * @param {{ discoveryClusterId: string | null, collegeFilter: CollegeSetting, collegeVisibility: CollegeSetting }} next
+   * @param {SettingField[]} changed
+   * @param {Date} at
+   */
+  async function save(scope, profile, next, changed, at) {
+    const version = await scope.stores.profiles.setDiscoverySettings(profile.userId, next, at);
+    const fields = /** @type {string[]} */ ([...changed]);
+    if (changed.includes('collegeVisibility')) fields.push('onlyMyCollege');
+    await scope.emit(profileUpdated, {
+      userId: profile.userId,
+      status: profile.status,
+      changed: fields,
+      updatedAt: at.toISOString(),
+    });
+    await scope.emit(discoverySettingsChanged, {
+      userId: profile.userId,
+      version,
+      changed,
+      changedAt: at.toISOString(),
+    });
+    return {
+      ...profile,
+      discoveryClusterId: next.discoveryClusterId,
+      collegeFilter: next.collegeFilter,
+      collegeVisibility: next.collegeVisibility,
+      onlyMyCollege: next.collegeVisibility === 'my_college',
+      discoverySettingsVersion: version,
+    };
+  }
+
+  const listDiscoveryClusters = useCase(
+    'profiles.listDiscoveryClusters',
+    async (/** @type {unknown} */ _input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await ensureProfile(userId);
+      const on = await clustersOn(userId);
+      return read(async (stores) => {
+        const profile = await stores.profiles.find(userId);
+        if (!profile) throw new ServiceError('NOT_FOUND');
+        const clusters = await clustersFor(stores, profile);
+        if (!on) return { clusters: [clusters.home] };
+        const list = [...clusters.byId.values()].filter(clusters.selectable);
+        if (!list.some((c) => c.isHome)) list.unshift(clusters.home);
+        // Home first, then by name.
+        list.sort((a, b) => Number(b.isHome) - Number(a.isHome) || a.name.localeCompare(b.name));
+        return { clusters: list };
+      });
+    },
+  );
+
+  const getDiscoverySettings = useCase(
+    'profiles.getDiscoverySettings',
+    async (/** @type {unknown} */ _input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await ensureProfile(userId);
+      const on = await clustersOn(userId);
+      return uow.run(async (scope) => {
+        let profile = await scope.stores.profiles.findForUpdate(userId);
+        if (!profile) throw new ServiceError('NOT_FOUND');
+        const clusters = await clustersFor(scope.stores, profile);
+        /** @type {'cluster_reset' | null} */
+        let notice = null;
+        // The chosen cluster was deleted or merged away: back home, with a notice.
+        if (profile.discoveryClusterId && !clusters.byId.has(profile.discoveryClusterId)) {
+          profile = await save(
+            scope,
+            profile,
+            {
+              discoveryClusterId: null,
+              collegeFilter: profile.collegeFilter ?? 'all_colleges',
+              collegeVisibility: profile.collegeVisibility ?? 'all_colleges',
+            },
+            ['discoveryCluster'],
+            clock.now(),
+          );
+          notice = 'cluster_reset';
+        }
+        return viewOf(profile, clusters, on, notice);
+      });
+    },
+  );
+
+  const putDiscoverySettings = useCase(
+    'profiles.putDiscoverySettings',
+    /** @param {{ clusterId?: string | null, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting }} input */
+    async (input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await ensureProfile(userId);
+      const on = await clustersOn(userId);
+      const result = await uow.run(async (scope) => {
+        const profile = await scope.stores.profiles.findForUpdate(userId);
+        if (!profile) throw new ServiceError('NOT_FOUND');
+        const clusters = await clustersFor(scope.stores, profile);
+        const current = effectiveSettings(profile, on);
+        let cluster = current.discoveryClusterId;
+        let visibility = current.visibility;
+        // The stored filter, not the effective one: leaving and returning home must not
+        // silently turn `my_college` back on (it was set to `all_colleges` on leaving).
+        let filter = profile.collegeFilter ?? current.collegeFilter;
+        /** @type {('collegeFilter' | 'discoveryCluster')[]} */
+        const autoChanged = [];
+
+        if (input.collegeVisibility !== undefined) {
+          visibility = input.collegeVisibility;
+          if (visibility === 'my_college') {
+            // D14: visible to my college only → discover my college only, at home.
+            filter = 'my_college';
+            if (cluster !== null) {
+              cluster = null;
+              autoChanged.push('discoveryCluster');
+            }
+          }
+        }
+        if (input.clusterId !== undefined) {
+          const target = input.clusterId === profile.clusterId ? null : input.clusterId;
+          if (target !== cluster) {
+            if (target !== null) {
+              if (!on) throw new ServiceError('FEATURE_DISABLED');
+              if (visibility === 'my_college') throw new ServiceError('DISCOVERY_FILTER_LOCKED');
+              if (profile.status !== 'active') throw new ServiceError('PROFILE_INCOMPLETE');
+              const entry = clusters.byId.get(target);
+              if (!entry || !clusters.selectable(entry)) {
+                throw new ServiceError('DISCOVERY_CLUSTER_UNAVAILABLE');
+              }
+            }
+            if (deps.rateLimiter) {
+              // A generic RATE_LIMITED; the limit itself is not disclosed.
+              await deps.rateLimiter.hit([
+                {
+                  key: `discovery:cluster-switch:${userId}`,
+                  max: settings.switchPerDay,
+                  windowMs: DAY_MS,
+                },
+              ]);
+            }
+            cluster = target;
+          }
+        }
+        if (input.collegeFilter !== undefined) {
+          if (visibility === 'my_college' && input.collegeFilter !== 'my_college') {
+            throw new ServiceError('DISCOVERY_FILTER_LOCKED');
+          }
+          if (input.collegeFilter === 'my_college' && cluster !== null) {
+            throw new ServiceError('COLLEGE_FILTER_NOT_AVAILABLE');
+          }
+          filter = input.collegeFilter;
+        }
+        if (cluster !== null && filter === 'my_college') {
+          filter = 'all_colleges';
+          autoChanged.push('collegeFilter');
+        }
+
+        /** @type {SettingField[]} */
+        const changed = [];
+        if (cluster !== (profile.discoveryClusterId ?? null)) changed.push('discoveryCluster');
+        if (filter !== (profile.collegeFilter ?? 'all_colleges')) changed.push('collegeFilter');
+        if (visibility !== (profile.collegeVisibility ?? 'all_colleges')) {
+          changed.push('collegeVisibility');
+        }
+        if (changed.length === 0) {
+          return { view: viewOf(profile, clusters, on, null), autoChanged: [], changed };
+        }
+        const next = await save(
+          scope,
+          profile,
+          { discoveryClusterId: cluster, collegeFilter: filter, collegeVisibility: visibility },
+          changed,
+          clock.now(),
+        );
+        return { view: viewOf(next, clusters, on, null), autoChanged, changed };
+      });
+      if (result.changed.includes('discoveryCluster')) {
+        metrics?.count('vouch_discovery_cluster_switches_total', 'Discovery cluster changes.', {
+          to: result.view.discoveryCluster.isHome ? 'home' : 'other',
+        });
+      }
+      if (result.changed.includes('collegeFilter')) {
+        metrics?.count('vouch_discovery_college_filter_changes_total', 'College filter changes.', {
+          value: result.view.collegeFilter,
+          auto: String(result.autoChanged.includes('collegeFilter')),
+        });
+      }
+      if (result.autoChanged.length > 0) {
+        metrics?.count(
+          'vouch_discovery_auto_changed_total',
+          'Settings changed automatically by a cluster or visibility change.',
+          { field: result.autoChanged.join('+') },
+        );
+      }
+      return { ...result.view, autoChanged: result.autoChanged };
+    },
+  );
+
+  return {
+    listDiscoveryClusters,
+    getDiscoverySettings,
+    putDiscoverySettings,
+    clustersOn,
+    /** Shared with the legacy `onlyMyCollege` path of `updateMyProfile`. */
+    saveDiscoverySettings: save,
+  };
+}

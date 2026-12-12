@@ -8,6 +8,10 @@ import {
   getProfileCatalogs,
   getProfilePreview,
   getProfilePrivacy,
+  getDiscoverySettings,
+  listDiscoveryClusters,
+  markActivationSeen,
+  putDiscoverySettings,
   putProfilePrivacy,
   snoozeProfilePrivacyPrompt,
   profileCatalogDocument,
@@ -34,7 +38,7 @@ function contextOf(request) {
 
 /**
  * HTTP adapter for profiles.
- * @param {ReturnType<typeof import('../../application/profile.js').makeProfileUseCases> & ReturnType<typeof import('../../application/privacy.js').makePrivacyUseCases>} handlers
+ * @param {ReturnType<typeof import('../../application/profile.js').makeProfileUseCases> & ReturnType<typeof import('../../application/privacy.js').makePrivacyUseCases> & Pick<ReturnType<typeof import('../../application/discovery-settings.js').makeDiscoverySettings>, 'listDiscoveryClusters' | 'getDiscoverySettings' | 'putDiscoverySettings'>} handlers
  */
 export function profilesRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
@@ -113,6 +117,30 @@ export function profilesRoutes(handlers) {
         reply.header('cache-control', 'private, no-store');
         return handlers.getProfilePreview({}, contextOf(request));
       }),
+    );
+    // Phase 24 (ADRs 0113, 0115, 0118). Private to the caller: never cached.
+    app.route(
+      contractRoute(listDiscoveryClusters, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.listDiscoveryClusters({}, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(getDiscoverySettings, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.getDiscoverySettings({}, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(putDiscoverySettings, async (request, reply) => {
+        reply.header('cache-control', 'private, no-store');
+        return handlers.putDiscoverySettings(request.body, contextOf(request));
+      }),
+    );
+    app.route(
+      contractRoute(markActivationSeen, async (request) =>
+        handlers.markActivationSeen({}, contextOf(request)),
+      ),
     );
   };
 }

@@ -1,8 +1,12 @@
 // @ts-check
+import { collegeAllowed } from '../domain/college.js';
 import { mutuallyInterested } from '../domain/deck.js';
 
 /** How many people of a cluster the shared pool holds, and how long it is reused. */
 export const COLD_POOL = Object.freeze({ size: 300, ttlMs: 60_000, maxClusters: 200 });
+/** @param {import('../ports.js').Viewer} viewer */
+const clusterOf = (viewer) => viewer.effectiveClusterId ?? viewer.clusterId;
+
 /** How many ranked, preference-matching people are checked against the student's swipes. */
 const COLD_CHECK = 40;
 
@@ -24,7 +28,13 @@ export function makeColdDeck({ source, ranker, clock, logger, coldScorers = [] }
 
   /** @param {import('../ports.js').Viewer} viewer */
   async function rank(viewer) {
-    const pool = await source.clusterPool(viewer.clusterId, clock.now(), COLD_POOL.size);
+    // Phase 24 (ADR 0113): the pool of the viewer's effective cluster, visitors included.
+    const pool = await source.clusterPool(
+      clusterOf(viewer),
+      clock.now(),
+      COLD_POOL.size,
+      viewer.visiting ?? false,
+    );
     const scored = await Promise.all(
       pool.map(async (candidate) => {
         /** @type {Map<string, { score: number, reason: string }>} */
@@ -56,13 +66,15 @@ export function makeColdDeck({ source, ranker, clock, logger, coldScorers = [] }
   /** @param {import('../ports.js').Viewer} viewer */
   function rankedFor(viewer) {
     const now = clock.now().getTime();
-    const hit = pools.get(viewer.clusterId);
+    // Keyed by the effective cluster and whether visitors count, so a kill switch takes effect.
+    const key = `${clusterOf(viewer)}:${viewer.visiting ? 1 : 0}`;
+    const hit = pools.get(key);
     if (hit && now - hit.at < COLD_POOL.ttlMs) return hit.ranked;
     if (pools.size >= COLD_POOL.maxClusters) pools.clear();
     const ranked = rank(viewer);
     // A failed read is not cached.
-    ranked.catch(() => pools.delete(viewer.clusterId));
-    pools.set(viewer.clusterId, { at: now, ranked });
+    ranked.catch(() => pools.delete(key));
+    pools.set(key, { at: now, ranked });
     return ranked;
   }
 
@@ -77,9 +89,7 @@ export function makeColdDeck({ source, ranker, clock, logger, coldScorers = [] }
     const eligible = ranked
       .filter(
         (c) =>
-          c.userId !== viewer.userId &&
-          mutuallyInterested(viewer, c) &&
-          (!(viewer.onlyMyCollege || c.onlyMyCollege) || c.collegeId === viewer.collegeId),
+          c.userId !== viewer.userId && mutuallyInterested(viewer, c) && collegeAllowed(viewer, c),
       )
       .slice(0, COLD_CHECK)
       .map((c) => c.userId);

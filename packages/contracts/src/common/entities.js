@@ -140,6 +140,13 @@ export const DeckReason = z.discriminatedUnion('kind', [
 /** A card in the deck: the profile card plus, additively, why it is there (Phase 17). */
 export const DeckCard = ProfileCard.extend({
   why: z.array(DeckReason).max(2).optional(),
+  visiting: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 24 (ADR 0113): the person is visiting this cluster from their own college. ' +
+        'Shown as "Visiting from <collegeShortName>". Never set on preview-only details.',
+    ),
 });
 
 /** Graduation re-verification state of the signed-in user (Phase 15A, ADR 0038). */

@@ -1,9 +1,9 @@
 // @ts-check
-import { profileUpdated } from '@vouch/contracts';
-import { missingRequirements, nextStatus } from '../domain/profile.js';
+import { AGE, profileOnboarded, profileUpdated } from '@vouch/contracts';
+import { ageOn, missingRequirements, nextStatus } from '../domain/profile.js';
 
 /**
- * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege' | 'lookingFor' | 'relationshipStyle' | 'interests' | 'lifestyle' | 'languages' | 'homeState' | 'heightCm' | 'course' | 'dealbreakers' | 'onboarding' | 'privacy'} ChangedField
+ * @typedef {'name' | 'gender' | 'interestedIn' | 'bio' | 'ageRange' | 'photos' | 'sections' | 'status' | 'onlyMyCollege' | 'lookingFor' | 'relationshipStyle' | 'interests' | 'lifestyle' | 'languages' | 'homeState' | 'heightCm' | 'course' | 'dealbreakers' | 'onboarding' | 'privacy' | 'discoveryCluster' | 'collegeFilter' | 'collegeVisibility'} ChangedField
  */
 
 /** The type of the prompts section (ADR 0050). */
@@ -51,9 +51,33 @@ export async function requirementsOf(stores, profile) {
  * @returns {Promise<import('../ports.js').ProfileRecord>}
  */
 export async function applyChange({ stores, emit }, profile, changed, at) {
-  const status = nextStatus(profile.status, await requirementsOf(stores, profile));
-  const next = { ...profile, status };
+  let status = nextStatus(profile.status, await requirementsOf(stores, profile));
+  // Phase 24 (non-negotiable rule 2): never active under 18, whatever the signup checked.
+  if (
+    status === 'active' &&
+    typeof profile.birthDate === 'string' &&
+    ageOn(profile.birthDate, at) < AGE.MIN
+  ) {
+    status = 'pending';
+  }
+  /** @type {import('../ports.js').ProfileRecord} */
+  let next = { ...profile, status };
   await stores.profiles.update(profile.userId, next, at);
+  // Phase 24 (ADR 0118, D12): the first time a profile becomes active it is activated: the
+  // onboarding is complete without a separate step, and `profile.onboarded.v1` is emitted once
+  // (unless the explicit "complete onboarding" step already emitted it).
+  if (status === 'active' && !profile.activatedAt && stores.profiles.markActivated) {
+    if (await stores.profiles.markActivated(profile.userId, at)) {
+      next = {
+        ...next,
+        activatedAt: at,
+        onboardingCompletedAt: profile.onboardingCompletedAt ?? at,
+      };
+      if (!profile.onboardingCompletedAt) {
+        await emit(profileOnboarded, { userId: profile.userId, completedAt: at.toISOString() });
+      }
+    }
+  }
   const fields = status === profile.status ? changed : [...new Set([...changed, 'status'])];
   await emit(profileUpdated, {
     userId: profile.userId,

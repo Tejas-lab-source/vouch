@@ -45,6 +45,9 @@
     "PROFILE_INCOMPLETE": 409,
     "PROFILE_TEXT_REJECTED": 422,
     "ONBOARDING_INCOMPLETE": 409,
+    "DISCOVERY_CLUSTER_UNAVAILABLE": 409,
+    "DISCOVERY_FILTER_LOCKED": 409,
+    "COLLEGE_FILTER_NOT_AVAILABLE": 409,
     "UNSUPPORTED_MEDIA_TYPE": 415,
     "FILE_TOO_LARGE": 413,
     "PHOTO_LIMIT_REACHED": 409,
@@ -7238,6 +7241,10 @@
                       }
                     ]
                   }
+                },
+                "visiting": {
+                  "description": "Phase 24 (ADR 0113): the person is visiting this cluster from their own college. Shown as \"Visiting from <collegeShortName>\". Never set on preview-only details.",
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -49212,6 +49219,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -49496,6 +49506,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -49986,6 +49999,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -50440,6 +50456,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -50894,6 +50913,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -51402,6 +51424,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -51909,6 +51934,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -52363,6 +52391,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -52817,6 +52848,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -52978,6 +53012,9 @@
                         "PROFILE_INCOMPLETE",
                         "PROFILE_TEXT_REJECTED",
                         "ONBOARDING_INCOMPLETE",
+                        "DISCOVERY_CLUSTER_UNAVAILABLE",
+                        "DISCOVERY_FILTER_LOCKED",
+                        "COLLEGE_FILTER_NOT_AVAILABLE",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -54242,7 +54279,10 @@
                 "course",
                 "dealbreakers",
                 "onboarding",
-                "privacy"
+                "privacy",
+                "discoveryCluster",
+                "collegeFilter",
+                "collegeVisibility"
               ]
             }
           },
@@ -54395,6 +54435,48 @@
           "mode",
           "previousMode",
           "change",
+          "changedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "discovery.settings_changed.v1": {
+      "producer": "profiles",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "changed": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "discoveryCluster",
+                "collegeFilter",
+                "collegeVisibility"
+              ]
+            }
+          },
+          "changedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "userId",
+          "version",
+          "changed",
           "changedAt"
         ],
         "additionalProperties": false
@@ -57037,8 +57119,39 @@
                 "maximum": 9007199254740991
               },
               "onlyMyCollege": {
-                "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                "description": "Phase 15A, deprecated in Phase 24: kept equal to `collegeVisibility === my_college`.",
                 "type": "boolean"
+              },
+              "collegeFilter": {
+                "type": "string",
+                "enum": [
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              "collegeVisibility": {
+                "type": "string",
+                "enum": [
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              "clusterId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "discoveryClusterId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "lookingFor": {
                 "anyOf": [
@@ -57269,8 +57382,39 @@
                   "maximum": 9007199254740991
                 },
                 "onlyMyCollege": {
-                  "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                  "description": "Phase 15A, deprecated in Phase 24: kept equal to `collegeVisibility === my_college`.",
                   "type": "boolean"
+                },
+                "collegeFilter": {
+                  "type": "string",
+                  "enum": [
+                    "my_college",
+                    "all_colleges"
+                  ]
+                },
+                "collegeVisibility": {
+                  "type": "string",
+                  "enum": [
+                    "my_college",
+                    "all_colleges"
+                  ]
+                },
+                "clusterId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "discoveryClusterId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "lookingFor": {
                   "anyOf": [
@@ -57512,8 +57656,39 @@
                   "maximum": 9007199254740991
                 },
                 "onlyMyCollege": {
-                  "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                  "description": "Phase 15A, deprecated in Phase 24: kept equal to `collegeVisibility === my_college`.",
                   "type": "boolean"
+                },
+                "collegeFilter": {
+                  "type": "string",
+                  "enum": [
+                    "my_college",
+                    "all_colleges"
+                  ]
+                },
+                "collegeVisibility": {
+                  "type": "string",
+                  "enum": [
+                    "my_college",
+                    "all_colleges"
+                  ]
+                },
+                "clusterId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "discoveryClusterId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "lookingFor": {
                   "anyOf": [
@@ -57778,8 +57953,39 @@
                 "maximum": 9007199254740991
               },
               "onlyMyCollege": {
-                "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                "description": "Phase 15A, deprecated in Phase 24: kept equal to `collegeVisibility === my_college`.",
                 "type": "boolean"
+              },
+              "collegeFilter": {
+                "type": "string",
+                "enum": [
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              "collegeVisibility": {
+                "type": "string",
+                "enum": [
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              "clusterId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "discoveryClusterId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "lookingFor": {
                 "anyOf": [
@@ -58007,8 +58213,39 @@
                 "maximum": 9007199254740991
               },
               "onlyMyCollege": {
-                "description": "Phase 15A: this person only sees, and is only seen by, their own college.",
+                "description": "Phase 15A, deprecated in Phase 24: kept equal to `collegeVisibility === my_college`.",
                 "type": "boolean"
+              },
+              "collegeFilter": {
+                "type": "string",
+                "enum": [
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              "collegeVisibility": {
+                "type": "string",
+                "enum": [
+                  "my_college",
+                  "all_colleges"
+                ]
+              },
+              "clusterId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "discoveryClusterId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "lookingFor": {
                 "anyOf": [
@@ -58310,6 +58547,9 @@
                   "PROFILE_INCOMPLETE",
                   "PROFILE_TEXT_REJECTED",
                   "ONBOARDING_INCOMPLETE",
+                  "DISCOVERY_CLUSTER_UNAVAILABLE",
+                  "DISCOVERY_FILTER_LOCKED",
+                  "COLLEGE_FILTER_NOT_AVAILABLE",
                   "UNSUPPORTED_MEDIA_TYPE",
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",

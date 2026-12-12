@@ -27,6 +27,7 @@ export function makeBuildDeck({
   cfApi,
   experimentsApi,
   metrics,
+  builds,
 }) {
   /**
    * Runs every filter on the same input and keeps candidates that all of them kept. A filter
@@ -103,11 +104,23 @@ export function makeBuildDeck({
         ? encodeReasons(reasonsFor(viewer, candidate, { now, newUserDays: settings.newUserDays }))
         : '';
     });
-    await decks.write(
+    // Phase 24 (ADR 0114): the deck carries the settings version it was built for. The write is a
+    // compare-and-set: a build that started before a settings change is refused, and a newer
+    // build (already queued by the change) replaces it.
+    const written = await decks.write(
       userId,
       deck.map((r) => r.userId),
-      { slots: deck.map((r) => r.slot ?? 0), why },
+      { slots: deck.map((r) => r.slot ?? 0), why, version: viewer.settingsVersion ?? 0 },
     );
+    if (written === false) {
+      metrics?.count(
+        'vouch_deck_stale_discards_total',
+        'Decks discarded because discovery settings changed while they were built or served.',
+        { stage: 'build' },
+      );
+      await builds?.enqueueBuild(userId, 'settings_changed').catch(() => {});
+      return { built: false, size: 0 };
+    }
     // The read path never builds cards: warm the card cache for the first two pages now, off the
     // request path, so opening the deck is one safety statement and a cache read (ADR 0063).
     // Best effort: a failure here only means the first open builds the cards itself.

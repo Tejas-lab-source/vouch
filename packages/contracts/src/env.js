@@ -677,6 +677,41 @@ export const EnvSchema = z
       .max(90)
       .default(7)
       .describe('A dismissed one-time privacy prompt asks again after this many days.'),
+    // Phase 24 (ADRs 0113 to 0120). The three flags default to false and stay false in
+    // production until the owner completes the checklist in docs/runbooks/discovery-clusters.md.
+    DISCOVERY_CLUSTERS_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `discovery.clusters.v1` flag (cluster switching, visiting).'),
+    DISCOVERY_COLLEGE_FILTER_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `discovery.college_filter.v1` flag (the Discover filter UI).'),
+    ONBOARDING_V2_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `onboarding.v2` flag (new sign-up UI, pending access, hub).'),
+    DISCOVERY_CLUSTER_MIN_ACTIVE: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100_000)
+      .default(30)
+      .describe('Active home profiles a cluster needs before others may choose it (D4).'),
+    DISCOVERY_CLUSTER_SWITCH_PER_DAY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000)
+      .default(10)
+      .describe('Discovery cluster changes allowed per student per 24 hours.'),
+    DISCOVERY_REBUILD_DEBOUNCE_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3600)
+      .default(30)
+      .describe('Delay that coalesces low-priority deck rebuilds after profile edits (ADR 0120).'),
     // Phase 23, Events (ADRs 0103 to 0112). Every number is tunable; none is a secret. The three
     // flags default to false and stay false in production until the owner completes the checklist.
     EVENTS_ENABLED: z

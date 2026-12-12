@@ -109,6 +109,24 @@ export function configRoute({ config, db, flags, apis, sections }) {
           config.PROFILE_PRIVACY_ENABLED ?? false,
         )
       : (config.PROFILE_PRIVACY_ENABLED ?? false),
+    // Phase 24 (ADRs 0113 to 0120): off unless a stored flag or the env default turns them on.
+    'discovery.clusters.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr(
+          'discovery.clusters.v1',
+          subject,
+          config.DISCOVERY_CLUSTERS_ENABLED ?? false,
+        )
+      : false,
+    'discovery.college_filter.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr(
+          'discovery.college_filter.v1',
+          subject,
+          config.DISCOVERY_COLLEGE_FILTER_ENABLED ?? false,
+        )
+      : false,
+    'onboarding.v2': flags.isEnabledOr
+      ? await flags.isEnabledOr('onboarding.v2', subject, config.ONBOARDING_V2_ENABLED ?? false)
+      : false,
     // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
     'recs.tracking': flags.isEnabledOr
       ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)

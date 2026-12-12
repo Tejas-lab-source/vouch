@@ -33,6 +33,7 @@ export const PUBLISHED_VIEWS = [
   'matching.like_backlog_v',
   'matching.likes_in_v',
   'matching.seen_v',
+  'platform.campus_clusters_v',
   'platform.colleges_v',
   'profiles.candidates_v',
   'profiles.gossip_names_v',

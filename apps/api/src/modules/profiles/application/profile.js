@@ -1,6 +1,7 @@
 // @ts-check
 import { checkProfileText } from '../domain/text.js';
 import {
+  discoverySettingsChanged,
   profileOnboarded,
   profileTextFlagged,
   PROMPTS_SECTION,
@@ -224,9 +225,46 @@ export function makeProfileUseCases(deps) {
           gender: input.gender ?? profile.gender,
           interestedIn: input.interestedIn ?? profile.interestedIn,
           bio: input.bio === undefined ? profile.bio : input.bio,
-          onlyMyCollege: input.onlyMyCollege ?? profile.onlyMyCollege ?? false,
           ...range,
         };
+        // Deprecated (Phase 24, ADR 0115): old clients send `onlyMyCollege`; it sets BOTH the
+        // college filter and the college visibility, and `true` brings a visitor back home.
+        if (input.onlyMyCollege !== undefined) {
+          /** @type {'my_college' | 'all_colleges'} */
+          const value = input.onlyMyCollege ? 'my_college' : 'all_colleges';
+          const cluster = value === 'my_college' ? null : (profile.discoveryClusterId ?? null);
+          /** @type {('discoveryCluster' | 'collegeFilter' | 'collegeVisibility')[]} */
+          const settingsChanged = [];
+          if (cluster !== (profile.discoveryClusterId ?? null))
+            settingsChanged.push('discoveryCluster');
+          if (value !== (profile.collegeFilter ?? 'all_colleges'))
+            settingsChanged.push('collegeFilter');
+          if (value !== (profile.collegeVisibility ?? 'all_colleges')) {
+            settingsChanged.push('collegeVisibility');
+          }
+          if (settingsChanged.length > 0) {
+            const at = clock.now();
+            const version = await scope.stores.profiles.setDiscoverySettings(
+              userId,
+              { discoveryClusterId: cluster, collegeFilter: value, collegeVisibility: value },
+              at,
+            );
+            await scope.emit(discoverySettingsChanged, {
+              userId,
+              version,
+              changed: settingsChanged,
+              changedAt: at.toISOString(),
+            });
+            Object.assign(next, {
+              discoveryClusterId: cluster,
+              collegeFilter: value,
+              collegeVisibility: value,
+              discoverySettingsVersion: version,
+            });
+            changed.push(...settingsChanged);
+          }
+          next.onlyMyCollege = input.onlyMyCollege;
+        }
         // --- Profile v2 (ADR 0049) ---
         if (input.lookingFor !== undefined) {
           next.lookingFor = input.lookingFor;
@@ -434,6 +472,17 @@ export function makeProfileUseCases(deps) {
     },
   );
 
+  // Phase 24 (ADR 0118): the one-time "you're live" screen was seen; never shown again.
+  const markActivationSeen = useCase(
+    'profiles.markActivationSeen',
+    async (/** @type {unknown} */ _input, ctx) => {
+      const userId = /** @type {string} */ (ctx.actor?.userId);
+      await ensureProfile(userId);
+      await uow.run(({ stores }) => stores.profiles.markActivationSeen(userId, clock.now()));
+      return /** @type {const} */ ({ seen: true });
+    },
+  );
+
   const deleteMyPhoto = useCase(
     'profiles.deleteMyPhoto',
     /** @param {{ id: string }} input */
@@ -507,6 +556,7 @@ export function makeProfileUseCases(deps) {
     deleteSection,
     saveOnboardingStep,
     completeOnboarding,
+    markActivationSeen,
     deleteMyPhoto,
   };
 }

@@ -30,6 +30,7 @@ export function discoveryEventHandlers(consumers, interactions, taste, experimen
       },
     ],
     ['profile.updated.v1', async (payload) => void (await consumers.onProfileUpdated(payload))],
+    ['discovery.settings_changed.v1', (payload) => consumers.onSettingsChanged(payload)],
     ['photo.approved.v1', (payload) => consumers.onPhotoApproved(payload)],
     ['profile.onboarded.v1', (payload) => consumers.onProfileOnboarded(payload)],
     [
