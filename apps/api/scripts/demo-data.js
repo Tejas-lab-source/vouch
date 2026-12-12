@@ -693,6 +693,25 @@ const storageEnv = z.object({
   R2_BUCKET: z.string().min(1),
 });
 
+export const PRODUCTION_OVERRIDE_FLAG = '--i-know-this-is-production';
+
+/**
+ * Demo rows must never be added to production, and removing them there needs a deliberate
+ * flag (the owner runs `pnpm --filter @vouch/api demo:remove -- --i-know-this-is-production`).
+ * Returns an error message when the run must stop, or `null` when it may go ahead.
+ * @param {string | undefined} command
+ * @param {{ NODE_ENV?: string }} env
+ * @param {readonly string[]} args
+ */
+export function productionGuard(command, env, args) {
+  if (env.NODE_ENV !== 'production') return null;
+  if (command === 'remove' && args.includes(PRODUCTION_OVERRIDE_FLAG)) return null;
+  if (command === 'remove') {
+    return `refusing to run against production (NODE_ENV=production); pass ${PRODUCTION_OVERRIDE_FLAG} to remove demo rows`;
+  }
+  return 'refusing to add demo data to production (NODE_ENV=production); only remove is allowed there';
+}
+
 /**
  * CLI: `node scripts/demo-data.js add|remove`. `DEMO_VIEWER_ID` picks the member to build
  * around (default: the earliest member). `add` also needs the R2_* storage settings.
@@ -702,6 +721,8 @@ async function main() {
   if (command !== 'add' && command !== 'remove') {
     throw new Error('usage: node scripts/demo-data.js add|remove');
   }
+  const refusal = productionGuard(command, process.env, process.argv.slice(3));
+  if (refusal) throw new Error(refusal);
   const { DATABASE_URL } = baseEnv.parse(process.env);
   const sql = postgres(DATABASE_URL, { max: 1, connect_timeout: 15, onnotice: () => {} });
   const out = (/** @type {string} */ line) => process.stdout.write(`${line}\n`);

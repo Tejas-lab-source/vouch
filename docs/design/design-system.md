@@ -11,47 +11,54 @@ the web CSS variables (`@vouch/ui-web/styles.css`), the native theme (`@vouch/ui
 
 ## Colours
 
-**Evening campus** (owner decision, December 2026): the night-purple, gold-lights and pink look
-of the landing page, carried into the app. It replaces the earlier red palette.
+**Evening campus — one night theme** (owner decision, December 2026): the night-purple,
+gold-lights and pink look of the landing page, carried into the app. There is a single theme,
+`night`, in `packages/ui-tokens/src/index.js`; `light` and `dark` are deprecated aliases of the
+same object, and the web `:root` always sets `color-scheme: dark`. There is no light mode and
+no theme switch. The earlier red `#D62828` palette is gone and must not come back.
 
-| Role       | Light     | Dark      |
-| ---------- | --------- | --------- |
-| Primary    | `#DB2777` | `#DB2777` |
-| Secondary  | `#FCE7F1` | `#3A1F4F` |
-| Background | `#FAF6FF` | `#1A0F35` |
-| Surface    | `#FFFFFF` | `#261848` |
-| Text       | `#1E1436` | `#FFFFFF` |
-| Muted text | `#665C80` | `#B9AEDB` |
-| Success    | `#16A34A` | `#22C55E` |
-| Error      | `#DC2626` | `#DC2626` |
+| Role          | Token            | Value     |
+| ------------- | ---------------- | --------- |
+| Primary       | `primary`        | `#DB2777` |
+| Pressed       | `primaryPressed` | `#B51A5B` |
+| Pink text     | `primaryText`    | `#FF85B3` |
+| Gold accent   | `accent`         | `#FFC447` |
+| Background    | `background`     | `#1A0F35` |
+| Surface       | `surface`        | `#241446` |
+| Muted surface | `surfaceMuted`   | `#2F1F56` |
+| Secondary     | `secondary`      | `#33205C` |
+| Text          | `text`           | `#FFFFFF` |
+| Muted text    | `textMuted`      | `#B9AEDB` |
+| Success       | `success`        | `#22C55E` |
+| Error         | `danger`         | `#DC2626` |
+| Focus ring    | `focus`          | `#FFC447` |
 
-Dark mode is the night sky of the landing page; light mode is a soft lavender day version. Gold
-(`#FFC447`) is the dark theme's focus ring and warning colour.
+Fonts: Poppins for headings and the wordmark, Inter for body text.
 
 ### Accessibility (WCAG 2.2 AA)
 
 `CONTRAST_PAIRS` in the tokens lists every text/background pair the components use, and a test
-checks each in both themes (4.5:1 for text, 3:1 for outlines, icons and focus rings).
+checks each on the night theme (4.5:1 for text, 3:1 for outlines, icons and focus rings).
 
 - The landing page's bright pink `#FF4D8D` gives white text only 3.14:1, so filled buttons use
   `#DB2777` (4.6:1). Pressed is `#B51A5B`.
-- Pink **text** uses `primaryText`: `#C2185B` on light backgrounds, `#FF85B3` on the night
-  backgrounds.
-- Input outlines (`border`) are the only edge of a field, so they keep 3:1: `#8A80A3` /
-  `#7A6E9E`. Cards and dividers use the subtle `borderSubtle`.
-- Focus rings: violet `#7C3AED` in light mode, gold `#FFC447` in dark mode.
+- Pink **text** uses `primaryText` `#FF85B3` on the night backgrounds.
+- Input outlines (`border` `#7A6E9E`) are the only edge of a field, so they keep 3:1. Cards and
+  dividers use the subtle `borderSubtle` `#3A2A66`.
+- Focus rings are gold `#FFC447`.
 
 ### Supporting colours
 
-| Token                         | Light                 | Dark                  | Use                           |
-| ----------------------------- | --------------------- | --------------------- | ----------------------------- |
-| `successSoft` / `successText` | `#DCFCE7` / `#11813B` | `#123326` / `#4ADE80` | Verified badge                |
-| `warningSoft` / `warningText` | `#FEF3C7` / `#92400E` | `#3A2A12` / `#FFC447` | "Pending review" badge        |
-| `dangerSoft` / `dangerText`   | `#FEE2E2` / `#CA2121` | `#3D1A33` / `#FF8A8A` | "Rejected" badge, errors      |
-| `surfaceMuted`                | `#F1EAFB`             | `#2F1F56`             | Skeletons, photo placeholders |
-| `borderSubtle`                | `#E6DDF3`             | `#33245E`             | Card and list dividers        |
-| `primaryDisabled`             | `#F2B3CD`             | `#5A2A4F`             | Disabled primary              |
-| `celebrateFrom` / `To`        | `#5B2391` / `#1A0F35` | same                  | "It's a match" gradient       |
+| Token                         | Value                 | Use                           |
+| ----------------------------- | --------------------- | ----------------------------- |
+| `successSoft` / `successText` | `#123326` / `#4ADE80` | Verified badge                |
+| `warningSoft` / `warningText` | `#3A2A12` / `#FFC447` | "Pending review" badge        |
+| `dangerSoft` / `dangerText`   | `#3D1A33` / `#FF8A8A` | "Rejected" badge, errors      |
+| `surfaceMuted`                | `#2F1F56`             | Skeletons, photo placeholders |
+| `borderSubtle`                | `#3A2A66`             | Card and list dividers        |
+| `primaryDisabled`             | `#5A2A4F`             | Disabled primary              |
+| `celebrateFrom` / `To`        | `#5B2391` / `#1A0F35` | "It's a match" gradient       |
+| `primaryTo`                   | `#C81E68`             | End of the pink button glow   |
 
 ## Typography
 

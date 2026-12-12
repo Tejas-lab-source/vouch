@@ -22116,6 +22116,7 @@
         "UNAUTHENTICATED",
         "ACCOUNT_BANNED",
         "FEATURE_DISABLED",
+        "FORBIDDEN",
         "NOT_FOUND",
         "APP_VERSION_UNSUPPORTED",
         "RATE_LIMITED",

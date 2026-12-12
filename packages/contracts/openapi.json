@@ -31930,7 +31930,7 @@
     "/v1/clubs/{id}/mute": {
       "post": {
         "operationId": "muteClub",
-        "summary": "Phase 15B: \"Hide this club\" from my feed.",
+        "summary": "Phase 15B: \"Hide this club\" from my feed. The official club cannot be hidden.",
         "tags": [
           "clubs"
         ],
@@ -31947,6 +31947,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FORBIDDEN",
           "NOT_FOUND",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
@@ -31986,7 +31987,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Phase 15B: \"Hide this club\" from my feed.",
+            "description": "Phase 15B: \"Hide this club\" from my feed. The official club cannot be hidden.",
             "content": {
               "application/json": {
                 "schema": {
@@ -32025,7 +32026,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {

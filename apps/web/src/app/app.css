@@ -865,11 +865,14 @@ h2.w-title {
 .w-feed__category {
   min-width: 180px;
 }
+/* One segmented control: used with __item/--on (feed, club, gossip) and __option (discover). */
 .w-segmented {
   display: inline-flex;
   flex-wrap: wrap;
+  justify-self: start;
   gap: var(--space-1);
-  padding: var(--space-1);
+  padding: 2px;
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-pill);
   background: var(--color-surface-muted);
 }
@@ -1391,14 +1394,6 @@ h2.w-title {
 .w-segmented__label {
   font-size: var(--type-label-size);
   font-weight: var(--type-label-weight);
-}
-.w-segmented {
-  display: inline-flex;
-  justify-self: start;
-  padding: 2px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-muted);
 }
 .w-segmented__option {
   min-height: var(--touch-target);

@@ -526,10 +526,10 @@ export const muteClub = defineEndpoint({
   method: 'POST',
   path: '/v1/clubs/{id}/mute',
   auth: 'user',
-  summary: 'Phase 15B: "Hide this club" from my feed.',
+  summary: 'Phase 15B: "Hide this club" from my feed. The official club cannot be hidden.',
   params: z.strictObject({ id: Uuidv7 }),
   response: { status: 200, schema: Muted },
-  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+  errors: ['NOT_FOUND', 'FORBIDDEN', 'RATE_LIMITED', 'FEATURE_DISABLED'],
 });
 
 export const unmuteClub = defineEndpoint({

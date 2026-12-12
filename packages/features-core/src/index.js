@@ -265,6 +265,8 @@ export {
   GOSSIP_REPORT_REASONS,
   gossipErrorKind,
   gossipKeys,
+  GOSSIP_HOLDING_KEYS,
+  replaceGossipPost,
   useCreateGossipPost,
   useDeleteGossipPost,
   useGossipComposer,

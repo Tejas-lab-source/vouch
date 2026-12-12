@@ -1806,7 +1806,7 @@ export const markInterested = (client, input) =>
   client.call(ENDPOINTS.markInterested, /** @type {CallInput} */ (input));
 
 /**
- * POST /v1/clubs/{id}/mute — Phase 15B: "Hide this club" from my feed.
+ * POST /v1/clubs/{id}/mute — Phase 15B: "Hide this club" from my feed. The official club cannot be hidden.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').muteClub.params>, signal?: AbortSignal }} input
  * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').muteClub.response.schema>>}

@@ -32,6 +32,15 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
 | 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
 | 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
+| 25  | Feed redesign, Instagram-style (flag off)                                         | In progress | 2026-12-12 (single run)  | —                          | phases/PHASE-25.md                                   |
+
+## Phase 25 run (owner, 2026-12-12)
+
+**Instruction:** "PHASE 25 — FEED REDESIGN", one continuous run: decisions F1–F12, the plan and the ADRs are approved; the safer or more private choice wins and is recorded as an assumption; stop only when everything is built, tested, pushed with CI green and the pull request "Phase 25: Feed redesign (flag off)" is open (not merged), or at the usage limit with `docs/phases/PHASE-25-HANDOFF.md`. Branch `claude/phase-25-feed-redesign` from origin/main (`4e38212`).
+
+### Phase 25 stage log
+
+- **Stage 0:** demo-data production guard, official club cannot be hidden, gossip reaction cache fix, one `.w-segmented`, design-system colours; plan `phases/PHASE-25.md`, ADRs 0122–0128.
 
 ## Phase 24 run (owner, 2026-12-12)
 

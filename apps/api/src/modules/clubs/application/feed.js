@@ -354,6 +354,8 @@ export function makeFeed(deps, common, posts) {
         const me = await viewer(ctx);
         const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
         if (!club || (on && !visible(club))) throw new ServiceError('NOT_FOUND');
+        // The official Vouch club carries safety and product news; it cannot be hidden.
+        if (on && club.official) throw new ServiceError('FORBIDDEN');
         await uow.run(async (/** @type {any} */ { stores }) => {
           if (on) await stores.mutes.add(me.id, club.id, clock.now());
           else await stores.mutes.remove(me.id, club.id);
