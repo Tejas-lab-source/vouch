@@ -66,6 +66,7 @@ export function makeClubConsumers(deps, access, hooks = {}) {
         status,
         key400: status === 'approved' ? payload.keys.w400 : null,
         key1080: status === 'approved' ? payload.keys.w1080 : null,
+        meta: status === 'approved' ? (payload.meta ?? null) : null,
         at: clock.now(),
       };
       await scope.stores.images.record(image);

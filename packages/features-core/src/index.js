@@ -67,7 +67,23 @@ export {
   useReportContent,
   useRequestClubAccess,
   useSavedEvents,
+  patchPostIn,
 } from './clubs/index.js';
+export {
+  FEED_V2_FLAG,
+  NEW_POSTS_POLL_MS,
+  feedTabs,
+  feedV2Keys,
+  setFollowingIn,
+  useFeedHighlights,
+  useFeedV2,
+  useFeedV2Enabled,
+  useFollowClub,
+  useFollowedClubs,
+  useLikePost,
+  useNewPostsCheck,
+  useSavePost,
+} from './clubs/feed-v2.js';
 export {
   BATCH_MAX,
   createSignalBuffer,

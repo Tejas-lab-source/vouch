@@ -11,6 +11,8 @@
 export function createGossipApi(handlers) {
   return {
     feedItems: handlers.feedItems,
+    // Phase 25 (ADR 0122): the Gossip tab of the unified feed is the `GET /v1/gossip` list.
+    list: handlers.listGossip,
     moderateText: handlers.moderateText,
     lawfulExport: handlers.lawfulExport,
     admin: {

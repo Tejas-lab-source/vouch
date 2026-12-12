@@ -201,27 +201,45 @@ export function useMutedClubs() {
 // --- my actions -------------------------------------------------------------------------------
 
 /**
- * Updates one post wherever it is cached (feed pages, club pages, saved, the post itself).
+ * Replaces one club post wherever it sits in a cached value (feed v1 pages, feed v2 items and
+ * highlights, club pages, saved, the post itself). Pure: returns the same value when nothing
+ * changed.
+ * @param {unknown} data @param {string} postId @param {(post: any) => any} change
+ * @returns {unknown}
+ */
+export function patchPostIn(data, postId, change) {
+  if (Array.isArray(data)) {
+    let changed = false;
+    const next = data.map((item) => {
+      const value = patchPostIn(item, postId, change);
+      if (value !== item) changed = true;
+      return value;
+    });
+    return changed ? next : data;
+  }
+  if (data && typeof data === 'object') {
+    const record = /** @type {Record<string, unknown>} */ (data);
+    if (record.postId === postId && 'club' in record) return change(record);
+    let changed = false;
+    const entries = Object.entries(record).map(([key, value]) => {
+      const replaced = patchPostIn(value, postId, change);
+      if (replaced !== value) changed = true;
+      return /** @type {[string, unknown]} */ ([key, replaced]);
+    });
+    return changed ? Object.fromEntries(entries) : data;
+  }
+  return data;
+}
+
+/**
+ * Updates one post wherever it is cached.
  * @param {import('@tanstack/react-query').QueryClient} queryClient @param {string} postId
  * @param {(post: any) => any} change
  */
-function patchPost(queryClient, postId, change) {
-  /** @param {any} post */
-  const apply = (post) => (post?.postId === postId ? change(post) : post);
-  queryClient.setQueriesData({ queryKey: clubKeys.all }, (/** @type {any} */ data) => {
-    if (!data) return data;
-    if (data.pages) {
-      return {
-        ...data,
-        pages: data.pages.map((/** @type {any} */ page) => ({
-          ...page,
-          ...(page.pinned ? { pinned: page.pinned.map(apply) } : {}),
-          ...(page.items ? { items: page.items.map(apply) } : {}),
-        })),
-      };
-    }
-    return apply(data);
-  });
+export function patchPost(queryClient, postId, change) {
+  queryClient.setQueriesData({ queryKey: clubKeys.all }, (data) =>
+    patchPostIn(data, postId, change),
+  );
 }
 
 /** "Interested" (events) or save (updates), applied at once and rolled back on failure. */

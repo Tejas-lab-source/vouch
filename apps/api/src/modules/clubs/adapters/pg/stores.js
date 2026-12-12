@@ -287,10 +287,11 @@ export function createClubsStores(tx) {
     },
 
     images: {
-      /** @param {{ uploadId: string, purpose: string, status: string, key400?: string | null, key1080?: string | null, at: Date }} i */
+      /** @param {{ uploadId: string, purpose: string, status: string, key400?: string | null, key1080?: string | null, meta?: any, at: Date }} i */
       record: async (i) => {
-        await tx`INSERT INTO clubs.approved_images (upload_id, purpose, status, key400, key1080, at)
-          VALUES (${i.uploadId}, ${i.purpose}, ${i.status}, ${i.key400 ?? null}, ${i.key1080 ?? null}, ${i.at})
+        await tx`INSERT INTO clubs.approved_images (upload_id, purpose, status, key400, key1080, meta, at)
+          VALUES (${i.uploadId}, ${i.purpose}, ${i.status}, ${i.key400 ?? null}, ${i.key1080 ?? null},
+            ${i.meta ? tx.json(i.meta) : null}, ${i.at})
           ON CONFLICT (upload_id) DO NOTHING`;
       },
       /** @param {readonly string[]} uploadIds */
@@ -494,13 +495,13 @@ export function createClubsStores(tx) {
           await tx`SELECT pg_advisory_xact_lock(hashtextextended(${'clubs.image:' + id}, 0))`;
         }
       },
-      /** @param {string} postId @param {readonly { uploadId: string, status: string, key400?: string | null, key1080?: string | null }[]} images */
+      /** @param {string} postId @param {readonly { uploadId: string, status: string, key400?: string | null, key1080?: string | null, meta?: any }[]} images */
       replace: async (postId, images) => {
         await tx`DELETE FROM clubs.post_images WHERE post_id = ${postId}`;
         for (const [position, i] of images.entries()) {
-          await tx`INSERT INTO clubs.post_images (post_id, position, upload_id, status, key400, key1080)
+          await tx`INSERT INTO clubs.post_images (post_id, position, upload_id, status, key400, key1080, meta)
             VALUES (${postId}, ${position}, ${i.uploadId}, ${i.status}, ${i.key400 ?? null},
-              ${i.key1080 ?? null})`;
+              ${i.key1080 ?? null}, ${i.meta ? tx.json(i.meta) : null})`;
         }
       },
       /** @param {readonly string[]} postIds */
@@ -511,10 +512,11 @@ export function createClubsStores(tx) {
               await tx`SELECT * FROM clubs.post_images WHERE post_id = ANY(${postIds})
                 ORDER BY post_id, position`
             ),
-      /** @param {string} uploadId @param {{ status: string, key400: string | null, key1080: string | null }} r */
+      /** @param {string} uploadId @param {{ status: string, key400: string | null, key1080: string | null, meta?: any }} r */
       resolve: async (uploadId, r) => {
         await tx`UPDATE clubs.post_images SET status = ${r.status}, key400 = ${r.key400},
-          key1080 = ${r.key1080} WHERE upload_id = ${uploadId}`;
+          key1080 = ${r.key1080}, meta = ${r.meta ? tx.json(r.meta) : null}
+          WHERE upload_id = ${uploadId}`;
       },
       /** @param {string} postId @param {readonly string[]} uploadIds @param {Date | null} at */
       setDisabled: async (postId, uploadIds, at) => {
@@ -630,6 +632,47 @@ export function createClubsStores(tx) {
             ORDER BY p.published_at DESC, p.id DESC LIMIT ${q.limit}`
         );
       },
+      /**
+       * Phase 25 (ADR 0122): the club posts that can be ranked for me as of `asOf` — updates
+       * published within `sinceDays`, and events not ended — newest first, at most `limit`.
+       * @param {{ collegeId: string, userId: string, asOf: Date, since: Date, exclude: readonly string[], kind: 'event' | null, limit: number }} q
+       */
+      candidates: async (q) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.*, c.official AS club_official, c.demo AS club_demo FROM clubs.posts p
+            JOIN clubs.clubs c ON c.id = p.club_id
+            WHERE p.status = 'published' AND p.disabled_at IS NULL
+              AND p.hidden_at IS NULL AND p.deleted_at IS NULL
+              AND p.published_at <= ${q.asOf}
+              AND (${q.kind}::text IS NULL OR p.kind = ${q.kind}::text)
+              AND ((p.kind = 'update' AND p.published_at >= ${q.since})
+                OR (p.kind = 'event' AND COALESCE(p.ends_at, p.starts_at) >= ${q.asOf}))
+              AND (p.audience = 'all' OR p.college_id = ${q.collegeId})
+              AND c.status = 'active' AND c.disabled_at IS NULL
+              AND NOT (p.id = ANY(${q.exclude}::uuid[]))
+              AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${q.userId}
+                AND m.club_id = p.club_id)
+            ORDER BY p.published_at DESC, p.id DESC LIMIT ${q.limit}`
+        ),
+      /**
+       * Phase 25 (ADR 0124): clubs to suggest — active, not official, not demo, not muted or
+       * followed by me; my college first, then the most recently active.
+       * @param {{ collegeId: string, userId: string, limit: number }} q
+       */
+      suggestions: async (q) =>
+        /** @type {any[]} */ (
+          await tx`SELECT c.*, (SELECT max(p.published_at) FROM clubs.posts p
+                WHERE p.club_id = c.id AND p.status = 'published' AND p.deleted_at IS NULL
+                  AND p.hidden_at IS NULL AND p.disabled_at IS NULL) AS last_post_at
+            FROM clubs.clubs c
+            WHERE c.status = 'active' AND c.disabled_at IS NULL AND NOT c.official AND NOT c.demo
+              AND c.college_id = ${q.collegeId}
+              AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${q.userId}
+                AND m.club_id = c.id)
+              AND NOT EXISTS (SELECT 1 FROM clubs.follows f WHERE f.user_id = ${q.userId}
+                AND f.club_id = c.id)
+            ORDER BY last_post_at DESC NULLS LAST, c.name, c.id LIMIT ${q.limit}`
+        ),
       /** The post ids in `postIds` that are pinned. @param {readonly string[]} postIds */
       pinnedOf: async (postIds) =>
         postIds.length === 0
@@ -665,18 +708,28 @@ export function createClubsStores(tx) {
               await tx`SELECT post_id FROM clubs.interests
                 WHERE user_id = ${userId} AND post_id = ANY(${postIds})`
             ),
-      /** My saved posts that are still visible, newest first. @param {{ userId: string, collegeId: string, after: { at: Date, id: string } | null, limit: number }} q */
+      /**
+       * My saved posts that are still visible, newest first: "Interested" marks and saves
+       * (Phase 25, ADR 0128) together, each post once.
+       * @param {{ userId: string, collegeId: string, after: { at: Date, id: string } | null, limit: number }} q
+       */
       saved: async ({ userId, collegeId, after, limit }) =>
         /** @type {any[]} */ (
-          await tx`SELECT p.*, i.created_at AS saved_at FROM clubs.interests i
+          await tx`WITH marks AS (
+              SELECT post_id, max(created_at) AS saved_at FROM (
+                SELECT post_id, created_at FROM clubs.interests WHERE user_id = ${userId}
+                UNION ALL
+                SELECT post_id, created_at FROM clubs.post_saves WHERE user_id = ${userId}
+              ) m GROUP BY post_id)
+            SELECT p.*, i.saved_at FROM marks i
             JOIN clubs.posts p ON p.id = i.post_id JOIN clubs.clubs c ON c.id = p.club_id
-            WHERE i.user_id = ${userId} AND p.status = 'published' AND p.disabled_at IS NULL
+            WHERE p.status = 'published' AND p.disabled_at IS NULL
               AND p.hidden_at IS NULL AND p.deleted_at IS NULL
               AND (p.audience = 'all' OR p.college_id = ${collegeId})
               AND c.status = 'active' AND c.disabled_at IS NULL
               AND (${after?.at ?? null}::timestamptz IS NULL
-                OR (i.created_at, p.id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
-            ORDER BY i.created_at DESC, p.id DESC LIMIT ${limit}`
+                OR (i.saved_at, p.id) < (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY i.saved_at DESC, p.id DESC LIMIT ${limit}`
         ),
       /** @param {string} userId */
       ofUser: async (userId) =>
@@ -693,6 +746,120 @@ export function createClubsStores(tx) {
           await tx`UPDATE clubs.posts SET interest_count = GREATEST(interest_count - 1, 0)
             WHERE id = ${postId}`;
         }
+      },
+    },
+
+    // --- Phase 25: likes, saves, follows (ADRs 0123, 0124, 0128) -----------------------------
+    likes: {
+      /** @param {string} postId @param {string} userId @param {Date} at */
+      add: async (postId, userId, at) => {
+        const added = await tx`INSERT INTO clubs.post_likes (post_id, user_id, created_at)
+          VALUES (${postId}, ${userId}, ${at}) ON CONFLICT DO NOTHING`;
+        if (added.count === 1) {
+          await tx`UPDATE clubs.posts SET like_count = like_count + 1 WHERE id = ${postId}`;
+        }
+      },
+      /** @param {string} postId @param {string} userId */
+      remove: async (postId, userId) => {
+        const removed =
+          await tx`DELETE FROM clubs.post_likes WHERE post_id = ${postId} AND user_id = ${userId}`;
+        if (removed.count === 1) {
+          await tx`UPDATE clubs.posts SET like_count = GREATEST(like_count - 1, 0)
+            WHERE id = ${postId}`;
+        }
+      },
+      /** Which of these posts I liked. @param {string} userId @param {readonly string[]} postIds */
+      mine: async (userId, postIds) =>
+        postIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT post_id FROM clubs.post_likes
+                WHERE user_id = ${userId} AND post_id = ANY(${postIds})`
+            ),
+      /** @param {string} userId */
+      ofUser: async (userId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT post_id, created_at FROM clubs.post_likes WHERE user_id = ${userId}
+            ORDER BY created_at`
+        ),
+      /** @param {string} userId */
+      erase: async (userId) => {
+        const gone = /** @type {any[]} */ (
+          await tx`DELETE FROM clubs.post_likes WHERE user_id = ${userId} RETURNING post_id`
+        );
+        for (const { postId } of gone) {
+          await tx`UPDATE clubs.posts SET like_count = GREATEST(like_count - 1, 0)
+            WHERE id = ${postId}`;
+        }
+      },
+    },
+
+    saves: {
+      /** @param {string} postId @param {string} userId @param {Date} at */
+      add: async (postId, userId, at) => {
+        await tx`INSERT INTO clubs.post_saves (post_id, user_id, created_at)
+          VALUES (${postId}, ${userId}, ${at}) ON CONFLICT DO NOTHING`;
+      },
+      /** @param {string} postId @param {string} userId */
+      remove: async (postId, userId) => {
+        await tx`DELETE FROM clubs.post_saves WHERE post_id = ${postId} AND user_id = ${userId}`;
+      },
+      /** @param {string} userId @param {readonly string[]} postIds */
+      mine: async (userId, postIds) =>
+        postIds.length === 0
+          ? []
+          : /** @type {any[]} */ (
+              await tx`SELECT post_id FROM clubs.post_saves
+                WHERE user_id = ${userId} AND post_id = ANY(${postIds})`
+            ),
+      /** @param {string} userId */
+      ofUser: async (userId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT post_id, created_at FROM clubs.post_saves WHERE user_id = ${userId}
+            ORDER BY created_at`
+        ),
+      /** @param {string} userId */
+      erase: async (userId) => {
+        await tx`DELETE FROM clubs.post_saves WHERE user_id = ${userId}`;
+      },
+    },
+
+    follows: {
+      /** @param {string} userId @param {string} clubId @param {Date} at */
+      add: async (userId, clubId, at) => {
+        await tx`INSERT INTO clubs.follows (club_id, user_id, created_at)
+          VALUES (${clubId}, ${userId}, ${at}) ON CONFLICT DO NOTHING`;
+      },
+      /** @param {string} userId @param {string} clubId */
+      remove: async (userId, clubId) => {
+        await tx`DELETE FROM clubs.follows WHERE club_id = ${clubId} AND user_id = ${userId}`;
+      },
+      /** @param {string} userId @param {string} clubId */
+      has: async (userId, clubId) =>
+        (await tx`SELECT 1 FROM clubs.follows WHERE club_id = ${clubId} AND user_id = ${userId}`)
+          .length > 0,
+      /** The ids of the clubs I follow. @param {string} userId */
+      clubIdsOf: async (userId) =>
+        /** @type {string[]} */ (
+          (await tx`SELECT club_id FROM clubs.follows WHERE user_id = ${userId}`).map(
+            (/** @type {any} */ r) => r.clubId,
+          )
+        ),
+      /** @param {string} clubId */
+      count: async (clubId) =>
+        Number(
+          (await tx`SELECT count(*)::int AS n FROM clubs.follows WHERE club_id = ${clubId}`)[0]
+            ?.n ?? 0,
+        ),
+      /** My follows, newest first. @param {string} userId */
+      ofUser: async (userId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT club_id, created_at FROM clubs.follows WHERE user_id = ${userId}
+            ORDER BY created_at DESC, club_id`
+        ),
+      /** @param {string} userId */
+      erase: async (userId) => {
+        await tx`DELETE FROM clubs.follows WHERE user_id = ${userId}`;
       },
     },
 

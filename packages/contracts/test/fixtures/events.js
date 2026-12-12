@@ -28,7 +28,7 @@ const pageQuery = {
 };
 
 const COST = { kind: 'at_venue', amountInr: 200 };
-const CARD = {
+export const CARD = {
   eventId: s.ID,
   title: 'Chai at the corner',
   category: 'chai_meetup',
@@ -47,6 +47,8 @@ const CARD = {
   capacity: 10,
   full: false,
   coverUrl: null,
+  cover: null,
+  audience: 'all',
   mine: false,
   join: null,
   clubEvent: false,

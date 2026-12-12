@@ -173,6 +173,15 @@ export function makeProcessing(deps) {
     return outcome === 'recorded' ? 'review' : 'finished';
   }
 
+  /** @param {Buffer} buffer */
+  async function describe(buffer) {
+    try {
+      return (await images.describe?.(buffer)) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Writes the public variants, then records the approval and emits `photo.approved.v1`. If
    * the upload was released meanwhile, everything written is deleted.
@@ -198,6 +207,8 @@ export function makeProcessing(deps) {
       });
     }
 
+    // Size and dominant colour for feed placeholders (ADR 0127); never blocks an approval.
+    const meta = purpose === 'profile_photo' ? null : await describe(bytes('w1080'));
     const at = clock.now();
     const outcome = await finish(
       uploadId,
@@ -210,6 +221,7 @@ export function makeProcessing(deps) {
           keys: published,
           approvedAt: at.toISOString(),
           ...purposeField(row),
+          ...(meta ? { meta } : {}),
         });
         await recordAudit(emit, trail, {
           action: 'photo.approve',

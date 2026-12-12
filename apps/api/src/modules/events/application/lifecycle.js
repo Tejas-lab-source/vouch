@@ -138,7 +138,8 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
       await stores.covers.lock(payload.uploadId);
       const key400 = status === 'approved' ? payload.keys?.w400 : null;
       const key1080 = status === 'approved' ? payload.keys?.w1080 : null;
-      await stores.covers.record({ uploadId: payload.uploadId, status, key400, key1080, at });
+      const meta = status === 'approved' ? (payload.meta ?? null) : null;
+      await stores.covers.record({ uploadId: payload.uploadId, status, key400, key1080, meta, at });
       for (const e of await stores.covers.eventsUsing(payload.uploadId)) {
         const waiting = e.status === 'pending_moderation' && e.afterCover !== null;
         if (status === 'approved') {
@@ -146,6 +147,7 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
           await stores.events.update(e.id, {
             coverKey400: key400,
             coverKey1080: key1080,
+            coverMeta: meta,
             ...(waiting
               ? {
                   status: next,
@@ -170,6 +172,7 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
             coverUploadId: null,
             coverKey400: null,
             coverKey1080: null,
+            coverMeta: null,
             reviewNote: COVER_REJECTED_NOTE,
             ...(waiting ? { status: 'changes_requested', afterCover: null } : {}),
             updatedAt: at,
@@ -230,28 +233,43 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
    */
   async function feedItems(viewerId) {
     if (settings.feedPerPage <= 0) return [];
+    return (await feedPage(viewerId, { max: settings.feedPerPage })).cards;
+  }
+
+  /**
+   * Phase 25 (ADR 0122): a page of the same eligible event cards, soonest first after a
+   * (startsAt, id) position, for the unified feed. `more` says whether later events may exist.
+   * Never an address; the same tiers, college, city, women-only, block, ban and hide rules.
+   * @param {string} viewerId
+   * @param {{ after?: { at: Date, id: string } | null, until?: Date, from?: Date, max: number }} options
+   */
+  async function feedPage(viewerId, options) {
+    const none = { cards: /** @type {any[]} */ ([]), more: false };
+    if (options.max <= 0) return none;
     try {
       const user = await deps.identity.getUser(viewerId);
-      if (!user || user.status !== 'active') return [];
+      if (!user || user.status !== 'active') return none;
       const f = await common.flagsFor(user);
-      if (!f.v1) return [];
+      if (!f.v1) return none;
       const viewer = { ...user, flags: f };
       const prefs = await read((/** @type {any} */ s) => s.settings.find(viewerId));
-      if (prefs?.hideFromFeed) return [];
+      if (prefs?.hideFromFeed) return none;
       const now = clock.now();
       const city = (
         await read((/** @type {any} */ s) => s.views.cityOfCollege([user.collegeId]))
       ).get(user.collegeId);
       const woman = await common.isWoman(viewerId);
+      const fetch = options.max * 4;
       const rows = await read((/** @type {any} */ s) =>
         s.events.feedCandidates({
-          now,
-          until: new Date(now.getTime() + 14 * DAY_MS),
+          now: options.from && options.from > now ? options.from : now,
+          until: options.until ?? new Date(now.getTime() + 14 * DAY_MS),
           tiers: common.tiersOn(viewer),
           collegeId: user.collegeId,
           city: city ?? undefined,
           womenOk: woman,
-          limit: settings.feedPerPage * 4,
+          after: options.after ?? null,
+          limit: fetch,
         }),
       );
       const hostIds = [...new Set(rows.map((/** @type {any} */ r) => r.hostId))];
@@ -262,11 +280,11 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
       const hidden = new Set([...blocked, ...banned]);
       const shown = rows
         .filter((/** @type {any} */ r) => !hidden.has(r.hostId) && r.hostId !== viewerId)
-        .slice(0, settings.feedPerPage);
-      return common.cardsOf(viewer, shown);
+        .slice(0, options.max);
+      return { cards: await common.cardsOf(viewer, shown), more: rows.length === fetch };
     } catch (err) {
       logger.warn({ err: /** @type {any} */ (err)?.name }, 'events feed unavailable');
-      return [];
+      return none;
     }
   }
 
@@ -329,7 +347,7 @@ export function makeLifecycle(deps, common, events, joins, ratings) {
     };
   }
 
-  return { tick, consumers, feedItems, exportFor, cancelHostedEvents, approvedAndHost };
+  return { tick, consumers, feedItems, feedPage, exportFor, cancelHostedEvents, approvedAndHost };
 }
 
 export { ServiceError };

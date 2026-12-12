@@ -212,9 +212,13 @@ export function makeLifecycle(deps, gossip, staff) {
    * live at least the delay ago, ranked by unique reactors damped by age, capped. Empty when
    * the flag is off, the viewer hid Gossip or is restricted. No author appears.
    * @param {{ userId: string, collegeId: string }} viewer @param {number} room  How many the caller can place.
+   * @param {{ order?: 'trending' | 'newest', after?: { at: Date, id: string } | null, since?: Date | null, max?: number }} [options]
+   *   Phase 25 (ADRs 0122, 0125): `newest` pages the same eligible posts newest first after a
+   *   (liveAt, id) position (the unified feed); `since` keeps posts that went live after it
+   *   (trending tea); `max` replaces GOSSIP_FEED_PER_PAGE as the cap.
    */
-  async function feedItems(viewer, room) {
-    const cap = Math.min(settings.feedPerPage, Math.max(0, room));
+  async function feedItems(viewer, room, options = {}) {
+    const cap = Math.min(options.max ?? settings.feedPerPage, Math.max(0, room));
     if (cap === 0) return [];
     const user = await identity.getUser(viewer.userId);
     if (!user || user.status !== 'active') return [];
@@ -263,13 +267,29 @@ export function makeLifecycle(deps, gossip, staff) {
           ])
         : [],
     );
-    const ranked = rows
-      .filter(
-        (r) =>
-          !reported.has(r.id) &&
-          !blocked.has(r.authorId) &&
-          (!r.expiresAt || new Date(r.expiresAt) > now),
-      )
+    const after = options.after ?? null;
+    const since = options.since ?? null;
+    const eligible = rows.filter(
+      (r) =>
+        !reported.has(r.id) &&
+        !blocked.has(r.authorId) &&
+        (!r.expiresAt || new Date(r.expiresAt) > now) &&
+        (!since || new Date(r.liveAt) >= since) &&
+        (!after ||
+          new Date(r.liveAt).getTime() < after.at.getTime() ||
+          (new Date(r.liveAt).getTime() === after.at.getTime() && r.id < after.id)),
+    );
+    const newest =
+      options.order === 'newest'
+        ? [...eligible]
+            .sort(
+              (a, b) =>
+                new Date(b.liveAt).getTime() - new Date(a.liveAt).getTime() ||
+                (a.id < b.id ? 1 : a.id > b.id ? -1 : 0),
+            )
+            .slice(0, cap)
+        : null;
+    const ranked = (newest ?? eligible)
       .map((r) => {
         const ageHours = Math.max(0, (now.getTime() - new Date(r.liveAt).getTime()) / 3_600_000);
         return { r, score: r.reactors / (1 + ageHours / 24) };
@@ -280,6 +300,7 @@ export function makeLifecycle(deps, gossip, staff) {
       )
       .slice(0, cap)
       .map((x) => x.r);
+    if (newest) ranked.splice(0, ranked.length, ...newest);
     if (ranked.length === 0) return [];
     return read(async (stores) => {
       const ids = ranked.map((r) => r.id);

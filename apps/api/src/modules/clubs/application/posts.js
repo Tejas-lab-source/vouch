@@ -46,7 +46,14 @@ export function makePosts(deps, common) {
   /** @param {any} image */
   const shownImage = (image) =>
     image.status === 'approved' && !image.disabledAt && image.key400 && image.key1080
-      ? { w400: media.photoUrl(image.key400), w1080: media.photoUrl(image.key1080) }
+      ? {
+          w400: media.photoUrl(image.key400),
+          w1080: media.photoUrl(image.key1080),
+          // Size and dominant colour for placeholders, new uploads only (ADR 0127).
+          ...(image.meta?.width && image.meta?.height
+            ? { width: image.meta.width, height: image.meta.height, color: image.meta.color }
+            : {}),
+        }
       : null;
 
   /**
@@ -222,9 +229,15 @@ export function makePosts(deps, common) {
     return uploads.map((u) => {
       const r = recorded.get(u.uploadId);
       if (r)
-        return { uploadId: u.uploadId, status: r.status, key400: r.key400, key1080: r.key1080 };
+        return {
+          uploadId: u.uploadId,
+          status: r.status,
+          key400: r.key400,
+          key1080: r.key1080,
+          meta: r.meta ?? null,
+        };
       const status = u.mediaStatus === 'in_review' ? 'in_review' : 'processing';
-      return { uploadId: u.uploadId, status, key400: null, key1080: null };
+      return { uploadId: u.uploadId, status, key400: null, key1080: null, meta: null };
     });
   }
 
@@ -986,6 +999,10 @@ export function makePosts(deps, common) {
   async function eraseUser({ stores }, userId) {
     await stores.posts.eraseAuthor(userId, ERASED_USER_ID);
     await stores.interests.erase(userId);
+    // Phase 25: likes, saves and follows go with the account (counts drop).
+    await stores.likes.erase(userId);
+    await stores.saves.erase(userId);
+    await stores.follows.erase(userId);
   }
 
   /** Everything a user wrote as a poster, with each version (lawful requests, `clubs` scope). @param {string} userId */

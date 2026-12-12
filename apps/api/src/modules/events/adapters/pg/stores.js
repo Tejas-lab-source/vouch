@@ -33,6 +33,7 @@ const eventOf = (r) =>
     coverUploadId: r.coverUploadId,
     coverKey400: r.coverKey400,
     coverKey1080: r.coverKey1080,
+    coverMeta: r.coverMeta ?? null,
     afterCover: r.afterCover ?? null,
     status: r.status,
     reviewNote: r.reviewNote,
@@ -306,7 +307,7 @@ export function createEventsStores(tx) {
       /** @param {string} uploadId */
       find: async (uploadId) => {
         const [r] = rowsOf(
-          await tx`SELECT upload_id, status, key400, key1080 FROM events.cover_images
+          await tx`SELECT upload_id, status, key400, key1080, meta FROM events.cover_images
             WHERE upload_id = ${uploadId}`,
         );
         return r
@@ -315,15 +316,20 @@ export function createEventsStores(tx) {
               status: /** @type {'approved' | 'rejected'} */ (r.status),
               key400: /** @type {string | null} */ (r.key400),
               key1080: /** @type {string | null} */ (r.key1080),
+              meta: /** @type {{ width: number, height: number, color: string } | null} */ (
+                r.meta ?? null
+              ),
             }
           : null;
       },
-      /** @param {{ uploadId: string, status: 'approved' | 'rejected', key400: string | null, key1080: string | null, at: Date }} c */
+      /** @param {{ uploadId: string, status: 'approved' | 'rejected', key400: string | null, key1080: string | null, meta?: any, at: Date }} c */
       record: async (c) => {
-        await tx`INSERT INTO events.cover_images (upload_id, status, key400, key1080, decided_at)
-          VALUES (${c.uploadId}, ${c.status}, ${c.key400}, ${c.key1080}, ${c.at})
+        await tx`INSERT INTO events.cover_images (upload_id, status, key400, key1080, meta, decided_at)
+          VALUES (${c.uploadId}, ${c.status}, ${c.key400}, ${c.key1080},
+            ${c.meta ? tx.json(c.meta) : null}, ${c.at})
           ON CONFLICT (upload_id) DO UPDATE SET status = EXCLUDED.status,
-            key400 = EXCLUDED.key400, key1080 = EXCLUDED.key1080, decided_at = EXCLUDED.decided_at`;
+            key400 = EXCLUDED.key400, key1080 = EXCLUDED.key1080, meta = EXCLUDED.meta,
+            decided_at = EXCLUDED.decided_at`;
       },
       /** @param {readonly string[]} uploadIds */
       forget: async (uploadIds) => {
@@ -346,7 +352,7 @@ export function createEventsStores(tx) {
       /** Removes the covers from a host's events (account deletion). @param {string} hostId */
       clearOfHost: async (hostId) => {
         await tx`UPDATE events.events SET cover_upload_id = NULL, cover_key400 = NULL,
-            cover_key1080 = NULL, after_cover = NULL
+            cover_key1080 = NULL, cover_meta = NULL, after_cover = NULL
           WHERE host_id = ${hostId} AND cover_upload_id IS NOT NULL`;
       },
       /** Cover uploads of a host's events (account deletion). @param {string} hostId */
@@ -374,13 +380,14 @@ export function createEventsStores(tx) {
             description, rules, starts_at, ends_at, venue_type, locality_id, area, city,
             public_address, address_sealed, capacity, cost_kind, cost_amount, alcohol, min_age,
             women_only, audience, auto_approve, cover_upload_id, cover_key400, cover_key1080,
-            after_cover, status, review_note, approved_by, created_at, updated_at)
+            cover_meta, after_cover, status, review_note, approved_by, created_at, updated_at)
           VALUES (${e.id}, ${e.hostId}, ${e.collegeId}, ${e.category}, ${e.tier}, ${e.title},
             ${e.description}, ${e.rules}, ${e.startsAt}, ${e.endsAt}, ${e.venueType},
             ${e.localityId}, ${e.area}, ${e.city}, ${e.publicAddress}, ${e.addressSealed},
             ${e.capacity}, ${e.costKind}, ${e.costAmount}, ${e.alcohol}, ${e.minAge},
             ${e.womenOnly}, ${e.audience}, ${e.autoApprove}, ${e.coverUploadId},
-            ${e.coverKey400 ?? null}, ${e.coverKey1080 ?? null}, ${e.afterCover ?? null}, ${e.status},
+            ${e.coverKey400 ?? null}, ${e.coverKey1080 ?? null},
+            ${e.coverMeta ? tx.json(e.coverMeta) : null}, ${e.afterCover ?? null}, ${e.status},
             ${e.reviewNote ?? null}, ${e.approvedBy ?? null}, ${e.createdAt}, ${e.createdAt})`;
       },
       /** @param {string} id */
@@ -389,7 +396,7 @@ export function createEventsStores(tx) {
           await tx`SELECT id, host_id, college_id, category, tier, title, description, rules,
               starts_at, ends_at, venue_type, locality_id, area, city, public_address, capacity,
               cost_kind, cost_amount, alcohol, min_age, women_only, audience, auto_approve,
-              cover_upload_id, cover_key400, cover_key1080, after_cover, status, review_note,
+              cover_upload_id, cover_key400, cover_key1080, cover_meta, after_cover, status, review_note,
               approved_by, cancelled_reason, disabled_at, reminded_at, rating_prompted_at, address_purged_at,
               created_at, updated_at, NULL::bytea AS address_sealed
             FROM events.events WHERE id = ${id}`,
@@ -428,6 +435,7 @@ export function createEventsStores(tx) {
           addressSealed: 'address_sealed',
           coverKey400: 'cover_key400',
           coverKey1080: 'cover_key1080',
+          coverMeta: 'cover_meta',
           title: 'title',
           description: 'description',
           rules: 'rules',
@@ -577,7 +585,7 @@ export function createEventsStores(tx) {
           startsAt: r.startsAt,
           status: r.status,
         })),
-      /** Live, upcoming, visible-looking events for the feed. @param {{ now: Date, until: Date, tiers: string[], collegeId: string, city?: string, womenOk: boolean, limit: number }} q */
+      /** Live, upcoming, visible-looking events for the feed. @param {{ now: Date, until: Date, tiers: string[], collegeId: string, city?: string, womenOk: boolean, after?: { at: Date, id: string } | null, limit: number }} q */
       feedCandidates: async (q) =>
         rowsOf(
           await tx`SELECT e.*, NULL::bytea AS address_sealed FROM events.events e
@@ -586,6 +594,8 @@ export function createEventsStores(tx) {
               AND (e.audience = 'all' OR e.college_id = ${q.collegeId})
               AND (${q.city ?? null}::text IS NULL OR e.city = ${q.city ?? null})
               AND (${q.womenOk} OR NOT e.women_only)
+              AND (${q.after?.at ?? null}::timestamptz IS NULL
+                OR (e.starts_at, e.id) > (${q.after?.at ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
             ORDER BY e.starts_at, e.id LIMIT ${q.limit}`,
         ).map(eventOf),
       /** Counts for the gauges and alerts. */

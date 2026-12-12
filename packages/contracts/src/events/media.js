@@ -41,6 +41,14 @@ export const photoApproved = defineEvent({
     keys: z.strictObject({ w400: ObjectKey, w1080: ObjectKey }),
     approvedAt: Timestamp,
     purpose: Purpose,
+    meta: z
+      .strictObject({
+        width: z.int().min(1).max(20000),
+        height: z.int().min(1).max(20000),
+        color: z.string().regex(/^#[0-9a-f]{6}$/),
+      })
+      .optional()
+      .describe('Phase 25 (ADR 0127): size and dominant colour of the 1080 variant.'),
   }),
 });
 

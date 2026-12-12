@@ -462,6 +462,7 @@ export function buildDemoRows(viewer, now) {
       name_normalised: club.name.toLowerCase(),
       category: club.category,
       about: club.about,
+      demo: true,
       status: 'active',
       created_at: createdAt,
       updated_at: createdAt,

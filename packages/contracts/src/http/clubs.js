@@ -1,7 +1,7 @@
 // @ts-check
 import { z } from 'zod';
 import { ImageContentType, MAX_UPLOAD_BYTES } from '../common/codes.js';
-import { PhotoUrls } from '../common/entities.js';
+import { PhotoUrls, SizedPhotoUrls } from '../common/entities.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
@@ -49,6 +49,8 @@ export const ClubView = z.strictObject({
   instagram: ShownLink.nullable(),
   website: ShownLink.nullable(),
   muted: z.boolean().describe('Whether I chose "Hide this club".'),
+  following: z.boolean().describe('Phase 25: whether I follow the club.'),
+  followerCount: z.int().min(0).describe('Phase 25: how many follow it (never who).'),
 });
 
 const UploadTarget = z.strictObject({
@@ -240,7 +242,7 @@ export const ClubPost = z.strictObject({
   kind: PostKind,
   body: z.string().min(1).max(2000),
   links: z.array(ShownLink).max(2),
-  images: z.array(PhotoUrls).max(6),
+  images: z.array(SizedPhotoUrls).max(6),
   event: PostEvent.nullable(),
   audience: PostAudience,
   publishedAt: Timestamp.nullable(),
@@ -395,6 +397,8 @@ export const FeedPost = z.strictObject({
   interested: z.boolean().describe('I marked it "Interested" (events) or saved it (updates).'),
   pinned: z.boolean(),
   ended: z.boolean().describe('An event that has ended (club page "Past").'),
+  likeCount: z.int().min(0).describe('Phase 25: how many liked it (never who).'),
+  liked: z.boolean().describe('Phase 25: I liked it.'),
 });
 
 /**
@@ -489,9 +493,10 @@ export const markInterested = defineEndpoint({
   path: '/v1/feed/posts/{id}/interest',
   auth: 'user',
   summary: 'Phase 15B: "Interested" in an event, or save an update (only a count is shown).',
+  description: 'Phase 25: a pending profile gets PROFILE_INCOMPLETE (ADR 0128).',
   params: z.strictObject({ id: Uuidv7 }),
   response: { status: 200, schema: Interest },
-  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'PROFILE_INCOMPLETE', 'FEATURE_DISABLED'],
 });
 
 export const unmarkInterested = defineEndpoint({
@@ -556,6 +561,192 @@ export const listMutedClubs = defineEndpoint({
   errors: ['FEATURE_DISABLED'],
 });
 
+// --- Phase 25: likes, saves, follows (ADRs 0123, 0124, 0128) -----------------------------------
+
+const PostIdParams = z.strictObject({ id: Uuidv7 });
+const Like = z.strictObject({ liked: z.boolean(), likeCount: z.int().min(0) });
+const Saved = z.strictObject({ saved: z.boolean() });
+const Follow = z.strictObject({ following: z.boolean(), followerCount: z.int().min(0) });
+const TOGGLE_ERRORS = /** @type {const} */ ([
+  'NOT_FOUND',
+  'RATE_LIMITED',
+  'PROFILE_INCOMPLETE',
+  'FEATURE_DISABLED',
+]);
+
+export const likePost = defineEndpoint({
+  id: 'likePost',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/feed/posts/{id}/like',
+  auth: 'user',
+  summary: 'Phase 25: like a club post. Only the count is ever shown, never who liked.',
+  params: PostIdParams,
+  response: { status: 200, schema: Like },
+  errors: [...TOGGLE_ERRORS],
+});
+
+export const unlikePost = defineEndpoint({
+  id: 'unlikePost',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/feed/posts/{id}/like',
+  auth: 'user',
+  summary: 'Phase 25: remove my like.',
+  params: PostIdParams,
+  response: { status: 200, schema: Like },
+  errors: [...TOGGLE_ERRORS],
+});
+
+export const savePost = defineEndpoint({
+  id: 'savePost',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/feed/posts/{id}/save',
+  auth: 'user',
+  summary: 'Phase 25: save (bookmark) a post; pending profiles may save. Private to me.',
+  params: PostIdParams,
+  response: { status: 200, schema: Saved },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const unsavePost = defineEndpoint({
+  id: 'unsavePost',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/feed/posts/{id}/save',
+  auth: 'user',
+  summary: 'Phase 25: remove a saved post.',
+  params: PostIdParams,
+  response: { status: 200, schema: Saved },
+  errors: ['NOT_FOUND', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+});
+
+export const followClub = defineEndpoint({
+  id: 'followClub',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/follow',
+  auth: 'user',
+  summary: 'Phase 25: follow a club (also shows it again if I hid it). Followers are never listed.',
+  params: PostIdParams,
+  response: { status: 200, schema: Follow },
+  errors: [...TOGGLE_ERRORS],
+});
+
+export const unfollowClub = defineEndpoint({
+  id: 'unfollowClub',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/clubs/{id}/follow',
+  auth: 'user',
+  summary: 'Phase 25: stop following a club.',
+  params: PostIdParams,
+  response: { status: 200, schema: Follow },
+  errors: [...TOGGLE_ERRORS],
+});
+
+export const listFollowedClubs = defineEndpoint({
+  id: 'listFollowedClubs',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/me/followed-clubs',
+  auth: 'user',
+  summary: 'Phase 25: the clubs I follow, newest first.',
+  query: PageQuery,
+  response: { status: 200, schema: page(ClubSummary) },
+  errors: ['FEATURE_DISABLED'],
+});
+
+// --- Phase 25: the unified feed and highlights (ADRs 0122, 0125) -------------------------------
+
+/** A club post in the unified feed, with my own state. Never names a poster. */
+export const FeedV2Post = z.strictObject({
+  ...FeedPost.shape,
+  saved: z.boolean().describe('I saved (bookmarked) it.'),
+  following: z.boolean().describe('I follow its club.'),
+});
+
+const ItemKey = z
+  .string()
+  .regex(/^[a-z]{1,8}:[0-9a-f-]{36}$/)
+  .describe('Stable across pages: "<type prefix>:<id>". Clients dedupe by it.');
+
+/**
+ * One item of the unified feed. Gossip has no author and events have no address, exactly as in
+ * their own endpoints.
+ */
+export const FeedItem = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('club_post'), key: ItemKey, post: FeedV2Post }),
+  z.strictObject({ type: z.literal('club_event'), key: ItemKey, post: FeedV2Post }),
+  z.strictObject({
+    type: z.literal('announcement'),
+    key: ItemKey,
+    post: FeedV2Post.describe('A pinned update from the official club.'),
+  }),
+  z.strictObject({ type: z.literal('event'), key: ItemKey, event: EventCard }),
+  z.strictObject({ type: z.literal('gossip'), key: ItemKey, gossip: GossipPost }),
+]);
+
+export const FeedTab = z.enum(['for_you', 'events', 'clubs', 'gossip']);
+
+export const getFeedV2 = defineEndpoint({
+  id: 'getFeedV2',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/feed/v2',
+  auth: 'user',
+  summary: 'Phase 25: the unified feed — one ordered list, mixed on the server, one cursor.',
+  description:
+    'Flag `feed.v2`. For You: pins first (first page only), then club content ranked once per ' +
+    'paging session (own college and followed clubs boosted, events boosted as they near), with ' +
+    'student events and gossip interleaved (at most 2 gossip in a row, at most 1 in ' +
+    'GOSSIP_FEED_RATIO). Tabs: events (soonest first), clubs, gossip. The old `GET /v1/feed` ' +
+    'is unchanged.',
+  query: z.strictObject({ ...PageQuery.shape, tab: FeedTab.default('for_you') }),
+  response: { status: 200, schema: page(FeedItem) },
+  errors: ['VALIDATION_FAILED', 'FEATURE_DISABLED'],
+});
+
+export const FeedStory = z.strictObject({
+  id: z
+    .string()
+    .regex(/^[a-z0-9-]{1,60}$/)
+    .describe('"today", "weekend", "tea" or "club-<id>"; with latestAt, the local "seen" key.'),
+  kind: z.enum(['today', 'weekend', 'club', 'tea']),
+  club: ClubSummary.nullable().describe('For a club story.'),
+  latestAt: Timestamp,
+  items: z.array(FeedItem).min(1).max(10),
+});
+
+export const ClubSuggestion = z.strictObject({
+  ...ClubSummary.shape,
+  followerCount: z.int().min(0),
+});
+
+export const getFeedHighlights = defineEndpoint({
+  id: 'getFeedHighlights',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/feed/highlights',
+  auth: 'user',
+  summary: 'Phase 25: the stories row and right rail, from existing data only.',
+  description:
+    'Flag `feed.v2`. Stories: today on campus, this weekend, clubs that posted in the last 24 h ' +
+    '(followed first), tea of the day (gossip.v1 on and not hidden). Rail: happening today, ' +
+    'clubs to follow (never demo, official, muted or followed clubs), trending tea.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      stories: z.array(FeedStory).max(20),
+      happeningToday: z.array(FeedItem).max(5),
+      clubsToFollow: z.array(ClubSuggestion).max(5),
+      trendingTea: z.array(GossipPost).max(3),
+    }),
+  },
+  errors: ['FEATURE_DISABLED'],
+});
+
 export const clubsEndpoints = [
   listClubs,
   getClub,
@@ -577,4 +768,13 @@ export const clubsEndpoints = [
   muteClub,
   unmuteClub,
   listMutedClubs,
+  likePost,
+  unlikePost,
+  savePost,
+  unsavePost,
+  followClub,
+  unfollowClub,
+  listFollowedClubs,
+  getFeedV2,
+  getFeedHighlights,
 ];

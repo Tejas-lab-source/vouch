@@ -10,6 +10,7 @@
 export function createEventsApi(handlers) {
   return {
     feedItems: handlers.feedItems,
+    feedPage: handlers.feedPage,
     admin: {
       listHostApplications: handlers.hostApplications.list,
       decideHostApplication: handlers.hostApplications.decide,

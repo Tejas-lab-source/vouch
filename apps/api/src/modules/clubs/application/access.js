@@ -84,9 +84,11 @@ export function makeAccess(deps, common) {
       const me = await viewer(ctx);
       const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
       if (!visible(club)) throw new ServiceError('NOT_FOUND');
-      const [colleges, muted] = await Promise.all([
+      const [colleges, muted, following, followerCount] = await Promise.all([
         collegesOf([club.collegeId]),
         read((/** @type {any} */ stores) => stores.mutes?.has(me.id, club.id) ?? false),
+        read((/** @type {any} */ stores) => stores.follows?.has(me.id, club.id) ?? false),
+        read((/** @type {any} */ stores) => stores.follows?.count(club.id) ?? 0),
       ]);
       return {
         ...clubSummary(club, colleges),
@@ -94,6 +96,9 @@ export function makeAccess(deps, common) {
         instagram: shown(club.instagramUrl),
         website: shown(club.websiteUrl),
         muted: Boolean(muted),
+        // Phase 25 (ADR 0124): a count, never who.
+        following: Boolean(following),
+        followerCount: Number(followerCount),
       };
     },
   );

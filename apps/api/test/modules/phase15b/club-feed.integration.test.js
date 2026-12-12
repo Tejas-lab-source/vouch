@@ -159,6 +159,7 @@ describe('club feed (Phase 15B, Stage 3)', () => {
 
   it('club pages show upcoming, past and updates; "Interested" counts but never lists people', async () => {
     const reader = await b.signUp();
+    await b.activateProfile(reader);
     const upcoming = await b.call('GET', `/v1/clubs/${clubId}/posts`, { token: reader.token });
     expect(upcoming.body.items.map((/** @type {any} */ p) => p.postId)).toEqual([
       ids.soon,
@@ -311,6 +312,7 @@ describe('club feed cache (Phase 15B, Stage 3)', () => {
       body: { decision: 'approve', reason: 'Fine.' },
     });
     const reader = await b.signUp();
+    await b.activateProfile(reader);
     const first = await b.call('GET', '/v1/feed', { token: reader.token });
     expect(first.body.items[0].interested).toBe(false);
     await b.call('POST', `/v1/feed/posts/${created.body.postId}/interest`, { token: reader.token });

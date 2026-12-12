@@ -35,7 +35,24 @@ export function createSharpProcessor({ maxPixels, quality }) {
     }
   }
 
+  /** @param {number} n */
+  const hex = (n) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0');
+
   return {
+    async describe(buffer) {
+      try {
+        const image = sharp(buffer, input);
+        const [meta, stats] = await Promise.all([image.metadata(), image.stats()]);
+        if (!meta.width || !meta.height) return null;
+        const { r, g, b } = stats.dominant;
+        return { width: meta.width, height: meta.height, color: `#${hex(r)}${hex(g)}${hex(b)}` };
+      } catch {
+        return null;
+      }
+    },
     async process(buffer) {
       const meta = await header(buffer);
       const width = meta.autoOrient?.width ?? meta.width;

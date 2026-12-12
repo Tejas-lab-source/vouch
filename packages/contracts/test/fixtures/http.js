@@ -1,5 +1,6 @@
 // @ts-check
 import { profileCatalogDocument } from '../../src/catalogs/profile.js';
+import { CARD as EVENT_CARD } from './events.js';
 import * as s from './samples.js';
 
 const restriction = {
@@ -253,7 +254,22 @@ const ADMIN_POST = {
   createdAt: s.TS,
   updatedAt: s.TS,
 };
-const FEED_POST = { ...CLUB_POST, interested: false, pinned: false, ended: false };
+const FEED_POST = {
+  ...CLUB_POST,
+  interested: false,
+  pinned: false,
+  ended: false,
+  likeCount: 0,
+  liked: false,
+};
+const FEED_V2_POST = { ...FEED_POST, saved: false, following: false };
+const SIZED_IMAGE = {
+  w400: 'https://cdn.example.com/a/w400.webp',
+  w1080: 'https://cdn.example.com/a/w1080.webp',
+  width: 1080,
+  height: 720,
+  color: '#3a2a66',
+};
 const ACCESS_BODY = {
   roleInClub: 'Secretary',
   clubLink: 'https://instagram.com/debate',
@@ -2385,7 +2401,15 @@ export const httpFixtures = {
   'getClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
   'getClub.response': {
     valid: [
-      { ...CLUB, about: 'We argue.', instagram: LINK, website: null, muted: false },
+      {
+        ...CLUB,
+        about: 'We argue.',
+        instagram: LINK,
+        website: null,
+        muted: false,
+        following: true,
+        followerCount: 12,
+      },
       {
         ...CLUB,
         collegeName: null,
@@ -2395,6 +2419,8 @@ export const httpFixtures = {
         instagram: null,
         website: null,
         muted: true,
+        following: false,
+        followerCount: 0,
       },
     ],
     invalid: [
@@ -2670,6 +2696,125 @@ export const httpFixtures = {
   'listMutedClubs.response': {
     valid: [{ items: [CLUB], nextCursor: null }],
     invalid: [{ items: [{ ...CLUB, followers: 10 }], nextCursor: null }],
+  },
+  // Phase 25: likes, saves, follows, the unified feed and highlights
+  'likePost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'likePost.response': {
+    valid: [{ liked: true, likeCount: 3 }],
+    invalid: [
+      { liked: true, likeCount: -1 },
+      { liked: true, likeCount: 1, likers: [] },
+    ],
+  },
+  'unlikePost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'unlikePost.response': {
+    valid: [{ liked: false, likeCount: 0 }],
+    invalid: [{ liked: 'no', likeCount: 0 }],
+  },
+  'savePost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'savePost.response': { valid: [{ saved: true }], invalid: [{ saved: 'yes' }] },
+  'unsavePost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'p' }] },
+  'unsavePost.response': { valid: [{ saved: false }], invalid: [{}] },
+  'followClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c' }] },
+  'followClub.response': {
+    valid: [{ following: true, followerCount: 5 }],
+    invalid: [{ following: true, followerCount: 5, followers: [s.PUBLIC_ID] }],
+  },
+  'unfollowClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'c' }] },
+  'unfollowClub.response': {
+    valid: [{ following: false, followerCount: 0 }],
+    invalid: [{ following: false }],
+  },
+  'listFollowedClubs.query': { valid: [{}, { limit: 5 }], invalid: [{ limit: 500 }] },
+  'listFollowedClubs.response': {
+    valid: [{ items: [CLUB], nextCursor: null }],
+    invalid: [{ items: [{ ...CLUB, followerIds: [] }], nextCursor: null }],
+  },
+  'getFeedV2.query': {
+    valid: [{}, { tab: 'events', limit: 10, cursor: s.CURSOR }],
+    invalid: [{ tab: 'people' }, { limit: 0 }],
+  },
+  'getFeedV2.response': {
+    valid: [
+      {
+        items: [
+          {
+            type: 'announcement',
+            key: `a:${s.ID}`,
+            post: { ...FEED_V2_POST, pinned: true, images: [SIZED_IMAGE] },
+          },
+          { type: 'club_post', key: `p:${s.ID}`, post: { ...FEED_V2_POST, liked: true } },
+          { type: 'club_event', key: `p:${s.ID}`, post: FEED_V2_POST },
+          { type: 'event', key: `e:${s.ID}`, event: EVENT_CARD },
+          { type: 'gossip', key: `g:${s.ID}`, gossip: GOSSIP_POST },
+        ],
+        nextCursor: 'abc',
+      },
+      { items: [], nextCursor: null },
+    ],
+    invalid: [
+      {
+        items: [{ type: 'gossip', key: `g:${s.ID}`, gossip: { ...GOSSIP_POST, authorId: s.ID } }],
+        nextCursor: null,
+      },
+      {
+        items: [{ type: 'event', key: `e:${s.ID}`, event: { ...EVENT_CARD, address: 'x' } }],
+        nextCursor: null,
+      },
+      {
+        items: [
+          { type: 'club_post', key: `p:${s.ID}`, post: { ...FEED_V2_POST, posterId: s.PUBLIC_ID } },
+        ],
+        nextCursor: null,
+      },
+      { items: [{ type: 'story', key: `s:${s.ID}` }], nextCursor: null },
+    ],
+  },
+  'getFeedHighlights.response': {
+    valid: [
+      {
+        stories: [
+          {
+            id: 'today',
+            kind: 'today',
+            club: null,
+            latestAt: s.TS,
+            items: [{ type: 'event', key: `e:${s.ID}`, event: EVENT_CARD }],
+          },
+          {
+            id: `club-${s.ID}`,
+            kind: 'club',
+            club: CLUB,
+            latestAt: s.TS,
+            items: [{ type: 'club_post', key: `p:${s.ID}`, post: FEED_V2_POST }],
+          },
+        ],
+        happeningToday: [{ type: 'club_event', key: `p:${s.ID}`, post: FEED_V2_POST }],
+        clubsToFollow: [{ ...CLUB, followerCount: 4 }],
+        trendingTea: [GOSSIP_POST],
+      },
+      { stories: [], happeningToday: [], clubsToFollow: [], trendingTea: [] },
+    ],
+    invalid: [
+      {
+        stories: [],
+        happeningToday: [],
+        clubsToFollow: [],
+        trendingTea: [{ ...GOSSIP_POST, authorId: s.ID }],
+      },
+      {
+        stories: [{ id: 'today', kind: 'today', club: null, latestAt: s.TS, items: [] }],
+        happeningToday: [],
+        clubsToFollow: [],
+        trendingTea: [],
+      },
+      {
+        stories: [],
+        happeningToday: [],
+        clubsToFollow: [{ ...CLUB, followerCount: 1, followers: [] }],
+        trendingTea: [],
+      },
+    ],
   },
   // Phase 15B, Stage 2: posts
   'createClubPostUpload.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },

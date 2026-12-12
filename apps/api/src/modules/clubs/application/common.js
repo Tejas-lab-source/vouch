@@ -21,6 +21,11 @@ import { accessEligibility } from '../domain/rules.js';
  * @property {boolean} feedEnabled  FEED_ENABLED (the default of the `club.feed` flag)
  * @property {number} legalRetentionDays  LEGAL_RETENTION_DAYS
  * @property {number} uploadMaxBytes
+ * @property {boolean} [feedV2Enabled]  FEED_V2_ENABLED (the default of the `feed.v2` flag)
+ * @property {number} [gossipRatio]  GOSSIP_FEED_RATIO
+ * @property {number} [candidates]  FEED_V2_CANDIDATES
+ * @property {number} [eventsPerPage]  EVENTS_FEED_PER_PAGE
+ * @property {number} [likesPerHour]  CLUB_LIKES_PER_HOUR
  */
 
 /**
@@ -29,7 +34,7 @@ import { accessEligibility } from '../domain/rules.js';
  * @param {any} deps
  */
 export function makeCommon(deps) {
-  const { identity, media, read, flags, settings } = deps;
+  const { identity, media, read, flags, settings, profiles } = deps;
 
   /**
    * The signed-in user, active, with the club feed on for them (owner decision D1: the
@@ -49,6 +54,29 @@ export function makeCommon(deps) {
     return /** @type {{ id: string, publicId: string, collegeId: string, status: string }} */ (
       user
     );
+  }
+
+  /**
+   * Phase 25 (ADR 0128): likes, follows and "Interested" need an active profile; a pending
+   * profile can still read, save, hide and report. Fails closed.
+   * @param {string} userId
+   */
+  async function requireActiveProfile(userId) {
+    const active = await Promise.resolve(profiles?.isActive?.(userId)).catch(() => false);
+    if (active !== true) throw new ServiceError('PROFILE_INCOMPLETE');
+  }
+
+  /**
+   * Phase 25 (ADR 0122): the redesigned feed, behind `feed.v2` (FEED_V2_ENABLED by default).
+   * @param {{ id: string, publicId: string, collegeId: string }} user
+   */
+  async function requireFeedV2(user) {
+    const on = await flags.isEnabledOr(
+      'feed.v2',
+      { userId: user.id, publicId: user.publicId, collegeId: user.collegeId },
+      settings.feedV2Enabled ?? false,
+    );
+    if (!on) throw new ServiceError('FEATURE_DISABLED');
   }
 
   /**
@@ -95,5 +123,14 @@ export function makeCommon(deps) {
   /** Whether a club can be seen by users. @param {any} club */
   const visible = (club) => club && club.status === 'active' && !club.disabledAt;
 
-  return { viewer, eligibility, collegesOf, clubSummary, shown, visible };
+  return {
+    viewer,
+    eligibility,
+    collegesOf,
+    clubSummary,
+    shown,
+    visible,
+    requireActiveProfile,
+    requireFeedV2,
+  };
 }
