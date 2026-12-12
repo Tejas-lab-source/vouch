@@ -152,6 +152,7 @@ a {
 /* A highlighted word in a heading, gold with a soft underline (the landing page's headline). */
 .v-gold {
   position: relative;
+  display: inline-block;
   color: var(--color-accent);
 }
 .v-gold::after {

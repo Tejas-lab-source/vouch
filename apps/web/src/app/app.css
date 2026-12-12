@@ -84,7 +84,7 @@ h2.w-title {
   width: 100%;
   height: 420px;
   object-fit: cover;
-  object-position: 60% 22%;
+  object-position: 50% 78%;
   mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
 }
 .w-auth__brand {
@@ -93,12 +93,12 @@ h2.w-title {
   align-content: center;
   justify-items: start;
   gap: var(--space-3);
-  margin-top: -120px;
+  margin-top: -60px;
   padding: 0 var(--space-5);
 }
 .w-auth__wordmark {
   position: absolute;
-  top: calc(-300px + var(--space-4));
+  top: calc(-360px + var(--space-4));
   left: 0;
   right: 0;
   display: flex;
@@ -161,8 +161,21 @@ h2.w-title {
   color: var(--color-primary-text);
 }
 @media (min-width: 900px) {
+  /* One column on the left (headline over the form) so the couple on the right stays in view. */
   .w-auth {
-    grid-template-columns: 1.15fr 1fr;
+    grid-template-columns: minmax(0, 36rem) 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: var(--space-5);
+    padding: var(--space-7) 0;
+  }
+  .w-auth__brand,
+  .w-auth__panel {
+    grid-column: 1;
+  }
+  .w-auth__panel {
+    justify-items: start;
+    padding: 0 var(--space-8);
   }
   .w-auth__art {
     position: absolute;
@@ -171,7 +184,7 @@ h2.w-title {
   }
   .w-auth__art img {
     height: 100%;
-    object-position: 70% center;
+    object-position: right center;
     mask-image: none;
   }
   .w-auth__art::after {
@@ -181,14 +194,13 @@ h2.w-title {
     background: linear-gradient(
       90deg,
       rgb(26 15 53 / 95%) 0%,
-      rgb(26 15 53 / 72%) 34%,
-      rgb(26 15 53 / 10%) 62%,
-      rgb(26 15 53 / 50%) 100%
+      rgb(26 15 53 / 80%) 32%,
+      rgb(26 15 53 / 0%) 55%
     );
   }
   .w-auth__brand {
     margin-top: 0;
-    padding: var(--space-8);
+    padding: 0 var(--space-8);
   }
   .w-auth__wordmark {
     position: static;
