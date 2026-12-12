@@ -1,5 +1,5 @@
 // @ts-check
-import { getConfig, keys } from '@vouch/api-client';
+import { getConfig, keys, logout } from '@vouch/api-client';
 import { useQuery } from '@tanstack/react-query';
 import {
   createContext,
@@ -46,17 +46,31 @@ export function useServices() {
 }
 
 /**
+ * Signs this device out: the server revokes the session and (on the web) clears the refresh
+ * cookie, then the local session ends. Ending only locally would leave the cookie, and the next
+ * page load would sign straight back in. A failed call (offline) still ends the local session.
+ * @param {Pick<AppServices, 'client' | 'session'>} services
+ */
+export async function signOutHere({ client, session }) {
+  await logout(client, { body: {} }).catch(() => {});
+  await session.end();
+}
+
+/**
  * Whether the user is signed in, re-rendering when the session changes.
  * @returns {{ signedIn: boolean, signOut: () => Promise<void> }}
  */
 export function useSession() {
-  const { session } = useServices();
+  const { session, client } = useServices();
   const signedIn = useSyncExternalStore(
     (onChange) => session.subscribe(onChange),
     () => session.accessToken() !== null,
     () => false,
   );
-  return useMemo(() => ({ signedIn, signOut: () => session.end() }), [signedIn, session]);
+  return useMemo(
+    () => ({ signedIn, signOut: () => signOutHere({ client, session }) }),
+    [signedIn, session, client],
+  );
 }
 
 /**
