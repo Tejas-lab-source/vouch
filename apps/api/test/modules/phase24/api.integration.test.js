@@ -109,11 +109,11 @@ describe('Phase 24 API (ROLE=all, flags on by env)', () => {
         isHome: true,
         selectable: true,
       });
-      expect(parsed.clusters.find((c) => c.id === K2)).toMatchObject({
+      expect(parsed.clusters.find((/** @type {any} */ c) => c.id === K2)).toMatchObject({
         lowActivity: false,
         selectable: true,
       });
-      expect(parsed.clusters.find((c) => c.id === K3)).toMatchObject({
+      expect(parsed.clusters.find((/** @type {any} */ c) => c.id === K3)).toMatchObject({
         lowActivity: true,
         selectable: false,
       });
