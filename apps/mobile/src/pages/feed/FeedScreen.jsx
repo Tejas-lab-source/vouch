@@ -1,5 +1,10 @@
 // @ts-check
-import { CLUB_CATEGORIES, useClubFeedEnabled, useFeed } from '@vouch/features-core';
+import {
+  CLUB_CATEGORIES,
+  useClubFeedEnabled,
+  useFeed,
+  useFeedV2Enabled,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
@@ -10,9 +15,15 @@ import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
+import { FeedV2Screen } from './FeedV2Screen.jsx';
 
-/** The Feed tab (Phase 15B): pinned, upcoming events, then updates, with filters. */
+/** The Feed tab: the Phase 25 redesign while feed.v2 is on, else the Phase 15B feed. */
 export function FeedScreen() {
+  return useFeedV2Enabled() ? <FeedV2Screen /> : <ClassicFeed />;
+}
+
+/** The Phase 15B feed: pinned, upcoming events, then updates, with filters. */
+function ClassicFeed() {
   const { space } = useTheme();
   const router = useRouter();
   const enabled = useClubFeedEnabled();
