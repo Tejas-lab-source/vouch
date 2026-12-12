@@ -180,6 +180,11 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
     expect(signedOut.body.college).toBeNull();
     const listed = await b.call('GET', '/v1/admin/flags', { token: adminToken });
     expect(listed.body.items.map((/** @type {any} */ f) => f.key)).toContain('chat.links');
+    // Never-saved flags the apps read are listed too, so staff can turn them on.
+    const keys = listed.body.items.map((/** @type {any} */ f) => f.key);
+    for (const key of ['club.feed', 'feed.v2', 'events.v1', 'search.v1', 'onboarding.v2']) {
+      expect(keys).toContain(key);
+    }
     socket.disconnect();
   });
 
