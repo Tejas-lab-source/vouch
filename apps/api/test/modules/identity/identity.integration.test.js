@@ -323,7 +323,7 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     expect(after.statusCode).toBe(401);
   });
 
-  it('delete account emits user.deleted.v1 once, signs out, and blocks re-sign-up while erasing', async () => {
+  it('delete account emits user.deleted.v1 once, signs out, and frees the email for a new sign-up at once', async () => {
     const { email, body } = await signUp();
     const [user] =
       await infra.admin`SELECT id FROM identity.users WHERE public_id = ${body.user.userId}`;
@@ -355,7 +355,15 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
       device: { platform: 'ios' },
       signup: SIGNUP,
     });
-    expect(again.json().error.code).toBe('FORBIDDEN');
+    expect(again.statusCode).toBe(200);
+    expect(again.json().user.newUser).toBe(true);
+    expect(again.json().user.userId).not.toBe(body.user.userId);
+    // The old account keeps no email; its HMAC is on the list of deleted accounts.
+    const [old] = await infra.admin`SELECT email_hmac FROM identity.users WHERE id = ${user.id}`;
+    expect(old.email_hmac).toBeNull();
+    expect(
+      await infra.admin`SELECT 1 FROM identity.deleted_accounts WHERE user_id = ${user.id}`,
+    ).toHaveLength(1);
   });
 
   it('exports identity data (no email), and the ban consumer signs the user out', async () => {

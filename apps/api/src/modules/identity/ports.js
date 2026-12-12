@@ -100,6 +100,9 @@
  *   isBanned(emailHmac: Buffer, now: Date): Promise<boolean>,
  * }} bannedEmails
  * @property {{
+ *   findByUser(userId: string): Promise<{ userId: string, emailHmac: Buffer, phoneHmac: Buffer | null, deletedAt: Date } | null>,
+ * }} deletedAccounts  The email HMAC of each deleted account (its email is free to sign up again).
+ * @property {{
  *   insert(ban: { banId: string, phoneHmac: Buffer, expiresAt: Date | null }): Promise<void>,
  *   removeByBan(banId: string): Promise<void>,
  *   isBanned(phoneHmac: Buffer, now: Date): Promise<boolean>,

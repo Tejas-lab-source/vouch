@@ -71,9 +71,15 @@ export function createIdentityStores(tx) {
             WHERE id = ${id} AND (email_enc IS NOT NULL OR phone_enc IS NOT NULL)
             ON CONFLICT (user_id) DO NOTHING`;
         }
-        // Contact data goes from the account at deletion (ADR 0030); the HMACs stay until erasure.
+        // The email (and phone) HMAC moves to the list of deleted accounts, so the same email can
+        // sign up again at once while a later ban can still block it (owner decision 2026-12-12).
+        await tx`INSERT INTO identity.deleted_accounts (user_id, email_hmac, phone_hmac, deleted_at)
+          SELECT id, email_hmac, phone_hmac, ${at} FROM identity.users
+          WHERE id = ${id} AND email_hmac IS NOT NULL
+          ON CONFLICT (user_id) DO NOTHING`;
+        // Contact data goes from the account at deletion (ADR 0030).
         await tx`UPDATE identity.users SET status = 'deleted', deleted_at = ${at}, updated_at = ${at},
-          email_enc = NULL, phone_enc = NULL, phone_hmac = NULL WHERE id = ${id}`;
+          email_hmac = NULL, email_enc = NULL, phone_enc = NULL, phone_hmac = NULL WHERE id = ${id}`;
       },
       setErasureDeferred: async (id, at) => {
         await tx`UPDATE identity.users SET erasure_deferred_at = ${at}, updated_at = now() WHERE id = ${id}`;
@@ -201,6 +207,12 @@ export function createIdentityStores(tx) {
       clearPushToken: async (pushToken) =>
         (await tx`UPDATE identity.devices SET push_token = NULL WHERE push_token = ${pushToken}`)
           .count,
+    },
+    deletedAccounts: {
+      findByUser: async (userId) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM identity.deleted_accounts WHERE user_id = ${userId}`)[0]
+        ) ?? null,
     },
     bannedEmails: {
       insert: async ({ banId, emailHmac, expiresAt }) => {

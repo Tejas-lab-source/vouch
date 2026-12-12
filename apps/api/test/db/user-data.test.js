@@ -30,6 +30,11 @@ const EXEMPT = new Map([
     'identity.retained_contacts.user_id',
     'contact data kept after deletion for LEGAL_RETENTION_DAYS (IT Rules 3(1)(h)), then purged',
   ],
+  // Account deletion frees the email at once (owner decision, 2026-12-12).
+  [
+    'identity.deleted_accounts.user_id',
+    'the email HMAC (no address) of a deleted account, so a later ban can still block it',
+  ],
   // Phase 15A, Stage 4 (ADRs 0033–0035)
   ['identity.appeal_tokens.user_id', '30-minute appeal-only tokens; purged by identity retention'],
   ['safety.appeals.user_id', 'moderation record of a ban appeal, kept with the ban'],

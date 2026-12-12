@@ -458,6 +458,73 @@ describe('ID-card fallback and bans (Phase 10)', () => {
     expect(state.otp.size).toBe(0);
   });
 
+  it('a deleted account frees its email at once: the same email signs up again as a new account', async () => {
+    const { h, state } = setup({ codes: ['111111', '222222'] });
+    await requestCode(h);
+    const first = await h.verifyOtp(
+      { email: EMAIL, code: '111111', device: DEVICE, signup: SIGNUP },
+      CTX,
+    );
+    const old = [...state.users.values()][0];
+    const emailHmac = old.emailHmac;
+    const actor = {
+      userId: old.id,
+      audience: /** @type {const} */ ('vouch:user'),
+      mfa: false,
+      sessionId: [...state.sessions.values()][0].id,
+    };
+    await h.deleteAccount({}, { actor });
+    // The email is on the list of deleted accounts, no longer on the account.
+    expect(old.emailHmac).toBeNull();
+    expect(state.deletedAccounts.get(old.id).emailHmac.equals(emailHmac)).toBe(true);
+
+    await requestCode(h);
+    const again = await h.verifyOtp(
+      { email: EMAIL, code: '222222', device: DEVICE, signup: SIGNUP },
+      CTX,
+    );
+    expect(again.user.newUser).toBe(true);
+    expect(again.user.userId).not.toBe(first.user.userId);
+    expect(state.users.size).toBe(2);
+  });
+
+  it('a ban decided after the deletion blocks the email for good, and signs out a new account made with it', async () => {
+    const { h, state, deps, advance } = setup({ codes: ['111111', '222222', '333333', '444444'] });
+    await requestCode(h);
+    await h.verifyOtp({ email: EMAIL, code: '111111', device: DEVICE, signup: SIGNUP }, CTX);
+    const old = [...state.users.values()][0];
+    const actor = {
+      userId: old.id,
+      audience: /** @type {const} */ ('vouch:user'),
+      mfa: false,
+      sessionId: [...state.sessions.values()][0].id,
+    };
+    await h.deleteAccount({}, { actor });
+    // Signs up again before the moderators ban the old account.
+    await requestCode(h);
+    await h.verifyOtp({ email: EMAIL, code: '222222', device: DEVICE, signup: SIGNUP }, CTX);
+    const fresh = [...state.users.values()].find((u) => u.id !== old.id);
+    const stores = /** @type {any} */ (await deps.uow.run(async ({ stores: s }) => s));
+    await makeOnUserBanned({ clock: deps.clock })(
+      { userId: old.id, banId: 'ban-late', expiresAt: null },
+      stores,
+    );
+    expect(
+      [...state.sessions.values()].filter((s) => s.userId === fresh.id).every((s) => s.revokedAt),
+    ).toBe(true);
+    // Neither signing in to the new account nor a later sign-up works with that email.
+    await requestCode(h);
+    await expect(
+      h.verifyOtp({ email: EMAIL, code: '333333', device: DEVICE }, CTX),
+    ).rejects.toMatchObject({ code: 'ACCOUNT_BANNED' });
+    state.users.delete(fresh.id);
+    advance(10 * 365 * 24 * 3600 * 1000); // a permanent ban never runs out
+    await requestCode(h);
+    await expect(
+      h.verifyOtp({ email: EMAIL, code: '444444', device: DEVICE, signup: SIGNUP }, CTX),
+    ).rejects.toMatchObject({ code: 'ACCOUNT_BANNED' });
+  });
+
   it('an expired ban no longer blocks sign-up; lifting a ban reactivates the account', async () => {
     const { h, state, deps } = setup({ codes: ['111111', '222222'] });
     await requestCode(h);

@@ -125,8 +125,10 @@ export function makeVerifyOtp(deps) {
       }
 
       const existing = await read((stores) => stores.users.findByEmailHmac(emailHmac));
-      if (!existing) {
-        // Only the email owner (who knows the code) learns this.
+      // A banned email never signs in or up again while its ban lasts, also through a new
+      // account made after a deletion. A banned account itself goes on to the appeal path
+      // below. Only the email owner (who knows the code) learns this.
+      if (existing?.status !== 'banned') {
         const banned = await read((stores) => stores.bannedEmails.isBanned(emailHmac, clock.now()));
         if (banned) {
           await orUnavailable(() => otpStore.consume(key));
