@@ -7639,6 +7639,529 @@
         "additionalProperties": false
       }
     },
+    "listDiscoveryClusters": {
+      "module": "profiles",
+      "method": "GET",
+      "path": "/v1/discovery/clusters",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "clusters": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "city": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "isHome": {
+                  "type": "boolean"
+                },
+                "lowActivity": {
+                  "type": "boolean",
+                  "description": "Few active students here yet. Never a count: counts are not published."
+                },
+                "selectable": {
+                  "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "city",
+                "isHome",
+                "lowActivity"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "clusters"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getDiscoverySettings": {
+      "module": "profiles",
+      "method": "GET",
+      "path": "/v1/me/discovery-settings",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "homeCluster": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "isHome": {
+                "type": "boolean"
+              },
+              "lowActivity": {
+                "type": "boolean",
+                "description": "Few active students here yet. Never a count: counts are not published."
+              },
+              "selectable": {
+                "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "city",
+              "isHome",
+              "lowActivity"
+            ],
+            "additionalProperties": false
+          },
+          "discoveryCluster": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "isHome": {
+                "type": "boolean"
+              },
+              "lowActivity": {
+                "type": "boolean",
+                "description": "Few active students here yet. Never a count: counts are not published."
+              },
+              "selectable": {
+                "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "city",
+              "isHome",
+              "lowActivity"
+            ],
+            "additionalProperties": false,
+            "description": "Equals the home cluster when none is chosen."
+          },
+          "collegeFilter": {
+            "type": "string",
+            "enum": [
+              "my_college",
+              "all_colleges"
+            ],
+            "description": "Who you see in Discover (effective value)."
+          },
+          "collegeVisibility": {
+            "type": "string",
+            "enum": [
+              "my_college",
+              "all_colleges"
+            ],
+            "description": "Who may see your profile."
+          },
+          "filterLocked": {
+            "type": "boolean",
+            "description": "True when your visibility is `my_college`: the filter stays on your college."
+          },
+          "filterAvailable": {
+            "type": "boolean",
+            "description": "False outside your home cluster: `my_college` cannot be chosen there."
+          },
+          "clusterSwitchAllowed": {
+            "type": "boolean",
+            "description": "False when the flag is off, your profile is not active, or your visibility is `my_college`."
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cluster_reset"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`cluster_reset`: the cluster you chose is gone, so you are back home."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "homeCluster",
+          "discoveryCluster",
+          "collegeFilter",
+          "collegeVisibility",
+          "filterLocked",
+          "filterAvailable",
+          "clusterSwitchAllowed",
+          "notice",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "putDiscoverySettings": {
+      "module": "profiles",
+      "method": "PUT",
+      "path": "/v1/me/discovery-settings",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "COLLEGE_FILTER_NOT_AVAILABLE",
+        "DISCOVERY_CLUSTER_UNAVAILABLE",
+        "DISCOVERY_FILTER_LOCKED",
+        "PROFILE_INCOMPLETE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "clusterId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "collegeFilter": {
+              "type": "string",
+              "enum": [
+                "my_college",
+                "all_colleges"
+              ]
+            },
+            "collegeVisibility": {
+              "type": "string",
+              "enum": [
+                "my_college",
+                "all_colleges"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "homeCluster": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "isHome": {
+                "type": "boolean"
+              },
+              "lowActivity": {
+                "type": "boolean",
+                "description": "Few active students here yet. Never a count: counts are not published."
+              },
+              "selectable": {
+                "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "city",
+              "isHome",
+              "lowActivity"
+            ],
+            "additionalProperties": false
+          },
+          "discoveryCluster": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "city": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "isHome": {
+                "type": "boolean"
+              },
+              "lowActivity": {
+                "type": "boolean",
+                "description": "Few active students here yet. Never a count: counts are not published."
+              },
+              "selectable": {
+                "description": "Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is neither home nor the current choice (shown as \"Few people here yet\").",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "city",
+              "isHome",
+              "lowActivity"
+            ],
+            "additionalProperties": false,
+            "description": "Equals the home cluster when none is chosen."
+          },
+          "collegeFilter": {
+            "type": "string",
+            "enum": [
+              "my_college",
+              "all_colleges"
+            ],
+            "description": "Who you see in Discover (effective value)."
+          },
+          "collegeVisibility": {
+            "type": "string",
+            "enum": [
+              "my_college",
+              "all_colleges"
+            ],
+            "description": "Who may see your profile."
+          },
+          "filterLocked": {
+            "type": "boolean",
+            "description": "True when your visibility is `my_college`: the filter stays on your college."
+          },
+          "filterAvailable": {
+            "type": "boolean",
+            "description": "False outside your home cluster: `my_college` cannot be chosen there."
+          },
+          "clusterSwitchAllowed": {
+            "type": "boolean",
+            "description": "False when the flag is off, your profile is not active, or your visibility is `my_college`."
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cluster_reset"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`cluster_reset`: the cluster you chose is gone, so you are back home."
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "autoChanged": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "collegeFilter",
+                "discoveryCluster"
+              ]
+            }
+          }
+        },
+        "required": [
+          "homeCluster",
+          "discoveryCluster",
+          "collegeFilter",
+          "collegeVisibility",
+          "filterLocked",
+          "filterAvailable",
+          "clusterSwitchAllowed",
+          "notice",
+          "version",
+          "autoChanged"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "markActivationSeen": {
+      "module": "profiles",
+      "method": "PUT",
+      "path": "/v1/me/profile/activation-seen",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "seen": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "additionalProperties": false
+      }
+    },
     "createUpload": {
       "module": "media",
       "method": "POST",

@@ -291,22 +291,6 @@ export const getProfilePreview = defineEndpoint({
   response: { status: 200, schema: z.strictObject({ card: ProfileCard }) },
 });
 
-export const profilesEndpoints = [
-  getMyProfile,
-  updateMyProfile,
-  putProfileSection,
-  deleteProfileSection,
-  getProfileCatalogs,
-  saveOnboardingStep,
-  completeOnboarding,
-  deleteMyPhoto,
-  reorderMyPhotos,
-  getProfilePrivacy,
-  putProfilePrivacy,
-  snoozeProfilePrivacyPrompt,
-  getProfilePreview,
-];
-
 // --- Phase 24: discovery clusters and college settings (ADRs 0113, 0115) -------------------
 
 export const CollegeSetting = z.enum(['my_college', 'all_colleges']);
@@ -419,3 +403,24 @@ export const markActivationSeen = defineEndpoint({
   summary: 'The one-time "Your profile is ready" screen was shown (Phase 24, ADR 0118).',
   response: { status: 200, schema: z.strictObject({ seen: z.literal(true) }) },
 });
+
+export const profilesEndpoints = [
+  getMyProfile,
+  updateMyProfile,
+  putProfileSection,
+  deleteProfileSection,
+  getProfileCatalogs,
+  saveOnboardingStep,
+  completeOnboarding,
+  deleteMyPhoto,
+  reorderMyPhotos,
+  getProfilePrivacy,
+  putProfilePrivacy,
+  snoozeProfilePrivacyPrompt,
+  getProfilePreview,
+  // Phase 24.
+  listDiscoveryClusters,
+  getDiscoverySettings,
+  putDiscoverySettings,
+  markActivationSeen,
+];

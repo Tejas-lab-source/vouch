@@ -49,7 +49,23 @@ import { useServices } from '../react.jsx';
  *   onlyMyCollege?: boolean,
  *   graduation?: Graduation,
  *   privacy?: { mode: 'public' | 'private' | null, promptDue: boolean },
+ *   profileState?: ProfileState,
+ *   collegeFilter?: 'my_college' | 'all_colleges',
+ *   collegeVisibility?: 'my_college' | 'all_colleges',
  * }} OwnProfile
+ * @typedef {{
+ *   status: 'pending' | 'active' | 'hidden' | 'under_review',
+ *   completion: {
+ *     percent: number,
+ *     done: number,
+ *     total: 9,
+ *     items: Array<{ key: Requirement, state: 'done' | 'missing' | 'in_review', action: string }>,
+ *     optional: Array<{ key: string, state: 'done' | 'missing' }>,
+ *   },
+ *   hidden: { reason: 'under_review' | 'complete_verification' | 'reverify_student' | 'choose_cover_photo' | 'update_profile', action: string | null } | null,
+ *   activatedAt: string | null,
+ *   showActivation: boolean,
+ * }} ProfileState  Phase 24 (ADR 0117): computed on the server.
  * @typedef {{ version: number, limits: Record<string, number>, lookingFor: string[], relationshipStyles: string[], styleVisibility: string[], drinking: string[], smoking: string[], workout: string[], diet: string[], dealbreakerFields: string[], interestGroups: Array<{ id: number, key: string, interests: Array<{ id: number, retired?: boolean }> }>, promptIds: number[], courseGroups: Array<{ key: string, courses: number[] }>, languageIds: number[], states: string[] }} ProfileCatalog
  * @typedef {'name' | 'gender' | 'interestedIn' | 'photos' | 'lookingFor' | 'bio' | 'interests' | 'prompts' | 'privacy'} Requirement
  * @typedef {{ gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed' | 'needs_grad_year' | 'not_applicable', dueAt: string | null }} Graduation

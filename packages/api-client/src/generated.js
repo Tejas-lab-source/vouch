@@ -1302,6 +1302,15 @@ export const getDeck = (client, input = {}) =>
   client.call(ENDPOINTS.getDeck, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/discovery-settings — Your home and discovery cluster and college settings (Phase 24).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getDiscoverySettings.response.schema>>}
+ */
+export const getDiscoverySettings = (client, input = {}) =>
+  client.call(ENDPOINTS.getDiscoverySettings, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/events/{eventId} — Phase 23: one event. Not visible to you (blocked, women-only, other college, flag off): NOT_FOUND.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getEvent.params>, signal?: AbortSignal }} input
@@ -1617,6 +1626,15 @@ export const listDevices = (client, input = {}) =>
   client.call(ENDPOINTS.listDevices, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/discovery/clusters — Clusters you may discover in (Phase 24, ADR 0113).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listDiscoveryClusters.response.schema>>}
+ */
+export const listDiscoveryClusters = (client, input = {}) =>
+  client.call(ENDPOINTS.listDiscoveryClusters, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/events/{eventId}/attendees — Phase 23: who is going. The count is public; people are for the host and approved attendees.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').listAttendees.params>, signal?: AbortSignal }} input
@@ -1761,6 +1779,15 @@ export const logout = (client, input) =>
   client.call(ENDPOINTS.logout, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/me/profile/activation-seen — The one-time "Your profile is ready" screen was shown (Phase 24, ADR 0118).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').markActivationSeen.response.schema>>}
+ */
+export const markActivationSeen = (client, input = {}) =>
+  client.call(ENDPOINTS.markActivationSeen, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/events/{eventId}/attendance — Phase 23: after the event, the host marks who came (no-shows are never public).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').markAttendance.params>, body: import('zod').input<typeof import('@vouch/contracts').markAttendance.body>, signal?: AbortSignal }} input
@@ -1813,6 +1840,15 @@ export const precheckGossip = (client, input) =>
  */
 export const putChatSettings = (client, input) =>
   client.call(ENDPOINTS.putChatSettings, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/discovery-settings — Change the discovery cluster, college filter or college visibility (Phase 24).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').putDiscoverySettings.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putDiscoverySettings.response.schema>>}
+ */
+export const putDiscoverySettings = (client, input) =>
+  client.call(ENDPOINTS.putDiscoverySettings, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/events/{eventId}/attendance — Phase 23: hide yourself from the attendee list (you are still counted).
@@ -3331,6 +3367,13 @@ export const ENDPOINTS = Object.freeze({
     idempotency: 'none',
   },
   getDeck: { id: 'getDeck', method: 'GET', path: '/v1/deck', auth: 'user', idempotency: 'none' },
+  getDiscoverySettings: {
+    id: 'getDiscoverySettings',
+    method: 'GET',
+    path: '/v1/me/discovery-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getEvent: {
     id: 'getEvent',
     method: 'GET',
@@ -3570,6 +3613,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listDiscoveryClusters: {
+    id: 'listDiscoveryClusters',
+    method: 'GET',
+    path: '/v1/discovery/clusters',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listEventAttendees: {
     id: 'listEventAttendees',
     method: 'GET',
@@ -3682,6 +3732,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  markActivationSeen: {
+    id: 'markActivationSeen',
+    method: 'PUT',
+    path: '/v1/me/profile/activation-seen',
+    auth: 'user',
+    idempotency: 'none',
+  },
   markEventAttendance: {
     id: 'markEventAttendance',
     method: 'POST',
@@ -3721,6 +3778,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'putChatSettings',
     method: 'PUT',
     path: '/v1/me/chat-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  putDiscoverySettings: {
+    id: 'putDiscoverySettings',
+    method: 'PUT',
+    path: '/v1/me/discovery-settings',
     auth: 'user',
     idempotency: 'none',
   },
