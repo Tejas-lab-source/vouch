@@ -41,12 +41,12 @@ import { ClubLogo, ShownLink } from './PostCard.jsx';
 export function ago(iso) {
   if (!iso) return '';
   const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (minutes < 1) return t('feed2.ago.now');
-  if (minutes < 60) return t('feed2.ago.m', { n: minutes });
+  if (minutes < 1) return t('newFeed.ago.now');
+  if (minutes < 60) return t('newFeed.ago.m', { n: minutes });
   const hours = Math.round(minutes / 60);
   return hours < 48
-    ? t('feed2.ago.h', { n: hours })
-    : t('feed2.ago.d', { n: Math.round(hours / 24) });
+    ? t('newFeed.ago.h', { n: hours })
+    : t('newFeed.ago.d', { n: Math.round(hours / 24) });
 }
 
 /**
@@ -57,8 +57,8 @@ export function ago(iso) {
 export function actionNotice(error, pendingKey) {
   const code = /** @type {any} */ (error)?.code;
   if (code === 'PROFILE_INCOMPLETE') return t(/** @type {any} */ (pendingKey));
-  if (code === 'RATE_LIMITED') return t('feed2.rateLimited');
-  return t('feed2.failed');
+  if (code === 'RATE_LIMITED') return t('newFeed.rateLimited');
+  return t('newFeed.failed');
 }
 
 /**
@@ -96,7 +96,7 @@ function Caption({ lead, text }) {
         <>
           {' '}
           <button type="button" className="w-f2-link" onClick={() => setOpen((o) => !o)}>
-            {open ? t('feed2.caption.less') : t('feed2.caption.more')}
+            {open ? t('newFeed.caption.less') : t('newFeed.caption.more')}
           </button>
         </>
       ) : null}
@@ -119,21 +119,21 @@ export function FollowButton({ club, following, locked, onNotice }) {
       aria-disabled={locked || undefined}
       aria-label={
         following
-          ? t('feed2.unfollow', { club: club.name })
-          : t('feed2.followClub', { club: club.name })
+          ? t('newFeed.followingClub', { club: club.name })
+          : t('newFeed.followClub', { club: club.name })
       }
       onClick={() => {
         if (locked) {
-          onNotice(t('feed2.pending.follow'));
+          onNotice(t('newFeed.pending.follow'));
           return;
         }
         follow.mutate(
           { clubId: club.clubId, following: !following },
-          { onError: (e) => onNotice(actionNotice(e, 'feed2.pending.follow')) },
+          { onError: (e) => onNotice(actionNotice(e, 'newFeed.pending.follow')) },
         );
       }}
     >
-      {following ? t('feed2.following') : t('feed2.follow')}
+      {following ? t('newFeed.following') : t('newFeed.follow')}
     </button>
   );
 }
@@ -158,10 +158,10 @@ export function FeedPostCard({ post, type, pending }) {
 
   const toggleLike = useCallback(
     (/** @type {boolean} */ on) => {
-      if (pending) return setNotice(t('feed2.pending.like'));
+      if (pending) return setNotice(t('newFeed.pending.like'));
       like.mutate(
         { postId: post.postId, liked: on },
-        { onError: (e) => setNotice(actionNotice(e, 'feed2.pending.like')) },
+        { onError: (e) => setNotice(actionNotice(e, 'newFeed.pending.like')) },
       );
       return undefined;
     },
@@ -169,10 +169,10 @@ export function FeedPostCard({ post, type, pending }) {
   );
   const toggleInterest = useCallback(
     (/** @type {boolean} */ on) => {
-      if (pending) return setNotice(t('feed2.pending.interested'));
+      if (pending) return setNotice(t('newFeed.pending.interested'));
       interest.mutate(
         { postId: post.postId, interested: on },
-        { onError: (e) => setNotice(actionNotice(e, 'feed2.pending.interested')) },
+        { onError: (e) => setNotice(actionNotice(e, 'newFeed.pending.interested')) },
       );
       return undefined;
     },
@@ -209,7 +209,7 @@ export function FeedPostCard({ post, type, pending }) {
     }
   }
 
-  const likeLabel = post.liked ? t('feed2.unlike') : t('feed2.like');
+  const likeLabel = post.liked ? t('newFeed.unlike') : t('newFeed.like');
   return (
     <article className="w-f2-card" aria-labelledby={`post-${post.postId}`}>
       <header className="w-f2-head">
@@ -219,14 +219,14 @@ export function FeedPostCard({ post, type, pending }) {
             <Link to={`/clubs/${club.clubId}`} className="w-post__club-name">
               {club.name}
             </Link>
-            {club.official ? <Badge tone="accent">{t('feed2.official')}</Badge> : null}
+            {club.official ? <Badge tone="accent">{t('newFeed.official')}</Badge> : null}
           </p>
           <p className="w-f2-head__meta">
             {[
               club.collegeName,
-              type === 'announcement' ? t('feed2.announcement') : null,
-              post.pinned && type !== 'announcement' ? t('feed2.pinned') : null,
-              post.audience === 'college' ? t('feed2.collegeOnly') : null,
+              type === 'announcement' ? t('newFeed.announcement') : null,
+              post.pinned && type !== 'announcement' ? t('newFeed.pinned') : null,
+              post.audience === 'college' ? t('newFeed.collegeOnly') : null,
               ago(post.publishedAt),
             ]
               .filter(Boolean)
@@ -269,16 +269,16 @@ export function FeedPostCard({ post, type, pending }) {
       </div>
 
       <ActionBar
-        label={t('feed2.actions')}
+        label={t('newFeed.actions')}
         end={
           <Action
             icon={Bookmark}
-            label={post.saved ? t('feed2.unsave') : t('feed2.save')}
+            label={post.saved ? t('newFeed.unsave') : t('newFeed.save')}
             pressed={Boolean(post.saved)}
             onPress={() =>
               save.mutate(
                 { postId: post.postId, saved: !post.saved },
-                { onError: (e) => setNotice(actionNotice(e, 'feed2.failed')) },
+                { onError: (e) => setNotice(actionNotice(e, 'newFeed.failed')) },
               )
             }
           />
@@ -287,10 +287,10 @@ export function FeedPostCard({ post, type, pending }) {
         {isEvent ? (
           <Action
             icon={Bell}
-            label={post.interested ? t('feed2.notInterested') : t('feed2.interested')}
+            label={post.interested ? t('newFeed.notInterested') : t('newFeed.interested')}
             pressed={Boolean(post.interested)}
             locked={pending}
-            onLocked={() => setNotice(t('feed2.pending.interested'))}
+            onLocked={() => setNotice(t('newFeed.pending.interested'))}
             onPress={() => toggleInterest(!post.interested)}
           />
         ) : null}
@@ -299,18 +299,18 @@ export function FeedPostCard({ post, type, pending }) {
           label={likeLabel}
           pressed={Boolean(post.liked)}
           locked={pending}
-          onLocked={() => setNotice(t('feed2.pending.like'))}
+          onLocked={() => setNotice(t('newFeed.pending.like'))}
           onPress={() => toggleLike(!post.liked)}
         />
-        <Action icon={Share2} label={t('feed2.share')} onPress={() => void share()} />
+        <Action icon={Share2} label={t('newFeed.share')} onPress={() => void share()} />
       </ActionBar>
 
       <div className="w-f2-body">
         {post.likeCount > 0 ? (
           <p className="w-f2-count">
             {post.likeCount === 1
-              ? t('feed2.like.one')
-              : t('feed2.likes', { count: post.likeCount })}
+              ? t('newFeed.like.one')
+              : t('newFeed.likes', { count: post.likeCount })}
           </p>
         ) : null}
         {event ? (
@@ -330,7 +330,7 @@ export function FeedPostCard({ post, type, pending }) {
             ) : null}
             <AvatarDotStack
               count={post.interestCount}
-              label={t('feed2.interestedCount', { count: post.interestCount })}
+              label={t('newFeed.interestedCount', { count: post.interestCount })}
             />
           </>
         ) : (
@@ -348,7 +348,7 @@ export function FeedPostCard({ post, type, pending }) {
             ))}
           </ul>
         ) : null}
-        {post.editedAt ? <p className="w-f2-foot">{t('feed2.edited')}</p> : null}
+        {post.editedAt ? <p className="w-f2-foot">{t('newFeed.edited')}</p> : null}
       </div>
 
       {notice ? <Toast message={notice} onDismiss={() => setNotice(null)} /> : null}
@@ -428,7 +428,7 @@ export function FeedEventCard({ event, onOpen }) {
         <div className="w-f2-head__text">
           <p className="w-f2-head__name">{t('events.feed.title')}</p>
           <p className="w-f2-head__meta">
-            {t('feed2.event.where', { area: event.area, city: event.city })}
+            {t('newFeed.event.where', { area: event.area, city: event.city })}
           </p>
         </div>
       </header>
@@ -466,14 +466,14 @@ export function FeedEventCard({ event, onOpen }) {
         <p className="w-f2-when">{new Date(event.startsAt).toLocaleString()}</p>
         <AvatarDotStack
           count={event.goingCount}
-          label={t('feed2.event.going', { count: event.goingCount })}
+          label={t('newFeed.event.going', { count: event.goingCount })}
         />
         <div className="w-row">
           <button type="button" className="v-button v-button--primary" onClick={open}>
-            <span className="v-button__label">{t('feed2.event.join')}</span>
+            <span className="v-button__label">{t('newFeed.event.join')}</span>
           </button>
           <button type="button" className="v-button v-button--ghost" onClick={open}>
-            <span className="v-button__label">{t('feed2.event.details')}</span>
+            <span className="v-button__label">{t('newFeed.event.details')}</span>
           </button>
         </div>
       </div>
@@ -492,15 +492,16 @@ export function FeedGossipCard({ post, pending }) {
   const [reporting, setReporting] = useState(false);
   /** @param {string} id */
   const toggle = (id) => {
-    if (pending) return setNotice(t('feed2.pending.react'));
-    const onError = (/** @type {unknown} */ e) => setNotice(actionNotice(e, 'feed2.pending.react'));
+    if (pending) return setNotice(t('newFeed.pending.react'));
+    const onError = (/** @type {unknown} */ e) =>
+      setNotice(actionNotice(e, 'newFeed.pending.react'));
     if (post.myReaction === id) clear.mutate(post.id, { onError });
     else react.mutate({ id: post.id, reaction: /** @type {any} */ (id) }, { onError });
     return undefined;
   };
   const { burst, trigger } = useDoubleTap(
     useCallback(() => {
-      if (pending) setNotice(t('feed2.pending.react'));
+      if (pending) setNotice(t('newFeed.pending.react'));
       else if (post.myReaction !== 'coffee') react.mutate({ id: post.id, reaction: 'coffee' });
     }, [pending, post.id, post.myReaction, react]),
   );
@@ -513,7 +514,7 @@ export function FeedGossipCard({ post, pending }) {
         </span>
         <div className="w-f2-head__text">
           <p id={titleId} className="w-f2-head__name">
-            {t('feed2.gossip.header')}
+            {t('newFeed.gossip.header')}
           </p>
           <p className="w-f2-head__meta">
             <span className="w-f2-chip">{post.nickname}</span> · {ago(post.postedAt)}

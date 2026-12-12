@@ -16,3 +16,7 @@ Status: accepted — owner approved (Phase 25 request, 2026-12-12).
 ## Consequences
 
 Counts are public to readers of the post; likers are known only to the database.
+
+## As built (Phase 25, 2026-12-12)
+
+As decided: `clubs.post_likes` with a `like_count` column kept in the same transaction; `POST|DELETE /v1/feed/posts/{id}/like` answer `{liked, likeCount}` and are idempotent; rate limit `CLUB_LIKES_PER_HOUR` (default 240, minimum 10) → 429. No route lists who liked. Likes are in the account export (own likes only) and erased with the account. Clients update optimistically and roll back on error.

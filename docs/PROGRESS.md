@@ -32,7 +32,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
 | 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
 | 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
-| 25  | Feed redesign, Instagram-style (flag off)                                         | In progress | 2026-12-12 (single run)  | —                          | phases/PHASE-25.md                                   |
+| 25  | Feed redesign, Instagram-style (flag off)                                         | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-25-feed-redesign-completion-report.md   |
 
 ## Phase 25 run (owner, 2026-12-12)
 
@@ -41,6 +41,10 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 ### Phase 25 stage log
 
 - **Stage 0:** demo-data production guard, official club cannot be hidden, gossip reaction cache fix, one `.w-segmented`, design-system colours; plan `phases/PHASE-25.md`, ADRs 0122–0128.
+- **Stages 1–2:** likes, saves, follows, pending checks, image size/colour, feed v2 mixing and highlights (backend, flag off) — `e045f51`.
+- **Stage 3:** web feed kit, feed v2 page, story viewer, cards, i18n `newFeed.*` (en + hi), club page follow — `f5108cc`.
+- **Stage 4:** mobile feed v2 and the ui-native feed kit — `c4d944a`.
+- **Stage 5:** Playwright spec, in-process load check (p95 46.9 ms), bundle 185.6 KB, runbook `runbooks/feed.md`, READMEs, design-system section, ADRs as built, completion report `phases/phase-25-feed-redesign-completion-report.md`.
 
 ## Phase 24 run (owner, 2026-12-12)
 

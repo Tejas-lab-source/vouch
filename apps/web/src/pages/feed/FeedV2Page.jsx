@@ -72,7 +72,7 @@ function StoryFace({ story }) {
 
 /** @param {any} story */
 export const storyTitle = (story) =>
-  story.club?.name ?? tx(`feed2.story.${story.kind === 'tea' ? 'tea' : story.kind}`);
+  story.club?.name ?? tx(`newFeed.story.${story.kind === 'tea' ? 'tea' : story.kind}`);
 
 /**
  * The redesigned Feed (Phase 25, ADRs 0122–0128): stories, sticky tabs, one mixed list with
@@ -142,219 +142,226 @@ export function FeedV2Page() {
   const stories = /** @type {any[]} */ (highlights.data?.stories ?? []);
   const emptyKey =
     tab === 'events'
-      ? 'feed2.empty.events'
+      ? 'newFeed.empty.events'
       : tab === 'gossip'
-        ? 'feed2.empty.gossip'
-        : 'feed2.empty.body';
+        ? 'newFeed.empty.gossip'
+        : 'newFeed.empty.body';
 
   return (
-    <div className="w-f2" {...touch}>
-      <nav className="w-f2-left" aria-label={t('feed2.left.label')}>
-        <h1 className="w-f2-left__title">{t('feed.title')}</h1>
-        <ul>
-          <li>
-            <Link to="/feed/saved">{t('feed2.left.saved')}</Link>
-          </li>
-          {flags['events.v1'] === true ? (
+    <div className="w-f2-host">
+      <div className="w-f2" {...touch}>
+        <nav className="w-f2-left" aria-label={t('newFeed.left.label')}>
+          <p className="w-f2-left__title" aria-hidden="true">
+            {t('feed.title')}
+          </p>
+          <ul>
             <li>
-              <Link to="/events">{t('feed2.left.events')}</Link>
+              <Link to="/feed/saved">{t('newFeed.left.saved')}</Link>
             </li>
-          ) : null}
-          {gossipOn ? (
-            <li>
-              <Link to="/gossip">{t('feed2.left.gossip')}</Link>
-            </li>
-          ) : null}
-        </ul>
-      </nav>
-
-      <main className="w-f2-main" aria-labelledby="feed2-heading">
-        <div ref={topRef} />
-        <h1 id="feed2-heading" className="v-visually-hidden">
-          {t('feed.title')}
-        </h1>
-        {stories.length > 0 ? (
-          <StoriesRow label={t('feed2.stories.label')}>
-            {stories.map((s) => (
-              <li key={s.id}>
-                <StoryRing
-                  label={storyTitle(s)}
-                  seen={seen.get(s.id) === s.latestAt}
-                  onOpen={() => openStory(s)}
-                >
-                  <StoryFace story={s} />
-                </StoryRing>
+            {flags['events.v1'] === true ? (
+              <li>
+                <Link to="/events">{t('newFeed.left.events')}</Link>
               </li>
-            ))}
-          </StoriesRow>
-        ) : null}
-        <Tabs
-          label={t('feed2.tabs.label')}
-          value={tab}
-          onChange={setTab}
-          sticky
-          idPrefix="feed2-tab"
-          tabs={tabs.map((id) => ({ id, label: tx(`feed2.tab.${id}`) }))}
-        />
-        <NewPostsPill show={fresh} onClick={() => void refresh()} label={t('ui.feed.newPosts')} />
-        <div
-          id="feed2-tab-panel"
-          role="tabpanel"
-          aria-labelledby={`feed2-tab-${tab}`}
-          className="w-f2-panel"
-        >
-          <button
-            type="button"
-            className="w-f2-refresh"
-            aria-busy={feed.isRefetching || undefined}
-            onClick={() => void refresh()}
-          >
-            {feed.isRefetching && !feed.isFetchingNextPage
-              ? t('feed2.refreshing')
-              : t('feed2.refresh')}
-          </button>
-          {feed.isLoading ? (
-            <div aria-busy="true" aria-label={t('common.loading')}>
-              <Skeleton height={320} />
-              <Skeleton height={320} />
-            </div>
-          ) : null}
-          {feed.isError ? (
-            <EmptyState
-              title={t('common.error')}
-              action={
-                <button
-                  type="button"
-                  className="v-button v-button--primary"
-                  onClick={() => void feed.refetch()}
-                >
-                  <span className="v-button__label">{t('common.retry')}</span>
-                </button>
-              }
-            />
-          ) : null}
-          {feed.isSuccess && feed.items.length === 0 ? (
-            <EmptyState
-              art={<Illustration name="campus" className="w-empty-art" />}
-              title={t('feed2.empty.title')}
-              body={tx(emptyKey)}
-            />
-          ) : null}
-          <ul className="w-f2-list">
-            {feed.items.map((item) => (
-              <li key={item.key}>
-                <FeedItem item={item} pending={pending} onOpenEvent={setEventId} />
+            ) : null}
+            {gossipOn ? (
+              <li>
+                <Link to="/gossip">{t('newFeed.left.gossip')}</Link>
               </li>
-            ))}
+            ) : null}
           </ul>
-          <InfiniteScrollSentinel
-            onVisible={loadMore}
-            disabled={!feed.hasNextPage}
-            loading={feed.isFetchingNextPage}
-            label={t('feed2.more')}
-          />
-          {feed.isSuccess && !feed.hasNextPage && feed.items.length > 0 ? (
-            <p className="w-f2-end">{t('feed2.end')}</p>
+        </nav>
+
+        <section className="w-f2-main" aria-labelledby="feed2-heading">
+          <div ref={topRef} />
+          <h1 id="feed2-heading" className="v-visually-hidden">
+            {t('feed.title')}
+          </h1>
+          {stories.length > 0 ? (
+            <StoriesRow label={t('newFeed.stories.label')}>
+              {stories.map((s) => (
+                <li key={s.id}>
+                  <StoryRing
+                    label={storyTitle(s)}
+                    seen={seen.get(s.id) === s.latestAt}
+                    onOpen={() => openStory(s)}
+                  >
+                    <StoryFace story={s} />
+                  </StoryRing>
+                </li>
+              ))}
+            </StoriesRow>
           ) : null}
-        </div>
-      </main>
-
-      <aside className="w-f2-rail" aria-label={t('feed2.rail.label')}>
-        <RailSection title={t('feed2.rail.today')}>
-          {(highlights.data?.happeningToday ?? []).length === 0 ? (
-            <p className="w-muted">{t('feed2.rail.todayEmpty')}</p>
-          ) : (
-            <ul className="w-f2-rail__list">
-              {(highlights.data?.happeningToday ?? []).map((/** @type {any} */ item) => (
-                <li key={item.key}>
-                  {item.type === 'event' ? (
-                    <button
-                      type="button"
-                      className="w-f2-link"
-                      onClick={() => setEventId(item.event.eventId)}
-                    >
-                      <span aria-hidden="true">{item.event.emoji} </span>
-                      {item.event.title}
-                    </button>
-                  ) : (
-                    <Link to={`/feed/posts/${item.post.postId}`}>
-                      {item.post.event?.title ?? item.post.club.name}
-                    </Link>
-                  )}
-                  <span className="w-muted">
-                    {' · '}
-                    {new Date((item.event ?? item.post.event)?.startsAt).toLocaleTimeString([], {
-                      hour: 'numeric',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </RailSection>
-        {(highlights.data?.clubsToFollow ?? []).length > 0 ? (
-          <RailSection title={t('feed2.rail.clubs')}>
-            <ul className="w-f2-rail__list">
-              {(highlights.data?.clubsToFollow ?? []).map((/** @type {any} */ club) => (
-                <li key={club.clubId} className="w-f2-suggest">
-                  <ClubLogo club={club} />
-                  <span className="w-f2-suggest__text">
-                    <Link to={`/clubs/${club.clubId}`}>{club.name}</Link>
-                    <small className="w-muted">
-                      {t('feed2.rail.followers', { count: club.followerCount })}
-                    </small>
-                  </span>
-                  <SuggestFollow club={club} pending={pending} />
-                </li>
-              ))}
-            </ul>
-          </RailSection>
-        ) : null}
-        {gossipOn && (highlights.data?.trendingTea ?? []).length > 0 ? (
-          <RailSection title={t('feed2.rail.tea')}>
-            <ul className="w-f2-rail__list">
-              {(highlights.data?.trendingTea ?? []).map((/** @type {any} */ post) => (
-                <li key={post.id} className="w-f2-tea">
-                  <span className="w-f2-chip">{post.nickname}</span> {post.body}
-                </li>
-              ))}
-            </ul>
-          </RailSection>
-        ) : null}
-      </aside>
-
-      {story ? (
-        <Suspense fallback={null}>
-          <StoryOverlay
-            story={story}
-            title={storyTitle(story)}
-            pending={pending}
-            onClose={() => setStory(null)}
-            onOpenEvent={(id) => {
-              setStory(null);
-              setEventId(id);
-            }}
+          <Tabs
+            label={t('newFeed.tabs.label')}
+            value={tab}
+            onChange={setTab}
+            sticky
+            idPrefix="feed2-tab"
+            tabs={tabs.map((id) => ({
+              id,
+              label: tx(`newFeed.tab.${id === 'for_you' ? 'forYou' : id}`),
+            }))}
           />
-        </Suspense>
-      ) : null}
+          <NewPostsPill show={fresh} onClick={() => void refresh()} label={t('ui.feed.newPosts')} />
+          <div
+            id="feed2-tab-panel"
+            role="tabpanel"
+            aria-labelledby={`feed2-tab-${tab}`}
+            className="w-f2-panel"
+          >
+            <button
+              type="button"
+              className="w-f2-refresh"
+              aria-busy={feed.isRefetching || undefined}
+              onClick={() => void refresh()}
+            >
+              {feed.isRefetching && !feed.isFetchingNextPage
+                ? t('newFeed.refreshing')
+                : t('newFeed.refresh')}
+            </button>
+            {feed.isLoading ? (
+              <div aria-busy="true" aria-label={t('common.loading')}>
+                <Skeleton height={320} />
+                <Skeleton height={320} />
+              </div>
+            ) : null}
+            {feed.isError ? (
+              <EmptyState
+                title={t('common.error')}
+                action={
+                  <button
+                    type="button"
+                    className="v-button v-button--primary"
+                    onClick={() => void feed.refetch()}
+                  >
+                    <span className="v-button__label">{t('common.retry')}</span>
+                  </button>
+                }
+              />
+            ) : null}
+            {feed.isSuccess && feed.items.length === 0 ? (
+              <EmptyState
+                art={<Illustration name="campus" className="w-empty-art" />}
+                title={t('newFeed.empty.title')}
+                body={tx(emptyKey)}
+              />
+            ) : null}
+            <ul className="w-f2-list">
+              {feed.items.map((item) => (
+                <li key={item.key}>
+                  <FeedItem item={item} pending={pending} onOpenEvent={setEventId} />
+                </li>
+              ))}
+            </ul>
+            <InfiniteScrollSentinel
+              onVisible={loadMore}
+              disabled={!feed.hasNextPage}
+              loading={feed.isFetchingNextPage}
+              label={t('newFeed.more')}
+            />
+            {feed.isSuccess && !feed.hasNextPage && feed.items.length > 0 ? (
+              <p className="w-f2-end">{t('newFeed.end')}</p>
+            ) : null}
+          </div>
+        </section>
 
-      <Sheet
-        open={eventId !== null}
-        onClose={() => setEventId(null)}
-        title={t('feed2.event.sheet')}
-      >
-        {eventId ? (
-          <Suspense fallback={<Skeleton height={240} />}>
-            <EventDetail
-              eventId={eventId}
-              onBack={() => setEventId(null)}
-              onManage={() => navigate('/events')}
-              onEdit={() => navigate('/events')}
+        <aside className="w-f2-rail" aria-label={t('newFeed.rail.label')}>
+          <RailSection title={t('newFeed.rail.today')}>
+            {(highlights.data?.happeningToday ?? []).length === 0 ? (
+              <p className="w-muted">{t('newFeed.rail.todayEmpty')}</p>
+            ) : (
+              <ul className="w-f2-rail__list">
+                {(highlights.data?.happeningToday ?? []).map((/** @type {any} */ item) => (
+                  <li key={item.key}>
+                    {item.type === 'event' ? (
+                      <button
+                        type="button"
+                        className="w-f2-link"
+                        onClick={() => setEventId(item.event.eventId)}
+                      >
+                        <span aria-hidden="true">{item.event.emoji} </span>
+                        {item.event.title}
+                      </button>
+                    ) : (
+                      <Link to={`/feed/posts/${item.post.postId}`}>
+                        {item.post.event?.title ?? item.post.club.name}
+                      </Link>
+                    )}
+                    <span className="w-muted">
+                      {' · '}
+                      {new Date((item.event ?? item.post.event)?.startsAt).toLocaleTimeString([], {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </RailSection>
+          {(highlights.data?.clubsToFollow ?? []).length > 0 ? (
+            <RailSection title={t('newFeed.rail.clubs')}>
+              <ul className="w-f2-rail__list">
+                {(highlights.data?.clubsToFollow ?? []).map((/** @type {any} */ club) => (
+                  <li key={club.clubId} className="w-f2-suggest">
+                    <ClubLogo club={club} />
+                    <span className="w-f2-suggest__text">
+                      <Link to={`/clubs/${club.clubId}`}>{club.name}</Link>
+                      <small className="w-muted">
+                        {t('newFeed.rail.followers', { count: club.followerCount })}
+                      </small>
+                    </span>
+                    <SuggestFollow club={club} pending={pending} />
+                  </li>
+                ))}
+              </ul>
+            </RailSection>
+          ) : null}
+          {gossipOn && (highlights.data?.trendingTea ?? []).length > 0 ? (
+            <RailSection title={t('newFeed.rail.tea')}>
+              <ul className="w-f2-rail__list">
+                {(highlights.data?.trendingTea ?? []).map((/** @type {any} */ post) => (
+                  <li key={post.id} className="w-f2-tea">
+                    <span className="w-f2-chip">{post.nickname}</span> {post.body}
+                  </li>
+                ))}
+              </ul>
+            </RailSection>
+          ) : null}
+        </aside>
+
+        {story ? (
+          <Suspense fallback={null}>
+            <StoryOverlay
+              story={story}
+              title={storyTitle(story)}
+              pending={pending}
+              onClose={() => setStory(null)}
+              onOpenEvent={(id) => {
+                setStory(null);
+                setEventId(id);
+              }}
             />
           </Suspense>
         ) : null}
-      </Sheet>
+
+        <Sheet
+          open={eventId !== null}
+          onClose={() => setEventId(null)}
+          title={t('newFeed.event.sheet')}
+        >
+          {eventId ? (
+            <Suspense fallback={<Skeleton height={240} />}>
+              <EventDetail
+                eventId={eventId}
+                onBack={() => setEventId(null)}
+                onManage={() => navigate('/events')}
+                onEdit={() => navigate('/events')}
+              />
+            </Suspense>
+          ) : null}
+        </Sheet>
+      </div>
     </div>
   );
 }

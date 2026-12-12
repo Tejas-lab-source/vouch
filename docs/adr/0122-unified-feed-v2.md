@@ -46,3 +46,7 @@ ordered list with a single cursor, mixed on the server, and tabs.
 
 The clubs module composes gossip and events through their public APIs, as before. A follow made
 between pages can move a club's posts across the page line; the client dedupes by key.
+
+## As built (Phase 25, 2026-12-12)
+
+As decided. Code: `clubs/application/feed-v2.js` (use cases `clubs.getFeedV2`, `clubs.getFeedHighlights`), pure rules in `clubs/domain/feed-mix.js` (scores, boosts, gossip ratio, events cap, cursor of 9 `_`-separated parts with a tamper check → 400). The events cap applies only while club content remains, so the Events-only case still fills a page; gossip never fills For You alone (so a campus with only tea shows the Gossip tab, not a For You of tea). Per-viewer cache through the v1 feed cache (`FEED_CACHE_SECONDS`). Tests: `test/modules/phase25/feed-mix.test.js` (16), `feed-v2.integration.test.js` (10), `feed-v2-perf.integration.test.js` (p95 46.9 ms in process, cache off).

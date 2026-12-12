@@ -225,3 +225,40 @@ closes (never cached). Hosts get **Manage event** (bulk approve or decline, gues
 sees **Rate the host** (1 to 5 stars, up to three tags). Controls are real radios, checkboxes and buttons with `aria`
 state, 44 px targets and visible labels; sheets close with the system back gesture. Strings are `events.*` in
 `packages/i18n` (English; Hindi in `hi-events.js`, flagged for native-speaker review).
+
+## Feed redesign (Phase 25)
+
+Night look tokens only (pink `#DB2777`, gold `#FFC447`, background `#1A0F35`, Poppins headings
+and Inter text; no new brand colours). Behind the flag `feed.v2`.
+
+- **Layout (web):** the columns follow the width the feed actually has (CSS container queries,
+  because the app's own navigation already takes part of the window): three columns when the
+  feed area is ≥1120 px — a slim left rail (Saved, All events, Gossip), a centre column of about
+  600 px with **no boxes**, cards separated by hairlines, and a sticky right rail (Happening today,
+  Clubs to follow, Trending Tea ☕); two columns at ≥820 px (the left rail folds away, as on a
+  1280 px laptop with the app navigation); one column on phones. The college name appears once in a card's meta
+  line, never repeated as "College · Only for College".
+- **Stories:** round rings in a scrolling row; a pink→gold gradient ring while unseen, a muted
+  ring once opened (seen state stays on the device). The visible label is the accessible name,
+  with ", new" added for screen readers. The viewer is a full-screen dialog with progress bars,
+  Previous / Next / Pause buttons, arrow keys and Escape; it auto-advances (web) unless reduced
+  motion or paused; on mobile it never auto-advances.
+- **Tabs:** For You · Events · Clubs · Gossip as a sticky `role=tablist` with roving focus
+  (arrows, Home, End). Gossip only with `gossip.v1`; Events with `events.v1` or club events.
+- **Card anatomy:** header (club logo, club link, Official badge, meta, Follow, "More actions
+  for this post") → media (swipe carousel with dots, aspect from the first image clamped
+  4:5–5:4 and its dominant colour behind it; or a date-badge hero for events; or the text on a
+  deterministic gradient for text-only posts) → action row (Interested 🔔 for events, Like ♥,
+  Share; Save on the right) → "N likes" (a count, never who) → caption (two lines, "more") →
+  links with their domain → "Edited".
+- **Double-tap:** like (updates), Interested (club events), open the event sheet (student
+  events), ☕ (gossip). Each shows a short burst (none under reduced motion) and has a button
+  that does the same.
+- **Pending profiles:** Like, Follow, Interested, reactions and joining look disabled
+  (`aria-disabled`, 50 % opacity) but still take a press, which shows "Complete your profile to
+  …". Save, Hide and Report stay normal.
+- **Feedback:** "New posts ↑" pill (checks every 60 s), pull to refresh, infinite scroll with a
+  "Load more" button fallback, optimistic likes/saves/follows that roll back with a note.
+- **Strings:** `newFeed.*` in `packages/i18n/src/en-feed.js` (Hindi in `hi-feed.js`, flagged for
+  native-speaker review). Components: `packages/ui-web/src/feed.jsx` and
+  `packages/ui-native/src/feed.jsx`.

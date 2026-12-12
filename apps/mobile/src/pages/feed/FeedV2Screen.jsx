@@ -37,7 +37,7 @@ const SEEN_KEY = 'vouch.feed.storiesSeen';
 
 /** @param {any} story */
 export const storyTitle = (story) =>
-  story.club?.name ?? tx(`feed2.story.${story.kind === 'tea' ? 'tea' : story.kind}`);
+  story.club?.name ?? tx(`newFeed.story.${story.kind === 'tea' ? 'tea' : story.kind}`);
 
 /** @param {{ story: any }} props */
 function StoryFace({ story }) {
@@ -152,15 +152,15 @@ export function FeedV2Screen() {
   const stories = /** @type {any[]} */ (highlights.data?.stories ?? []);
   const emptyKey =
     tab === 'events'
-      ? 'feed2.empty.events'
+      ? 'newFeed.empty.events'
       : tab === 'gossip'
-        ? 'feed2.empty.gossip'
-        : 'feed2.empty.body';
+        ? 'newFeed.empty.gossip'
+        : 'newFeed.empty.body';
 
   const header = (
     <View style={{ gap: space[2] }}>
       {stories.length > 0 ? (
-        <StoriesRow label={t('feed2.stories.label')}>
+        <StoriesRow label={t('newFeed.stories.label')}>
           {stories.map((s) => (
             <StoryRing
               key={s.id}
@@ -174,10 +174,13 @@ export function FeedV2Screen() {
         </StoriesRow>
       ) : null}
       <FeedTabs
-        label={t('feed2.tabs.label')}
+        label={t('newFeed.tabs.label')}
         value={tab}
         onChange={(id) => setTab(/** @type {any} */ (id))}
-        tabs={tabs.map((id) => ({ id, label: tx(`feed2.tab.${id}`) }))}
+        tabs={tabs.map((id) => ({
+          id,
+          label: tx(`newFeed.tab.${id === 'for_you' ? 'forYou' : id}`),
+        }))}
       />
     </View>
   );
@@ -222,13 +225,13 @@ export function FeedV2Screen() {
             feed.hasNextPage ? (
               <Button
                 variant="ghost"
-                title={t('feed2.more')}
+                title={t('newFeed.more')}
                 loading={feed.isFetchingNextPage}
                 onPress={() => void feed.fetchNextPage()}
               />
             ) : feed.items.length > 0 ? (
               <Text muted style={{ textAlign: 'center', padding: space[4] }}>
-                {t('feed2.end')}
+                {t('newFeed.end')}
               </Text>
             ) : undefined
           }
@@ -241,7 +244,7 @@ export function FeedV2Screen() {
             ) : (
               <EmptyState
                 art={<CampusIllustration />}
-                title={t('feed2.empty.title')}
+                title={t('newFeed.empty.title')}
                 body={tx(emptyKey)}
               />
             )
@@ -262,7 +265,7 @@ export function FeedV2Screen() {
       <Sheet
         open={eventId !== null}
         onClose={() => setEventId(null)}
-        title={t('feed2.event.sheet')}
+        title={t('newFeed.event.sheet')}
       >
         {eventId ? (
           <ScrollView style={{ maxHeight: 560 }}>

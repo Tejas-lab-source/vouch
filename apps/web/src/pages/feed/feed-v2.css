@@ -1,5 +1,10 @@
 /* Phase 25 (ADR 0126): the redesigned feed page. 3 columns at ≥1200 px (slim left rail, ~600 px
    centre without boxes, sticky right rail), 2 columns at 900–1199 px, one column on phones. */
+/* Columns follow the space the feed actually has (the app's own nav takes part of the window),
+   not the window width: 1 column, then centre + right rail, then left rail + centre + right. */
+.w-f2-host {
+  container-type: inline-size;
+}
 .w-f2 {
   display: grid;
   grid-template-columns: minmax(0, 600px);
@@ -11,9 +16,9 @@
 .w-f2-rail {
   display: none;
 }
-@media (min-width: 900px) {
+@container (min-width: 820px) {
   .w-f2 {
-    grid-template-columns: minmax(0, 600px) 300px;
+    grid-template-columns: minmax(0, 600px) minmax(0, 280px);
   }
   .w-f2-rail {
     position: sticky;
@@ -24,9 +29,9 @@
     overflow-y: auto;
   }
 }
-@media (min-width: 1200px) {
+@container (min-width: 1120px) {
   .w-f2 {
-    grid-template-columns: 180px minmax(0, 600px) 300px;
+    grid-template-columns: 180px minmax(0, 600px) minmax(0, 300px);
   }
   .w-f2-left {
     position: sticky;

@@ -222,11 +222,11 @@ describe('mobile feed v2 (Phase 25)', () => {
   });
 
   it('errors become hints: pending → complete your profile; rate limit → a gentle note', () => {
-    expect(actionNotice({ code: 'PROFILE_INCOMPLETE' }, 'feed2.pending.like')).toBe(
+    expect(actionNotice({ code: 'PROFILE_INCOMPLETE' }, 'newFeed.pending.like')).toBe(
       'Complete your profile to like posts.',
     );
-    expect(actionNotice({ code: 'RATE_LIMITED' }, 'feed2.pending.like')).not.toBe(
-      actionNotice({ code: 'X' }, 'feed2.pending.like'),
+    expect(actionNotice({ code: 'RATE_LIMITED' }, 'newFeed.pending.like')).not.toBe(
+      actionNotice({ code: 'X' }, 'newFeed.pending.like'),
     );
   });
 

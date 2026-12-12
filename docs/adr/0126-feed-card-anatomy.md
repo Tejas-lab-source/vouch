@@ -18,3 +18,7 @@ Status: accepted — owner approved (Phase 25 request, 2026-12-12).
   per-post nickname as a chip, "☕ Campus Tea" in the header; no avatar.
 - Links always show their domain (ShownLink). The e2e semantics stay: `role=article`,
   `aria-labelledby="post-{id}"`, "More actions for this post", "Report post" → "Report this post".
+
+## As built (Phase 25, 2026-12-12)
+
+As decided. Web kit `packages/ui-web/src/feed.jsx` + `feed.css`; native kit `packages/ui-native/src/feed.jsx`; cards in `apps/web/src/widgets/club-post/FeedCards.jsx` and `apps/mobile/src/widgets/club-post/FeedCards.jsx` (one widget slice, so the FSD rules hold). The e2e semantics are kept (`role=article` labelled by `post-{id}`, "More actions for this post", "Report post" → "Report this post", the club link, the Feed nav link). Accessibility fixes found by axe while building: the story ring's visible label is its name (", new" is visually hidden), the follow button reads "Following {club}" (pressed) instead of "Unfollow", and the date badge is `role=img`.

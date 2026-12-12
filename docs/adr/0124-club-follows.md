@@ -15,3 +15,7 @@ Status: accepted — owner approved (Phase 25 request, 2026-12-12).
 - Suggestions ("Clubs to follow") exclude clubs I follow or muted, the official club and demo
   clubs (`clubs.demo`, set by the demo script and backfilled).
 - Erasure deletes my follows; export lists the clubs I follow.
+
+## As built (Phase 25, 2026-12-12)
+
+As decided: `clubs.follows`; `POST|DELETE /v1/clubs/{id}/follow`, `GET /v1/me/followed-clubs`; follower **count** on the club page (only while `feed.v2` is on); followed clubs ×2 in ranking and first in club stories; hiding a club removes the follow; an official club cannot be hidden. Suggestions leave out demo, official, muted and already-followed clubs. Follow buttons on cards, the club page and the right rail.

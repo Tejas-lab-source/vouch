@@ -20,13 +20,27 @@ session; the plan is `docs/phases/PHASE-25.md` and ADRs 0122–0128.
   `feed-v2.integration.test.js` (10), events feed v2 address test, gossip anonymity walker covers
   the new endpoints.
 
+- Stage 3 web: ui-web feed kit (`packages/ui-web/src/feed.jsx` + `feed.css`: Tabs, StoryRing,
+  StoriesRow, StoryViewer, Carousel, GradientTextCard, DateBadge, AvatarDotStack, ActionBar,
+  Burst/useDoubleTap, NewPostsPill, InfiniteScrollSentinel, Sheet); features-core hooks
+  (`clubs/feed-v2.js`); i18n `newFeed.*` pack (`@vouch/i18n/feed`, Hindi marked for review);
+  `apps/web/src/pages/feed/FeedV2Page.jsx` (lazy, behind feed.v2), `StoryOverlay.jsx` (lazy),
+  cards in `widgets/club-post/FeedCards.jsx`; follow + follower count on the club page.
+  Tests: ui-web `feed.test.jsx`, features-core `feed-v2.test.jsx`, web `feed-v2.test.jsx`,
+  Playwright `e2e/feed-v2.spec.js` (seeds the demo data, flips feed.v2 + onboarding.v2 for the
+  run, removes the demo rows after).
+- Stage 4 mobile: ui-native feed kit (`packages/ui-native/src/feed.jsx`), `FeedV2Screen.jsx`
+  (FlatList, pull to refresh, stories modal, event sheet with EventDetail), cards with expo-image
+  in `widgets/club-post/FeedCards.jsx`; `Button` gains `selected`/`locked`. Test:
+  `apps/mobile/test/feed-v2.test.jsx`.
+
 ## Remaining checklist
 
 - [x] Stage 1 backend
 - [x] Stage 2 backend
-- [ ] Stage 3 web components + feed v2 UI + e2e
-- [ ] Stage 4 mobile
-- [ ] Stage 5 perf, docs, runbook, report, PR, CI green
+- [x] Stage 3 web components + feed v2 UI (e2e `feed-v2.spec.js` passing locally)
+- [x] Stage 4 mobile
+- [x] Stage 5 perf (p95 46.9 ms), docs, runbook, report; PR opened, CI watched to green
 
 ## Failing tests
 

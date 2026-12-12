@@ -15,3 +15,7 @@ Status: accepted — owner approved (Phase 25 request, 2026-12-12).
   `saved` on v2 items, and saved posts listed in `GET /v1/me/saved-events` together with the
   interest marks. Pending users may save; erasure deletes saves and export lists them.
 - The official club can never be hidden (FORBIDDEN), for anyone.
+
+## As built (Phase 25, 2026-12-12)
+
+As decided and enforced on the server: like, follow and Interested (`clubs`), gossip reactions (Phase 24 check) and event joins (`events`) answer `409 PROFILE_INCOMPLETE` for a pending profile; read, save, hide and report stay open. Clients detect pending from `profileState.status` and show the actions as `aria-disabled` with a "Complete your profile to …" note on press. Covered by `feed-v2.integration.test.js`, the web and mobile card tests and the Playwright spec.

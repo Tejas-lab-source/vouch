@@ -89,14 +89,13 @@ export function StoryRing({ label, seen, onOpen, children }) {
       type="button"
       className={cx('v-story-ring', seen && 'v-story-ring--seen')}
       onClick={onOpen}
-      aria-label={seen ? label : t('ui.story.unseen', { label })}
     >
       <span className="v-story-ring__ring" aria-hidden="true">
         <span className="v-story-ring__inner">{children}</span>
       </span>
-      <span className="v-story-ring__label" aria-hidden="true">
-        {label}
-      </span>
+      {/* The visible label is the accessible name; "new" is added for screen readers only. */}
+      <span className="v-story-ring__label">{label}</span>
+      {seen ? null : <span className="v-visually-hidden">{t('ui.story.unseenSuffix')}</span>}
     </button>
   );
 }
@@ -379,7 +378,11 @@ export function GradientTextCard({ seed, children, onDoubleTap, className }) {
 export function DateBadge({ date, locale }) {
   const d = new Date(date);
   return (
-    <span className="v-date-badge" aria-label={d.toLocaleDateString(locale, { dateStyle: 'full' })}>
+    <span
+      className="v-date-badge"
+      role="img"
+      aria-label={d.toLocaleDateString(locale, { dateStyle: 'full' })}
+    >
       <span className="v-date-badge__month" aria-hidden="true">
         {d.toLocaleDateString(locale, { month: 'short' }).toUpperCase()}
       </span>

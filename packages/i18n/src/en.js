@@ -796,6 +796,7 @@ export const en = Object.freeze({
   'ui.modal.close': 'Close dialog',
   // Phase 25: the feed's shared pieces.
   'ui.story.unseen': '{label}, new',
+  'ui.story.unseenSuffix': ', new',
   'ui.story.position': '{n} of {total}',
   'ui.story.play': 'Play',
   'ui.story.pause': 'Pause',
