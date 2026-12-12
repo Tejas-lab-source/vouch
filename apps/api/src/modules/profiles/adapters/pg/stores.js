@@ -110,8 +110,12 @@ export function createProfilesStores(tx) {
               discovery_settings_version = discovery_settings_version + 1,
               updated_at = ${at}
             WHERE college_id = ${collegeId} AND cluster_id <> ${clusterId}
-            RETURNING user_id, status`
-        ).map((r) => ({ userId: /** @type {string} */ (r.userId), status: r.status })),
+            RETURNING user_id, status, discovery_settings_version`
+        ).map((r) => ({
+          userId: /** @type {string} */ (r.userId),
+          status: r.status,
+          version: Number(r.discoverySettingsVersion),
+        })),
       setOnboarding: async (userId, step, completedAt, at) => {
         await tx`UPDATE profiles.profiles SET onboarding_step = ${step},
             onboarding_completed_at = ${completedAt}, updated_at = ${at}
@@ -287,6 +291,15 @@ export function createProfilesStores(tx) {
             await tx`SELECT cluster_id, count(*)::int AS n FROM profiles.profiles
               WHERE status = 'active' GROUP BY cluster_id`
           ).map((r) => [/** @type {string} */ (r.clusterId), Number(r.n)]),
+        ),
+      // Phase 24 (D15): colleges whose students' home cluster no longer matches the college's.
+      collegeMoves: async () =>
+        /** @type {any} */ (
+          await tx`SELECT DISTINCT p.college_id, c.cluster_id
+            FROM profiles.profiles p
+            JOIN platform.colleges_v c ON c.id = p.college_id
+            WHERE p.cluster_id <> c.cluster_id
+            LIMIT 100`
         ),
     },
   };

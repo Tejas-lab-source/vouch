@@ -24,9 +24,19 @@ export function configRoute({ config, db, flags, apis, sections }) {
   const collegeOf = async (collegeId) => {
     const [row] = await db.read(
       'platform',
-      (tx) => tx`SELECT id, name, cluster_id FROM platform.colleges_v WHERE id = ${collegeId}`,
+      (tx) => tx`SELECT c.id, c.name, c.cluster_id, k.name AS cluster_name
+        FROM platform.colleges_v c
+        LEFT JOIN platform.campus_clusters k ON k.id = c.cluster_id
+        WHERE c.id = ${collegeId}`,
     );
-    return row ? { id: row.id, name: row.name, clusterId: row.clusterId } : null;
+    return row
+      ? {
+          id: row.id,
+          name: row.name,
+          clusterId: row.clusterId,
+          clusterName: row.clusterName ?? null,
+        }
+      : null;
   };
 
   /** Active colleges for the Path 2 sign-up picker (Phase 15A). */
@@ -156,7 +166,20 @@ export function configRoute({ config, db, flags, apis, sections }) {
               ? { platform }
               : {}),
           }),
-          college: user ? await collegeOf(user.collegeId) : null,
+          ...(await (async () => {
+            const college = user ? await collegeOf(user.collegeId) : null;
+            return {
+              college: college
+                ? { id: college.id, name: college.name, clusterId: college.clusterId }
+                : null,
+              // Phase 24 (ADR 0113): the home cluster's name and the daily switch limit. Never
+              // how many people are in a cluster.
+              discovery: {
+                homeClusterName: college?.clusterName ?? null,
+                clusterSwitchesPerDay: config.DISCOVERY_CLUSTER_SWITCH_PER_DAY ?? 10,
+              },
+            };
+          })()),
           gossipName: config.GOSSIP_DISPLAY_NAME ?? 'Gossip',
           limits: {
             minPhotos: profiles?.minApprovedPhotos ?? 2,

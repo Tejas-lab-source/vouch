@@ -32,6 +32,16 @@ const Consent = z.strictObject({
 
 /** Sign-up details, needed only when the email has no account yet. */
 const SignupDetails = z.strictObject({
+  firstName: z
+    .string()
+    .trim()
+    .min(1)
+    .max(50)
+    .optional()
+    .describe(
+      'Phase 24 (ADR 0119): the first name shown on the profile, asked at sign-up. Optional so ' +
+        'older clients keep working; the profile then asks for it.',
+    ),
   birthDate: IsoDate.describe('Must make the user at least 18 today; otherwise UNDERAGE.'),
   gradYear: z.int().min(2000).max(2100).optional(),
   consent: Consent,

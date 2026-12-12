@@ -458,7 +458,7 @@ export const requestJoin = defineEndpoint({
     hideMe: z.boolean().optional(),
   }),
   response: { status: 200, schema: z.strictObject({ join: EventJoinStatus }) },
-  errors: ['NOT_FOUND', 'FORBIDDEN', 'FEATURE_RESTRICTED', 'CONFLICT'],
+  errors: ['NOT_FOUND', 'FORBIDDEN', 'FEATURE_RESTRICTED', 'CONFLICT', 'PROFILE_INCOMPLETE'],
 });
 
 export const cancelJoin = defineEndpoint({

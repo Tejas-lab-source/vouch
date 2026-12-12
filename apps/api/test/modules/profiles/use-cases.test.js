@@ -69,7 +69,12 @@ function setup() {
         return 1;
       },
     },
-    clusters: { list: async () => [], byId: async () => null, activeCounts: async () => new Map() },
+    clusters: {
+      list: async () => [],
+      byId: async () => null,
+      activeCounts: async () => new Map(),
+      collegeMoves: async () => [],
+    },
     access: { viewsFor: async () => new Map() },
     photos: {
       modeCounts: async () => ({}),

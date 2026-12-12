@@ -83,7 +83,7 @@
  *   setDiscoverySettings(userId: string, d: { discoveryClusterId: string | null, collegeFilter: 'my_college' | 'all_colleges', collegeVisibility: 'my_college' | 'all_colleges' }, at: Date): Promise<number>,
  *   markActivated(userId: string, at: Date): Promise<boolean>,
  *   markActivationSeen(userId: string, at: Date): Promise<void>,
- *   syncCollegeCluster(collegeId: string, clusterId: string, at: Date): Promise<{ userId: string, status: string }[]>,
+ *   syncCollegeCluster(collegeId: string, clusterId: string, at: Date): Promise<{ userId: string, status: string, version: number }[]>,
  *   findActiveMany(ids: readonly string[]): Promise<ProfileRecord[]>,
  *   remove(userId: string): Promise<number>,
  *   setPrivacy(userId: string, p: { visibilityMode?: 'public' | 'private', visibleFields?: string[], coverPhotoId?: string | null, chosenAt?: Date | null, snoozedUntil?: Date | null }, at: Date): Promise<void>,
@@ -114,7 +114,7 @@
  *   remove(userId: string, type: string): Promise<number>,
  * }} sections
  * @property {{ byIds(ids: readonly string[]): Promise<{ id: string, name: string, clusterId: string, shortName?: string | null }[]> }} colleges
- * @property {{ list(): Promise<{ id: string, name: string, city: string }[]>, byId(id: string): Promise<{ id: string, name: string, city: string } | null>, activeCounts(): Promise<Map<string, number>> }} clusters
+ * @property {{ list(): Promise<{ id: string, name: string, city: string }[]>, byId(id: string): Promise<{ id: string, name: string, city: string } | null>, activeCounts(): Promise<Map<string, number>>, collegeMoves(): Promise<{ collegeId: string, clusterId: string }[]> }} clusters
  *   Phase 24: discovery clusters (counts never leave the server).
  */
 

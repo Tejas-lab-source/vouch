@@ -98,6 +98,10 @@ export function buildProfilesHandlers(deps) {
     },
     queries: { ...cardQueries, ...moderation },
     consumers: makeProfileConsumers({ ...deps, createEmptyProfile: useCases.createEmptyProfile }),
-    jobs: makeVisibilityJobs(deps, privacy),
+    jobs: {
+      ...makeVisibilityJobs(deps, privacy),
+      // Phase 24 (D15): students follow their college to a new cluster.
+      collegeClusters: () => discovery.syncCollegeClusters(),
+    },
   };
 }

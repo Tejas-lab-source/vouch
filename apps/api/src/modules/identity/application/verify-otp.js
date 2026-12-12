@@ -16,7 +16,7 @@ const MINUTE = 60 * 1000;
  * @property {string} email
  * @property {string} code
  * @property {import('./sign-in.js').SignInDevice} device
- * @property {{ birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] }, biometricConsent?: true }} [signup]
+ * @property {{ firstName?: string, birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] }, biometricConsent?: true }} [signup]
  * @property {'college_email' | 'id_card'} [verification]
  */
 
@@ -265,6 +265,8 @@ export function makeVerifyOtp(deps) {
           status,
           verificationMethod: viaIdCard ? 'id_card' : 'college_email',
           createdAt: now.toISOString(),
+          // Phase 24 (ADR 0119): identity never stores the name; profiles does.
+          ...(signup.firstName ? { firstName: signup.firstName } : {}),
         });
         return signIn(stores, emit, deps, { userId, device: input.device, newUser: true });
       });

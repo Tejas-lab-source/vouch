@@ -19,6 +19,12 @@ export const userCreated = defineEvent({
       .enum(['college_email', 'id_card'])
       .optional()
       .describe('Phase 15A: how the student proved enrolment.'),
+    firstName: z
+      .string()
+      .min(1)
+      .max(50)
+      .optional()
+      .describe('Phase 24 (ADR 0119): the name from sign-up; profiles stores it. Never logged.'),
   }),
 });
 

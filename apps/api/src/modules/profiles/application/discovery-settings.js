@@ -317,7 +317,54 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
     },
   );
 
+  /**
+   * Phase 24 (D15, ADR 0113): a college moved to another campus cluster (an operator ran
+   * `scripts/college-move.js`). Its students' home cluster follows, their settings version is
+   * bumped (so decks built for the old cluster are discarded) and discovery rebuilds. Runs every
+   * few minutes; idempotent, and a batch at a time.
+   * @returns {Promise<{ colleges: number, students: number }>}
+   */
+  async function syncCollegeClusters() {
+    const moves = await read((stores) => stores.clusters.collegeMoves());
+    let students = 0;
+    for (const move of moves) {
+      students += await uow.run(async (scope) => {
+        const at = clock.now();
+        const moved = await scope.stores.profiles.syncCollegeCluster(
+          move.collegeId,
+          move.clusterId,
+          at,
+        );
+        for (const person of moved) {
+          await scope.emit(profileUpdated, {
+            userId: person.userId,
+            status: person.status,
+            changed: ['discoveryCluster'],
+            updatedAt: at.toISOString(),
+          });
+          await scope.emit(discoverySettingsChanged, {
+            userId: person.userId,
+            version: person.version,
+            changed: ['discoveryCluster'],
+            changedAt: at.toISOString(),
+          });
+        }
+        return moved.length;
+      });
+    }
+    if (students > 0) {
+      metrics?.count(
+        'vouch_discovery_college_cluster_syncs_total',
+        'Students whose home cluster followed their college to a new cluster (D15).',
+        {},
+        students,
+      );
+    }
+    return { colleges: moves.length, students };
+  }
+
   return {
+    syncCollegeClusters,
     listDiscoveryClusters,
     getDiscoverySettings,
     putDiscoverySettings,

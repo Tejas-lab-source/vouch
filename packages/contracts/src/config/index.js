@@ -59,6 +59,16 @@ export const ConfigResponse = z.strictObject({
     .nullable()
     .describe('The signed-in user’s college; null when signed out.'),
   limits: ClientLimits,
+  discovery: z
+    .strictObject({
+      homeClusterName: z.string().min(1).max(120).nullable(),
+      clusterSwitchesPerDay: z.int().min(1).max(100),
+    })
+    .optional()
+    .describe(
+      'Phase 24 (ADR 0113): the caller’s home campus cluster and the daily limit on switching the ' +
+        'discovery cluster. Never a count of people.',
+    ),
   gossipName: z
     .string()
     .min(1)

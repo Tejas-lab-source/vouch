@@ -65,7 +65,7 @@ export function makeProfileUseCases(deps) {
    * Creates the empty profile if it does not exist yet (idempotent). Used by the
    * `user.created.v1` consumer, and by the first read in case that event is still in flight.
    * @param {import('../ports.js').ProfilesStores} stores
-   * @param {{ userId: string, collegeId: string, clusterId: string, birthDate: string }} user
+   * @param {{ userId: string, collegeId: string, clusterId: string, birthDate: string, name?: string | null }} user
    */
   const createEmptyProfile = async (stores, user) =>
     stores.profiles.insertIfMissing({
