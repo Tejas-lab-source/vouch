@@ -317,11 +317,6 @@ const CHAT_FLAG = {
   createdAt: s.TS,
 };
 
-/**
- * Fixtures for every endpoint part, keyed `<endpointId>.<part>`.
- * Each has at least one valid and one invalid example.
- * @type {Record<string, { valid: unknown[], invalid: unknown[] }>}
- */
 // Phase 24 (ADRs 0113, 0115, 0118)
 const HOME_CLUSTER = {
   id: s.ID,
@@ -351,6 +346,11 @@ const DISCOVERY_SETTINGS = {
   version: 0,
 };
 
+/**
+ * Fixtures for every endpoint part, keyed `<endpointId>.<part>`.
+ * Each has at least one valid and one invalid example.
+ * @type {Record<string, { valid: unknown[], invalid: unknown[] }>}
+ */
 export const httpFixtures = {
   'listDiscoveryClusters.response': {
     valid: [{ clusters: [HOME_CLUSTER, OTHER_CLUSTER] }, { clusters: [] }],
