@@ -164,12 +164,14 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
         const profile = await stores.profiles.find(userId);
         if (!profile) throw new ServiceError('NOT_FOUND');
         const clusters = await clustersFor(stores, profile);
-        if (!on) return { clusters: [clusters.home] };
-        const list = [...clusters.byId.values()].filter(clusters.selectable);
+        if (!on) return { clusters: [{ ...clusters.home, selectable: true }] };
+        // D4: every cluster with an active college is listed; a low-activity one is shown as
+        // "Few people here yet" and cannot be chosen (unless it is home or already chosen).
+        const list = [...clusters.byId.values()];
         if (!list.some((c) => c.isHome)) list.unshift(clusters.home);
         // Home first, then by name.
         list.sort((a, b) => Number(b.isHome) - Number(a.isHome) || a.name.localeCompare(b.name));
-        return { clusters: list };
+        return { clusters: list.map((c) => ({ ...c, selectable: clusters.selectable(c) })) };
       });
     },
   );

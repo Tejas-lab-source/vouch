@@ -319,6 +319,13 @@ export const DiscoveryClusterEntry = z.strictObject({
   lowActivity: z
     .boolean()
     .describe('Few active students here yet. Never a count: counts are not published.'),
+  selectable: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 24 (D4): whether it can be chosen now. False for a low-activity cluster that is ' +
+        'neither home nor the current choice (shown as "Few people here yet").',
+    ),
 });
 
 export const DiscoverySettings = z.strictObject({
