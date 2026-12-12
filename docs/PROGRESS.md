@@ -31,7 +31,19 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 21  | People Search (flags off) + Phase 20 follow-ups                                   | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
 | 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
 | 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
-| 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | In progress | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
+| 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
+
+## Phase 24 run (owner, 2026-12-12)
+
+**Instruction:** "PHASE 24", one continuous run: decisions D1–D16 are approved; the safer or more private choice wins and is recorded as an assumption; stop only when everything is built, tested, pushed with CI green and the pull request "Phase 24: Discovery clusters, college filter split, profile status, new signup (flags off)" is open (not merged), or at the usage limit with `docs/phases/PHASE-24-HANDOFF.md`. Branch `claude/phase-24-discovery-onboarding` from origin/main.
+
+### Phase 24 stage log
+
+- **Stage 0:** main CI fixed (Prettier on the generated `axe.json`; game-card contrast in the night look; games e2e retries reuse names) — `31ddd15`.
+- **Stage 1:** plan `phases/PHASE-24.md`, ADRs 0113–0120 (accepted, owner approved), roadmap and progress rows, `DESIGN.md` rebuild-trigger correction — `d9dcd49`.
+- **Stages 2–4:** college filter/visibility split with backfill; discovery cluster, settings API, two-way visiting, deck versioning, D15 sync; profileState, first name at sign-up, automatic activation, pending gates; rebuild triggers — `5f8e117`, `318b410`, `54244ea`, `10d29eb`.
+- **Stage 5:** clients (web, mobile, admin), en + hi, e2e — `82e1e66`, `21e9478`, `28430ac`.
+- **Stage 6:** metrics, Grafana dashboard and alerts, light load check, runbook `runbooks/discovery-clusters.md`, privacy draft `legal/privacy-notice-discovery-draft.md` (DRAFT), READMEs, `ARCHITECTURE.md` 15G, flags off in `render.yaml` / `render.free.yaml` / `.env.example`; completion report `phases/phase-24-completion-report.md`.
 
 ## Phase 23 run (owner, 2026-12-07)
 
