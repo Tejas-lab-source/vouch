@@ -40,7 +40,7 @@
  * @property {{ broadcast: (event: string, payload: unknown) => void }} sockets
  * @property {any[]} panels  Every module's admin panels (filled during boot).
  * @property {Map<string, readonly string[]>} subscriptions  Event → consumer modules.
- * @property {{ ipAllowlist: string[] }} settings
+ * @property {{ ipAllowlist: string[], flagDefaults?: Record<string, boolean> }} settings
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {import('pino').Logger} logger
