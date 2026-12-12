@@ -189,6 +189,42 @@ describe('sign-in flow', () => {
     expect(screen.getByText('in')).toBeTruthy();
   });
 
+  it('useSession().signOut revokes on the server (clearing the cookie) before ending locally', async () => {
+    let loggedOut = 0;
+    const { Wrapper, auth } = setup(
+      {},
+      {
+        'POST /v1/auth/otp': () => [200, { sent: true }],
+        'POST /v1/auth/verify': () => [
+          200,
+          { tokens, user: { userId: 'aB3dE5fG7hJ9kL1mN3pQ5r', status: 'active', newUser: false } },
+        ],
+        'POST /v1/auth/logout': () => (loggedOut++, [200, { revoked: true }]),
+      },
+    );
+    /** @type {() => Promise<void>} */
+    let signOut = async () => {};
+    const Probe = () => {
+      const s = useSession();
+      signOut = s.signOut;
+      return <p>{s.signedIn ? 'in' : 'out'}</p>;
+    };
+    render(
+      <Wrapper>
+        <Probe />
+      </Wrapper>,
+    );
+    await act(async () => {
+      await auth.verify({ email: 'a@college.edu', code: '123456' });
+    });
+    expect(screen.getByText('in')).toBeTruthy();
+    await act(async () => {
+      await signOut();
+    });
+    expect(loggedOut).toBe(1);
+    expect(screen.getByText('out')).toBeTruthy();
+  });
+
   it('maps server errors to i18n keys', async () => {
     const { auth } = setup(
       {},
