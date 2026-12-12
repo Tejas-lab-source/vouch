@@ -40,7 +40,7 @@ const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: 'm
 
 /** Account → "Get club access" (Phase 15B): grants, requests with reasons, and the form. */
 export function ClubAccessScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const enabled = useClubFeedEnabled();
   const access = useMyClubAccess();
@@ -51,7 +51,7 @@ export function ClubAccessScreen() {
   const open = requests.some((/** @type {any} */ r) => r.status === 'pending');
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4], gap: space[4] }}
     >
       <Text muted>{t('clubAccess.intro')}</Text>

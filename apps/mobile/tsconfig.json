@@ -18,6 +18,7 @@
   "include": [
     "src/**/*.js",
     "src/**/*.jsx",
+    "src/**/*.d.ts",
     "../../packages/ui-native/src/**/*.js",
     "../../packages/ui-native/src/**/*.jsx"
   ]

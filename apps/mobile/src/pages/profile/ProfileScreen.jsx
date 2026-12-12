@@ -44,7 +44,7 @@ const STATUS = new Map([
 
 /** Your profile: status, photos, fields, and the `profile.sections` / `profile.editor` slots. */
 export function ProfileScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const profile = useMyProfile();
   // Phase 15A: photo screens are protected from screenshots and recordings (iOS: a warning).
@@ -60,7 +60,7 @@ export function ProfileScreen() {
   }
   const me = profile.data;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenshotWarning {...screenshot} />
       <ScreenHeader
         title={t('profile.title')}
@@ -73,7 +73,7 @@ export function ProfileScreen() {
         }
       />
       <ScrollView
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: 'transparent' }}
         contentContainerStyle={{ padding: space[4], paddingTop: space[2], gap: space[4] }}
         keyboardShouldPersistTaps="handled"
       >

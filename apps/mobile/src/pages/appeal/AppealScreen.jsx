@@ -29,7 +29,7 @@ export function AppealScreen() {
   const current = submit.isSuccess ? 'pending' : status.data?.status;
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4] }}
     >
       <Text variant="h2" accessibilityRole="header" style={body}>

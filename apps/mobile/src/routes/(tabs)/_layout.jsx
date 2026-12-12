@@ -64,11 +64,12 @@ function OnboardedTabs() {
       <NoticeConsentGate />
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: colors.primaryText,
+          // The landing page's lights: the active tab is gold on a dark glass bar.
+          tabBarActiveTintColor: colors.accent,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.borderSubtle,
+            backgroundColor: 'rgba(26, 15, 53, 0.94)',
+            borderTopColor: colors.line,
             height: 64,
             paddingTop: 6,
             ...shadow.card,

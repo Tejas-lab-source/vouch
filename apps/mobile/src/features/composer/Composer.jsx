@@ -44,7 +44,7 @@ export function Composer({ onSend }) {
           paddingHorizontal: space[4],
           paddingVertical: space[3],
           color: colors.text,
-          backgroundColor: colors.background,
+          backgroundColor: 'rgba(26, 15, 53, 0.9)',
         }}
       />
       <IconButton

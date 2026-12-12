@@ -464,6 +464,11 @@ export const en = Object.freeze({
   // Brand and design (design update): copy only, no new data.
   'brand.motto': 'Meet. Match. Belong.',
   'brand.audience': 'Only for verified college students in India',
+  'brand.headline.lead': 'Your campus is full of people',
+  'brand.headline.gold': "you haven't met",
+  'brand.headline.end': 'yet.',
+  'brand.artAlt':
+    'Two students in a kurta and a saree on the college lawn at night, under fairy lights',
   'auth.welcome.start': 'Get started',
   'auth.welcome.signIn': 'I already have an account',
   'auth.welcome.terms': 'By continuing you agree to our privacy notice.',

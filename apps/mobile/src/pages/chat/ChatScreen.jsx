@@ -29,7 +29,7 @@ export function ChatScreen() {
     void clearConversationNotifications(conversationId);
   }, [conversationId]);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }} edges={['bottom']}>
       <Stack.Screen
         options={{
           headerShown: true,

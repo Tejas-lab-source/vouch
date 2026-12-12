@@ -20,7 +20,7 @@ export function PrivacyScreen() {
   const body = { marginBottom: space[3] };
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4] }}
     >
       <Text style={body}>{t('privacy.summary')}</Text>

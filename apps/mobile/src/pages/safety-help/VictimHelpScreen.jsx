@@ -17,7 +17,7 @@ import { DownloadChat } from '../../entities/conversation-export/DownloadChat.js
  * @param {{ conversationId?: string | null }} props
  */
 export function VictimHelpScreen({ conversationId = null }) {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const [locale, setLocale] = useState(/** @type {'en' | 'hi'} */ ('en'));
   const t = createTranslator(locale);
   const { signedIn } = useSession();
@@ -25,7 +25,7 @@ export function VictimHelpScreen({ conversationId = null }) {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4] }}
     >
       <Button

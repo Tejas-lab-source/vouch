@@ -13,7 +13,7 @@ import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 
 /** The Feed tab (Phase 15B): pinned, upcoming events, then updates, with filters. */
 export function FeedScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const enabled = useClubFeedEnabled();
   const [kind, setKind] = useState(/** @type {'all' | 'event' | 'update'} */ ('all'));
@@ -77,7 +77,7 @@ export function FeedScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={t('feed.title')}
         right={

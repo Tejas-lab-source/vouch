@@ -40,7 +40,7 @@ const THRESHOLD = 0.3;
  * users. Cards leave at once; a failed swipe brings the card back.
  */
 export function DeckWidget() {
-  const { space, colors } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const header = (
     <ScreenHeader
@@ -131,7 +131,7 @@ export function DeckWidget() {
 
   if (deck.isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         {header}
         <View style={{ padding: space[4] }}>
           <Skeleton height={420} />
@@ -142,7 +142,7 @@ export function DeckWidget() {
   if (deck.isError || !current) {
     const incomplete = /** @type {any} */ (deck.error)?.code === 'PROFILE_INCOMPLETE';
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         {header}
         <EmptyState
           art={<CampusIllustration width={280} />}
@@ -166,7 +166,7 @@ export function DeckWidget() {
     );
   }
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       {header}
       <ScrollView
         contentContainerStyle={{ padding: space[4], paddingTop: space[1], gap: space[4] }}

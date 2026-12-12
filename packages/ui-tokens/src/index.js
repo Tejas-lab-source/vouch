@@ -63,26 +63,26 @@ export const fontFamily = fontStack.body;
 
 /** Shadows (CSS) for cards, buttons and modals; inputs have none, only a 1px border. */
 export const shadow = Object.freeze({
-  card: '0 6px 16px rgba(0,0,0,0.10)',
-  button: '0 2px 8px rgba(0,0,0,0.08)',
-  modal: '0 12px 32px rgba(0,0,0,0.16)',
+  card: '0 20px 50px rgba(0,0,0,0.45)',
+  button: '0 10px 28px rgba(255,77,141,0.38)',
+  modal: '0 30px 60px rgba(0,0,0,0.55)',
 });
 
 /** The same shadows for React Native (iOS shadow props and the Android elevation). */
 export const nativeShadow = Object.freeze({
   card: {
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 14 },
+    shadowOpacity: 0.4,
+    shadowRadius: 28,
+    elevation: 8,
   },
   button: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowColor: '#FF4D8D',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 18,
+    elevation: 6,
   },
   modal: {
     shadowColor: '#000',
@@ -108,7 +108,9 @@ export const motion = Object.freeze({
 export const minTouchTarget = 44;
 
 /**
- * Colour themes. Keys are semantic, never literal colours, so components work in both.
+ * Colour theme: the evening campus of the landing page (purple night, gold lights, pink calls
+ * to action). There is one look, night; `light` and `dark` are the same object, kept so
+ * callers of either name keep working. Keys are semantic, never literal colours.
  * The spec colours are `primary`, `secondary`, `background`, `surface`, `text`, `textMuted`,
  * `success` and `danger` (error). `*Text` variants are the colour to use for text and
  * outlines on the theme's backgrounds; where a spec colour is under 4.5:1 there, the variant
@@ -124,57 +126,26 @@ export const minTouchTarget = 44;
  *   danger: string, dangerPressed: string, onDanger: string, dangerText: string, dangerSoft: string,
  *   focus: string, scrim: string,
  *   celebrateFrom: string, celebrateTo: string,
+ *   accent: string, onAccent: string, accentSoft: string,
+ *   glass: string, line: string, glow: string, primaryTo: string,
  * }} Theme
  */
 
 /** @type {Readonly<Theme>} */
-export const light = Object.freeze({
-  primary: '#DB2777',
-  primaryPressed: '#B51A5B',
-  primaryDisabled: '#F2B3CD',
-  onPrimary: '#FFFFFF',
-  primaryText: '#C2185B',
-  secondary: '#FCE7F1',
-  onSecondary: '#1E1436',
-  primaryOnSecondary: '#B51A5B',
-  background: '#FAF6FF',
-  surface: '#FFFFFF',
-  surfaceMuted: '#F1EAFB',
-  border: '#8A80A3',
-  borderSubtle: '#E6DDF3',
-  text: '#1E1436',
-  textMuted: '#665C80',
-  success: '#16A34A',
-  successText: '#11813B',
-  successSoft: '#DCFCE7',
-  warningText: '#92400E',
-  warningSoft: '#FEF3C7',
-  danger: '#DC2626',
-  dangerPressed: '#B91C1C',
-  onDanger: '#FFFFFF',
-  dangerText: '#CA2121',
-  dangerSoft: '#FEE2E2',
-  focus: '#7C3AED',
-  scrim: 'rgba(20, 10, 40, 0.55)',
-  celebrateFrom: '#5B2391',
-  celebrateTo: '#1A0F35',
-});
-
-/** @type {Readonly<Theme>} */
-export const dark = Object.freeze({
+export const night = Object.freeze({
   primary: '#DB2777',
   primaryPressed: '#B51A5B',
   primaryDisabled: '#5A2A4F',
   onPrimary: '#FFFFFF',
   primaryText: '#FF85B3',
-  secondary: '#3A1F4F',
+  secondary: '#33205C',
   onSecondary: '#FFFFFF',
   primaryOnSecondary: '#FF85B3',
   background: '#1A0F35',
-  surface: '#261848',
+  surface: '#241446',
   surfaceMuted: '#2F1F56',
   border: '#7A6E9E',
-  borderSubtle: '#33245E',
+  borderSubtle: '#3A2A66',
   text: '#FFFFFF',
   textMuted: '#B9AEDB',
   success: '#22C55E',
@@ -191,9 +162,24 @@ export const dark = Object.freeze({
   scrim: 'rgba(8, 4, 20, 0.72)',
   celebrateFrom: '#5B2391',
   celebrateTo: '#1A0F35',
+  // Gold lights: highlighted words, verified badges, the active tab, section titles.
+  accent: '#FFC447',
+  onAccent: '#1A0F35',
+  accentSoft: '#3A2A12',
+  // See-through cards and hairlines over the night sky, and the pink glow under buttons.
+  glass: 'rgba(255, 255, 255, 0.06)',
+  line: 'rgba(255, 255, 255, 0.12)',
+  glow: 'rgba(255, 77, 141, 0.40)',
+  // The lower stop of the button gradient (primary at the top); white text passes on both.
+  primaryTo: '#C81E68',
 });
 
-export const themes = Object.freeze({ light, dark });
+/** @deprecated The app has one look (night); kept for callers of the old names. */
+export const light = night;
+/** @deprecated The app has one look (night); kept for callers of the old names. */
+export const dark = night;
+
+export const themes = Object.freeze({ night });
 
 /**
  * The text/background pairs the components use, and the ratio each must meet:
@@ -231,14 +217,16 @@ export const CONTRAST_PAIRS = Object.freeze([
   ['focus', 'surface', 3],
   ['onPrimary', 'celebrateFrom', 4.5],
   ['onPrimary', 'celebrateTo', 4.5],
+  ['onPrimary', 'primaryTo', 4.5],
+  ['accent', 'background', 4.5],
+  ['accent', 'surface', 4.5],
+  ['accent', 'accentSoft', 4.5],
+  ['onAccent', 'accent', 4.5],
 ]);
 
-/** Pairs that differ by theme: the pressed secondary button (pink text on soft pink). */
+/** Extra pairs for the secondary button (pink text on the purple fill). */
 export const THEME_PAIRS = Object.freeze({
-  light: /** @type {readonly [keyof Theme, keyof Theme, number][]} */ ([
-    ['primaryPressed', 'secondary', 4.5],
-  ]),
-  dark: /** @type {readonly [keyof Theme, keyof Theme, number][]} */ ([
+  night: /** @type {readonly [keyof Theme, keyof Theme, number][]} */ ([
     ['primaryText', 'secondary', 4.5],
   ]),
 });
@@ -260,9 +248,8 @@ export function contrast(a, b) {
 const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /**
- * CSS custom properties for the web: `:root` holds the light theme and the scales;
- * `prefers-color-scheme: dark` and `[data-theme="dark"]` switch colours; reduced motion zeroes
- * durations.
+ * CSS custom properties for the web: `:root` holds the night theme and the scales; reduced
+ * motion zeroes durations.
  */
 export function cssVariables() {
   /** @param {Theme} theme */
@@ -290,9 +277,7 @@ export function cssVariables() {
     `  --touch-target: ${minTouchTarget}px;`,
   ].join('\n');
   return [
-    `:root {\n  color-scheme: light;\n${colours(light)}\n${scales}\n}`,
-    `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme='light']) {\n    color-scheme: dark;\n${colours(dark).replace(/^/gm, '  ')}\n  }\n}`,
-    `:root[data-theme='dark'] {\n  color-scheme: dark;\n${colours(dark)}\n}`,
+    `:root {\n  color-scheme: dark;\n${colours(night)}\n${scales}\n}`,
     `@media (prefers-reduced-motion: reduce) {\n  :root {\n    --motion-fast: 0ms;\n    --motion-base: 0ms;\n    --motion-slow: 0ms;\n  }\n}`,
   ].join('\n\n');
 }
