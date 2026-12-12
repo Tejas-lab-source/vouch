@@ -45,7 +45,7 @@ export function parseLocal(value) {
 
 /** Poster tools (Phase 15B): the composer and the club's posts. @param {{ clubId: string }} props */
 export function ClubPostingScreen({ clubId }) {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const enabled = useClubFeedEnabled();
   const access = useMyClubAccess();
   const posts = useMyClubPosts(clubId);
@@ -121,7 +121,7 @@ export function ClubPostingScreen({ clubId }) {
 
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4], gap: space[4] }}
     >
       <Text variant="h1">{t('clubPost.title', { club: grant.club.name })}</Text>

@@ -19,6 +19,7 @@ export {
   Toast,
   Wordmark,
 } from './components.jsx';
+export { FadedArt, FairyLights, GoldPill, NightSky } from './decor.jsx';
 export { font, useTheme } from './theme.js';
 // The Lucide icons the design uses (outline; drawn at 1.8 stroke through <Icon>).
 export {

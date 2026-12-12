@@ -6,12 +6,12 @@ import { ScrollView, View } from 'react-native';
 
 /** The club posting guidelines (Phase 15B). */
 export function ClubGuidelinesScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const guidelines = clubGuidelines(LATEST_CLUB_GUIDELINES);
   if (!guidelines) return null;
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4], gap: space[3] }}
     >
       <Text muted>

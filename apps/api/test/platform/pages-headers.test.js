@@ -97,7 +97,7 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
     // No link to a page that does not exist yet (the terms come after legal review).
     expect(out).not.toContain('/terms"');
     // The brand comes from @vouch/ui-tokens: colours, self-hosted fonts and the wordmark.
-    expect(out).toContain('--color-primary: #D62828;');
+    expect(out).toContain('--color-primary: #DB2777;');
     expect(out).toContain('src: url(/fonts/poppins-latin-700-normal.woff2)');
     expect(out).toContain('aria-label="Vouch"');
     expect(out).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);

@@ -43,17 +43,18 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
     <View
       accessibilityLabel={label}
       style={{
-        borderRadius: radius.card,
+        // A lantern-lit card: a thin gold edge on the night purple, as in the landing design.
+        borderRadius: radius.modal,
         borderWidth: 1,
-        borderColor: colors.borderSubtle,
+        borderColor: 'rgba(255, 196, 71, 0.28)',
         backgroundColor: colors.surface,
         ...shadow.card,
       }}
     >
       <View
         style={{
-          borderTopLeftRadius: radius.card,
-          borderTopRightRadius: radius.card,
+          borderTopLeftRadius: radius.modal,
+          borderTopRightRadius: radius.modal,
           overflow: 'hidden',
         }}
       >

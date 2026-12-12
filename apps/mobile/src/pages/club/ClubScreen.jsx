@@ -10,7 +10,7 @@ import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.
 
 /** A club page: the club (never its posters), its events and updates, hide and report. @param {{ clubId: string }} props */
 export function ClubScreen({ clubId }) {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const enabled = useClubFeedEnabled();
   const club = useClub(clubId);
   const [when, setWhen] = useState(/** @type {'upcoming' | 'past' | 'updates'} */ ('upcoming'));
@@ -69,7 +69,7 @@ export function ClubScreen({ clubId }) {
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <FlatList
         contentContainerStyle={{ padding: space[4], gap: space[3] }}
         data={posts.posts}

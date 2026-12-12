@@ -1,16 +1,14 @@
 // @ts-check
 import {
-  dark,
   icon,
-  light,
   minTouchTarget,
   nativeFontFamily,
   nativeShadow,
+  night,
   radius,
   space,
   type,
 } from '@vouch/ui-tokens';
-import { useColorScheme } from 'react-native';
 
 /**
  * The React Native text style for a type token: the font file for its family and weight (React
@@ -34,10 +32,10 @@ const FILES = new Map(
   ]),
 );
 
-/** The token theme for the system appearance (light or dark). */
+/** The token theme. The app has one look, the evening campus (night), whatever the system setting. */
 export function useTheme() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const colors = scheme === 'dark' ? dark : light;
+  const scheme = /** @type {const} */ ('dark');
+  const colors = night;
   return { scheme, colors, space, radius, type, font, shadow: nativeShadow, icon, minTouchTarget };
 }
 

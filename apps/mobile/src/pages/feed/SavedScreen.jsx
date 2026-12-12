@@ -7,13 +7,13 @@ import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 
 /** Posts I marked Interested or saved. */
 export function SavedScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const enabled = useClubFeedEnabled();
   const saved = useSavedEvents();
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
   return (
     <FlatList
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4], gap: space[3] }}
       data={saved.posts}
       keyExtractor={(post) => post.postId}

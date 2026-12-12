@@ -81,14 +81,15 @@ function buttonColours(c, variant, pressed, disabled) {
     return { bg: pressed ? c.dangerPressed : c.danger, fg: c.onDanger, border: 'transparent' };
   }
   if (variant === 'secondary') {
+    // The landing page's ghost button: white text and a light outline over the night.
     return {
-      bg: pressed ? c.secondary : c.surface,
-      fg: pressed ? c.primaryOnSecondary : c.primaryText,
-      border: c.primaryText,
+      bg: pressed ? c.glass : 'rgba(26, 15, 53, 0.35)',
+      fg: c.text,
+      border: 'rgba(255, 255, 255, 0.55)',
     };
   }
   return {
-    bg: pressed ? c.secondary : 'transparent',
+    bg: pressed ? c.glass : 'transparent',
     fg: pressed ? c.primaryOnSecondary : c.primaryText,
     border: 'transparent',
   };
@@ -128,7 +129,7 @@ export function Button({
           minHeight: compact ? minTouchTarget : 48,
           minWidth: minTouchTarget,
           paddingHorizontal: compact ? sp[3] : sp[5],
-          borderRadius: r.button,
+          borderRadius: r.pill,
           backgroundColor: c.bg,
           borderWidth: variant === 'secondary' ? 1.5 : 0,
           borderColor: c.border,
@@ -188,15 +189,15 @@ export function IconButton({ icon, label, onPress, variant = 'ghost', size = 'md
               ? colors.primaryPressed
               : colors.primary
             : variant === 'secondary'
-              ? colors.surface
+              ? colors.glass
               : pressed
-                ? colors.secondary
+                ? colors.glass
                 : 'transparent',
         borderWidth: variant === 'secondary' ? 1.5 : 0,
-        borderColor: colors.borderSubtle,
+        borderColor: 'rgba(255, 255, 255, 0.4)',
         opacity: disabled ? 0.5 : 1,
         transform: [{ scale: pressed ? 0.94 : 1 }],
-        ...(variant === 'ghost' ? {} : shadow.card),
+        ...(variant === 'primary' ? shadow.button : {}),
       })}
     >
       <Icon icon={icon} size={size === 'lg' ? 30 : 24} color={fg} />
@@ -227,7 +228,7 @@ export function Input({ label, error, hint, style, ...rest }) {
             borderRadius: r.input,
             borderColor: error ? colors.dangerText : focused ? colors.focus : colors.border,
             color: colors.text,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.glass,
           },
           style,
         ]}
@@ -332,7 +333,7 @@ export function Avatar({ uri, alt, name = '', size = 48, ring = false }) {
     width: size,
     height: size,
     borderRadius: size / 2,
-    ...(ring ? { borderWidth: 3, borderColor: colors.surface } : {}),
+    ...(ring ? { borderWidth: 2.5, borderColor: colors.primary } : {}),
   };
   return uri ? (
     <Image source={{ uri }} accessibilityLabel={alt} style={frame} />
@@ -358,16 +359,15 @@ export function Avatar({ uri, alt, name = '', size = 48, ring = false }) {
 
 /** @param {{ children: import('react').ReactNode, padded?: boolean }} props */
 export function Card({ children, padded = true }) {
-  const { colors, radius: r, space: sp, shadow } = useTheme();
+  const { colors, radius: r, space: sp } = useTheme();
   return (
     <View
       style={{
         padding: padded ? sp[4] : 0,
         borderWidth: 1,
-        borderColor: colors.borderSubtle,
+        borderColor: colors.line,
         borderRadius: r.card,
-        backgroundColor: colors.surface,
-        ...shadow.card,
+        backgroundColor: colors.glass,
       }}
     >
       {children}
@@ -571,7 +571,8 @@ const STATUS_ICONS = new Map([
 ]);
 
 /**
- * A status pill: verified and approved green, pending review amber, rejected red.
+ * A status pill: verified gold (the landing page's lights), approved green, pending review
+ * amber, rejected red.
  * @param {{ status: 'verified' | 'approved' | 'pending' | 'rejected', children: string }} props
  */
 export function StatusBadge({ status, children }) {
@@ -581,7 +582,9 @@ export function StatusBadge({ status, children }) {
       ? [colors.warningSoft, colors.warningText]
       : status === 'rejected'
         ? [colors.dangerSoft, colors.dangerText]
-        : [colors.successSoft, colors.successText];
+        : status === 'verified'
+          ? [colors.accentSoft, colors.accent]
+          : [colors.successSoft, colors.successText];
   return (
     <View
       style={{
@@ -601,7 +604,7 @@ export function StatusBadge({ status, children }) {
   );
 }
 
-/** A pale pink, rounded chip. @param {{ children: string, icon?: import('react').ComponentType<any> }} props */
+/** A see-through rounded chip with a hairline border. @param {{ children: string, icon?: import('react').ComponentType<any> }} props */
 export function Chip({ children, icon }) {
   const { colors, radius: r, space: sp, font } = useTheme();
   return (
@@ -614,11 +617,13 @@ export function Chip({ children, icon }) {
         minHeight: 32,
         paddingHorizontal: sp[3],
         borderRadius: r.chip,
-        backgroundColor: colors.secondary,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.glass,
       }}
     >
-      {icon ? <Icon icon={icon} size={14} color={colors.onSecondary} /> : null}
-      <RNText style={{ ...font('caption', 600), color: colors.onSecondary }}>{children}</RNText>
+      {icon ? <Icon icon={icon} size={14} color={colors.text} /> : null}
+      <RNText style={{ ...font('caption', 600), color: colors.text }}>{children}</RNText>
     </View>
   );
 }

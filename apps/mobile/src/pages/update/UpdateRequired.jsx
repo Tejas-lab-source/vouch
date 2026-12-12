@@ -1,6 +1,6 @@
 // @ts-check
 import { t } from '@vouch/i18n';
-import { Button, EmptyState, useTheme } from '@vouch/ui-native';
+import { Button, EmptyState } from '@vouch/ui-native';
 import * as Linking from 'expo-linking';
 import { Platform, View } from 'react-native';
 
@@ -11,9 +11,8 @@ const STORE_URL = Platform.select({
 
 /** Blocks the app when this build is older than the minimum the API supports. */
 export function UpdateRequired() {
-  const { colors } = useTheme();
   return (
-    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
+    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: 'transparent' }}>
       <EmptyState
         title={t('update.title')}
         body={t('update.body')}

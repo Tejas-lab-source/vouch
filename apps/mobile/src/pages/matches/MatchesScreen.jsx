@@ -40,7 +40,7 @@ export function MatchesScreen() {
     router.push(`/chat/${m.conversationId ?? m.matchId}`);
   if (list.isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         {top}
         <View style={{ padding: space[4] }}>
           <Skeleton height={64} />
@@ -114,10 +114,10 @@ export function MatchesScreen() {
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       {top}
       <FlatList
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: 'transparent' }}
         contentContainerStyle={{ padding: space[4], paddingTop: space[2], gap: space[2] }}
         data={list.matches}
         keyExtractor={(m) => m.matchId}

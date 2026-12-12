@@ -21,7 +21,7 @@ import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBann
 
 /** The conversation list: last message, unread count, newest first. */
 export function ChatsScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const list = useConversations();
   const top = (
@@ -33,7 +33,7 @@ export function ChatsScreen() {
   );
   if (list.isLoading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         {top}
         <View style={{ padding: space[4] }}>
           <Skeleton height={64} />
@@ -51,10 +51,10 @@ export function ChatsScreen() {
   }
   const now = new Date();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       {top}
       <FlatList
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: 'transparent' }}
         contentContainerStyle={{ padding: space[3], paddingTop: 0 }}
         data={list.conversations}
         keyExtractor={(c) => c.conversationId}

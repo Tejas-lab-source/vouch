@@ -11,48 +11,47 @@ the web CSS variables (`@vouch/ui-web/styles.css`), the native theme (`@vouch/ui
 
 ## Colours
 
+**Evening campus** (owner decision, December 2026): the night-purple, gold-lights and pink look
+of the landing page, carried into the app. It replaces the earlier red palette.
+
 | Role       | Light     | Dark      |
 | ---------- | --------- | --------- |
-| Primary    | `#D62828` | `#D62828` |
-| Secondary  | `#F8D7DA` | `#3B1F1F` |
-| Background | `#FFF7F0` | `#0B0B0F` |
-| Surface    | `#FFFFFF` | `#1F1F24` |
-| Text       | `#1F2937` | `#FFFFFF` |
-| Muted text | `#6B7280` | `#9CA3AF` |
-| Success    | `#16A34A` | `#16A34A` |
+| Primary    | `#DB2777` | `#DB2777` |
+| Secondary  | `#FCE7F1` | `#3A1F4F` |
+| Background | `#FAF6FF` | `#1A0F35` |
+| Surface    | `#FFFFFF` | `#261848` |
+| Text       | `#1E1436` | `#FFFFFF` |
+| Muted text | `#665C80` | `#B9AEDB` |
+| Success    | `#16A34A` | `#22C55E` |
 | Error      | `#DC2626` | `#DC2626` |
 
-Dark mode uses this palette; it is not an inverted light mode.
+Dark mode is the night sky of the landing page; light mode is a soft lavender day version. Gold
+(`#FFC447`) is the dark theme's focus ring and warning colour.
 
-### Accessibility adjustments (WCAG 2.2 AA)
+### Accessibility (WCAG 2.2 AA)
 
-The spec colours are kept for fills, icons and large shapes. A few spec colours are below 4.5:1
-when used **as text** on some backgrounds, so the tokens add text-only variants, each the
-smallest lightness change that passes. The original colour is still used everywhere it passes.
+`CONTRAST_PAIRS` in the tokens lists every text/background pair the components use, and a test
+checks each in both themes (4.5:1 for text, 3:1 for outlines, icons and focus rings).
 
-| Token (theme)            | Spec      | Used                  | Why                                                                                                                          |
-| ------------------------ | --------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `primaryText` (dark)     | `#D62828` | `#E26666`             | Red text/outline on `#0B0B0F` is 3.92:1, on `#1F1F24` 3.28:1 (needs 4.5). Now 5.92 / 4.94 / 4.51 on pink                     |
-| `dangerText` (dark)      | `#DC2626` | `#E66363`             | Error text on `#0B0B0F` is 4.07:1, on `#1F1F24` 3.40:1. Now 5.92 / 4.95                                                      |
-| `dangerText` (light)     | `#DC2626` | `#CA2121`             | Error text on the pale red "Rejected" badge (`#FEE2E2`) is 4.1:1. Now 4.58 or more everywhere                                |
-| `successText` (light)    | `#16A34A` | `#11813B`             | Green text on `#FFF7F0` is 3.11:1, on the pale green badge less. Now 4.52 or more                                            |
-| `primaryPressed` (light) | —         | `#BE2424`             | The spec's "darker red pressed". Chosen so red text on the pink pressed background passes (4.53)                             |
-| `border` (both)          | "subtle"  | `#8791A1` / `#696975` | Input outlines are the only edge of a field, so they need 3:1 (WCAG 1.4.11). Cards and dividers keep a subtle `borderSubtle` |
+- The landing page's bright pink `#FF4D8D` gives white text only 3.14:1, so filled buttons use
+  `#DB2777` (4.6:1). Pressed is `#B51A5B`.
+- Pink **text** uses `primaryText`: `#C2185B` on light backgrounds, `#FF85B3` on the night
+  backgrounds.
+- Input outlines (`border`) are the only edge of a field, so they keep 3:1: `#8A80A3` /
+  `#7A6E9E`. Cards and dividers use the subtle `borderSubtle`.
+- Focus rings: violet `#7C3AED` in light mode, gold `#FFC447` in dark mode.
 
-White text on Primary (5.01:1) and on Error (4.83:1) passes in both themes, so filled buttons
-use the spec colours as they are. Muted text is never placed on the pink Secondary colour in
-light mode (3.62:1).
+### Supporting colours
 
-### Supporting colours (derived, not in the spec)
-
-| Token                         | Light                 | Dark                  | Use                            |
-| ----------------------------- | --------------------- | --------------------- | ------------------------------ |
-| `successSoft`                 | `#DCFCE7`             | `#0F2A1A`             | Verified badge background      |
-| `warningSoft` / `warningText` | `#FEF3C7` / `#92400E` | `#3A2A0A` / `#FBBF24` | "Pending review" badge (amber) |
-| `dangerSoft`                  | `#FEE2E2`             | `#3B1F1F`             | "Rejected" badge background    |
-| `surfaceMuted`                | `#F6EDE6`             | `#2A2A30`             | Skeletons, photo placeholders  |
-| `borderSubtle`                | `#EEDFD6`             | `#2E2E35`             | Card and list dividers         |
-| `primaryDisabled`             | `#EBA9A9`             | `#5A2525`             | Muted red (disabled primary)   |
+| Token                         | Light                 | Dark                  | Use                           |
+| ----------------------------- | --------------------- | --------------------- | ----------------------------- |
+| `successSoft` / `successText` | `#DCFCE7` / `#11813B` | `#123326` / `#4ADE80` | Verified badge                |
+| `warningSoft` / `warningText` | `#FEF3C7` / `#92400E` | `#3A2A12` / `#FFC447` | "Pending review" badge        |
+| `dangerSoft` / `dangerText`   | `#FEE2E2` / `#CA2121` | `#3D1A33` / `#FF8A8A` | "Rejected" badge, errors      |
+| `surfaceMuted`                | `#F1EAFB`             | `#2F1F56`             | Skeletons, photo placeholders |
+| `borderSubtle`                | `#E6DDF3`             | `#33245E`             | Card and list dividers        |
+| `primaryDisabled`             | `#F2B3CD`             | `#5A2A4F`             | Disabled primary              |
+| `celebrateFrom` / `To`        | `#5B2391` / `#1A0F35` | same                  | "It's a match" gradient       |
 
 ## Typography
 
@@ -141,7 +140,7 @@ names.
 ## Radar (Phase 18)
 
 Rings, not a map. The Radar screen draws three concentric rings labelled **Very close**, **Nearby** and
-**Around** in `--color-border-subtle`, with a person as a dot in the primary red (#D62828) at the angle the server
+**Around** in `--color-border-subtle`, with a person as a dot in the primary pink (#DB2777) at the angle the server
 gives, inside the ring of their band. A slow sweep animates behind the rings and is **removed** when the person
 asks for reduced motion (`prefers-reduced-motion` on the web, the system setting on mobile). Dots are buttons of at
 least 44 px with a full label ("name, age, band"); a **List view** shows the same people for screen readers and

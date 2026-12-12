@@ -19,6 +19,7 @@
   "include": [
     "apps/web/**/*.js",
     "apps/web/**/*.jsx",
+    "apps/web/**/*.d.ts",
     "apps/admin/**/*.js",
     "apps/admin/**/*.jsx",
     "packages/features-core/**/*.js",

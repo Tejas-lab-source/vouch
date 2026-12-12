@@ -22,7 +22,7 @@ export function VerifyRequestScreen() {
   const request = v.request.data?.request;
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4] }}
     >
       <Text variant="h2" accessibilityRole="header" style={body}>

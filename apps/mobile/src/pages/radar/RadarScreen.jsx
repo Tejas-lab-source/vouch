@@ -35,7 +35,7 @@ const MINUTES_KEY = 'radar.minutes';
 
 /** The Radar tab (Phase 18): not in the tab bar while `radar.v1` is off. */
 export function RadarScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const { width } = useWindowDimensions();
   const enabled = useRadarEnabled();
   const supportEmail = useConfig().data?.supportEmail;
@@ -124,7 +124,7 @@ export function RadarScreen() {
   if (state === 'consent' || state === 'visibility' || state === 'permission') {
     return (
       <ScrollView
-        style={{ backgroundColor: colors.background }}
+        style={{ backgroundColor: 'transparent' }}
         contentContainerStyle={{ padding: space[4] }}
       >
         <RadarOnboarding
@@ -147,7 +147,7 @@ export function RadarScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('radar.title')} />
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }}>
         {state === 'off' ? (

@@ -345,7 +345,7 @@ function MyPost({ post }) {
 
 /** The Gossip tab (Phase 19), shown while the `gossip.v1` flag is on. */
 export function GossipScreen() {
-  const { space, colors } = useTheme();
+  const { space } = useTheme();
   const enabled = useGossipEnabled();
   const name = useGossipName();
   const settings = useGossipSettings({ enabled });
@@ -420,7 +420,7 @@ export function GossipScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('gossip.title', { name })} />
       <FlatList
         contentContainerStyle={{ padding: space[4], gap: space[3] }}

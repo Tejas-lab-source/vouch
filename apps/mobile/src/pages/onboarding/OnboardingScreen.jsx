@@ -63,7 +63,7 @@ export function OnboardingScreen() {
   if (onboarding.isLoading || !profile || !step) return <Skeleton height={32} />;
   if (step === 'done') {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
         <EmptyState
           art={<CampusIllustration width={300} />}
           title={t('onboarding.done.title')}
@@ -82,7 +82,7 @@ export function OnboardingScreen() {
   const finish = () => void onboarding.finish().catch(() => {});
   const incomplete = (profile.missingRequirements?.length ?? 0) > 0;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScrollView contentContainerStyle={{ padding: space[5] }} keyboardShouldPersistTaps="handled">
         <Wordmark height={22} />
         {upgrade ? null : (

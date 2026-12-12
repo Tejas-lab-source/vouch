@@ -6,12 +6,12 @@ import { ScrollView } from 'react-native';
 
 /** Safety tips and how to report. */
 export function SafetyScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const body = { marginBottom: space[3] };
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4] }}
     >
       <Text variant="h2" style={body}>

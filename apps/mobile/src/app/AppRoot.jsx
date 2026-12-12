@@ -50,7 +50,7 @@ export function AppRoot({ children }) {
       <SafeAreaProvider>
         <QueryClientProvider client={services.queryClient}>
           <AppServicesProvider services={services}>
-            <StatusBar style="auto" />
+            <StatusBar style="light" />
             {restored && fontsReady ? <UpdateGate>{children}</UpdateGate> : null}
             <CaptchaHost />
           </AppServicesProvider>

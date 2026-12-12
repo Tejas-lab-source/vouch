@@ -64,11 +64,11 @@ function LinkRow({ title, onPress }) {
 
 /** Settings: notifications, blocked people, safety and privacy, account and data. */
 export function SettingsScreen() {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   return (
     <ScrollView
-      style={{ backgroundColor: colors.background }}
+      style={{ backgroundColor: 'transparent' }}
       contentContainerStyle={{ padding: space[4], gap: space[4] }}
     >
       <Card>

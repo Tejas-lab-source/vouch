@@ -71,47 +71,64 @@ h2.w-title {
 
 /* Sign-in: a brand panel and the form; stacked on phones. */
 .w-auth {
+  position: relative;
   display: grid;
   min-height: 100vh;
   grid-template-columns: 1fr;
+  isolation: isolate;
+  overflow: hidden;
+}
+/* The landing page's picture: tall above the text on phones, wide behind everything on desktop. */
+.w-auth__art img {
+  display: block;
+  width: 100%;
+  height: 420px;
+  object-fit: cover;
+  object-position: 50% 78%;
+  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
 }
 .w-auth__brand {
   position: relative;
   display: grid;
   align-content: center;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-7) var(--space-5) 0;
-  overflow: hidden;
-  text-align: center;
-  background: var(--color-background);
-}
-.w-auth__pattern {
-  position: absolute;
-  top: -40px;
-  right: -40px;
-  width: 220px;
-  opacity: 0.35;
-  pointer-events: none;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: -60px;
+  padding: 0 var(--space-5);
 }
 .w-auth__wordmark {
-  margin: 0;
-}
-.w-auth__motto {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: var(--type-h2-size);
-  font-weight: 600;
+  position: absolute;
+  top: calc(-360px + var(--space-4));
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  filter: drop-shadow(0 2px 10px rgb(26 15 53 / 90%));
 }
 .w-auth__audience {
   margin: 0;
-  color: var(--color-text-muted);
+  padding: 6px 14px;
+  border: 1px solid rgb(255 196 71 / 55%);
+  border-radius: var(--radius-pill);
+  background: rgb(255 196 71 / 10%);
+  color: var(--color-accent);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
 }
-.w-auth__art {
-  width: min(100%, 520px);
-  margin-top: var(--space-5);
+.w-auth__headline {
+  margin: 0;
+  max-width: 34rem;
+  font-size: clamp(1.9rem, 1.2rem + 3vw, 3.3rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.w-auth__motto {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
 }
 .w-auth__panel {
+  position: relative;
   display: grid;
   align-items: center;
   justify-items: center;
@@ -120,10 +137,11 @@ h2.w-title {
 .w-auth__card {
   width: min(100%, 26rem);
   padding: var(--space-6) var(--space-5);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid rgb(255 196 71 / 30%);
   border-radius: var(--radius-modal);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
+  background: rgb(26 15 53 / 72%);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-modal);
   text-align: start;
 }
 .w-auth__card .w-title {
@@ -143,11 +161,51 @@ h2.w-title {
   color: var(--color-primary-text);
 }
 @media (min-width: 900px) {
+  /* One column on the left (headline over the form) so the couple on the right stays in view. */
   .w-auth {
-    grid-template-columns: 1.1fr 1fr;
+    grid-template-columns: minmax(0, 36rem) 1fr;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: var(--space-5);
+    padding: var(--space-7) 0;
+  }
+  .w-auth__brand,
+  .w-auth__panel {
+    grid-column: 1;
+  }
+  .w-auth__panel {
+    justify-items: start;
+    padding: 0 var(--space-8);
+  }
+  .w-auth__art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .w-auth__art img {
+    height: 100%;
+    object-position: right center;
+    mask-image: none;
+  }
+  .w-auth__art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgb(26 15 53 / 95%) 0%,
+      rgb(26 15 53 / 80%) 32%,
+      rgb(26 15 53 / 0%) 55%
+    );
   }
   .w-auth__brand {
-    padding: var(--space-8);
+    margin-top: 0;
+    padding: 0 var(--space-8);
+  }
+  .w-auth__wordmark {
+    position: static;
+    justify-content: flex-start;
+    margin-bottom: var(--space-4);
   }
 }
 
@@ -167,8 +225,9 @@ h2.w-title {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-4);
-  background: var(--color-background);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: rgb(26 15 53 / 80%);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-line);
 }
 .w-header__brand {
   display: inline-flex;
@@ -192,7 +251,8 @@ h2.w-title {
 }
 .w-header__icon:hover,
 .w-header__icon.active {
-  background: var(--color-secondary);
+  background: var(--color-glass);
+  color: var(--color-accent);
 }
 .w-main {
   grid-area: main;
@@ -212,9 +272,9 @@ h2.w-title {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: var(--space-1) var(--space-2) var(--space-2);
-  border-top: 1px solid var(--color-border-subtle);
-  background: var(--color-surface);
-  box-shadow: 0 -2px 12px rgb(0 0 0 / 6%);
+  border-top: 1px solid var(--color-line);
+  background: rgb(26 15 53 / 90%);
+  backdrop-filter: blur(12px);
 }
 .w-tab {
   display: flex;
@@ -232,15 +292,13 @@ h2.w-title {
 .w-tab:hover {
   color: var(--color-text);
 }
+/* The landing page's lights: the current tab is gold, with a soft glow on its icon. */
 .w-tab--active,
 .w-tab--active:hover {
-  color: var(--color-primary-text);
+  color: var(--color-accent);
 }
-@media (min-width: 900px) {
-  .w-tab--active,
-  .w-tab--active:hover {
-    color: var(--color-primary-on-secondary);
-  }
+.w-tab--active .v-icon {
+  filter: drop-shadow(0 0 6px rgb(255 196 71 / 60%));
 }
 @media (min-width: 900px) {
   .w-shell {
@@ -258,8 +316,8 @@ h2.w-title {
     height: calc(100vh - 61px);
     padding: var(--space-4) var(--space-3);
     border-top: 0;
-    border-right: 1px solid var(--color-border-subtle);
-    box-shadow: none;
+    border-right: 1px solid var(--color-line);
+    background: rgb(26 15 53 / 55%);
   }
   .w-tab {
     flex-direction: row;
@@ -270,7 +328,8 @@ h2.w-title {
     font-size: var(--type-label-size);
   }
   .w-tab--active {
-    background: var(--color-secondary);
+    background: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 1px rgb(255 196 71 / 35%);
   }
 }
 

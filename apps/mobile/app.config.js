@@ -54,7 +54,8 @@ export default {
     scheme: variant === 'production' ? 'vouch' : `vouch${naming.suffix.replace('.', '-')}`,
     version: '1.0.0',
     orientation: 'portrait',
-    userInterfaceStyle: 'automatic',
+    // One look, the evening campus (night), whatever the system setting.
+    userInterfaceStyle: 'dark',
     ios: {
       bundleIdentifier: bundleId,
       supportsTablet: false,
@@ -89,8 +90,7 @@ export default {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#ffffff',
-          dark: { backgroundColor: '#121216' },
+          backgroundColor: '#1a0f35',
           imageWidth: 120,
         },
       ],

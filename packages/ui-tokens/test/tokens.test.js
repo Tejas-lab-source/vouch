@@ -6,6 +6,7 @@ import {
   cssVariables,
   dark,
   light,
+  night,
   radius,
   space,
   THEME_PAIRS,
@@ -16,14 +17,11 @@ import {
 describe('design tokens', () => {
   it.each(Object.entries(themes))(
     'every required pair meets WCAG AA in the %s theme',
-    (name, theme) => {
+    (_name, theme) => {
       const colours = new Map(Object.entries(theme));
       const ratio = (/** @type {string} */ fg, /** @type {string} */ bg) =>
         contrast(String(colours.get(fg)), String(colours.get(bg)));
-      const pairs = [
-        ...CONTRAST_PAIRS,
-        ...(name === 'dark' ? THEME_PAIRS.dark : THEME_PAIRS.light),
-      ];
+      const pairs = [...CONTRAST_PAIRS, ...THEME_PAIRS.night];
       const failures = pairs
         .filter(([fg, bg, min]) => ratio(fg, bg) < min)
         .map(([fg, bg, min]) => `${fg}/${bg} ${ratio(fg, bg).toFixed(2)} < ${min}`);
@@ -31,10 +29,11 @@ describe('design tokens', () => {
     },
   );
 
-  it('keeps the spec colours of docs/design/design-system.md', () => {
+  it('keeps the evening campus colours of docs/design/design-system.md', () => {
     const spec = (/** @type {import('../src/index.js').Theme} */ t) => [
       t.primary,
-      t.secondary,
+      t.primaryTo,
+      t.accent,
       t.background,
       t.surface,
       t.text,
@@ -42,26 +41,22 @@ describe('design tokens', () => {
       t.success,
       t.danger,
     ];
-    expect(spec(light)).toEqual([
-      '#D62828',
-      '#F8D7DA',
-      '#FFF7F0',
+    expect(spec(night)).toEqual([
+      '#DB2777',
+      '#C81E68',
+      '#FFC447',
+      '#1A0F35',
+      '#241446',
       '#FFFFFF',
-      '#1F2937',
-      '#6B7280',
-      '#16A34A',
+      '#B9AEDB',
+      '#22C55E',
       '#DC2626',
     ]);
-    expect(spec(dark)).toEqual([
-      '#D62828',
-      '#3B1F1F',
-      '#0B0B0F',
-      '#1F1F24',
-      '#FFFFFF',
-      '#9CA3AF',
-      '#16A34A',
-      '#DC2626',
-    ]);
+  });
+
+  it('has one look: the old theme names are the night theme', () => {
+    expect(light).toBe(night);
+    expect(dark).toBe(night);
   });
 
   it('keeps the spec type, spacing and radii', () => {
@@ -75,23 +70,21 @@ describe('design tokens', () => {
     ]);
   });
 
-  it('both themes define the same semantic keys', () => {
-    expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-  });
-
   it('contrast is computed per WCAG (black on white is 21:1)', () => {
     expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
     expect(contrast('#777777', '#777777')).toBe(1);
   });
 
-  it('emits CSS variables for both themes, fonts, shadows and reduced motion', () => {
+  it('emits CSS variables for the night theme, fonts, shadows and reduced motion', () => {
     const css = cssVariables();
-    expect(css).toContain('--color-primary: #D62828;');
-    expect(css).toContain('--color-background: #0B0B0F;');
-    expect(css).toContain("[data-theme='dark']");
+    expect(css).toContain('--color-primary: #DB2777;');
+    expect(css).toContain('--color-background: #1A0F35;');
+    expect(css).toContain('--color-accent: #FFC447;');
+    expect(css).toContain('color-scheme: dark;');
+    expect(css).not.toContain('prefers-color-scheme');
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain('--touch-target: 44px;');
     expect(css).toContain("--font-heading: 'Poppins'");
-    expect(css).toContain('--shadow-card: 0 6px 16px rgba(0,0,0,0.10);');
+    expect(css).toContain('--shadow-card: 0 20px 50px rgba(0,0,0,0.45);');
   });
 });

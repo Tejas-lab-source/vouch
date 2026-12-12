@@ -195,7 +195,7 @@ test('design screenshots: web, admin and every mobile screen', async ({ browser 
   await staff.getByRole('button', { name: 'Sign in' }).click();
   await staff
     .getByRole('navigation')
-    .getByRole('button', { name: /^Reports/ })
+    .getByRole('button', { name: /^Reports safety/ })
     .click();
   await expect(staff.getByRole('row').filter({ hasText: 'spam' }).first()).toBeVisible();
   await shot(staff, 'admin-02-reports');
@@ -220,6 +220,9 @@ test('design screenshots: web, admin and every mobile screen', async ({ browser 
   await expect(diya.getByRole('heading', { name: 'Which ages?' })).toBeVisible();
   await shot(diya, 'mobile-04c-onboarding-ages', { dark: false });
   await diya.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(diya.getByRole('heading', { name: 'What are you looking for?' })).toBeVisible();
+  await diya.getByRole('radio', { name: 'A long-term relationship' }).click();
+  await diya.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(diya.getByRole('heading', { name: 'Add your photos' })).toBeVisible();
   const chooser = diya.waitForEvent('filechooser', { timeout: 10_000 }).catch(() => null);
   await diya.getByRole('button', { name: 'Add photos' }).click();
@@ -242,9 +245,18 @@ test('design screenshots: web, admin and every mobile screen', async ({ browser 
   await expect(async () => {
     if (await tabs.isVisible()) return;
     const done = me.getByRole('button', { name: 'Start discovering' });
+    const finish = me.getByRole('button', { name: 'Finish and start discovering' });
     const next = me.getByRole('button', { name: 'Continue', exact: true });
-    if (await done.isVisible()) await done.click();
-    else if (await next.isVisible()) await next.click();
+    const skip = me.getByRole('button', { name: 'Skip', exact: true });
+    // Phase 21: on the summary, who can find me must be chosen before finishing.
+    const nobody = me.getByRole('radio', { name: /^Nobody/ });
+    if (await done.isVisible()) await done.click({ timeout: 2000 });
+    else if (await finish.isVisible()) {
+      if ((await nobody.count()) > 0 && !(await nobody.isChecked()))
+        await nobody.click({ timeout: 2000 });
+      if (await finish.isEnabled()) await finish.click({ timeout: 2000 });
+    } else if (await skip.isVisible()) await skip.click({ timeout: 2000 });
+    else if (await next.isVisible()) await next.click({ timeout: 2000 });
     await expect(tabs).toBeVisible({ timeout: 1500 });
   }).toPass({ timeout: 60_000 });
   const card = me.getByText(/^Rohan, \d+$/).first();

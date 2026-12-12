@@ -6,11 +6,12 @@ import {
   useServices,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Avatar, Button, Heart, Icon, Sheet, Text, useTheme, X } from '@vouch/ui-native';
+import { Avatar, Button, FadedArt, Heart, Icon, Sheet, Text, useTheme, X } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { festNight } from '../../shared/assets/index.js';
 
 /** @typedef {{ matchId: string, conversationId: string | null, user: { userId: string, name: string, photos: { w400: string }[] } }} MatchMomentData */
 
@@ -66,8 +67,12 @@ export function MatchMomentProvider({ children }) {
         {match ? (
           <SafeAreaView
             accessibilityViewIsModal
-            style={{ flex: 1, backgroundColor: colors.celebrateFrom }}
+            style={{ flex: 1, backgroundColor: colors.background }}
           >
+            {/* The college fest at night behind the moment (the landing page's picture). */}
+            <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+              <FadedArt source={festNight} alt="" height={520} />
+            </View>
             <View style={{ alignItems: 'flex-end', padding: space[2] }}>
               <Pressable
                 accessibilityRole="button"
@@ -82,12 +87,10 @@ export function MatchMomentProvider({ children }) {
               style={{
                 flex: 1,
                 alignItems: 'center',
-                justifyContent: 'center',
+                justifyContent: 'flex-end',
                 padding: space[5],
+                paddingBottom: space[8],
                 gap: space[4],
-                backgroundColor: colors.celebrateTo,
-                borderTopLeftRadius: radius.modal,
-                borderTopRightRadius: radius.modal,
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -99,13 +102,13 @@ export function MatchMomentProvider({ children }) {
                     height: 52,
                     marginHorizontal: -14,
                     borderRadius: 26,
-                    backgroundColor: colors.onPrimary,
+                    backgroundColor: colors.primary,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    ...shadow.card,
+                    ...shadow.button,
                   }}
                 >
-                  <Heart size={28} color={colors.primary} fill={colors.primary} />
+                  <Heart size={26} color={colors.onPrimary} fill={colors.onPrimary} />
                 </View>
                 <Avatar
                   uri={match.user.photos.at(0)?.w400 ?? null}
@@ -117,7 +120,7 @@ export function MatchMomentProvider({ children }) {
               </View>
               <Text
                 variant="h1"
-                color={colors.onPrimary}
+                color={colors.accent}
                 style={{ ...font('h1'), fontSize: 34, lineHeight: 42, textAlign: 'center' }}
               >
                 {t('match.title')}
@@ -145,9 +148,10 @@ export function MatchMomentProvider({ children }) {
                   }}
                   style={({ pressed }) => ({
                     minHeight: 48,
-                    borderRadius: radius.button,
+                    borderRadius: radius.pill,
                     borderWidth: 1.5,
-                    borderColor: colors.onPrimary,
+                    borderColor: 'rgba(255, 255, 255, 0.55)',
+                    backgroundColor: 'rgba(26, 15, 53, 0.35)',
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: pressed ? 0.8 : 1,
