@@ -322,7 +322,60 @@ const CHAT_FLAG = {
  * Each has at least one valid and one invalid example.
  * @type {Record<string, { valid: unknown[], invalid: unknown[] }>}
  */
+// Phase 24 (ADRs 0113, 0115, 0118)
+const HOME_CLUSTER = {
+  id: s.ID,
+  name: 'North Campus',
+  city: 'Pune',
+  isHome: true,
+  lowActivity: false,
+  selectable: true,
+};
+const OTHER_CLUSTER = {
+  id: s.ID2,
+  name: 'Riverside',
+  city: 'Pune',
+  isHome: false,
+  lowActivity: true,
+  selectable: false,
+};
+const DISCOVERY_SETTINGS = {
+  homeCluster: HOME_CLUSTER,
+  discoveryCluster: HOME_CLUSTER,
+  collegeFilter: 'all_colleges',
+  collegeVisibility: 'all_colleges',
+  filterLocked: false,
+  filterAvailable: true,
+  clusterSwitchAllowed: true,
+  notice: null,
+  version: 0,
+};
+
 export const httpFixtures = {
+  'listDiscoveryClusters.response': {
+    valid: [{ clusters: [HOME_CLUSTER, OTHER_CLUSTER] }, { clusters: [] }],
+    invalid: [{ clusters: [{ ...HOME_CLUSTER, activeCount: 42 }] }],
+  },
+  'getDiscoverySettings.response': {
+    valid: [DISCOVERY_SETTINGS, { ...DISCOVERY_SETTINGS, notice: 'cluster_reset', version: 3 }],
+    invalid: [{ ...DISCOVERY_SETTINGS, collegeFilter: 'only_mine' }],
+  },
+  'putDiscoverySettings.body': {
+    valid: [{}, { clusterId: s.ID2 }, { clusterId: null, collegeVisibility: 'my_college' }],
+    invalid: [{ clusterId: 'north' }, { onlyMyCollege: true }],
+  },
+  'putDiscoverySettings.response': {
+    valid: [
+      { ...DISCOVERY_SETTINGS, autoChanged: [] },
+      { ...DISCOVERY_SETTINGS, discoveryCluster: OTHER_CLUSTER, autoChanged: ['collegeFilter'] },
+    ],
+    invalid: [{ ...DISCOVERY_SETTINGS, autoChanged: ['collegeVisibility'] }, DISCOVERY_SETTINGS],
+  },
+  'markActivationSeen.response': {
+    valid: [{ seen: true }],
+    invalid: [{ seen: false }],
+  },
+
   // identity
   'requestOtp.body': {
     valid: [

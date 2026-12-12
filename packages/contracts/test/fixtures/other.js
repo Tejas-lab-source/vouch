@@ -200,6 +200,31 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.discovery.settings_changed.v1': {
+    valid: [
+      envelope('discovery.settings_changed.v1', 1, {
+        userId: s.ID,
+        version: 2,
+        changed: ['discoveryCluster', 'collegeFilter'],
+        changedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('discovery.settings_changed.v1', 1, {
+        userId: s.ID,
+        version: 2,
+        changed: [],
+        changedAt: s.TS,
+      }),
+      envelope('discovery.settings_changed.v1', 1, {
+        userId: s.ID,
+        version: 2,
+        changed: ['discoveryCluster'],
+        clusterId: s.ID2,
+        changedAt: s.TS,
+      }),
+    ],
+  },
   'event.profile.onboarded.v1': {
     valid: [envelope('profile.onboarded.v1', 1, { userId: s.ID, completedAt: s.TS })],
     invalid: [envelope('profile.onboarded.v1', 1, { userId: s.ID })],
