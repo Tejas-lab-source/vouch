@@ -1,5 +1,6 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
+import { collegeFixtures } from './fixtures/college.js';
 import { eventsFixtures } from './fixtures/events.js';
 import { gameFixtures } from './fixtures/games.js';
 import { httpFixtures } from './fixtures/http.js';
@@ -16,6 +17,7 @@ import { allSchemas } from './registry.js';
 const FIXTURES = new Map(
   Object.entries({
     ...httpFixtures,
+    ...collegeFixtures,
     ...gameFixtures,
     ...eventsFixtures,
     ...socketFixtures,

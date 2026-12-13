@@ -5,6 +5,7 @@ import { Ban, Bell, Card, ChevronRight, Icon, Lock, ShieldCheck, UserRound } fro
 import { Link } from 'react-router';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
+import { CampusSetting } from '../../features/campus/CampusSetting.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
 import { WhoCanSeeSetting } from '../../features/college-privacy/WhoCanSeeSetting.jsx';
@@ -45,6 +46,7 @@ export function SettingsPage() {
           <OnlyMyCollegeSetting />
         )}
         <PersonalisationSettings />
+        <CampusSetting />
       </Card>
       <Card as="section" aria-labelledby="s-blocked">
         <h2 id="s-blocked" className="w-subtitle w-subtitle--icon">

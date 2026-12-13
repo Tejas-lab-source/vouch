@@ -91,5 +91,9 @@ export default defineModule({
     // 07:07 IST (01:37 UTC): graduation reminders and lapses (Phase 15A, ADR 0038).
     { id: 'identity.graduation-tick', cron: '37 1 * * *', job: 'identity.graduationTick' },
   ],
+  // Phase 26: campus change requests.
+  admin: {
+    panels: async () => (await import('./adapters/admin/panels.js')).identityPanels,
+  },
   migrations: new URL('./migrations', import.meta.url),
 });

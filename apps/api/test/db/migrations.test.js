@@ -107,6 +107,8 @@ const EXPECTED_MIGRATIONS = [
   '20261227100000_clubs_likes_follows_saves',
   '20261227100100_events_cover_meta',
   '20261227100200_platform_clubs_feed_v2_grants',
+  '20261229100000_platform_campuses',
+  '20261229100100_identity_campus',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -176,6 +178,7 @@ const EXPECTED_TABLES = [
   'identity.auth_sessions',
   'identity.banned_emails',
   'identity.banned_phones',
+  'identity.campus_change_requests',
   'identity.consents',
   'identity.deleted_accounts',
   'identity.devices',
@@ -191,6 +194,7 @@ const EXPECTED_TABLES = [
   'notifications.prefs',
   'platform.backup_runs',
   'platform.campus_clusters',
+  'platform.campuses',
   'platform.colleges',
   'platform.deletion_tasks',
   'platform.feature_flags',

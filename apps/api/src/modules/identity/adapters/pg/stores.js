@@ -11,6 +11,7 @@ export function createIdentityStores(tx) {
   /** @param {any} row */
   const user = (row) => row && { ...row, birthDate: toDate(row.birthDate) };
   return {
+    campus: campusStores(tx),
     users: {
       findByEmailHmac: async (emailHmac) =>
         user((await tx`SELECT * FROM identity.users WHERE email_hmac = ${emailHmac}`)[0]) ?? null,
@@ -80,6 +81,9 @@ export function createIdentityStores(tx) {
         // Contact data goes from the account at deletion (ADR 0030).
         await tx`UPDATE identity.users SET status = 'deleted', deleted_at = ${at}, updated_at = ${at},
           email_hmac = NULL, email_enc = NULL, phone_enc = NULL, phone_hmac = NULL WHERE id = ${id}`;
+        // Phase 26: a pending campus change is withdrawn.
+        await tx`UPDATE identity.campus_change_requests SET status = 'cancelled', reviewed_at = ${at}
+          WHERE user_id = ${id} AND status = 'pending'`;
       },
       setErasureDeferred: async (id, at) => {
         await tx`UPDATE identity.users SET erasure_deferred_at = ${at}, updated_at = now() WHERE id = ${id}`;
@@ -404,4 +408,87 @@ function retentionQueries(tx) {
  */
 function toDate(value) {
   return value instanceof Date ? value.toISOString().slice(0, 10) : String(value);
+}
+
+/**
+ * Phase 26: campuses (published by platform) and the student's campus.
+ * @param {import('postgres').TransactionSql} tx
+ * @returns {import('../../ports.js').CampusStores}
+ */
+function campusStores(tx) {
+  /** @param {any} rows */
+  const all = (rows) => /** @type {any[]} */ (rows);
+  return {
+    contextOf: async (userId) => {
+      const [row] = all(
+        await tx`SELECT u.college_id, u.campus_id, c.name AS college_name,
+            c.short_name AS college_short_name, c.cluster_id, k.name AS cluster_name
+          FROM identity.users u
+          JOIN platform.colleges_v c ON c.id = u.college_id
+          LEFT JOIN platform.campus_clusters_v k ON k.id = c.cluster_id
+          WHERE u.id = ${userId}`,
+      );
+      return row ?? null;
+    },
+    campusesOf: async (collegeIds) =>
+      collegeIds.length === 0
+        ? []
+        : all(
+            await tx`SELECT id, college_id, name, slug FROM platform.campuses_v
+              WHERE college_id = ANY(${[...collegeIds]}::uuid[]) ORDER BY name, id`,
+          ),
+    setIfUnset: async (userId, campusId) =>
+      (
+        await tx`UPDATE identity.users SET campus_id = ${campusId}, updated_at = now()
+          WHERE id = ${userId} AND campus_id IS NULL`
+      ).count === 1,
+    set: async (userId, campusId) => {
+      await tx`UPDATE identity.users SET campus_id = ${campusId}, updated_at = now()
+        WHERE id = ${userId}`;
+    },
+    pendingOf: async (userId) => {
+      const [row] = all(
+        await tx`SELECT * FROM identity.campus_change_requests
+          WHERE user_id = ${userId} AND status = 'pending'`,
+      );
+      return row ?? null;
+    },
+    insertRequest: async (r) => {
+      await tx`INSERT INTO identity.campus_change_requests
+          (id, user_id, from_campus_id, to_campus_id, reason, created_at)
+        VALUES (${r.id}, ${r.userId}, ${r.fromCampusId}, ${r.toCampusId}, ${r.reason}, ${r.at})`;
+    },
+    cancelPending: async (userId, at) =>
+      (
+        await tx`UPDATE identity.campus_change_requests SET status = 'cancelled', reviewed_at = ${at}
+          WHERE user_id = ${userId} AND status = 'pending'`
+      ).count === 1,
+    requestForUpdate: async (id) => {
+      const [row] = all(
+        await tx`SELECT * FROM identity.campus_change_requests WHERE id = ${id} FOR UPDATE`,
+      );
+      return row ?? null;
+    },
+    decide: async (id, d) => {
+      await tx`UPDATE identity.campus_change_requests
+        SET status = ${d.status}, reviewed_by = ${d.staffId}, note = ${d.note}, reviewed_at = ${d.at}
+        WHERE id = ${id}`;
+    },
+    listRequests: async (status, { limit, cursor }) =>
+      all(
+        cursor
+          ? await tx`SELECT * FROM identity.campus_change_requests
+              WHERE status = ${status} AND (created_at, id) > (${cursor.at}, ${cursor.id})
+              ORDER BY created_at, id LIMIT ${limit}`
+          : await tx`SELECT * FROM identity.campus_change_requests WHERE status = ${status}
+              ORDER BY created_at, id LIMIT ${limit}`,
+      ),
+    requestsSince: async (userId, since) => {
+      const [row] = all(
+        await tx`SELECT count(*)::int AS n FROM identity.campus_change_requests
+          WHERE user_id = ${userId} AND created_at >= ${since}`,
+      );
+      return Number(row?.n ?? 0);
+    },
+  };
 }

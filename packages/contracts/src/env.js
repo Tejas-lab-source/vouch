@@ -946,6 +946,15 @@ export const EnvSchema = z
       .stringbool()
       .default(false)
       .describe('The default of the `feed.v2` flag (new feed UI, /v1/feed/v2, highlights).'),
+    // Phase 26: College Hub (campuses, nav chip, /college) and College Clubs (pages, members).
+    COLLEGE_HUB_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `college_hub.v1` flag (campus, nav chip, College Hub).'),
+    CLUBS_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `clubs.v1` flag (club directory, club pages, members).'),
     GOSSIP_FEED_RATIO: z.coerce
       .number()
       .int()

@@ -784,6 +784,21 @@ export const en = Object.freeze({
   'card.photo.expired': 'Reloading photo…',
   'notify.coverMissing': 'Your profile is hidden until you add a clear face photo.',
 
+  // Phase 26: college and campus (the picker is asked once; changes need approval)
+  'campus.picker.title': 'Which campus are you at?',
+  'campus.picker.body':
+    '{college} has more than one campus. Pick yours so you see the right clubs, events and people. You can ask to change it later.',
+  'campus.picker.save': 'Save campus',
+  'campus.picker.later': 'Not now',
+  'campus.change.title': 'Change campus',
+  'campus.change.body': 'An admin reviews campus changes. Tell us why you are moving (optional).',
+  'campus.change.reason': 'Reason',
+  'campus.change.send': 'Ask to change',
+  'campus.change.pending': 'Waiting for approval: {campus}',
+  'campus.change.cancel': 'Withdraw request',
+  'campus.current': 'Your campus',
+  'college.chip.label': 'Your College',
+
   // Phase 21: People Search
   'home.tabs.search': 'Search',
   'onboarding.search.title': 'Being found',

@@ -117,3 +117,18 @@ No plaintext email is stored: `email_hmac` is HMAC-SHA256 of the normalised addr
 - After a correct code for a new college email, `SIGNUP_DETAILS_REQUIRED` carries
   `details: { collegeName, collegeShortName }` so the app can show "Verified as a <college> student" read-only. Only the
   code holder learns it, and it is public information. ID-card sign-ups keep their college picker.
+
+## Phase 26: campus (stage A, behind `college_hub.v1`)
+
+- `platform.campuses` (published as `platform.campuses_v`): every college has at least one campus.
+  JIIT (`mail.jiit.ac.in`) gets Sector 62 and Sector 128; any other college gets "Main campus".
+  `scripts/college-add.js --campuses "A,B"` names them for a new college.
+- `identity.users.campus_id` is set at sign-up when the college has one campus (database trigger),
+  otherwise the app asks once (`GET/PUT /v1/me/campus`). After that, only an admin-approved request
+  (`POST/DELETE /v1/me/campus/change-requests`; one pending, 3 per 30 days) changes it. The
+  moderator queue is the `identity.campus-requests` panel; every decision is audited.
+- `getUserCampusContext(userId)` on the identity API returns `{ cluster, college, campus,
+campuses, needsCampus, label }` for other modules (not gated; callers check their own flag).
+- `scripts/campus-backfill.js` sets the campus of existing students at one-campus colleges
+  (idempotent). Rollback: the two Phase 26A migrations' down sections drop the column, the request
+  table and `platform.campuses`; nothing older is changed.

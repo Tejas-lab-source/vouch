@@ -137,6 +137,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         'events.categories',
         'events.localities',
         'search.anomalies',
+        'identity.campus-requests',
         'chat.game-decks',
         'discovery.experiments',
         'discovery.fairness',
@@ -154,6 +155,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...GOSSIP,
         ...EVENTS,
         'search.anomalies',
+        'identity.campus-requests',
       ].sort(),
     );
   });

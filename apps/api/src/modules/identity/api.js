@@ -3,6 +3,7 @@ import { makeRadarConsentQuery } from './application/radar-consent.js';
 import { makeGossipConsentQuery } from './application/gossip-consent.js';
 import { makeSessionGuard, publicRevokeReason } from './application/sessions.js';
 import { makeUserQueries } from './application/users.js';
+import { makeCampus } from './application/campus.js';
 import { makeGraduation } from './application/graduation.js';
 import { makeLegal } from './application/legal.js';
 import { collectPersonalData } from './application/account.js';
@@ -21,6 +22,7 @@ import { collectPersonalData } from './application/account.js';
  * - `sessionLiveness(sessionId, userId)`: `{ live, reason }` from Postgres, for the platform's
  *   per-request session check (ADR 0031). `reason` is what the client is told.
  * - `radarConsentOf(userId)`: whether the user holds the current Radar consent (Phase 18).
+ * - `getUserCampusContext(userId)`, `campusAdmin` (Phase 26): college, campus and the change queue.
  * - `graduationOf(userId)`: `{ gradYear, status, dueAt }` (Phase 15A).
  * - `placeLegalHold`, `releaseLegalHold`, `activeLegalHolds`, `contactsForLawfulRequest`
  *   (Phase 15A, ADR 0036): for the admin lawful-request tool only; decryptions are logged.
@@ -29,7 +31,12 @@ import { collectPersonalData } from './application/account.js';
 export function createIdentityApi(deps) {
   const graduation = makeGraduation(/** @type {any} */ (deps));
   const legal = makeLegal(deps);
+  const campus = makeCampus(deps);
   return {
+    /** Phase 26: `{ cluster, college, campus, campuses, needsCampus, label }` or null. */
+    getUserCampusContext: campus.getUserCampusContext,
+    /** Phase 26: the campus change queue, for the admin module (audited). */
+    campusAdmin: campus.staff,
     placeLegalHold: legal.placeHold,
     releaseLegalHold: legal.releaseHold,
     activeLegalHolds: legal.activeHolds,

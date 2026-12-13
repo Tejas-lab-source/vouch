@@ -53,6 +53,20 @@ export function fakeDeps({
 
   /** @type {import('../../../src/modules/identity/ports.js').IdentityStores} */
   const stores = {
+    // Phase 26: campus use cases are covered by the integration tests (real Postgres).
+    campus: {
+      contextOf: async () => null,
+      campusesOf: async () => [],
+      setIfUnset: async () => false,
+      set: async () => {},
+      pendingOf: async () => null,
+      insertRequest: async () => {},
+      cancelPending: async () => false,
+      requestForUpdate: async () => null,
+      decide: async () => {},
+      listRequests: async () => [],
+      requestsSince: async () => 0,
+    },
     users: {
       findByEmailHmac: async (h) =>
         [...state.users.values()].find((u) => u.emailHmac?.equals(h)) ?? null,

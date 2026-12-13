@@ -43,6 +43,16 @@ export {
   useSetDiscoverySettings,
 } from './discovery-settings/index.js';
 export {
+  CLUBS_FLAG,
+  COLLEGE_HUB_FLAG,
+  MY_CAMPUS_KEY,
+  useCancelCampusChange,
+  useCollegeHubEnabled,
+  useMyCampus,
+  useRequestCampusChange,
+  useSetCampus,
+} from './college/index.js';
+export {
   CLUB_CATEGORIES,
   CLUB_FEED_FLAG,
   clubKeys,
@@ -192,6 +202,7 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./onboarding/index.js').OnboardingStep} OnboardingStep
  * @typedef {import('./deck/index.js').ProfileCard} ProfileCard
  * @typedef {import('./privacy/index.js').ProfilePrivacy} ProfilePrivacy
+ * @typedef {import('./college/index.js').CampusContext} CampusContext
  * @typedef {import('./discovery-settings/index.js').DiscoverySettings} DiscoverySettings
  * @typedef {import('./discovery-settings/index.js').ClusterEntry} ClusterEntry
  * @typedef {import('./profile/index.js').ProfileState} ProfileState

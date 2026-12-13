@@ -561,6 +561,23 @@ export function makeAdmin(deps) {
     async ({ id, note }, staff, trail) =>
       searchAdmin().reviewAnomaly({ id, note, staffId: staff.id, trail }),
   );
+  // Phase 26: campus change requests (identity owns the data and audits each decision).
+  const listCampusRequests = reader(
+    'listCampusRequests',
+    'moderator',
+    /** @param {any} q */ (q) => /** @type {any} */ (identity).campusAdmin.listRequests(q),
+  );
+  const decideCampusRequest = action(
+    'decideCampusRequest',
+    'moderator',
+    /** @param {{ id: string, decision: 'approved' | 'rejected', note?: string }} input */
+    async (input, staff, trail) =>
+      /** @type {any} */ (identity).campusAdmin.decideRequest({
+        ...input,
+        staffId: staff.id,
+        trail,
+      }),
+  );
   // Phase 23 (ADR 0108): Events staff. Every write is audited by events in the same transaction;
   // the address-access list is an action (audited, never shows an address).
   const eventsAdmin = () => /** @type {any} */ (deps).events.admin;
@@ -1020,6 +1037,8 @@ export function makeAdmin(deps) {
     createAdminPost,
     listGossipPosts,
     listSearchAnomalies,
+    listCampusRequests,
+    decideCampusRequest,
     listAdminHostApplications,
     decideAdminHostApplication,
     getAdminHostApplicationDocument,

@@ -32,7 +32,8 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
 | 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
 | 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
-| 25  | Feed redesign, Instagram-style (flag off)                                         | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-25-feed-redesign-completion-report.md   |
+| 25  | Feed redesign, Instagram-style (flag off)                                         | Approved    | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
+| 26  | College Hub + College Clubs (flags off)                                           | In progress | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 
 ## Phase 25 run (owner, 2026-12-12)
 
@@ -960,3 +961,11 @@ Owner instructions recorded here so the phase that owns them picks them up.
 - Stage 2 (R4 learning from swipes, off until the gate): built; 20 counter/snapshot/control tests + 5 end-to-end tests; ADR 0060.
 - Stage 3 (R5 collaborative filtering, off until the data gate): Python trainer `apps/recs-trainer` (12 tests), views + role + tables, cf scorer, Render cron, CI job; 19 integration tests run the real trainer against Postgres; ADR 0061.
 - Stage 4 (R6 experiments, metrics, fairness): experiments with one-at-a-time index, stable assignment, admin panel and audit, daily metrics job and gauges, Recommendations dashboard, monthly fairness report; ADR 0062.
+
+## Phase 26 run (owner, 2026-12-13)
+
+**Instruction:** "Implement Phase 25 — College Hub + College Clubs", stages A–F, one commit per
+stage, one PR at the end (not merged), flags `college_hub.v1` and `clubs.v1` off in production,
+on in dev/test; stop and ask on contradictions. Renumbered Phase 26 by the owner, who also
+approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT.md`. Branch
+`feature/phase-26-college-clubs` from `516afee`.

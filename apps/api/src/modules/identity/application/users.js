@@ -11,6 +11,7 @@ export function makeUserQueries({ read }) {
     id: user.id,
     publicId: user.publicId,
     collegeId: user.collegeId,
+    campusId: user.campusId ?? null,
     status: user.status,
     birthDate: user.birthDate,
     createdAt: user.createdAt,

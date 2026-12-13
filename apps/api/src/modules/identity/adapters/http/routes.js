@@ -19,6 +19,10 @@ import {
   withdrawRadarConsent,
   giveGossipConsent,
   withdrawGossipConsent,
+  getMyCampus,
+  setMyCampus,
+  requestCampusChange,
+  cancelCampusChange,
   getNoticeConsent,
   acceptNotice,
   verifyOtp,
@@ -58,6 +62,10 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} withdrawRadarConsent
  * @property {import('../../../../platform/use-case.js').Handler} giveGossipConsent
  * @property {import('../../../../platform/use-case.js').Handler} withdrawGossipConsent
+ * @property {import('../../../../platform/use-case.js').Handler} getMyCampus
+ * @property {import('../../../../platform/use-case.js').Handler} setMyCampus
+ * @property {import('../../../../platform/use-case.js').Handler} requestCampusChange
+ * @property {import('../../../../platform/use-case.js').Handler} cancelCampusChange
  * @property {import('../../../../platform/use-case.js').Handler} requestReverifyOtp
  * @property {import('../../../../platform/use-case.js').Handler} reverify
  * @property {import('../../../../platform/use-case.js').Handler} requestPhoneOtp
@@ -191,6 +199,25 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(withdrawGossipConsent, async (request) =>
         handlers.withdrawGossipConsent({}, contextOf(request)),
+      ),
+    );
+    // Phase 26: college and campus.
+    app.route(
+      contractRoute(getMyCampus, async (request) => handlers.getMyCampus({}, contextOf(request))),
+    );
+    app.route(
+      contractRoute(setMyCampus, async (request) =>
+        handlers.setMyCampus(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(requestCampusChange, async (request) =>
+        handlers.requestCampusChange(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(cancelCampusChange, async (request) =>
+        handlers.cancelCampusChange({}, contextOf(request)),
       ),
     );
     // Phase 15B (D10): a new privacy notice is asked for at the next sign-in.

@@ -17,6 +17,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
+import { CampusSetting } from '../../features/campus/CampusSetting.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
 import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
@@ -91,6 +92,7 @@ export function SettingsScreen() {
           <OnlyMyCollegeSetting />
         )}
         <PersonalisationSettings />
+        <CampusSetting />
       </Card>
       <Card>
         <Heading icon={Ban} text={t('settings.blocked.title')} />

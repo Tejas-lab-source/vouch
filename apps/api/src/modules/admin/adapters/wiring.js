@@ -87,6 +87,8 @@ export function buildAdminDeps(ctx) {
       flagDefaults: {
         'club.feed': config.FEED_ENABLED ?? true,
         'feed.v2': config.FEED_V2_ENABLED ?? false,
+        'college_hub.v1': config.COLLEGE_HUB_ENABLED ?? false,
+        'clubs.v1': config.CLUBS_ENABLED ?? false,
         'onboarding.v2': config.ONBOARDING_V2_ENABLED ?? false,
         'events.v1': config.EVENTS_ENABLED ?? false,
         'events.trips': config.EVENTS_TRIPS_ENABLED ?? false,

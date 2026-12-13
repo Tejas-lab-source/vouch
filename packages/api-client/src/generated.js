@@ -159,6 +159,15 @@ export const adminDecideAppeal = (client, input) =>
   client.call(ENDPOINTS.adminDecideAppeal, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/campus-requests/{id}/decision — Phase 26: approve (the student's campus changes) or reject a campus change request.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminDecideCampusRequest.params>, body: import('zod').input<typeof import('@vouch/contracts').adminDecideCampusRequest.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminDecideCampusRequest.response.schema>>}
+ */
+export const adminDecideCampusRequest = (client, input) =>
+  client.call(ENDPOINTS.adminDecideCampusRequest, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/chat-flags/{id}/decision — Phase 15A: confirm (files a report for follow-up) or dismiss a chat flag.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideChatFlag.params>, body: import('zod').input<typeof import('@vouch/contracts').decideChatFlag.body>, signal?: AbortSignal }} input
@@ -454,6 +463,15 @@ export const adminListAuditLog = (client, input = {}) =>
  */
 export const adminListBans = (client, input = {}) =>
   client.call(ENDPOINTS.adminListBans, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/campus-requests — Phase 26: campus change requests to review.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').adminListCampusRequests.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').adminListCampusRequests.response.schema>>}
+ */
+export const adminListCampusRequests = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListCampusRequests, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/chat-flags — Phase 15A: messages flagged by the chat-scanning rules, with 5 messages of context.
@@ -969,6 +987,15 @@ export const blockUser = (client, input) =>
   client.call(ENDPOINTS.blockUser, /** @type {CallInput} */ (input));
 
 /**
+ * DELETE /v1/me/campus/change-requests — Phase 26: withdraw my pending campus change request. Idempotent.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').cancelCampusChange.response.schema>>}
+ */
+export const cancelCampusChange = (client, input = {}) =>
+  client.call(ENDPOINTS.cancelCampusChange, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/events/{eventId}/cancel — Phase 23: cancel your event; approved attendees are told.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').cancelEvent.params>, signal?: AbortSignal }} input
@@ -1435,6 +1462,15 @@ export const getGossipSupport = (client, input = {}) =>
  */
 export const getLikesCount = (client, input = {}) =>
   client.call(ENDPOINTS.getLikesCount, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/me/campus — Phase 26: my college, my campus, and whether the campus picker must be shown.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getMyCampus.response.schema>>}
+ */
+export const getMyCampus = (client, input = {}) =>
+  client.call(ENDPOINTS.getMyCampus, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/club-access — Phase 15B: my club access requests (with the reasons) and active grants.
@@ -2076,6 +2112,15 @@ export const reportUser = (client, input) =>
   client.call(ENDPOINTS.reportUser, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/me/campus/change-requests — Phase 26: ask to move to another campus of my college (an admin approves).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestCampusChange.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').requestCampusChange.response.schema>>}
+ */
+export const requestCampusChange = (client, input) =>
+  client.call(ENDPOINTS.requestCampusChange, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/club-access/requests — Phase 15B: ask to post for a club of my college (staff decide).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestClubAccess.body>, signal?: AbortSignal }} input
@@ -2200,6 +2245,15 @@ export const sendRadarPosition = (client, input) =>
  */
 export const setGradYear = (client, input) =>
   client.call(ENDPOINTS.setGradYear, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/me/campus — Phase 26: pick my campus (once). Later changes need an admin-approved request.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').setMyCampus.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').setMyCampus.response.schema>>}
+ */
+export const setMyCampus = (client, input) =>
+  client.call(ENDPOINTS.setMyCampus, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/conversations/{id}/game/skip — Skip the current prompt or turn. Never penalised.
@@ -2565,6 +2619,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  adminDecideCampusRequest: {
+    id: 'adminDecideCampusRequest',
+    method: 'POST',
+    path: '/v1/admin/campus-requests/{id}/decision',
+    auth: 'admin',
+    idempotency: 'path',
+  },
   adminDecideChatFlag: {
     id: 'adminDecideChatFlag',
     method: 'POST',
@@ -2793,6 +2854,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListBans',
     method: 'GET',
     path: '/v1/admin/bans',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListCampusRequests: {
+    id: 'adminListCampusRequests',
+    method: 'GET',
+    path: '/v1/admin/campus-requests',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -3195,6 +3263,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'body',
   },
+  cancelCampusChange: {
+    id: 'cancelCampusChange',
+    method: 'DELETE',
+    path: '/v1/me/campus/change-requests',
+    auth: 'user',
+    idempotency: 'none',
+  },
   cancelEvent: {
     id: 'cancelEvent',
     method: 'POST',
@@ -3544,6 +3619,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getLikesCount',
     method: 'GET',
     path: '/v1/me/likes/count',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getMyCampus: {
+    id: 'getMyCampus',
+    method: 'GET',
+    path: '/v1/me/campus',
     auth: 'user',
     idempotency: 'none',
   },
@@ -4044,6 +4126,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  requestCampusChange: {
+    id: 'requestCampusChange',
+    method: 'POST',
+    path: '/v1/me/campus/change-requests',
+    auth: 'user',
+    idempotency: 'header',
+  },
   requestClubAccess: {
     id: 'requestClubAccess',
     method: 'POST',
@@ -4141,6 +4230,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/me/grad-year',
     auth: 'user',
     idempotency: 'header',
+  },
+  setMyCampus: {
+    id: 'setMyCampus',
+    method: 'PUT',
+    path: '/v1/me/campus',
+    auth: 'user',
+    idempotency: 'none',
   },
   skipGame: {
     id: 'skipGame',
