@@ -152,7 +152,7 @@ const metricsRow = {
 const CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
-  category: 'debate',
+  category: 'literary',
   collegeName: 'Northfield Institute',
   official: false,
   logo: s.photoUrls,
@@ -175,7 +175,7 @@ const ADMIN_CLUB_REQUEST = {
   club: null,
   proposed: {
     name: 'Debate Society',
-    category: 'debate',
+    category: 'literary',
     about: '',
     similarClubs: ['Debating Club'],
   },
@@ -192,7 +192,7 @@ const ADMIN_CLUB_REQUEST = {
 const ADMIN_CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
-  category: 'debate',
+  category: 'literary',
   collegeName: 'Northfield Institute',
   about: 'We argue.',
   instagram: LINK,
@@ -2459,13 +2459,13 @@ export const httpFixtures = {
       { ...ACCESS_BODY, clubId: s.ID },
       {
         ...ACCESS_BODY,
-        proposed: { name: 'Debate Society', category: 'debate', logoUploadId: s.ID },
+        proposed: { name: 'Debate Society', category: 'literary', logoUploadId: s.ID },
         proofUploadId: s.ID2,
       },
     ],
     invalid: [
       ACCESS_BODY,
-      { ...ACCESS_BODY, clubId: s.ID, proposed: { name: 'Debate', category: 'debate' } },
+      { ...ACCESS_BODY, clubId: s.ID, proposed: { name: 'Debate', category: 'literary' } },
       { ...ACCESS_BODY, clubId: s.ID, clubLink: 'http://instagram.com/debate' },
       { ...ACCESS_BODY, clubId: s.ID, coordinatorEmail: 'not-an-email' },
     ],
@@ -2540,7 +2540,7 @@ export const httpFixtures = {
     invalid: [{ ...ADMIN_CLUB_REQUEST, hasProof: 'yes' }],
   },
   'adminListClubs.query': {
-    valid: [{}, { status: 'hidden', q: 'debate' }],
+    valid: [{}, { status: 'suspended', q: 'debate' }],
     invalid: [{ status: 'deleted' }],
   },
   'adminListClubs.response': {
@@ -2571,8 +2571,11 @@ export const httpFixtures = {
     ],
   },
   'adminHideClub.response': {
-    valid: [{ ...ADMIN_CLUB, status: 'hidden', hiddenReason: 'Impersonation.' }],
-    invalid: [{ ...ADMIN_CLUB, disabled: 'no' }],
+    valid: [{ ...ADMIN_CLUB, status: 'suspended', hiddenReason: 'Impersonation.' }],
+    invalid: [
+      { ...ADMIN_CLUB, disabled: 'no' },
+      { ...ADMIN_CLUB, status: 'hidden' },
+    ],
   },
   'adminListClubPosters.query': { valid: [{}, { clubId: s.ID }], invalid: [{ clubId: 'club' }] },
   'adminListClubPosters.response': {

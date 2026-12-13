@@ -61,14 +61,12 @@ export function useClubFeedEnabled() {
 
 /** Club categories with their string keys (for filters and the request form). */
 export const CLUB_CATEGORIES = /** @type {const} */ ([
-  ['debate', 'club.category.debate'],
-  ['dance', 'club.category.dance'],
-  ['music', 'club.category.music'],
-  ['drama', 'club.category.drama'],
   ['tech', 'club.category.tech'],
-  ['sports', 'club.category.sports'],
   ['cultural', 'club.category.cultural'],
+  ['dance_music', 'club.category.danceMusic'],
+  ['sports', 'club.category.sports'],
   ['literary', 'club.category.literary'],
+  ['entrepreneurship', 'club.category.entrepreneurship'],
   ['social_service', 'club.category.socialService'],
   ['other', 'club.category.other'],
 ]);

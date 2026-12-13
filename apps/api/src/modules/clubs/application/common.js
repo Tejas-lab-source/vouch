@@ -26,6 +26,7 @@ import { accessEligibility } from '../domain/rules.js';
  * @property {number} [candidates]  FEED_V2_CANDIDATES
  * @property {number} [eventsPerPage]  EVENTS_FEED_PER_PAGE
  * @property {number} [likesPerHour]  CLUB_LIKES_PER_HOUR
+ * @property {boolean} [clubsEnabled]  CLUBS_ENABLED (the default of the `clubs.v1` flag)
  */
 
 /**
@@ -80,6 +81,17 @@ export function makeCommon(deps) {
   }
 
   /**
+   * Phase 26: whether `clubs.v1` (club pages, campus follows, members) is on for this user.
+   * @param {{ id: string, publicId: string, collegeId: string }} user
+   */
+  const clubsOn = (user) =>
+    flags.isEnabledOr(
+      'clubs.v1',
+      { userId: user.id, publicId: user.publicId, collegeId: user.collegeId },
+      settings.clubsEnabled ?? false,
+    );
+
+  /**
    * Whether this user may ask for (or hold) club access now: active, verified, not past their
    * graduation.
    * @param {string} userId
@@ -132,5 +144,6 @@ export function makeCommon(deps) {
     visible,
     requireActiveProfile,
     requireFeedV2,
+    clubsOn,
   };
 }

@@ -980,3 +980,8 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   gossip posts and events store the author's `campus_id`; `GET /v1/gossip?campus=mine` and
   `GET /v1/events?myCampusOnly=true` keep my campus plus rows with no campus; the campus is never
   sent back. People opens Search preset to my college (no campus filter, decision O7).
+- Stage 26C: clubs tables extended in place (campus, slug, status unclaimed/active/suspended,
+  categories per O8 with `legacy_category`, page details, faculty coordinator, counters by
+  trigger, `role` + `title` on grants, `notify` on follows, club-page pins in `clubs.pins`,
+  announcement flag). Follows with `clubs.v1` on: same college and campus, verified. Mapping in
+  `docs/audits/PHASE_26_AUDIT.md` section 5.

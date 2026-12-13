@@ -82,7 +82,9 @@ describe('club access (Phase 15B, Stage 1)', () => {
 
   /** A new club approved for `user`; returns its id. @param {any} user @param {string} name */
   async function approvedClub(user, name) {
-    const asked = await ask(user, { proposed: { name, category: 'debate', about: 'We debate.' } });
+    const asked = await ask(user, {
+      proposed: { name, category: 'literary', about: 'We debate.' },
+    });
     expect(asked.status).toBe(201);
     const decided = await decide(asked.body.requestId, 'approve');
     expect(decided.status).toBe(200);
@@ -96,7 +98,7 @@ describe('club access (Phase 15B, Stage 1)', () => {
     const proof = await upload(student, 'club_proof');
     const asked = await ask(
       student,
-      { proposed: { name: 'The Debate Society', category: 'debate', about: 'Weekly debates.' } },
+      { proposed: { name: 'The Debate Society', category: 'literary', about: 'Weekly debates.' } },
       { proofUploadId: proof.uploadId },
     );
     expect(asked.status).toBe(201);
@@ -338,7 +340,7 @@ describe('club access (Phase 15B, Stage 1)', () => {
     const proof = await upload(student, 'club_proof');
     const asked = await ask(
       student,
-      { proposed: { name: `Drama ${Date.now()}`, category: 'drama' } },
+      { proposed: { name: `Drama ${Date.now()}`, category: 'cultural' } },
       {
         proofUploadId: proof.uploadId,
       },

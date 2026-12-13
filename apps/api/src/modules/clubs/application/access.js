@@ -511,9 +511,15 @@ export function makeAccess(deps, common) {
         clubName = club.name;
         const startsAt = at;
         let expiresAt = addMonths(at, settings.grantMonths);
+        // Phase 26: a club head is an admin titled with the role they gave; a renewal keeps
+        // the role and title of the grant it replaces.
+        let role = 'admin';
+        let title = r.roleInClub ?? null;
         if (r.kind === 'renewal') {
           const current = await stores.grants.activeOf(r.userId, clubId);
           if (current) {
+            role = current.role ?? role;
+            title = current.title ?? title;
             expiresAt = addMonths(current.expiresAt, settings.grantMonths);
             await stores.grants.end(current.id, { reason: 'renewed', by: staffId, at });
             await emit(clubGrantEnded, {
@@ -535,6 +541,8 @@ export function makeAccess(deps, common) {
           requestId: r.id,
           startsAt,
           expiresAt,
+          role,
+          title,
         });
       } else if (r.clubId) {
         clubName = (await stores.clubs.find(r.clubId))?.name ?? clubName;

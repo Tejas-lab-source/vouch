@@ -1096,7 +1096,9 @@ const AdminClub = z.strictObject({
   about: z.string().max(1000),
   instagram: ShownLink.nullable(),
   website: ShownLink.nullable(),
-  status: z.enum(['active', 'hidden']),
+  status: z
+    .enum(['unclaimed', 'active', 'suspended'])
+    .describe('Phase 26: suspended was "hidden" in Phase 15B; unclaimed waits for a claim.'),
   hiddenReason: z.string().max(500).nullable(),
   disabled: z.boolean().describe('Disabled by a report (disable first).'),
   official: z.boolean(),
@@ -1113,7 +1115,7 @@ export const listAdminClubs = defineEndpoint({
   summary: 'Phase 15B: clubs, by name.',
   query: z.strictObject({
     ...PageQuery.shape,
-    status: z.enum(['active', 'hidden']).default('active'),
+    status: z.enum(['unclaimed', 'active', 'suspended']).default('active'),
     q: z.string().trim().max(80).optional(),
   }),
   response: { status: 200, schema: page(AdminClub) },

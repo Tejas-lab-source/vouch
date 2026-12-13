@@ -93,6 +93,31 @@ active, created_at` and the view `platform.colleges_v`; `platform.campus_cluster
   `checkOrder`. Moving the 26A files to 20261213 would put them before migrations already applied
   in production and stop deploys, so they keep 20261229; later Phase 26 files follow them.
 
+### Stage 26C: how the spec maps onto the existing tables
+
+One reversible migration (`clubs/migrations/20261229100400_clubs_pages.sql`); no new tables,
+no copying of posts. The Down section restores every Phase 15B value (tested in
+`test/db/phase26-clubs.test.js`).
+
+| Spec field                                                                                   | Where it lives                                                                                                                                             |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| status unclaimed / active / suspended                                                        | `clubs.clubs.status`; Phase 15B `hidden` becomes `suspended` (the staff "hide" already meant: page unavailable, posts out of the feed). Down maps it back. |
+| campus_id                                                                                    | new nullable column; clubs of one-campus colleges get that campus, others (JIIT) stay college-wide until staff set one                                     |
+| slug (unique per campus)                                                                     | new column, from the name; a clash gets the last 6 hex characters of the id; a trigger fills it for every insert path                                      |
+| category                                                                                     | new list (decision O8); the 15B value is kept in `legacy_category`; club posts' denormalised category follows                                              |
+| recruiting, how_to_join, founded_year, cover, faculty_name / faculty_dept / faculty_verified | new columns (faculty: a name and department only, never an account)                                                                                        |
+| follower_count, post_count                                                                   | new columns kept by triggers in the same transaction (posts count when published and not hidden, disabled or deleted)                                      |
+| ClubMember admin / editor + title                                                            | `clubs.grants.role` + `title`; every 15B grant is a head, so `admin`, titled with the role from its access request; renewals keep role and title           |
+| ClubFollow notify                                                                            | `clubs.follows.notify` (default off)                                                                                                                       |
+| ClubPost pinned (max 1)                                                                      | the existing `clubs.pins` table, new kind `club` with `scope_club_id`; a unique index allows one per club; staff feed pins are kind `feed`                 |
+| ClubPost type announcement                                                                   | `clubs.posts.announcement` flag (kind stays `update`, so the feed queries are unchanged)                                                                   |
+| bio / description, socials                                                                   | the existing `about`, `instagram_url`, `website_url` (not in the owner's list of missing fields; no LinkedIn column)                                       |
+
+Follows with `clubs.v1` on: a verified student (active account, not past graduation) of the
+club's college, and of its campus when the club has one. Refusals are `403 FORBIDDEN` with
+`details.reason` (`other_campus`, `other_college`, `not_active`, `graduation_lapsed`). With the
+flag off, Phase 25 follows are unchanged.
+
 ## 6. Questions for the owner (asked before stage 26A)
 
 See the conversation of 2026-12-13; answers are recorded in `docs/PROGRESS.md`.

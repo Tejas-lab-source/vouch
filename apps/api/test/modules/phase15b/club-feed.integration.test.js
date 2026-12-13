@@ -34,7 +34,7 @@ describe('club feed (Phase 15B, Stage 3)', () => {
     const asked = await b.call('POST', '/v1/club-access/requests', {
       token: user.token,
       body: {
-        proposed: { name, category: name === 'Footlights' ? 'drama' : 'tech' },
+        proposed: { name, category: name === 'Footlights' ? 'cultural' : 'tech' },
         roleInClub: 'Secretary',
         clubLink: 'https://www.instagram.com/club',
         coordinatorName: 'Prof. Rao',
@@ -135,7 +135,7 @@ describe('club feed (Phase 15B, Stage 3)', () => {
     const reader = await b.signUp();
     const events = await feed(reader, '?kind=event');
     expect(events.body.items.every((/** @type {any} */ p) => p.kind === 'event')).toBe(true);
-    const drama = await feed(reader, '?category=drama');
+    const drama = await feed(reader, '?category=cultural');
     expect(drama.body.items.map((/** @type {any} */ p) => p.postId)).toEqual([ids.otherEvent]);
     const mine = await feed(reader, '?scope=college');
     expect(mine.body.items.map((/** @type {any} */ p) => p.postId)).not.toContain(ids.otherEvent);

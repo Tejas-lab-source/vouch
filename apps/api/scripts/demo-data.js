@@ -116,7 +116,7 @@ const CLUBS = [
   },
   {
     name: 'Rhythm Crew (demo)',
-    category: 'dance',
+    category: 'dance_music',
     about: 'Hip-hop, contemporary and Bollywood. Auditions every semester. Demo club.',
     posts: ['Auditions for the fest team are open. Come with one song you love dancing to.'],
     event: { title: 'Open Dance Workshop', venue: 'Auditorium', days: 8 },

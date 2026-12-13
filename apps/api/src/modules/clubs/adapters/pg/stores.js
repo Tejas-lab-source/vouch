@@ -75,9 +75,16 @@ export function createClubsStores(tx) {
             updated_at = ${f.at}
           WHERE id = ${id}`;
       },
-      /** @param {string} id @param {{ hidden: boolean, reason: string | null, at: Date }} v */
+      /**
+       * Suspend a club (Phase 15B "hide"), or lift it: back to active when it has an active
+       * admin, otherwise unclaimed (Phase 26).
+       * @param {string} id @param {{ hidden: boolean, reason: string | null, at: Date }} v
+       */
       setHidden: async (id, { hidden, reason, at }) => {
-        await tx`UPDATE clubs.clubs SET status = ${hidden ? 'hidden' : 'active'},
+        await tx`UPDATE clubs.clubs SET status = CASE WHEN ${hidden} THEN 'suspended'
+              WHEN official OR EXISTS (SELECT 1 FROM clubs.grants g WHERE g.club_id = clubs.clubs.id
+                AND g.ended_at IS NULL AND g.role = 'admin') THEN 'active'
+              ELSE 'unclaimed' END,
             hidden_reason = ${hidden ? reason : null}, updated_at = ${at} WHERE id = ${id}`;
       },
       /** @param {string} id @param {Date | null} at */
@@ -187,8 +194,10 @@ export function createClubsStores(tx) {
     grants: {
       /** @param {any} g */
       insert: async (g) => {
-        await tx`INSERT INTO clubs.grants (id, user_id, club_id, request_id, starts_at, expires_at)
-          VALUES (${g.id}, ${g.userId}, ${g.clubId}, ${g.requestId}, ${g.startsAt}, ${g.expiresAt})`;
+        await tx`INSERT INTO clubs.grants (id, user_id, club_id, request_id, starts_at, expires_at,
+            role, title)
+          VALUES (${g.id}, ${g.userId}, ${g.clubId}, ${g.requestId}, ${g.startsAt}, ${g.expiresAt},
+            ${g.role ?? 'admin'}, ${g.title ?? null})`;
       },
       /** @param {string} clubId */
       activeCount: async (clubId) =>
@@ -448,15 +457,17 @@ export function createClubsStores(tx) {
       },
     },
 
+    // Staff feed pins (kind 'feed'). Phase 26 adds club-page pins (kind 'club') to the same table.
     pins: {
       /** @param {string} postId */
-      of: async (postId) => one(await tx`SELECT * FROM clubs.pins WHERE post_id = ${postId}`),
+      of: async (postId) =>
+        one(await tx`SELECT * FROM clubs.pins WHERE post_id = ${postId} AND kind = 'feed'`),
       /** @param {readonly string[]} postIds */
       ofPosts: async (postIds) =>
         postIds.length === 0
           ? []
           : /** @type {any[]} */ (
-              await tx`SELECT * FROM clubs.pins WHERE post_id = ANY(${postIds})`
+              await tx`SELECT * FROM clubs.pins WHERE post_id = ANY(${postIds}) AND kind = 'feed'`
             ),
       /** Pins in one scope (null: everyone), locked so the limit holds. @param {string | null} collegeId */
       countIn: async (collegeId) => {
@@ -464,7 +475,7 @@ export function createClubsStores(tx) {
         return Number(
           one(
             await tx`SELECT count(*)::int AS n FROM clubs.pins
-              WHERE scope_college_id IS NOT DISTINCT FROM ${collegeId}::uuid`,
+              WHERE kind = 'feed' AND scope_college_id IS NOT DISTINCT FROM ${collegeId}::uuid`,
           )?.n ?? 0,
         );
       },
@@ -472,12 +483,12 @@ export function createClubsStores(tx) {
       put: async ({ postId, collegeId, by, at }) => {
         await tx`INSERT INTO clubs.pins (post_id, scope_college_id, pinned_by, pinned_at)
           VALUES (${postId}, ${collegeId}, ${by}, ${at})
-          ON CONFLICT (post_id) DO UPDATE SET scope_college_id = EXCLUDED.scope_college_id,
+          ON CONFLICT (post_id, kind) DO UPDATE SET scope_college_id = EXCLUDED.scope_college_id,
             pinned_by = EXCLUDED.pinned_by, pinned_at = EXCLUDED.pinned_at`;
       },
       /** @param {string} postId */
       remove: async (postId) =>
-        (await tx`DELETE FROM clubs.pins WHERE post_id = ${postId}`).count === 1,
+        (await tx`DELETE FROM clubs.pins WHERE post_id = ${postId} AND kind = 'feed'`).count === 1,
     },
 
     postImages: {
@@ -550,7 +561,8 @@ export function createClubsStores(tx) {
           await tx`SELECT p.*, pin.scope_college_id FROM clubs.pins pin
             JOIN clubs.posts p ON p.id = pin.post_id
             JOIN clubs.clubs c ON c.id = p.club_id
-            WHERE (pin.scope_college_id IS NULL OR pin.scope_college_id = ${collegeId})
+            WHERE pin.kind = 'feed'
+              AND (pin.scope_college_id IS NULL OR pin.scope_college_id = ${collegeId})
               AND p.status = 'published' AND p.disabled_at IS NULL AND p.hidden_at IS NULL
               AND p.deleted_at IS NULL AND (p.audience = 'all' OR p.college_id = ${collegeId})
               AND c.status = 'active' AND c.disabled_at IS NULL
@@ -678,7 +690,7 @@ export function createClubsStores(tx) {
         postIds.length === 0
           ? []
           : /** @type {any[]} */ (
-              await tx`SELECT post_id FROM clubs.pins WHERE post_id = ANY(${postIds})`
+              await tx`SELECT post_id FROM clubs.pins WHERE post_id = ANY(${postIds}) AND kind = 'feed'`
             ),
     },
 

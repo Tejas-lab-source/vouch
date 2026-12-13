@@ -27311,14 +27311,12 @@
                           "category": {
                             "type": "string",
                             "enum": [
-                              "debate",
-                              "dance",
-                              "music",
-                              "drama",
                               "tech",
-                              "sports",
                               "cultural",
+                              "dance_music",
+                              "sports",
                               "literary",
+                              "entrepreneurship",
                               "social_service",
                               "other"
                             ]
@@ -27530,14 +27528,12 @@
                     "category": {
                       "type": "string",
                       "enum": [
-                        "debate",
-                        "dance",
-                        "music",
-                        "drama",
                         "tech",
-                        "sports",
                         "cultural",
+                        "dance_music",
+                        "sports",
                         "literary",
+                        "entrepreneurship",
                         "social_service",
                         "other"
                       ]
@@ -28056,14 +28052,12 @@
                       "category": {
                         "type": "string",
                         "enum": [
-                          "debate",
-                          "dance",
-                          "music",
-                          "drama",
                           "tech",
-                          "sports",
                           "cultural",
+                          "dance_music",
+                          "sports",
                           "literary",
+                          "entrepreneurship",
                           "social_service",
                           "other"
                         ]
@@ -28762,14 +28756,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -29354,14 +29346,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -29891,14 +29881,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -30462,14 +30450,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -31136,14 +31122,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -31614,14 +31598,12 @@
             "schema": {
               "type": "string",
               "enum": [
-                "debate",
-                "dance",
-                "music",
-                "drama",
                 "tech",
-                "sports",
                 "cultural",
+                "dance_music",
+                "sports",
                 "literary",
+                "entrepreneurship",
                 "social_service",
                 "other"
               ]
@@ -31687,14 +31669,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -32027,14 +32007,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -32857,14 +32835,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -33647,14 +33623,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -34415,14 +34389,12 @@
                           "category": {
                             "type": "string",
                             "enum": [
-                              "debate",
-                              "dance",
-                              "music",
-                              "drama",
                               "tech",
-                              "sports",
                               "cultural",
+                              "dance_music",
+                              "sports",
                               "literary",
+                              "entrepreneurship",
                               "social_service",
                               "other"
                             ]
@@ -35580,14 +35552,12 @@
                           "category": {
                             "type": "string",
                             "enum": [
-                              "debate",
-                              "dance",
-                              "music",
-                              "drama",
                               "tech",
-                              "sports",
                               "cultural",
+                              "dance_music",
+                              "sports",
                               "literary",
+                              "entrepreneurship",
                               "social_service",
                               "other"
                             ]
@@ -35851,14 +35821,12 @@
                                       "category": {
                                         "type": "string",
                                         "enum": [
-                                          "debate",
-                                          "dance",
-                                          "music",
-                                          "drama",
                                           "tech",
-                                          "sports",
                                           "cultural",
+                                          "dance_music",
+                                          "sports",
                                           "literary",
+                                          "entrepreneurship",
                                           "social_service",
                                           "other"
                                         ]
@@ -36217,14 +36185,12 @@
                                       "category": {
                                         "type": "string",
                                         "enum": [
-                                          "debate",
-                                          "dance",
-                                          "music",
-                                          "drama",
                                           "tech",
-                                          "sports",
                                           "cultural",
+                                          "dance_music",
+                                          "sports",
                                           "literary",
+                                          "entrepreneurship",
                                           "social_service",
                                           "other"
                                         ]
@@ -36583,14 +36549,12 @@
                                       "category": {
                                         "type": "string",
                                         "enum": [
-                                          "debate",
-                                          "dance",
-                                          "music",
-                                          "drama",
                                           "tech",
-                                          "sports",
                                           "cultural",
+                                          "dance_music",
+                                          "sports",
                                           "literary",
+                                          "entrepreneurship",
                                           "social_service",
                                           "other"
                                         ]
@@ -37465,14 +37429,12 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
-                                      "debate",
-                                      "dance",
-                                      "music",
-                                      "drama",
                                       "tech",
-                                      "sports",
                                       "cultural",
+                                      "dance_music",
+                                      "sports",
                                       "literary",
+                                      "entrepreneurship",
                                       "social_service",
                                       "other"
                                     ]
@@ -37584,14 +37546,12 @@
                                             "category": {
                                               "type": "string",
                                               "enum": [
-                                                "debate",
-                                                "dance",
-                                                "music",
-                                                "drama",
                                                 "tech",
-                                                "sports",
                                                 "cultural",
+                                                "dance_music",
+                                                "sports",
                                                 "literary",
+                                                "entrepreneurship",
                                                 "social_service",
                                                 "other"
                                               ]
@@ -37950,14 +37910,12 @@
                                             "category": {
                                               "type": "string",
                                               "enum": [
-                                                "debate",
-                                                "dance",
-                                                "music",
-                                                "drama",
                                                 "tech",
-                                                "sports",
                                                 "cultural",
+                                                "dance_music",
+                                                "sports",
                                                 "literary",
+                                                "entrepreneurship",
                                                 "social_service",
                                                 "other"
                                               ]
@@ -38316,14 +38274,12 @@
                                             "category": {
                                               "type": "string",
                                               "enum": [
-                                                "debate",
-                                                "dance",
-                                                "music",
-                                                "drama",
                                                 "tech",
-                                                "sports",
                                                 "cultural",
+                                                "dance_music",
+                                                "sports",
                                                 "literary",
+                                                "entrepreneurship",
                                                 "social_service",
                                                 "other"
                                               ]
@@ -39083,14 +39039,12 @@
                                       "category": {
                                         "type": "string",
                                         "enum": [
-                                          "debate",
-                                          "dance",
-                                          "music",
-                                          "drama",
                                           "tech",
-                                          "sports",
                                           "cultural",
+                                          "dance_music",
+                                          "sports",
                                           "literary",
+                                          "entrepreneurship",
                                           "social_service",
                                           "other"
                                         ]
@@ -39449,14 +39403,12 @@
                                       "category": {
                                         "type": "string",
                                         "enum": [
-                                          "debate",
-                                          "dance",
-                                          "music",
-                                          "drama",
                                           "tech",
-                                          "sports",
                                           "cultural",
+                                          "dance_music",
+                                          "sports",
                                           "literary",
+                                          "entrepreneurship",
                                           "social_service",
                                           "other"
                                         ]
@@ -39815,14 +39767,12 @@
                                       "category": {
                                         "type": "string",
                                         "enum": [
-                                          "debate",
-                                          "dance",
-                                          "music",
-                                          "drama",
                                           "tech",
-                                          "sports",
                                           "cultural",
+                                          "dance_music",
+                                          "sports",
                                           "literary",
+                                          "entrepreneurship",
                                           "social_service",
                                           "other"
                                         ]
@@ -40549,14 +40499,12 @@
                           "category": {
                             "type": "string",
                             "enum": [
-                              "debate",
-                              "dance",
-                              "music",
-                              "drama",
                               "tech",
-                              "sports",
                               "cultural",
+                              "dance_music",
+                              "sports",
                               "literary",
+                              "entrepreneurship",
                               "social_service",
                               "other"
                             ]
@@ -66161,14 +66109,12 @@
                                   "category": {
                                     "type": "string",
                                     "enum": [
-                                      "debate",
-                                      "dance",
-                                      "music",
-                                      "drama",
                                       "tech",
-                                      "sports",
                                       "cultural",
+                                      "dance_music",
+                                      "sports",
                                       "literary",
+                                      "entrepreneurship",
                                       "social_service",
                                       "other"
                                     ]
@@ -66734,14 +66680,12 @@
                             "category": {
                               "type": "string",
                               "enum": [
-                                "debate",
-                                "dance",
-                                "music",
-                                "drama",
                                 "tech",
-                                "sports",
                                 "cultural",
+                                "dance_music",
+                                "sports",
                                 "literary",
+                                "entrepreneurship",
                                 "social_service",
                                 "other"
                               ]
@@ -67004,8 +66948,9 @@
               "default": "active",
               "type": "string",
               "enum": [
+                "unclaimed",
                 "active",
-                "hidden"
+                "suspended"
               ]
             }
           },
@@ -67054,14 +66999,12 @@
                           "category": {
                             "type": "string",
                             "enum": [
-                              "debate",
-                              "dance",
-                              "music",
-                              "drama",
                               "tech",
-                              "sports",
                               "cultural",
+                              "dance_music",
+                              "sports",
                               "literary",
+                              "entrepreneurship",
                               "social_service",
                               "other"
                             ]
@@ -67138,9 +67081,11 @@
                           "status": {
                             "type": "string",
                             "enum": [
+                              "unclaimed",
                               "active",
-                              "hidden"
-                            ]
+                              "suspended"
+                            ],
+                            "description": "Phase 26: suspended was \"hidden\" in Phase 15B; unclaimed waits for a claim."
                           },
                           "hiddenReason": {
                             "anyOf": [
@@ -67338,14 +67283,12 @@
                   "category": {
                     "type": "string",
                     "enum": [
-                      "debate",
-                      "dance",
-                      "music",
-                      "drama",
                       "tech",
-                      "sports",
                       "cultural",
+                      "dance_music",
+                      "sports",
                       "literary",
+                      "entrepreneurship",
                       "social_service",
                       "other"
                     ]
@@ -67412,14 +67355,12 @@
                     "category": {
                       "type": "string",
                       "enum": [
-                        "debate",
-                        "dance",
-                        "music",
-                        "drama",
                         "tech",
-                        "sports",
                         "cultural",
+                        "dance_music",
+                        "sports",
                         "literary",
+                        "entrepreneurship",
                         "social_service",
                         "other"
                       ]
@@ -67496,9 +67437,11 @@
                     "status": {
                       "type": "string",
                       "enum": [
+                        "unclaimed",
                         "active",
-                        "hidden"
-                      ]
+                        "suspended"
+                      ],
+                      "description": "Phase 26: suspended was \"hidden\" in Phase 15B; unclaimed waits for a claim."
                     },
                     "hiddenReason": {
                       "anyOf": [
@@ -67745,14 +67688,12 @@
                     "category": {
                       "type": "string",
                       "enum": [
-                        "debate",
-                        "dance",
-                        "music",
-                        "drama",
                         "tech",
-                        "sports",
                         "cultural",
+                        "dance_music",
+                        "sports",
                         "literary",
+                        "entrepreneurship",
                         "social_service",
                         "other"
                       ]
@@ -67829,9 +67770,11 @@
                     "status": {
                       "type": "string",
                       "enum": [
+                        "unclaimed",
                         "active",
-                        "hidden"
-                      ]
+                        "suspended"
+                      ],
+                      "description": "Phase 26: suspended was \"hidden\" in Phase 15B; unclaimed waits for a claim."
                     },
                     "hiddenReason": {
                       "anyOf": [
@@ -68435,14 +68378,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -69021,14 +68962,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -69614,14 +69553,12 @@
                               "category": {
                                 "type": "string",
                                 "enum": [
-                                  "debate",
-                                  "dance",
-                                  "music",
-                                  "drama",
                                   "tech",
-                                  "sports",
                                   "cultural",
+                                  "dance_music",
+                                  "sports",
                                   "literary",
+                                  "entrepreneurship",
                                   "social_service",
                                   "other"
                                 ]
@@ -70240,14 +70177,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -70822,14 +70757,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -71401,14 +71334,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -72248,14 +72179,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]
@@ -72816,14 +72745,12 @@
                         "category": {
                           "type": "string",
                           "enum": [
-                            "debate",
-                            "dance",
-                            "music",
-                            "drama",
                             "tech",
-                            "sports",
                             "cultural",
+                            "dance_music",
+                            "sports",
                             "literary",
+                            "entrepreneurship",
                             "social_service",
                             "other"
                           ]

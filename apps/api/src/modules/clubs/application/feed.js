@@ -1,6 +1,11 @@
 // @ts-check
 import { ServiceError } from '@vouch/contracts';
-import { decodeFeedCursor, encodeFeedCursor, eventEnded } from '../domain/rules.js';
+import {
+  decodeFeedCursor,
+  encodeFeedCursor,
+  eventEnded,
+  followEligibility,
+} from '../domain/rules.js';
 
 const HOUR_MS = 3600 * 1000;
 
@@ -33,7 +38,8 @@ export function makeFeed(deps, common, posts) {
   const useCase = /** @type {import('../../../platform/use-case.js').UseCaseFactory} */ (
     deps.useCase
   );
-  const { viewer, collegesOf, clubSummary, visible, requireActiveProfile } = common;
+  const { viewer, collegesOf, clubSummary, visible, requireActiveProfile, clubsOn, eligibility } =
+    common;
   const { context, clubPost } = posts.views;
 
   // --- the per-viewer cache -------------------------------------------------------------------
@@ -475,6 +481,16 @@ export function makeFeed(deps, common, posts) {
         await requireActiveProfile(me.id);
         const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
         if (!club || !visible(club)) throw new ServiceError('NOT_FOUND');
+        // Phase 26 (clubs.v1): verified students of the club's college and campus only.
+        if (on && (await clubsOn(me))) {
+          const verdict = followEligibility({
+            eligibility: await eligibility(me.id),
+            user: /** @type {any} */ (me),
+            club,
+          });
+          if (verdict !== 'ok')
+            throw new ServiceError('FORBIDDEN', { details: { reason: verdict } });
+        }
         const at = clock.now();
         const count = await uow.run(async (/** @type {any} */ { stores }) => {
           if (on) {

@@ -122,7 +122,7 @@ describe('club admin (Phase 15B, Stage 4)', () => {
     const asked = await b.call('POST', '/v1/club-access/requests', {
       token: poster.token,
       body: {
-        proposed: { name: 'Pin Club', category: 'music' },
+        proposed: { name: 'Pin Club', category: 'dance_music' },
         roleInClub: 'Secretary',
         clubLink: 'https://www.instagram.com/pin',
         coordinatorName: 'Prof. Rao',

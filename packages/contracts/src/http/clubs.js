@@ -14,15 +14,14 @@ import { GossipPost } from './gossip.js';
  * (owner rule: posters are anonymous to users, known to Vouch).
  */
 
+/** Phase 26 (owner decision O8): the club categories. Older clubs keep their 15B value in `legacy_category`. */
 export const ClubCategory = z.enum([
-  'debate',
-  'dance',
-  'music',
-  'drama',
   'tech',
-  'sports',
   'cultural',
+  'dance_music',
+  'sports',
   'literary',
+  'entrepreneurship',
   'social_service',
   'other',
 ]);

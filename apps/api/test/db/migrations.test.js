@@ -111,6 +111,7 @@ const EXPECTED_MIGRATIONS = [
   '20261229100100_identity_campus',
   '20261229100200_gossip_campus',
   '20261229100300_events_campus',
+  '20261229100400_clubs_pages',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

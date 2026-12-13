@@ -70,6 +70,8 @@ export function buildClubsDeps(ctx) {
       candidates: config.FEED_V2_CANDIDATES ?? 300,
       eventsPerPage: config.EVENTS_FEED_PER_PAGE ?? 2,
       likesPerHour: config.CLUB_LIKES_PER_HOUR ?? 240,
+      // Phase 26: the default of the `clubs.v1` flag (club pages, campus follows, members).
+      clubsEnabled: config.CLUBS_ENABLED ?? false,
     },
   };
 }
