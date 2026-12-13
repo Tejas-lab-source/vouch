@@ -258,7 +258,7 @@ export function createSearchStores(tx) {
     /** Colleges the filter panel may offer: the searcher's cluster; own college only unless cross. */
     colleges: async (/** @type {string} */ clusterId) =>
       rowsOf(
-        await tx`SELECT id, name FROM platform.colleges_v
+        await tx`SELECT id, name, short_name FROM platform.colleges_v
           WHERE cluster_id = ${clusterId} ORDER BY name, id`,
       ),
 

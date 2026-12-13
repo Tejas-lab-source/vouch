@@ -42,6 +42,7 @@ export const enSearch = Object.freeze({
     'That search needs a little more. Add letters to the name, or another filter.',
   'search.state.offline': 'You are offline. Check your connection and try again.',
   'search.state.error': 'Something went wrong. Try again.',
+  'search.state.incomplete': 'Finish your profile to use Search.',
   'search.state.retry': 'Try again',
   'search.state.loading': 'Searching…',
   'search.state.choose': 'Choose who can find you before you search.',

@@ -47,6 +47,7 @@ describe('search client rules (Phase 21)', () => {
   it('explains errors generically, never why', () => {
     expect(searchErrorKind({ code: 'FEATURE_RESTRICTED' })).toBe('restricted');
     expect(searchErrorKind({ code: 'FEATURE_DISABLED' })).toBe('disabled');
+    expect(searchErrorKind({ code: 'PROFILE_INCOMPLETE' })).toBe('incomplete');
     expect(searchErrorKind({ code: 'RATE_LIMITED' })).toBe('limit');
     expect(searchErrorKind({ code: 'VALIDATION_FAILED' })).toBe('invalid');
     expect(searchErrorKind(new TypeError('x'))).toBe('offline');
