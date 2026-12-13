@@ -71,6 +71,43 @@ export const CLUB_CATEGORIES = /** @type {const} */ ([
   ['other', 'club.category.other'],
 ]);
 
+/** The Phase 15B categories: what users see while `clubs.v1` is off (Phase 26). */
+export const LEGACY_CLUB_CATEGORIES = /** @type {const} */ ([
+  ['debate', 'club.category.debate'],
+  ['dance', 'club.category.dance'],
+  ['music', 'club.category.music'],
+  ['drama', 'club.category.drama'],
+  ['tech', 'club.category.tech'],
+  ['sports', 'club.category.sports'],
+  ['cultural', 'club.category.cultural'],
+  ['literary', 'club.category.literary'],
+  ['social_service', 'club.category.socialService'],
+  ['other', 'club.category.other'],
+]);
+
+/**
+ * The categories to offer (filters, the request form): the Phase 26 list while `clubs.v1` is on,
+ * otherwise the Phase 15B one, exactly as before.
+ * @param {Record<string, boolean> | undefined} flags
+ */
+export const clubCategoriesFor = (flags) =>
+  new Map(Object.entries(flags ?? {})).get('clubs.v1') === true
+    ? CLUB_CATEGORIES
+    : LEGACY_CLUB_CATEGORIES;
+
+/** The categories to offer for my flags. */
+export function useClubCategories() {
+  return clubCategoriesFor(useFlags());
+}
+
+/**
+ * The string key of any category value (current or Phase 15B).
+ * @param {string} value
+ */
+export const clubCategoryKey = (value) =>
+  [...CLUB_CATEGORIES, ...LEGACY_CLUB_CATEGORIES].find(([v]) => v === value)?.[1] ??
+  'club.category.other';
+
 /** The link a post is shared with (opens the post in the app or on the web). @param {string} webOrigin @param {string} postId */
 export const postShareUrl = (webOrigin, postId) =>
   `${webOrigin.replace(/\/+$/, '')}/feed/posts/${encodeURIComponent(postId)}`;

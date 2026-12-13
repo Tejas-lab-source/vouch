@@ -985,3 +985,6 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   trigger, `role` + `title` on grants, `notify` on follows, club-page pins in `clubs.pins`,
   announcement flag). Follows with `clubs.v1` on: same college and campus, verified. Mapping in
   `docs/audits/PHASE_26_AUDIT.md` section 5.
+- Stage 26C follow-up: with `clubs.v1` off, responses keep the 15B categories and status
+  `hidden`; daily counter reconcile in `clubs.tick` plus `scripts/clubs-reconcile.js`.
+  "Assign campus" and the no-campus club list are queued for 26E.

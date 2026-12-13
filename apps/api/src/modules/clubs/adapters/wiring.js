@@ -87,6 +87,14 @@ export function buildClubsHandlers(deps) {
   });
   const feed = makeFeed(deps, common, posts);
   const feedV2 = makeFeedV2(deps, common, feed);
+  /** Phase 26: recomputes the follower and post counters; a drift means a trigger missed. */
+  const reconcileTick = async () => {
+    const { fixed } = await deps.uow.run((/** @type {any} */ { stores }) =>
+      stores.clubs.reconcileCounters(),
+    );
+    if (fixed > 0) deps.logger.warn({ fixed }, 'club counters drifted and were recomputed');
+    return { countersFixed: fixed };
+  };
   return {
     ...access,
     ...posts,
@@ -94,7 +102,11 @@ export function buildClubsHandlers(deps) {
     ...feedV2,
     admin: { ...access.admin, ...posts.admin },
     consumers,
-    tick: async () => ({ ...(await access.accessTick()), ...(await posts.purgeTick()) }),
+    tick: async () => ({
+      ...(await access.accessTick()),
+      ...(await posts.purgeTick()),
+      ...(await reconcileTick()),
+    }),
     /**
      * The lawful-request `clubs` scope (ADR 0036, 0044): what the account did as a poster —
      * requests (never the coordinator's details), grants, and every post with its versions.

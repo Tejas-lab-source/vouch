@@ -1,7 +1,7 @@
 // @ts-check
 import { ServiceError } from '@vouch/contracts';
 import { checkFeedLink } from '../domain/text.js';
-import { accessEligibility } from '../domain/rules.js';
+import { accessEligibility, shownCategory } from '../domain/rules.js';
 
 /**
  * @typedef {object} ClubsSettings
@@ -52,9 +52,12 @@ export function makeCommon(deps) {
       settings.feedEnabled,
     );
     if (!on) throw new ServiceError('FEATURE_DISABLED');
-    return /** @type {{ id: string, publicId: string, collegeId: string, status: string }} */ (
-      user
-    );
+    // Phase 26: with clubs.v1 off, responses keep the Phase 15B categories.
+    const clubsV1 = await clubsOn(user);
+    return /** @type {{ id: string, publicId: string, collegeId: string, status: string, campusId?: string | null, clubsV1: boolean }} */ ({
+      ...user,
+      clubsV1,
+    });
   }
 
   /**
@@ -92,6 +95,15 @@ export function makeCommon(deps) {
     );
 
   /**
+   * Phase 26: how staff see clubs: the default of `clubs.v1` (Phase 15B categories and the
+   * "hidden" status while it is off).
+   * @returns {Promise<{ clubsV1: boolean }>}
+   */
+  const staffView = async () => ({
+    clubsV1: await flags.isEnabledOr('clubs.v1', {}, settings.clubsEnabled ?? false),
+  });
+
+  /**
    * Whether this user may ask for (or hold) club access now: active, verified, not past their
    * graduation.
    * @param {string} userId
@@ -112,11 +124,14 @@ export function makeCommon(deps) {
     return new Map(rows.map((/** @type {any} */ r) => [r.id, r]));
   }
 
-  /** @param {any} club @param {Map<string, any>} colleges */
-  const clubSummary = (club, colleges) => ({
+  /**
+   * @param {any} club @param {Map<string, any>} colleges
+   * @param {{ clubsV1: boolean }} viewerOf  the viewer (Phase 15B categories while clubs.v1 is off)
+   */
+  const clubSummary = (club, colleges, viewerOf) => ({
     clubId: club.id,
     name: club.name,
-    category: club.category,
+    category: shownCategory(club, viewerOf.clubsV1),
     collegeName: club.collegeId ? (colleges.get(club.collegeId)?.name ?? null) : null,
     official: Boolean(club.official),
     logo:
@@ -145,5 +160,6 @@ export function makeCommon(deps) {
     requireActiveProfile,
     requireFeedV2,
     clubsOn,
+    staffView,
   };
 }

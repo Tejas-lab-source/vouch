@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  CLUB_CATEGORIES,
+  useClubCategories,
   useClubFeedEnabled,
   useFeed,
   useFeedV2Enabled,
@@ -25,6 +25,8 @@ export function FeedScreen() {
 
 /** The Phase 15B feed: pinned, upcoming events, then updates, with filters. */
 function ClassicFeed() {
+  // Phase 26: the Phase 15B categories while clubs.v1 is off.
+  const categories = useClubCategories();
   const { space } = useTheme();
   const router = useRouter();
   const enabled = useClubFeedEnabled();
@@ -68,7 +70,7 @@ function ClassicFeed() {
           selected={!category}
           onPress={() => setCategory('')}
         />
-        {CLUB_CATEGORIES.map(([v, key]) => (
+        {categories.map(([v, key]) => (
           <Choice key={v} label={t(key)} selected={category === v} onPress={() => setCategory(v)} />
         ))}
       </ScrollView>

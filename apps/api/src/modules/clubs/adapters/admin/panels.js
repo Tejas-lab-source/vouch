@@ -69,7 +69,7 @@ export const clubsPanels = [
     actions: [
       {
         id: 'hide',
-        label: 'Suspend club',
+        label: 'Hide club',
         endpoint: 'adminHideClub',
         body: { hidden: true },
         needsNote: true,
@@ -78,7 +78,7 @@ export const clubsPanels = [
       },
       {
         id: 'show',
-        label: 'Lift suspension',
+        label: 'Show club again',
         endpoint: 'adminHideClub',
         body: { hidden: false },
         needsNote: true,

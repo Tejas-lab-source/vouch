@@ -39,7 +39,7 @@ export function makePosts(deps, common) {
     deps.useCase
   );
   const newId = /** @type {() => string} */ (deps.newId);
-  const { viewer, collegesOf, clubSummary, shown, visible } = common;
+  const { viewer, collegesOf, clubSummary, shown, visible, staffView } = common;
 
   // --- views ----------------------------------------------------------------------------------
 
@@ -60,8 +60,9 @@ export function makePosts(deps, common) {
    * Builds the views of posts with their clubs and images.
    * @param {readonly any[]} posts
    * @param {any} stores
+   * @param {{ clubsV1: boolean }} viewerOf  who sees them (Phase 15B categories while clubs.v1 is off)
    */
-  async function context(posts, stores) {
+  async function context(posts, stores, viewerOf) {
     const [clubs, images, pins] = await Promise.all([
       stores.clubs.byIds([...new Set(posts.map((p) => p.clubId))]),
       stores.postImages.ofPosts(posts.map((p) => p.id)),
@@ -79,7 +80,7 @@ export function makePosts(deps, common) {
       list.push(image);
       imagesOf.set(image.postId, list);
     }
-    return { clubById, colleges, imagesOf, pinOf };
+    return { clubById, colleges, imagesOf, pinOf, viewerOf };
   }
 
   /** The user-facing post: the club, never a person. @param {any} post @param {Awaited<ReturnType<typeof context>>} c */
@@ -87,7 +88,7 @@ export function makePosts(deps, common) {
     const images = c.imagesOf.get(post.id) ?? [];
     return {
       postId: post.id,
-      club: clubSummary(c.clubById.get(post.clubId), c.colleges),
+      club: clubSummary(c.clubById.get(post.clubId), c.colleges, c.viewerOf),
       kind: post.kind,
       body: post.body,
       links: (post.links ?? []).slice(0, 2),
@@ -146,14 +147,14 @@ export function makePosts(deps, common) {
     updatedAt: post.updatedAt.toISOString(),
   });
 
-  /** @param {any} post @param {(post: any, c: any) => any} view */
-  const viewOne = (post, view) =>
-    read(async (/** @type {any} */ stores) => view(post, await context([post], stores)));
+  /** @param {any} post @param {(post: any, c: any) => any} view @param {{ clubsV1: boolean }} viewerOf */
+  const viewOne = (post, view, viewerOf) =>
+    read(async (/** @type {any} */ stores) => view(post, await context([post], stores, viewerOf)));
 
-  /** @param {readonly any[]} rows @param {number} limit @param {(post: any, c: any) => any} view @param {'asc' | 'desc'} [_order] */
-  async function pageOf(rows, limit, view, _order) {
+  /** @param {readonly any[]} rows @param {number} limit @param {(post: any, c: any) => any} view @param {{ clubsV1: boolean }} viewerOf */
+  async function pageOf(rows, limit, view, viewerOf) {
     const items = rows.slice(0, limit);
-    const c = await read((/** @type {any} */ stores) => context(items, stores));
+    const c = await read((/** @type {any} */ stores) => context(items, stores, viewerOf));
     const last = items.at(-1);
     return {
       items: items.map((p) => view(p, c)),
@@ -417,7 +418,7 @@ export function makePosts(deps, common) {
         }
         return stores.posts.find(id);
       });
-      return viewOne(post, myPost);
+      return viewOne(post, myPost, me);
     },
   );
 
@@ -532,7 +533,7 @@ export function makePosts(deps, common) {
         });
         return row;
       });
-      return viewOne(updated, myPost);
+      return viewOne(updated, myPost, me);
     },
   );
 
@@ -566,7 +567,7 @@ export function makePosts(deps, common) {
       const rows = await read((/** @type {any} */ stores) =>
         stores.posts.ofClubs({ clubIds, after: decode(input.cursor), limit: input.limit + 1 }),
       );
-      return pageOf(rows, input.limit, myPost);
+      return pageOf(rows, input.limit, myPost, me);
     },
   );
 
@@ -614,7 +615,7 @@ export function makePosts(deps, common) {
     const rows = await read((/** @type {any} */ stores) =>
       stores.posts.inReview({ after: decode(q.cursor), limit: q.limit + 1 }),
     );
-    return pageOf(rows, q.limit, adminPost);
+    return pageOf(rows, q.limit, adminPost, await staffView());
   }
 
   /** @param {{ cursor?: string, limit: number, clubId?: string, status?: string, deleted: boolean }} q */
@@ -628,7 +629,7 @@ export function makePosts(deps, common) {
         limit: q.limit + 1,
       }),
     );
-    return pageOf(rows, q.limit, adminPost);
+    return pageOf(rows, q.limit, adminPost, await staffView());
   }
 
   /**
@@ -669,7 +670,7 @@ export function makePosts(deps, common) {
       });
       return updated;
     });
-    return viewOne(row, adminPost);
+    return viewOne(row, adminPost, await staffView());
   }
 
   /** @param {string} id @param {{ hidden: boolean, note: string }} input @param {string} _staffId @param {any} trail */
@@ -690,7 +691,7 @@ export function makePosts(deps, common) {
       });
       return updated;
     });
-    return viewOne(row, adminPost);
+    return viewOne(row, adminPost, await staffView());
   }
 
   /**
@@ -726,7 +727,7 @@ export function makePosts(deps, common) {
       });
       return updated;
     });
-    return viewOne(row, adminPost);
+    return viewOne(row, adminPost, await staffView());
   }
 
   /**
@@ -760,7 +761,7 @@ export function makePosts(deps, common) {
       });
       return stores.posts.find(id);
     });
-    return viewOne(row, adminPost);
+    return viewOne(row, adminPost, await staffView());
   }
 
   /** @param {string} id @param {object} _input @param {string} _staffId @param {any} trail */
@@ -777,7 +778,7 @@ export function makePosts(deps, common) {
       }
       return post;
     });
-    return viewOne(row, adminPost);
+    return viewOne(row, adminPost, await staffView());
   }
 
   /**
@@ -825,7 +826,7 @@ export function makePosts(deps, common) {
       });
       return stores.posts.find(id);
     });
-    return viewOne(row, adminPost);
+    return viewOne(row, adminPost, await staffView());
   }
 
   /** @param {string | null} userId @param {string | null} staffId */

@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  CLUB_CATEGORIES as CATEGORIES,
+  useClubCategories,
   useClubFeedEnabled,
   useFeed,
   useFeedV2Enabled,
@@ -57,6 +57,8 @@ export function FeedPage() {
 
 /** The Phase 15B feed: pinned, upcoming events, then updates, with filters. */
 function ClassicFeed() {
+  // Phase 26: the Phase 15B categories while clubs.v1 is off.
+  const categories = useClubCategories();
   const enabled = useClubFeedEnabled();
   const [kind, setKind] = useState(/** @type {'all' | 'event' | 'update'} */ ('all'));
   const [scope, setScope] = useState(/** @type {'all' | 'college'} */ ('all'));
@@ -103,7 +105,7 @@ function ClassicFeed() {
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">{t('feed.filter.anyCategory')}</option>
-            {CATEGORIES.map(([value, key]) => (
+            {categories.map(([value, key]) => (
               <option key={value} value={value}>
                 {t(key)}
               </option>

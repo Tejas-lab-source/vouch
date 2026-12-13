@@ -43,6 +43,61 @@ export function accessEligibility(facts, graduation) {
   return 'ok';
 }
 
+/** The Phase 15B categories, still what users and staff see while `clubs.v1` is off. */
+export const LEGACY_CLUB_CATEGORIES = Object.freeze([
+  'debate',
+  'dance',
+  'music',
+  'drama',
+  'tech',
+  'sports',
+  'cultural',
+  'literary',
+  'social_service',
+  'other',
+]);
+
+const TO_CURRENT = new Map([
+  ['debate', 'literary'],
+  ['dance', 'dance_music'],
+  ['music', 'dance_music'],
+  ['drama', 'cultural'],
+]);
+const TO_LEGACY = new Map([
+  ['dance_music', 'dance'],
+  ['entrepreneurship', 'other'],
+]);
+
+/**
+ * A category from a request, which may be a Phase 15B value (clients with `clubs.v1` off): the
+ * category to store and the 15B value to keep beside it (null when it is a current value).
+ * @param {string} value
+ * @returns {{ category: string, legacyCategory: string | null }}
+ */
+export function categoryInput(value) {
+  const current = TO_CURRENT.get(value);
+  if (current) return { category: current, legacyCategory: value };
+  return { category: value, legacyCategory: null };
+}
+
+/**
+ * The Phase 15B category of a club (shown while `clubs.v1` is off): the kept value, or the
+ * nearest 15B one for a club categorised since.
+ * @param {{ category: string, legacyCategory?: string | null }} club
+ */
+export const legacyCategoryOf = (club) =>
+  club.legacyCategory ?? TO_LEGACY.get(club.category) ?? club.category;
+
+/**
+ * The category a viewer sees. @param {{ category: string, legacyCategory?: string | null }} club
+ * @param {boolean} clubsV1
+ */
+export const shownCategory = (club, clubsV1) => (clubsV1 ? club.category : legacyCategoryOf(club));
+
+/** The Phase 15B status while `clubs.v1` is off: suspended and unclaimed were "hidden". @param {string} status @param {boolean} clubsV1 */
+export const shownStatus = (status, clubsV1) =>
+  clubsV1 || status === 'active' ? status : 'hidden';
+
 /** Phase 26: member roles, on `clubs.grants` (owner: no new member table). */
 export const CLUB_ROLES = Object.freeze(['admin', 'editor']);
 

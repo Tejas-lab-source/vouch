@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  CLUB_CATEGORIES as CATEGORIES,
+  useClubCategories,
   useClubAccessUpload,
   useClubFeedEnabled,
   useCollegeClubs,
@@ -129,6 +129,8 @@ export function ClubAccessPage() {
 
 /** @param {{ guidelinesVersion: string }} props */
 function RequestForm({ guidelinesVersion }) {
+  // Phase 26: the Phase 15B categories while clubs.v1 is off.
+  const categories = useClubCategories();
   const request = useRequestClubAccess();
   const upload = useClubAccessUpload();
   const [mode, setMode] = useState(/** @type {'existing' | 'new'} */ ('existing'));
@@ -258,7 +260,7 @@ function RequestForm({ guidelinesVersion }) {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
-                {CATEGORIES.map(([value, key]) => (
+                {categories.map(([value, key]) => (
                   <option key={value} value={value}>
                     {t(key)}
                   </option>

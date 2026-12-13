@@ -2571,10 +2571,14 @@ export const httpFixtures = {
     ],
   },
   'adminHideClub.response': {
-    valid: [{ ...ADMIN_CLUB, status: 'suspended', hiddenReason: 'Impersonation.' }],
+    valid: [
+      { ...ADMIN_CLUB, status: 'suspended', hiddenReason: 'Impersonation.' },
+      { ...ADMIN_CLUB, status: 'hidden', category: 'debate', hiddenReason: 'Impersonation.' },
+    ],
     invalid: [
       { ...ADMIN_CLUB, disabled: 'no' },
-      { ...ADMIN_CLUB, status: 'hidden' },
+      { ...ADMIN_CLUB, status: 'deleted' },
+      { ...ADMIN_CLUB, category: 'poetry' },
     ],
   },
   'adminListClubPosters.query': { valid: [{}, { clubId: s.ID }], invalid: [{ clubId: 'club' }] },

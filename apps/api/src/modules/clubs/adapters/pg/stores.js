@@ -1,4 +1,5 @@
 // @ts-check
+import { reconcileClubCounters } from './reconcile.js';
 
 /**
  * Postgres stores of the clubs module, bound to one transaction (role `vouch_clubs`).
@@ -10,6 +11,8 @@ export function createClubsStores(tx) {
   const one = (rows) => /** @type {any} */ (rows[0] ?? null);
   return {
     clubs: {
+      /** Phase 26: the safety net for the counter triggers. */
+      reconcileCounters: () => reconcileClubCounters(tx),
       /** @param {string} id */
       find: async (id) => one(await tx`SELECT * FROM clubs.clubs WHERE id = ${id}`),
       /** @param {string} id */
@@ -45,22 +48,23 @@ export function createClubsStores(tx) {
               AND (${after}::text IS NULL OR name_normalised > ${after})
             ORDER BY name_normalised LIMIT ${limit}`
         ),
-      /** @param {{ status: string, q: string | null, after: string | null, limit: number }} q */
-      list: async ({ status, q, after, limit }) =>
+      /** @param {{ statuses: string[], q: string | null, after: string | null, limit: number }} q */
+      list: async ({ statuses, q, after, limit }) =>
         /** @type {any[]} */ (
           await tx`SELECT c.*, (SELECT count(*)::int FROM clubs.grants g
                 WHERE g.club_id = c.id AND g.ended_at IS NULL) AS active_posters
             FROM clubs.clubs c
-            WHERE c.status = ${status}
+            WHERE c.status = ANY(${statuses})
               AND (${q}::text IS NULL OR c.name_normalised LIKE '%' || ${q} || '%')
               AND (${after}::text IS NULL OR c.name_normalised > ${after})
             ORDER BY c.name_normalised LIMIT ${limit}`
         ),
       /** @param {any} c */
       insert: async (c) => {
-        await tx`INSERT INTO clubs.clubs (id, college_id, name, name_normalised, category, about,
-            instagram_url, website_url, logo_upload_id, created_at, updated_at)
-          VALUES (${c.id}, ${c.collegeId}, ${c.name}, ${c.nameNormalised}, ${c.category}, ${c.about},
+        await tx`INSERT INTO clubs.clubs (id, college_id, name, name_normalised, category,
+            legacy_category, about, instagram_url, website_url, logo_upload_id, created_at, updated_at)
+          VALUES (${c.id}, ${c.collegeId}, ${c.name}, ${c.nameNormalised}, ${c.category},
+            ${c.legacyCategory ?? null}, ${c.about},
             ${c.instagramUrl ?? null}, ${c.websiteUrl ?? null}, ${c.logoUploadId ?? null}, ${c.at}, ${c.at})`;
       },
       /** @param {string} id @param {any} f */
@@ -69,6 +73,8 @@ export function createClubsStores(tx) {
             name = COALESCE(${f.name ?? null}, name),
             name_normalised = COALESCE(${f.nameNormalised ?? null}, name_normalised),
             category = COALESCE(${f.category ?? null}, category),
+            legacy_category = CASE WHEN ${f.category !== undefined} THEN ${f.legacyCategory ?? null}
+              ELSE legacy_category END,
             about = COALESCE(${f.about ?? null}, about),
             instagram_url = CASE WHEN ${f.instagramUrl !== undefined} THEN ${f.instagramUrl ?? null} ELSE instagram_url END,
             website_url = CASE WHEN ${f.websiteUrl !== undefined} THEN ${f.websiteUrl ?? null} ELSE website_url END,
@@ -558,7 +564,8 @@ export function createClubsStores(tx) {
        */
       pinned: async ({ collegeId, userId, perScope }) =>
         /** @type {any[]} */ (
-          await tx`SELECT p.*, pin.scope_college_id FROM clubs.pins pin
+          await tx`SELECT p.*, pin.scope_college_id, c.category AS club_category,
+              c.legacy_category AS club_legacy_category FROM clubs.pins pin
             JOIN clubs.posts p ON p.id = pin.post_id
             JOIN clubs.clubs c ON c.id = p.club_id
             WHERE pin.kind = 'feed'
@@ -573,7 +580,7 @@ export function createClubsStores(tx) {
         ),
       /**
        * Upcoming events (not ended), soonest first, after the cursor.
-       * @param {{ collegeId: string, userId: string, now: Date, category: string | null, collegeOnly: boolean, exclude: readonly string[], after: { at: Date, id: string } | null, limit: number }} q
+       * @param {{ collegeId: string, userId: string, now: Date, category: string | null, legacyCategory?: string | null, collegeOnly: boolean, exclude: readonly string[], after: { at: Date, id: string } | null, limit: number }} q
        */
       events: async (q) =>
         /** @type {any[]} */ (
@@ -584,6 +591,9 @@ export function createClubsStores(tx) {
               AND (p.audience = 'all' OR p.college_id = ${q.collegeId})
               AND (${!q.collegeOnly} OR p.college_id = ${q.collegeId} OR c.official)
               AND (${q.category}::text IS NULL OR p.category = ${q.category}::text)
+              AND (${q.legacyCategory ?? null}::text IS NULL OR COALESCE(c.legacy_category,
+                CASE c.category WHEN 'dance_music' THEN 'dance' WHEN 'entrepreneurship' THEN 'other'
+                  ELSE c.category END) = ${q.legacyCategory ?? null}::text)
               AND c.status = 'active' AND c.disabled_at IS NULL
               AND NOT (p.id = ANY(${q.exclude}::uuid[]))
               AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${q.userId}
@@ -594,7 +604,7 @@ export function createClubsStores(tx) {
         ),
       /**
        * Updates, newest first, after the cursor.
-       * @param {{ collegeId: string, userId: string, category: string | null, collegeOnly: boolean, exclude: readonly string[], after: { at: Date, id: string } | null, limit: number }} q
+       * @param {{ collegeId: string, userId: string, category: string | null, legacyCategory?: string | null, collegeOnly: boolean, exclude: readonly string[], after: { at: Date, id: string } | null, limit: number }} q
        */
       updates: async (q) =>
         /** @type {any[]} */ (
@@ -604,6 +614,9 @@ export function createClubsStores(tx) {
               AND (p.audience = 'all' OR p.college_id = ${q.collegeId})
               AND (${!q.collegeOnly} OR p.college_id = ${q.collegeId} OR c.official)
               AND (${q.category}::text IS NULL OR p.category = ${q.category}::text)
+              AND (${q.legacyCategory ?? null}::text IS NULL OR COALESCE(c.legacy_category,
+                CASE c.category WHEN 'dance_music' THEN 'dance' WHEN 'entrepreneurship' THEN 'other'
+                  ELSE c.category END) = ${q.legacyCategory ?? null}::text)
               AND c.status = 'active' AND c.disabled_at IS NULL
               AND NOT (p.id = ANY(${q.exclude}::uuid[]))
               AND NOT EXISTS (SELECT 1 FROM clubs.mutes m WHERE m.user_id = ${q.userId}

@@ -118,6 +118,25 @@ club's college, and of its campus when the club has one. Refusals are `403 FORBI
 `details.reason` (`other_campus`, `other_college`, `not_active`, `graduation_lapsed`). With the
 flag off, Phase 25 follows are unchanged.
 
+**Follow-up (owner review of 26C).** While `clubs.v1` is off nothing of the remap is visible:
+every user and admin response (club page and list, feeds, my club access, admin club panels)
+returns the Phase 15B category (`legacy_category`, or `dance_music` → `dance`,
+`entrepreneurship` → `other` for clubs created since) and any non-active status as `hidden`.
+Old category filters (`?category=drama`) match by the 15B value; admin `status=hidden` lists
+suspended and unclaimed clubs. Requests may still name an old category; it is stored remapped
+with the old value kept. The Phase 15B integration tests run unchanged with the flag off;
+`test/modules/phase26/club-legacy-view.integration.test.js` covers both flag states.
+
+Released clients: the API client does not validate responses (no zod parsing), so an unknown
+enum value cannot crash a screen; the worst case is a missing label. The mobile app is 1.0.0
+(`appVersionSource: remote` in EAS); the build profiles are development, preview (store,
+staging channel), production and apk (internal); store submissions go to the internal track as
+drafts, and roadmap task P15.6 (mobile builds, launch) is still open, so there is no public
+release. The EAS build history itself cannot be read from this environment.
+
+Counters: the daily `clubs.tick` recomputes `follower_count` and `post_count` and logs a
+warning when any drifted; `apps/api/scripts/clubs-reconcile.js` does the same on demand.
+
 ## 6. Questions for the owner (asked before stage 26A)
 
 See the conversation of 2026-12-13; answers are recorded in `docs/PROGRESS.md`.

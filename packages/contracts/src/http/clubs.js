@@ -14,8 +14,8 @@ import { GossipPost } from './gossip.js';
  * (owner rule: posters are anonymous to users, known to Vouch).
  */
 
-/** Phase 26 (owner decision O8): the club categories. Older clubs keep their 15B value in `legacy_category`. */
-export const ClubCategory = z.enum([
+/** Phase 26 (owner decision O8): the current club categories (shown while `clubs.v1` is on). */
+export const CURRENT_CLUB_CATEGORIES = Object.freeze([
   'tech',
   'cultural',
   'dance_music',
@@ -24,6 +24,31 @@ export const ClubCategory = z.enum([
   'entrepreneurship',
   'social_service',
   'other',
+]);
+/** The Phase 15B categories: what clients see while `clubs.v1` is off. */
+export const LEGACY_CLUB_CATEGORIES = Object.freeze([
+  'debate',
+  'dance',
+  'music',
+  'drama',
+  'tech',
+  'sports',
+  'cultural',
+  'literary',
+  'social_service',
+  'other',
+]);
+
+/**
+ * A club category: a current one, or a Phase 15B one (responses use 15B values while `clubs.v1`
+ * is off; requests may send either, and a 15B value is mapped).
+ */
+export const ClubCategory = z.enum([
+  ...CURRENT_CLUB_CATEGORIES,
+  'debate',
+  'dance',
+  'music',
+  'drama',
 ]);
 
 /** An https link with its domain, which clients always show next to it. */

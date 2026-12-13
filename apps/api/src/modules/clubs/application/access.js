@@ -7,7 +7,14 @@ import {
 } from '@vouch/contracts';
 import { checkFeedLink, checkFeedText } from '../domain/text.js';
 import { recordAudit } from '../../../platform/uow.js';
-import { addMonths, normaliseClubName, VOUCH_CLUB_ID } from '../domain/rules.js';
+import {
+  addMonths,
+  categoryInput,
+  normaliseClubName,
+  shownCategory,
+  shownStatus,
+  VOUCH_CLUB_ID,
+} from '../domain/rules.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 const HOUR_MS = 3600 * 1000;
@@ -45,7 +52,7 @@ export function makeAccess(deps, common) {
     deps.useCase
   );
   const newId = /** @type {() => string} */ (deps.newId);
-  const { viewer, eligibility, collegesOf, clubSummary, shown, visible } = common;
+  const { viewer, eligibility, collegesOf, clubSummary, shown, visible, staffView } = common;
 
   // --- user side ----------------------------------------------------------------------------
 
@@ -68,7 +75,7 @@ export function makeAccess(deps, common) {
       const colleges = await collegesOf([me.collegeId]);
       const last = page.at(-1);
       return {
-        items: page.map((/** @type {any} */ c) => clubSummary(c, colleges)),
+        items: page.map((/** @type {any} */ c) => clubSummary(c, colleges, me)),
         nextCursor:
           rows.length > input.limit && last
             ? Buffer.from(last.nameNormalised).toString('base64url')
@@ -91,7 +98,7 @@ export function makeAccess(deps, common) {
         read((/** @type {any} */ stores) => stores.follows?.count(club.id) ?? 0),
       ]);
       return {
-        ...clubSummary(club, colleges),
+        ...clubSummary(club, colleges, me),
         about: club.about,
         instagram: shown(club.instagramUrl),
         website: shown(club.websiteUrl),
@@ -295,7 +302,7 @@ export function makeAccess(deps, common) {
         .filter((/** @type {any} */ g) => byId.has(g.clubId))
         .map((/** @type {any} */ g) => ({
           grantId: g.id,
-          club: clubSummary(byId.get(g.clubId), colleges),
+          club: clubSummary(byId.get(g.clubId), colleges, me),
           expiresAt: g.expiresAt.toISOString(),
           renewable: renewable(g, now),
         })),
@@ -487,7 +494,8 @@ export function makeAccess(deps, common) {
             collegeId: r.collegeId,
             name: r.proposedName,
             nameNormalised: normalised,
-            category: r.proposedCategory,
+            // Phase 26: a 15B category is stored as the current one, the 15B value kept beside it.
+            ...categoryInput(r.proposedCategory),
             about: r.proposedAbout ?? '',
             ...(r.clubLink.includes('instagram.com')
               ? { instagramUrl: r.clubLink }
@@ -584,16 +592,19 @@ export function makeAccess(deps, common) {
     );
   }
 
-  /** @param {any} c @param {Map<string, any>} colleges */
-  const adminClubView = (c, colleges) => ({
+  /**
+   * @param {any} c @param {Map<string, any>} colleges
+   * @param {{ clubsV1: boolean }} view  Phase 15B category and "hidden" while clubs.v1 is off
+   */
+  const adminClubView = (c, colleges, view) => ({
     clubId: c.id,
     name: c.name,
-    category: c.category,
+    category: shownCategory(c, view.clubsV1),
     collegeName: c.collegeId ? (colleges.get(c.collegeId)?.name ?? null) : null,
     about: c.about,
     instagram: shown(c.instagramUrl),
     website: shown(c.websiteUrl),
-    status: c.status,
+    status: shownStatus(c.status, view.clubsV1),
     hiddenReason: c.hiddenReason ?? null,
     disabled: Boolean(c.disabledAt),
     official: Boolean(c.official),
@@ -604,9 +615,11 @@ export function makeAccess(deps, common) {
   /** @param {{ status: string, q?: string, cursor?: string, limit: number }} q */
   async function listAdminClubs({ status, q, cursor, limit }) {
     const after = cursor ? Buffer.from(cursor, 'base64url').toString() : null;
+    const view = await staffView();
     const rows = await read((/** @type {any} */ stores) =>
       stores.clubs.list({
-        status,
+        // Phase 15B "hidden" covers what is now suspended or unclaimed.
+        statuses: status === 'hidden' ? ['suspended', 'unclaimed'] : [status],
         q: q ? normaliseClubName(q) : null,
         after,
         limit: limit + 1,
@@ -616,7 +629,7 @@ export function makeAccess(deps, common) {
     const colleges = await collegesOf(page.map((/** @type {any} */ c) => c.collegeId));
     const last = page.at(-1);
     return {
-      items: page.map((/** @type {any} */ c) => adminClubView(c, colleges)),
+      items: page.map((/** @type {any} */ c) => adminClubView(c, colleges, view)),
       nextCursor:
         rows.length > limit && last ? Buffer.from(last.nameNormalised).toString('base64url') : null,
     };
@@ -629,7 +642,11 @@ export function makeAccess(deps, common) {
       await stores.grants.activeCount(id),
     ]);
     if (!row) throw new ServiceError('NOT_FOUND');
-    return adminClubView({ ...row, activePosters: active }, await collegesOf([row.collegeId]));
+    return adminClubView(
+      { ...row, activePosters: active },
+      await collegesOf([row.collegeId]),
+      await staffView(),
+    );
   }
 
   /**
@@ -649,7 +666,12 @@ export function makeAccess(deps, common) {
           throw new ServiceError('CONFLICT', { message: 'A club with this name exists.' });
         }
       }
-      await stores.clubs.update(id, { ...input, nameNormalised, at });
+      await stores.clubs.update(id, {
+        ...input,
+        ...(input.category ? categoryInput(input.category) : {}),
+        nameNormalised,
+        at,
+      });
       await recordAudit(emit, trail, { action: 'club.updated', targetType: 'club', targetId: id });
     });
     return adminClub(id);

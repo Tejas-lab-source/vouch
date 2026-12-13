@@ -56,6 +56,10 @@ export {
 } from './college/index.js';
 export {
   CLUB_CATEGORIES,
+  LEGACY_CLUB_CATEGORIES,
+  clubCategoriesFor,
+  clubCategoryKey,
+  useClubCategories,
   CLUB_FEED_FLAG,
   clubKeys,
   eventWhen,
