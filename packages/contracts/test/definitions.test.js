@@ -25,7 +25,8 @@ describe('endpoint definitions', () => {
   it('every path is under /v1 and every id and route is unique', () => {
     // Phase 26: +6 (campus and the campus change queue).
     // Phase 26D: +12 (directory, team, notify, club pins, page details, members, invites).
-    expect(ENDPOINTS.length).toBe(299);
+    // Phase 26 contracts fix: +2 (getEventV2, updateEventV2 beside v1).
+    expect(ENDPOINTS.length).toBe(301);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);

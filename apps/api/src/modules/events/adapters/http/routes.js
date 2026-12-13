@@ -10,6 +10,7 @@ import {
   getEventAddress,
   getEventHost,
   getEventSettings,
+  getEventV2,
   getEventsConfig,
   listAttendees,
   listEvents,
@@ -22,6 +23,7 @@ import {
   removeAttendee,
   requestJoin,
   updateEvent,
+  updateEventV2,
 } from '@vouch/contracts';
 import { clientIpOf } from '../../../../platform/client-ip.js';
 import { contractRoute } from '../../../../platform/routes.js';
@@ -66,9 +68,12 @@ export function eventsRoutes(h) {
     // `/v1/events/mine` is registered before `/v1/events/:eventId` (the router prefers static).
     route(listMyEvents, (r) => r.query, h.mine);
     route(listEvents, (r) => r.query, h.list);
-    route(getEvent, (r) => r.params, h.get);
+    // Phase 26: v1 keeps a host on every event, so club events are read and edited through v2.
+    route(getEvent, (r) => ({ ...r.params, v1: true }), h.get);
+    route(getEventV2, (r) => r.params, h.get);
     route(createEvent, (r) => r.body, h.create);
-    route(updateEvent, (r) => ({ ...r.params, ...r.body }), h.update);
+    route(updateEvent, (r) => ({ ...r.params, ...r.body, v1: true }), h.update);
+    route(updateEventV2, (r) => ({ ...r.params, ...r.body }), h.update);
     route(cancelEvent, (r) => r.params, h.cancel);
     route(requestJoin, (r) => ({ ...r.params, ...r.body }), h.requestJoin);
     route(cancelJoin, (r) => r.params, h.cancelJoin);

@@ -1019,7 +1019,9 @@ const AdminClubRequest = z.strictObject({
     })
     .nullable(),
   roleInClub: z.string().max(80),
-  clubLink: ShownLink.nullable().describe('Phase 26: may be missing on a claim.'),
+  clubLink: ShownLink.describe(
+    'Phase 26: a claim may have no link; it then shows `https://vouch.invalid/claim` (see `kind`).',
+  ),
   note: z
     .string()
     .max(500)

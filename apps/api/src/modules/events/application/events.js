@@ -384,12 +384,16 @@ export function makeEvents(deps, common) {
 
   const update = useCase(
     'events.update',
-    /** @param {{ eventId: string, event: any }} input */
+    /**
+     * `v1`: the v1 route, whose shape always names a host, so a club event is NOT_FOUND there.
+     * @param {{ eventId: string, event: any, v1?: boolean }} input
+     */
     async (input, ctx) => {
       const user = await gate(ctx);
       const host = await requireHost(user.id);
       const before = await read((/** @type {any} */ s) => s.events.find(input.eventId));
       if (!before || before.hostId !== user.id) throw new ServiceError('NOT_FOUND');
+      if (input.v1 && before.clubId) throw new ServiceError('NOT_FOUND');
       if (
         !['live', 'pending_approval', 'changes_requested', 'pending_moderation'].includes(
           before.status,
@@ -540,11 +544,14 @@ export function makeEvents(deps, common) {
 
   const get = useCase(
     'events.get',
-    /** @param {{ eventId: string }} input */
-    async ({ eventId }, ctx) => {
+    /**
+     * `v1`: the v1 route, whose shape always names a host, so a club event is NOT_FOUND there.
+     * @param {{ eventId: string, v1?: boolean }} input
+     */
+    async ({ eventId, v1 }, ctx) => {
       const user = await gate(ctx);
       const event = await read((/** @type {any} */ s) => s.events.find(eventId));
-      if (!event) throw new ServiceError('NOT_FOUND');
+      if (!event || (v1 && event.clubId)) throw new ServiceError('NOT_FOUND');
       const join = await read(
         async (/** @type {any} */ s) => (await s.joins.find(eventId, user.id))?.status ?? null,
       );

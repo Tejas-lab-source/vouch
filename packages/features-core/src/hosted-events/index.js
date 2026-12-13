@@ -7,7 +7,7 @@ import {
   createClubEvent,
   createEventUpload,
   decideEventJoinRequests,
-  getEvent,
+  getEventV2,
   getEventAddress,
   getEventHost,
   getEventSettings,
@@ -24,7 +24,7 @@ import {
   reportContent,
   reportUser,
   requestEventJoin,
-  updateEvent,
+  updateEventV2,
 } from '@vouch/api-client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { uploadClubImage } from '../clubs/index.js';
@@ -353,7 +353,7 @@ export function useEventDetail(eventId) {
   const { client } = useServices();
   return useQuery({
     queryKey: eventKeys.detail(eventId ?? ''),
-    queryFn: () => getEvent(client, { params: { eventId: /** @type {string} */ (eventId) } }),
+    queryFn: () => getEventV2(client, { params: { eventId: /** @type {string} */ (eventId) } }),
     enabled: Boolean(eventId),
     retry: false,
   });
@@ -405,7 +405,7 @@ export function useUpdateEvent() {
   return useMutation({
     /** @param {{ eventId: string, event: ReturnType<typeof blankEventForm> }} input */
     mutationFn: ({ eventId, event }) =>
-      updateEvent(client, { params: { eventId }, body: /** @type {any} */ ({ event }) }),
+      updateEventV2(client, { params: { eventId }, body: /** @type {any} */ ({ event }) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
   });
 }

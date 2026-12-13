@@ -264,6 +264,14 @@ const EventCardSchema = z.strictObject({
 });
 export const EventCard = EventCardSchema;
 
+const EventHost = z.strictObject({
+  userId: PublicUserId,
+  name: z.string().max(80),
+  badge: HostBadge,
+  ratingAverage: z.number().min(1).max(5).nullable(),
+  eventsHosted: z.int().min(0),
+});
+
 export const EventDetail = EventCardSchema.extend({
   description: z.string().max(EVENT_LIMITS.descriptionMax),
   rules: z.string().max(EVENT_LIMITS.rulesMax),
@@ -278,22 +286,23 @@ export const EventDetail = EventCardSchema.extend({
   ),
   audience: EventAudience,
   autoApprove: z.boolean(),
-  host: z
-    .strictObject({
-      userId: PublicUserId,
-      name: z.string().max(80),
-      badge: HostBadge,
-      ratingAverage: z.number().min(1).max(5).nullable(),
-      eventsHosted: z.int().min(0),
-    })
-    .nullable()
-    .describe('Phase 26: null for a club event (`clubId`); the club is shown instead.'),
+  host: EventHost,
   paymentNotice: z.string().max(200).nullable().describe('Present on every paid event.'),
   safetyTips: z.boolean().describe('Show the safety tips before the first request (high-risk).'),
   emergency: z.array(z.strictObject({ label: z.string(), number: z.string() })).max(10),
   canRate: z.boolean(),
   rated: z.boolean(),
   reviewNote: z.string().max(500).nullable().describe('Host only: why it was held or rejected.'),
+});
+
+/**
+ * Phase 26: the detail of `getEventV2` / `updateEventV2` / `createClubEvent`. The v1 shape keeps a
+ * host on every event, so v1 never returns a club event (`NOT_FOUND`); v2 may.
+ */
+export const EventDetailV2 = EventDetail.extend({
+  host: EventHost.nullable().describe(
+    'Phase 26: null for a club event (`clubId`); the club is shown instead.',
+  ),
 });
 
 const EventInputBase = z.strictObject({
@@ -390,8 +399,22 @@ export const getEvent = defineEndpoint({
   auth: 'user',
   summary:
     'Phase 23: one event. Not visible to you (blocked, women-only, other college, flag off): NOT_FOUND.',
+  description: 'A club event (Phase 26) is NOT_FOUND here; read it with `getEventV2`.',
   params: z.strictObject({ eventId: EventId }),
   response: { status: 200, schema: EventDetail },
+  errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
+});
+
+export const getEventV2 = defineEndpoint({
+  id: 'getEventV2',
+  module: 'events',
+  method: 'GET',
+  path: '/v1/events/{eventId}/v2',
+  auth: 'user',
+  summary: 'Phase 26: one event, including club events (`host` is null for those).',
+  description: 'Same visibility rules as `getEvent`.',
+  params: z.strictObject({ eventId: EventId }),
+  response: { status: 200, schema: EventDetailV2 },
   errors: ['NOT_FOUND', 'FEATURE_DISABLED'],
 });
 
@@ -428,9 +451,30 @@ export const updateEvent = defineEndpoint({
   path: '/v1/events/{eventId}',
   auth: 'user',
   summary: 'Phase 23: edit your event (moderated again; big changes notify attendees).',
+  description: 'A club event (Phase 26) is NOT_FOUND here; edit it with `updateEventV2`.',
   params: z.strictObject({ eventId: EventId }),
   body: z.strictObject({ event: EventInput }),
   response: { status: 200, schema: EventDetail },
+  errors: [
+    'NOT_FOUND',
+    'EVENT_NOT_EDITABLE',
+    'EVENT_TEXT_REJECTED',
+    'FORBIDDEN',
+    'UPLOAD_NOT_UPLOADED',
+  ],
+});
+
+export const updateEventV2 = defineEndpoint({
+  id: 'updateEventV2',
+  module: 'events',
+  method: 'PATCH',
+  path: '/v1/events/{eventId}/v2',
+  auth: 'user',
+  summary: 'Phase 26: edit your event, including a club event (`host` is null for those).',
+  description: 'Same rules as `updateEvent`.',
+  params: z.strictObject({ eventId: EventId }),
+  body: z.strictObject({ event: EventInput }),
+  response: { status: 200, schema: EventDetailV2 },
   errors: [
     'NOT_FOUND',
     'EVENT_NOT_EDITABLE',
@@ -662,8 +706,10 @@ export const eventsEndpoints = [
   listEvents,
   listMyEvents,
   getEvent,
+  getEventV2,
   createEvent,
   updateEvent,
+  updateEventV2,
   cancelEvent,
   requestJoin,
   cancelJoin,
