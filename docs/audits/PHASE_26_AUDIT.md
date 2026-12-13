@@ -230,6 +230,34 @@ Made by me, not explicitly answered (each can be changed; reasons given):
 | 26F           | Dev seed creates JIIT Noida only if missing and leaves an existing one in place; it refuses production (NODE_ENV or a non-local database)                                                                  | Safe on any dev or test database.                                                                                                         |
 | 26F           | Club cover upload is not built; listed as a known issue                                                                                                                                                    | It needs a new media purpose, moderation and storage path; out of this PR's size. Logo upload on staff-created clubs is in the same list. |
 
+### Contracts: v1 restored, one-time diff exception
+
+PR #48 (merged 2026-12-13) reached `main` with two breaking v1 response changes that the
+`contracts:diff` gate would have refused had lint not failed first:
+
+- `host` became nullable on `getEvent`, `createEvent` and `updateEvent` (26E: a club event names
+  the club, never the student host);
+- `clubLink` became nullable on `adminListClubRequests` and `adminDecideClubRequest` (26D: a
+  claim may come without a link).
+
+Owner decisions (2026-12-13):
+
+| Question                                                         | Owner's answer                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How to ship a nullable host                                      | v2 beside v1: `getEventV2` / `updateEventV2` (`/v1/events/{eventId}/v2`) allow `host: null`; v1 keeps a host on every event and returns `NOT_FOUND` for a club event. `createClubEvent` returns the v2 shape; `createEvent` (v1) never creates a club event. Web and mobile read and edit through v2. |
+| Admin claim without a link                                       | `clubLink` is never null: a claim without one shows `https://vouch.invalid/claim` (as renewals already use `vouch.invalid`). `kind: 'claim'` marks a claim, so no extra flag.                                                                                                                         |
+| Restoring v1 on `main` is itself a narrowing (`X \| null` → `X`) | Option 1: a one-time exception for exactly the five paths, in `packages/contracts/tooling/exceptions.js`.                                                                                                                                                                                             |
+| Admin UI                                                         | When `kind === 'claim'` the link is never clickable; without a link it reads "Claim — no link". Other requests link out (`https` only, new tab, `noopener noreferrer`).                                                                                                                               |
+
+How the exception is bounded (tests in `packages/contracts/test/diff.test.js`):
+
+- five entries, each an exact path and message (`union replaced by a single schema`), no
+  wildcards; each carries this reason and a link to this section;
+- a change is excused only if the new schema is the old non-null option unchanged, so a field
+  removed or changed inside `host` or `clubLink` still fails;
+- every other narrowing or widening, on any path, still fails; widening an excepted path fails;
+- the check prints entries nothing matched, so they are removed once this is on `main`.
+
 ## 6. Questions for the owner (asked before stage 26A)
 
 See the conversation of 2026-12-13; answers are recorded in `docs/PROGRESS.md`.

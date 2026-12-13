@@ -82181,6 +82181,7 @@
                                     },
                                     "kind": {
                                       "default": "text",
+                                      "description": "`link` (Phase 26): an https URL shown as a link that opens in a new tab.",
                                       "type": "string",
                                       "enum": [
                                         "text",
@@ -82188,8 +82189,38 @@
                                         "status",
                                         "user",
                                         "image",
-                                        "json"
+                                        "json",
+                                        "link"
                                       ]
+                                    },
+                                    "plainWhen": {
+                                      "description": "Phase 26: rows where `field` equals `equals` show the value as plain text (or `text`), never as a link. The first match wins.",
+                                      "maxItems": 4,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "field": {
+                                            "type": "string",
+                                            "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                          },
+                                          "equals": {
+                                            "type": "string",
+                                            "maxLength": 200
+                                          },
+                                          "text": {
+                                            "description": "Shown instead of the value.",
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 60
+                                          }
+                                        },
+                                        "required": [
+                                          "field",
+                                          "equals"
+                                        ],
+                                        "additionalProperties": false
+                                      }
                                     }
                                   },
                                   "required": [
@@ -82266,6 +82297,7 @@
                                         },
                                         "kind": {
                                           "default": "text",
+                                          "description": "`link` (Phase 26): an https URL shown as a link that opens in a new tab.",
                                           "type": "string",
                                           "enum": [
                                             "text",
@@ -82273,8 +82305,38 @@
                                             "status",
                                             "user",
                                             "image",
-                                            "json"
+                                            "json",
+                                            "link"
                                           ]
+                                        },
+                                        "plainWhen": {
+                                          "description": "Phase 26: rows where `field` equals `equals` show the value as plain text (or `text`), never as a link. The first match wins.",
+                                          "maxItems": 4,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "field": {
+                                                "type": "string",
+                                                "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                              },
+                                              "equals": {
+                                                "type": "string",
+                                                "maxLength": 200
+                                              },
+                                              "text": {
+                                                "description": "Shown instead of the value.",
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 60
+                                              }
+                                            },
+                                            "required": [
+                                              "field",
+                                              "equals"
+                                            ],
+                                            "additionalProperties": false
+                                          }
                                         }
                                       },
                                       "required": [

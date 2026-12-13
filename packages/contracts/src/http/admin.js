@@ -595,10 +595,28 @@ export const adminLogout = defineEndpoint({
 });
 
 /** A field shown in a panel list or detail view. */
+const PanelFieldPath = z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/);
 const PanelField = z.strictObject({
-  field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/),
+  field: PanelFieldPath,
   label: z.string().min(1).max(60),
-  kind: z.enum(['text', 'timestamp', 'status', 'user', 'image', 'json']).default('text'),
+  kind: z
+    .enum(['text', 'timestamp', 'status', 'user', 'image', 'json', 'link'])
+    .default('text')
+    .describe('`link` (Phase 26): an https URL shown as a link that opens in a new tab.'),
+  plainWhen: z
+    .array(
+      z.strictObject({
+        field: PanelFieldPath,
+        equals: z.string().max(200),
+        text: z.string().min(1).max(60).optional().describe('Shown instead of the value.'),
+      }),
+    )
+    .max(4)
+    .optional()
+    .describe(
+      'Phase 26: rows where `field` equals `equals` show the value as plain text (or `text`), ' +
+        'never as a link. The first match wins.',
+    ),
 });
 
 /** An action button; `endpoint` names the operationId the admin app calls. */

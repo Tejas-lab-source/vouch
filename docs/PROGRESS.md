@@ -1004,3 +1004,7 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   load their styles; web e2e `e2e/college-hub.spec.js` with the PR screenshots; docs
   `docs/features/clubs.md` (data model, permissions, flags, admin runbook, rollback) and the
   ROADMAP entry. One PR, not merged; both flags stay off in production.
+- PR #48 merged by the owner. Follow-up (owner, option 1): v1 event and admin club-request
+  shapes restored, club events through `getEventV2` / `updateEventV2`, a one-time contracts-diff
+  exception for exactly five paths, and "Claim — no link" in the admin panel. Decisions:
+  `docs/audits/PHASE_26_AUDIT.md`, "Contracts: v1 restored, one-time diff exception".
