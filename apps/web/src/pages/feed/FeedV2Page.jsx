@@ -2,13 +2,14 @@
 import '@vouch/ui-web/feed.css';
 import './feed-v2.css';
 import {
-  feedTabs,
   useFeedHighlights,
   useFeedV2,
   useFlags,
   useGossipEnabled,
   useMyProfile,
   useNewPostsCheck,
+  usePrefetchFeedTabs,
+  useFeedTabs,
 } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
 import {
@@ -98,12 +99,23 @@ export function FeedV2Page() {
   const hasClubEvents =
     feed.items.some((i) => i.type === 'club_event') ||
     (highlights.data?.happeningToday ?? []).some((/** @type {any} */ i) => i.type === 'club_event');
-  const tabs = feedTabs({ gossip: gossipOn, events: flags['events.v1'] === true, hasClubEvents });
+  const tabs = useFeedTabs({
+    gossip: gossipOn,
+    events: flags['events.v1'] === true,
+    hasClubEvents,
+  });
+  usePrefetchFeedTabs(tabs, feed.isSuccess);
   useEffect(() => {
     if (!tabs.includes(tab)) setTab('for_you');
   }, [tabs, tab]);
 
   const fresh = useNewPostsCheck(tab, feed.items[0]?.key);
+  /** Switches tab; if the list was scrolled past the top, starts the new tab from the top. */
+  const selectTab = useCallback((/** @type {typeof tab} */ id) => {
+    const top = topRef.current;
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' });
+    setTab(id);
+  }, []);
   const refresh = useCallback(async () => {
     topRef.current?.scrollIntoView({ block: 'start' });
     await Promise.all([feed.refetch(), highlights.refetch()]);
@@ -194,7 +206,7 @@ export function FeedV2Page() {
           <Tabs
             label={t('newFeed.tabs.label')}
             value={tab}
-            onChange={setTab}
+            onChange={selectTab}
             sticky
             idPrefix="feed2-tab"
             tabs={tabs.map((id) => ({
