@@ -10,7 +10,8 @@ import { uuidv7From } from '../src/platform/ids.js';
 
 /**
  * Phase 26 dev seed for College Hub and Clubs (`pnpm --filter @vouch/api clubs:seed` /
- * `clubs:unseed`). Local and test databases only: it refuses NODE_ENV=production.
+ * `clubs:unseed`). Local and test databases only: it refuses NODE_ENV=production, the URL in
+ * PRODUCTION_DATABASE_URL and any database host that is not local or private (`seedGuard`).
  *
  * Adds, at JIIT Noida, Sector 62: twelve fake students, eight clubs (seven active with an admin,
  * one unclaimed), posts and followers (some with the bell on). The college and its campuses are
@@ -330,6 +331,74 @@ async function jiitSector62(tx) {
 }
 
 /**
+ * Hosts a dev or test database runs on: this machine, Docker's private networks (testcontainers
+ * in CI) and the Compose service names. Anything else (Render, Neon, a managed host) is refused.
+ */
+const LOCAL_HOSTS = new Set([
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  '[::1]',
+  'host.docker.internal',
+  'postgres',
+  'db',
+]);
+const PRIVATE_IPV4 = /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
+
+/** `host:port/database`, lower case, for comparing two URLs. @param {string} url */
+function target(url) {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.toLowerCase()}:${u.port || '5432'}${u.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Why the seed must not run here, or `null` when it may. Refuses NODE_ENV=production, the URL in
+ * PRODUCTION_DATABASE_URL (when set), and any database host that is not local or private.
+ * `CLUBS_SEED_ALLOW_HOST` names one more host a developer trusts (never a production one: the
+ * other two checks still apply).
+ * @param {{ NODE_ENV?: string, PRODUCTION_DATABASE_URL?: string, CLUBS_SEED_ALLOW_HOST?: string }} env
+ * @param {{ host: string, port?: number | string, database?: string }} db
+ * @returns {string | null}
+ */
+export function seedGuard(env, db) {
+  if (env.NODE_ENV === 'production') {
+    return 'refusing to run with NODE_ENV=production: this is a dev seed';
+  }
+  const host = String(db.host).toLowerCase();
+  const here = `${host}:${db.port ?? 5432}/${db.database ?? ''}`;
+  if (env.PRODUCTION_DATABASE_URL && target(env.PRODUCTION_DATABASE_URL) === here) {
+    return 'refusing to run against PRODUCTION_DATABASE_URL';
+  }
+  const allowed =
+    LOCAL_HOSTS.has(host) ||
+    PRIVATE_IPV4.test(host) ||
+    host === env.CLUBS_SEED_ALLOW_HOST?.toLowerCase();
+  if (!allowed) {
+    return `refusing to run against ${host}: only local or private database hosts (set CLUBS_SEED_ALLOW_HOST to trust one more)`;
+  }
+  return null;
+}
+
+/** Throws when `sql` points somewhere the seed must not touch. @param {import('postgres').Sql} sql */
+function assertSafe(sql) {
+  const o = /** @type {any} */ (sql).options ?? {};
+  /** @type {string[]} */ const host = Array.isArray(o.host) ? o.host : [o.host];
+  /** @type {(number | string)[]} */ const port = Array.isArray(o.port) ? o.port : [o.port];
+  host.forEach((h, i) => {
+    const refusal = seedGuard(process.env, {
+      host: h,
+      port: port.at(i) ?? port.at(0),
+      database: o.database,
+    });
+    if (refusal) throw new Error(refusal);
+  });
+}
+
+/**
  * Adds the seed. Idempotent: rows that already exist are left as they are.
  * @param {import('postgres').Sql} sql
  * @param {Date} [now]
@@ -337,6 +406,7 @@ async function jiitSector62(tx) {
  *   campus (the web e2e seeds the college of the person it signs up); default JIIT Sector 62.
  */
 export async function addClubsSeed(sql, now = new Date(), at = undefined) {
+  assertSafe(sql);
   return sql.begin(async (tx) => {
     const where = at ?? (await jiitSector62(tx));
     const rows = buildSeedRows(where, now);
@@ -361,7 +431,10 @@ export async function addClubsSeed(sql, now = new Date(), at = undefined) {
  * app wrote about them since).
  * @param {import('postgres').Sql} sql
  */
-export const removeClubsSeed = (sql) => removeRowsByIds(sql, seedIds().all);
+export async function removeClubsSeed(sql) {
+  assertSafe(sql);
+  return removeRowsByIds(sql, seedIds().all);
+}
 
 /** CLI: `node scripts/clubs-dev-seed.js add|remove`. */
 async function main() {
@@ -369,12 +442,16 @@ async function main() {
   if (command !== 'add' && command !== 'remove') {
     throw new Error('usage: node scripts/clubs-dev-seed.js add|remove');
   }
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('refusing to run with NODE_ENV=production: this is a dev seed');
-  }
   const { DATABASE_URL } = z
     .object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) })
     .parse(process.env);
+  const url = new URL(DATABASE_URL);
+  const refusal = seedGuard(process.env, {
+    host: url.hostname,
+    port: url.port || 5432,
+    database: url.pathname.slice(1),
+  });
+  if (refusal) throw new Error(refusal);
   const sql = postgres(DATABASE_URL, { max: 1, connect_timeout: 15, onnotice: () => {} });
   const out = (/** @type {string} */ line) => process.stdout.write(`${line}\n`);
   try {

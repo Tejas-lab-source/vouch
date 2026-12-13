@@ -105,8 +105,20 @@ Common tasks:
 
 `pnpm --filter @vouch/api clubs:seed` adds JIIT Noida (if missing), twelve fake students at
 Sector 62, eight clubs (seven active with a team, one unclaimed: "Quiz Club (dev)"), posts and
-followers (four with the bell on). `clubs:unseed` removes every seed row again. It refuses
-`NODE_ENV=production`. A JIIT college that already existed is left in place.
+followers (four with the bell on). `clubs:unseed` removes every seed row again. A JIIT college
+that already existed is left in place.
+
+Guard (`seedGuard`, tested in `test/scripts/clubs-seed-guard.test.js`): both commands, and the
+exported add and remove functions, refuse to run when `NODE_ENV=production`, when the database
+is the one in `PRODUCTION_DATABASE_URL` (if set), or when its host is not local or private
+(localhost, Docker networks, Compose service names). `CLUBS_SEED_ALLOW_HOST` trusts one more
+development host; it never overrides the two production checks.
+
+## Known issues
+
+- No cover image upload for club pages yet (the cover stays empty), and no logo upload in the
+  staff "Create club" form (the club admin adds the logo after claiming).
+- The post "Save" button still uses the bell icon from Phase 15B.
 
 ## Rollback
 

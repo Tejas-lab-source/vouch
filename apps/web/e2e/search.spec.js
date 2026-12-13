@@ -65,7 +65,7 @@ test('onboarding asks who can find you; search by name + college + year, like, l
 
   // Name + college + year.
   await a.page.getByRole('button', { name: 'Filters' }).click();
-  await a.page.getByLabel('College').selectOption({ index: 1 });
+  await a.page.getByLabel('College', { exact: true }).selectOption({ index: 1 });
   await a.page.getByLabel('Graduation year').selectOption('2030');
   await searchName(a.page, 'Qadir');
   const card = a.page.getByRole('listitem').filter({ hasText: 'Qadir' }).first();
