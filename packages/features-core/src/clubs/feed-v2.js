@@ -11,7 +11,7 @@ import {
   unsavePost,
 } from '@vouch/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFlags, useServices } from '../react.jsx';
 import { clubKeys, patchPost } from './index.js';
 
@@ -62,24 +62,76 @@ export function feedTabs(on) {
 }
 
 /**
+ * Keeps the Events tab once club events have been seen. Without this, switching to Events (with
+ * `events.v1` off) emptied the list while it loaded, the tab disappeared and the page bounced
+ * back to For You.
+ * @param {{ gossip: boolean, events: boolean, hasClubEvents?: boolean }} on
+ * @returns {FeedTab[]}
+ */
+export function useFeedTabs(on) {
+  const [sawClubEvents, setSawClubEvents] = useState(false);
+  useEffect(() => {
+    if (on.hasClubEvents) setSawClubEvents(true);
+  }, [on.hasClubEvents]);
+  const hasClubEvents = Boolean(on.hasClubEvents) || sawClubEvents;
+  return useMemo(
+    () => feedTabs({ gossip: on.gossip, events: on.events, hasClubEvents }),
+    [on.gossip, on.events, hasClubEvents],
+  );
+}
+
+/** The first page size of every tab. */
+const FEED_PAGE_SIZE = 15;
+
+/**
+ * @param {import('@vouch/api-client').ApiClient} client @param {FeedTab} tab @param {number} pageSize
+ * @returns {(ctx: { pageParam: string | undefined, signal: AbortSignal }) => Promise<any>}
+ */
+const feedPage =
+  (client, tab, pageSize) =>
+  ({ pageParam, signal }) =>
+    getFeedV2(client, {
+      query: /** @type {any} */ ({
+        tab,
+        limit: pageSize,
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
+      signal,
+    });
+
+/**
+ * Loads the first page of the other tabs once the current one has loaded, so switching tabs
+ * shows content at once instead of a skeleton.
+ * @param {FeedTab[]} tabs @param {boolean} ready
+ */
+export function usePrefetchFeedTabs(tabs, ready) {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  const key = tabs.join(',');
+  useEffect(() => {
+    if (!ready) return;
+    for (const tab of /** @type {FeedTab[]} */ (key.split(','))) {
+      void queryClient.prefetchInfiniteQuery({
+        queryKey: feedV2Keys.list(tab),
+        initialPageParam: /** @type {string | undefined} */ (undefined),
+        queryFn: feedPage(client, tab, FEED_PAGE_SIZE),
+        staleTime: 30_000,
+      });
+    }
+  }, [client, queryClient, key, ready]);
+}
+
+/**
  * One tab of the unified feed, as an infinite list.
  * @param {FeedTab} tab @param {{ pageSize?: number, enabled?: boolean }} [options]
  */
 export function useFeedV2(tab, options = {}) {
   const { client } = useServices();
-  const { pageSize = 15, enabled = true } = options;
+  const { pageSize = FEED_PAGE_SIZE, enabled = true } = options;
   const query = useInfiniteQuery({
     queryKey: feedV2Keys.list(tab),
     initialPageParam: /** @type {string | undefined} */ (undefined),
-    queryFn: ({ pageParam, signal }) =>
-      getFeedV2(client, {
-        query: /** @type {any} */ ({
-          tab,
-          limit: pageSize,
-          ...(pageParam ? { cursor: pageParam } : {}),
-        }),
-        signal,
-      }),
+    queryFn: feedPage(client, tab, pageSize),
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     staleTime: 30_000,
     enabled,

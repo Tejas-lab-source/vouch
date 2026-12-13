@@ -5,6 +5,7 @@ import {
   feedTabs,
   patchPostIn,
   setFollowingIn,
+  useFeedTabs,
   useFeedV2,
   useFollowClub,
   useLikePost,
@@ -50,6 +51,20 @@ const item = (n, over = {}) => ({
 });
 
 describe('feed v2 helpers (Phase 25)', () => {
+  it('keeps the Events tab while the Events list loads (no bounce back to For You)', () => {
+    const { result, rerender } = renderHook(
+      (/** @type {{ has: boolean }} */ p) =>
+        useFeedTabs({ gossip: false, events: false, hasClubEvents: p.has }),
+      { initialProps: { has: true } },
+    );
+    expect(result.current).toContain('events');
+    const before = result.current;
+    // Switching to Events empties the visible list while it loads.
+    rerender({ has: false });
+    expect(result.current).toContain('events');
+    expect(result.current).toBe(before);
+  });
+
   it('tabs: Gossip only with gossip.v1; Events with events.v1 or club events', () => {
     expect(feedTabs({ gossip: false, events: false })).toEqual(['for_you', 'clubs']);
     expect(feedTabs({ gossip: true, events: false, hasClubEvents: true })).toEqual([

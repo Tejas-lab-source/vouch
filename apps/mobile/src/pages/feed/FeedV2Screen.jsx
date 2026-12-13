@@ -1,12 +1,13 @@
 // @ts-check
 import {
-  feedTabs,
   useFeedHighlights,
   useFeedV2,
   useFlags,
   useGossipEnabled,
   useMyProfile,
   useNewPostsCheck,
+  usePrefetchFeedTabs,
+  useFeedTabs,
 } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
 import {
@@ -128,7 +129,12 @@ export function FeedV2Screen() {
   const hasClubEvents =
     feed.items.some((i) => i.type === 'club_event') ||
     (highlights.data?.happeningToday ?? []).some((/** @type {any} */ i) => i.type === 'club_event');
-  const tabs = feedTabs({ gossip: gossipOn, events: flags['events.v1'] === true, hasClubEvents });
+  const tabs = useFeedTabs({
+    gossip: gossipOn,
+    events: flags['events.v1'] === true,
+    hasClubEvents,
+  });
+  usePrefetchFeedTabs(tabs, feed.isSuccess);
   useEffect(() => {
     if (!tabs.includes(tab)) setTab('for_you');
   }, [tabs, tab]);
@@ -176,7 +182,10 @@ export function FeedV2Screen() {
       <FeedTabs
         label={t('newFeed.tabs.label')}
         value={tab}
-        onChange={(id) => setTab(/** @type {any} */ (id))}
+        onChange={(id) => {
+          list.current?.scrollToOffset({ offset: 0, animated: false });
+          setTab(/** @type {any} */ (id));
+        }}
         tabs={tabs.map((id) => ({
           id,
           label: tx(`newFeed.tab.${id === 'for_you' ? 'forYou' : id}`),

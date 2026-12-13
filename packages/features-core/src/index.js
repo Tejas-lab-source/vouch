@@ -76,12 +76,14 @@ export {
   feedV2Keys,
   setFollowingIn,
   useFeedHighlights,
+  useFeedTabs,
   useFeedV2,
   useFeedV2Enabled,
   useFollowClub,
   useFollowedClubs,
   useLikePost,
   useNewPostsCheck,
+  usePrefetchFeedTabs,
   useSavePost,
 } from './clubs/feed-v2.js';
 export {
