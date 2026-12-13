@@ -30758,6 +30758,13 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 50
+            },
+            "campus": {
+              "description": "Phase 26 (College Hub): posts from my campus, plus those with no campus.",
+              "type": "string",
+              "enum": [
+                "mine"
+              ]
             }
           },
           "additionalProperties": false
@@ -36883,6 +36890,10 @@
               "type": "string"
             },
             "myCollegeOnly": {
+              "type": "string"
+            },
+            "myCampusOnly": {
+              "description": "Phase 26 (College Hub): events of my college at my campus, plus college-wide ones.",
               "type": "string"
             }
           },

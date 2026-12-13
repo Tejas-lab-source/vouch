@@ -27,6 +27,25 @@ export const COLLEGE_HUB_FLAG = 'college_hub.v1';
 export const CLUBS_FLAG = 'clubs.v1';
 export const MY_CAMPUS_KEY = /** @type {const} */ (['vouch', 'my-campus']);
 
+/** The College Hub's tabs, in order, each shown only while its feature's flag is on. */
+export const HUB_TABS = Object.freeze([
+  { id: 'clubs', flag: 'clubs.v1', labelKey: 'college.hub.tabs.clubs' },
+  { id: 'events', flag: 'events.v1', labelKey: 'college.hub.tabs.events' },
+  { id: 'gossip', flag: 'gossip.v1', labelKey: 'college.hub.tabs.gossip' },
+  { id: 'people', flag: 'search.v1', labelKey: 'college.hub.tabs.people' },
+]);
+
+/**
+ * The Hub tabs to show for these flags (none while `college_hub.v1` is off).
+ * @param {Record<string, boolean> | undefined} flags
+ * @returns {typeof HUB_TABS[number][]}
+ */
+export function visibleHubTabs(flags) {
+  const on = new Map(Object.entries(flags ?? {}));
+  if (on.get('college_hub.v1') !== true) return [];
+  return HUB_TABS.filter((tab) => on.get(tab.flag) === true);
+}
+
 /** Whether the College Hub is on for me. */
 export function useCollegeHubEnabled() {
   return useFlags()['college_hub.v1'] === true;

@@ -34,6 +34,7 @@ import {
   PromptsForm,
   RelationshipStyleForm,
 } from '../../features/profile-v2/forms.jsx';
+import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
 
 /** @type {Map<string, import('@vouch/i18n').MessageKey>} */
 const STATUS = new Map([
@@ -64,6 +65,7 @@ export function ProfileScreen() {
       <ScreenshotWarning {...screenshot} />
       <ScreenHeader
         title={t('profile.title')}
+        below={<CollegeChip />}
         right={
           <IconButton
             icon={Settings}

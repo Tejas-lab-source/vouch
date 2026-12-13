@@ -16,6 +16,7 @@ import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 import { FeedV2Screen } from './FeedV2Screen.jsx';
+import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
 
 /** The Feed tab: the Phase 25 redesign while feed.v2 is on, else the Phase 15B feed. */
 export function FeedScreen() {
@@ -91,6 +92,7 @@ function ClassicFeed() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={t('feed.title')}
+        below={<CollegeChip />}
         right={
           <Button
             compact

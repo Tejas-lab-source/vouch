@@ -43034,6 +43034,18 @@
             }
           },
           {
+            "name": "campus",
+            "in": "query",
+            "required": false,
+            "description": "Phase 26 (College Hub): posts from my campus, plus those with no campus.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine"
+              ]
+            }
+          },
+          {
             "name": "x-app-version",
             "in": "header",
             "required": true,
@@ -52790,6 +52802,15 @@
             "name": "myCollegeOnly",
             "in": "query",
             "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "myCampusOnly",
+            "in": "query",
+            "required": false,
+            "description": "Phase 26 (College Hub): events of my college at my campus, plus college-wide ones.",
             "schema": {
               "type": "string"
             }

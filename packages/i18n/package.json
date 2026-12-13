@@ -23,7 +23,8 @@
     "./admin": "./src/strings/admin.js",
     "./all": "./src/strings/all.js",
     "./all-english": "./src/all.js",
-    "./feed": "./src/strings/feed.js"
+    "./feed": "./src/strings/feed.js",
+    "./college": "./src/strings/college.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

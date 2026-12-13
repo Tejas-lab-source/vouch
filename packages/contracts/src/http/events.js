@@ -350,6 +350,12 @@ export const listEvents = defineEndpoint({
     cost: z.enum(['free', 'paid']).optional(),
     womenOnly: z.stringbool().optional(),
     myCollegeOnly: z.stringbool().optional(),
+    myCampusOnly: z
+      .stringbool()
+      .optional()
+      .describe(
+        'Phase 26 (College Hub): events of my college at my campus, plus college-wide ones.',
+      ),
   }),
   response: { status: 200, schema: page(EventCard) },
   errors: ['FEATURE_DISABLED'],

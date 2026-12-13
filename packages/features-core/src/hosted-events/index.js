@@ -323,7 +323,7 @@ export function useApplyAsHost() {
 
 /**
  * Upcoming events for the tab, with filters.
- * @param {{ section?: string, category?: string, date?: string, city?: string, localityId?: string, cost?: 'free' | 'paid', womenOnly?: boolean, myCollegeOnly?: boolean }} filters
+ * @param {{ section?: string, category?: string, date?: string, city?: string, localityId?: string, cost?: 'free' | 'paid', womenOnly?: boolean, myCollegeOnly?: boolean, myCampusOnly?: boolean }} filters
  * @param {{ enabled?: boolean }} [options]
  */
 export function useEventList(filters, { enabled = true } = {}) {

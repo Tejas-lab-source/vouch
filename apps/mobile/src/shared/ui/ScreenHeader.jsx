@@ -6,13 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 /**
  * The top of a tab screen: the status-bar inset with a string of fairy lights (the landing
  * page's campus at night), then the wordmark or a title, and an optional action on the right
- * (for example Settings).
- * @param {{ title?: string, brand?: boolean, right?: import('react').ReactNode }} props
+ * (for example Settings). `below` sits under that row (Phase 26: the "Your College" chip).
+ * @param {{ title?: string, brand?: boolean, right?: import('react').ReactNode, below?: import('react').ReactNode }} props
  */
-export function ScreenHeader({ title, brand = false, right = null }) {
+export function ScreenHeader({ title, brand = false, right = null, below = null }) {
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
-  return (
+  const row = (
     <View
       style={{
         flexDirection: 'row',
@@ -33,6 +33,13 @@ export function ScreenHeader({ title, brand = false, right = null }) {
       </View>
       {brand ? <Wordmark height={22} /> : <Text variant="h1">{title}</Text>}
       {right}
+    </View>
+  );
+  if (!below) return row;
+  return (
+    <View>
+      {row}
+      <View style={{ paddingHorizontal: space[4], paddingBottom: space[2] }}>{below}</View>
     </View>
   );
 }

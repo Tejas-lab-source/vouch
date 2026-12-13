@@ -11,6 +11,7 @@ import {
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton } from '@vouch/ui-web';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { DiscoverabilityChoice } from '../../features/search/DiscoverabilityChoice.jsx';
 import { SearchForm } from '../../features/search/SearchForm.jsx';
 import { SearchResults } from '../../widgets/search/SearchResults.jsx';
@@ -27,6 +28,9 @@ export function SearchPage() {
   const filters = useSearchFilters({ enabled: ready });
   const catalog = useProfileCatalog();
   const search = useSearchPeople();
+  // Phase 26: the College Hub's People tab opens Search preset to the student's college.
+  const [params] = useSearchParams();
+  const presetCollege = params.get('college') ?? undefined;
   const [last, setLast] = useState(
     /** @type {import('@vouch/features-core').SearchForm | null} */ (null),
   );
@@ -88,6 +92,7 @@ export function SearchPage() {
       <h1 className="w-title">{t('search.title')}</h1>
       <p className="w-muted">{t('search.intro')}</p>
       <SearchForm
+        initial={presetCollege ? { collegeId: presetCollege } : undefined}
         filters={filters.data}
         catalog={catalog.data}
         busy={search.isPending && pages.length === 0}

@@ -311,6 +311,7 @@ export function makeEvents(deps, common) {
         id: input.eventId,
         hostId: user.id,
         collegeId: user.collegeId,
+        campusId: /** @type {any} */ (user).campusId ?? null,
         category: category.key,
         tier: category.tier,
         title: e.title,
@@ -577,7 +578,9 @@ export function makeEvents(deps, common) {
             category: q.category,
             cost: q.cost,
             womenOk: woman,
-            myCollegeOnly: Boolean(q.myCollegeOnly),
+            myCollegeOnly: Boolean(q.myCollegeOnly || q.myCampusOnly),
+            // Phase 26: the College Hub's campus view (no campus yet: the whole college).
+            campusId: q.myCampusOnly ? (/** @type {any} */ (user).campusId ?? null) : null,
             from,
             to,
             limit: limit * 2,

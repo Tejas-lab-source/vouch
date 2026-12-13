@@ -13,7 +13,8 @@ import { hiCore } from './hi-core.js';
  *   & typeof import('./en-events.js').enEvents
  *   & typeof import('./en-games.js').enGames
  *   & typeof import('./en-admin.js').enAdmin
- *   & typeof import('./en-feed.js').enFeed)} MessageKey
+ *   & typeof import('./en-feed.js').enFeed
+ *   & typeof import('./en-college.js').enCollege)} MessageKey
  */
 
 /**

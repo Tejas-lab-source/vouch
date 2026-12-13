@@ -20,6 +20,7 @@ import {
 import { useSyncExternalStore } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { CampusGate } from '../../features/campus/CampusGate.jsx';
+import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
 import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
@@ -53,6 +54,7 @@ export function AppShell() {
         <NavLink to="/" className="w-header__brand">
           <Wordmark height={22} />
         </NavLink>
+        <CollegeChip />
         <span className="w-header__actions">
           <NavLink
             to="/settings"

@@ -54,7 +54,11 @@ export const GOSSIP_REPORT_REASONS = /** @type {const} */ ([
 
 export const gossipKeys = Object.freeze({
   all: /** @type {const} */ (['vouch', 'gossip']),
-  list: () => /** @type {const} */ (['vouch', 'gossip', 'list']),
+  /** Phase 26: `campus` = 'mine' for the College Hub (a sub-key, so list invalidations reach it). */
+  list: (/** @type {'mine' | undefined} */ campus = undefined) =>
+    campus
+      ? /** @type {const} */ (['vouch', 'gossip', 'list', campus])
+      : /** @type {const} */ (['vouch', 'gossip', 'list']),
   mine: () => /** @type {const} */ (['vouch', 'gossip', 'mine']),
   nicknames: () => /** @type {const} */ (['vouch', 'gossip', 'nicknames']),
   settings: () => /** @type {const} */ (['vouch', 'gossip', 'settings']),
@@ -191,15 +195,23 @@ export function useGossipConsent() {
   return { give, withdraw };
 }
 
-/** The live posts of my college, newest first, as an infinite list. */
-export function useGossipPosts({ enabled = true } = {}) {
+/**
+ * The live posts of my college, newest first, as an infinite list. Phase 26: `campus: 'mine'`
+ * keeps my campus's posts and those with no campus (College Hub).
+ * @param {{ enabled?: boolean, campus?: 'mine' }} [options]
+ */
+export function useGossipPosts({ enabled = true, campus = undefined } = {}) {
   const { client } = useServices();
   const query = useInfiniteQuery({
-    queryKey: gossipKeys.list(),
+    queryKey: gossipKeys.list(campus),
     initialPageParam: /** @type {string | undefined} */ (undefined),
     queryFn: ({ pageParam, signal }) =>
       listGossip(client, {
-        query: /** @type {any} */ ({ limit: 20, ...(pageParam ? { cursor: pageParam } : {}) }),
+        query: /** @type {any} */ ({
+          limit: 20,
+          ...(campus ? { campus } : {}),
+          ...(pageParam ? { cursor: pageParam } : {}),
+        }),
         signal,
       }),
     getNextPageParam: (last) => last.nextCursor ?? undefined,

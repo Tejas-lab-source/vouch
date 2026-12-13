@@ -311,8 +311,12 @@ export const eventsFixtures = {
     invalid: [{}],
   },
   'listEvents.query': {
-    valid: [{}, { section: 'today', category: 'chai_meetup', cost: 'free', womenOnly: 'true' }],
-    invalid: [{ section: 'never' }, { cost: 'cheap' }],
+    valid: [
+      {},
+      { section: 'today', category: 'chai_meetup', cost: 'free', womenOnly: 'true' },
+      { myCampusOnly: 'true' },
+    ],
+    invalid: [{ section: 'never' }, { cost: 'cheap' }, { myCampusOnly: 'maybe' }],
   },
   'listEvents.response': pageOf(CARD, { ...CARD, tier: 'x' }),
   'listMyEvents.query': {

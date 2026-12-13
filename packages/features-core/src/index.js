@@ -45,12 +45,14 @@ export {
 export {
   CLUBS_FLAG,
   COLLEGE_HUB_FLAG,
+  HUB_TABS,
   MY_CAMPUS_KEY,
   useCancelCampusChange,
   useCollegeHubEnabled,
   useMyCampus,
   useRequestCampusChange,
   useSetCampus,
+  visibleHubTabs,
 } from './college/index.js';
 export {
   CLUB_CATEGORIES,

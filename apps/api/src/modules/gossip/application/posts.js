@@ -51,7 +51,9 @@ export function makeGossip(deps) {
     );
     if (!on) throw new ServiceError('FEATURE_DISABLED');
     if (await safety.isBanned(user.id)) throw new ServiceError('FORBIDDEN');
-    return /** @type {{ id: string, collegeId: string, createdAt: Date }} */ (user);
+    return /** @type {{ id: string, collegeId: string, campusId?: string | null, createdAt: Date }} */ (
+      user
+    );
   }
 
   /**
@@ -148,7 +150,7 @@ export function makeGossip(deps) {
 
   const listGossip = useCase(
     'gossip.list',
-    /** @param {{ cursor?: string, limit: number }} input */
+    /** @param {{ cursor?: string, limit: number, campus?: 'mine' }} input */
     async (input, ctx) => {
       const user = await gate(ctx);
       await refuseIfRestricted(user.id);
@@ -159,6 +161,8 @@ export function makeGossip(deps) {
         const rows = await withoutBlocked(
           await stores.posts.feed({
             collegeId: user.collegeId,
+            // Phase 26: the College Hub's campus view (no campus yet: the whole college).
+            campusId: input.campus === 'mine' ? (user.campusId ?? null) : null,
             viewerId: user.id,
             now,
             cursorAt: cursor?.at ?? null,
@@ -398,6 +402,7 @@ export function makeGossip(deps) {
         const row = {
           id: input.postId,
           collegeId: user.collegeId,
+          campusId: user.campusId ?? null,
           authorId: user.id,
           nickname: input.nickname,
           body,

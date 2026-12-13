@@ -29,6 +29,7 @@ import {
   GossipPage,
   RadarPage,
   EventsPage,
+  CollegeHubPage,
   SearchPage,
   PostPage,
   SavedPage,
@@ -219,6 +220,8 @@ export function createRouter(services) {
                 ...(tabs.some((tab) => tab.id === 'events')
                   ? []
                   : [{ path: '/events', element: <EventsPage /> }]),
+                // Phase 26: the College Hub (says "not available" while college_hub.v1 is off).
+                { path: '/college', element: <CollegeHubPage /> },
                 { path: '/feed/saved', element: <SavedPage /> },
                 { path: '/feed/posts/:postId', element: <PostPage /> },
                 { path: '/clubs/:clubId', element: <ClubPage /> },

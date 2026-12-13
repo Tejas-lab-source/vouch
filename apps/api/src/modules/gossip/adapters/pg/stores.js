@@ -22,10 +22,10 @@ export function createGossipStores(tx) {
     posts: {
       /** @param {any} p */
       insert: async (p) => {
-        await tx`INSERT INTO gossip.posts (id, college_id, author_id, nickname, body, status,
-            category, detail, urgent, layer1_ok, layer1b_ok, checked_version, legal_hold,
+        await tx`INSERT INTO gossip.posts (id, college_id, campus_id, author_id, nickname, body,
+            status, category, detail, urgent, layer1_ok, layer1b_ok, checked_version, legal_hold,
             created_at, decided_at, purge_after)
-          VALUES (${p.id}, ${p.collegeId}, ${p.authorId}, ${p.nickname}, ${p.body}, ${p.status},
+          VALUES (${p.id}, ${p.collegeId}, ${p.campusId ?? null}, ${p.authorId}, ${p.nickname}, ${p.body}, ${p.status},
             ${p.category ?? null}, ${p.detail ?? null}, ${p.urgent ?? false}, ${p.layer1Ok},
             ${p.layer1bOk}, ${p.checkedVersion ?? null}, ${p.legalHold ?? false}, ${p.createdAt},
             ${p.decidedAt ?? null}, ${p.purgeAfter ?? null})`;
@@ -155,13 +155,16 @@ export function createGossipStores(tx) {
       /**
        * Live posts of a college for the Gossip tab, newest first. The author id stays in the
        * row only so the caller can drop blocked authors; it never leaves the module.
-       * @param {{ collegeId: string, viewerId: string, now: Date, cursorAt: string | null, cursorId: string | null, limit: number }} q
+       * Phase 26: `campusId` keeps posts of that campus and those without one (College Hub).
+       * @param {{ collegeId: string, campusId?: string | null, viewerId: string, now: Date, cursorAt: string | null, cursorId: string | null, limit: number }} q
        */
       feed: async (q) =>
         rowsOf(
           await tx`SELECT p.id, p.author_id, p.nickname, p.body, p.live_at
             FROM gossip.posts p
             WHERE p.college_id = ${q.collegeId} AND p.status = 'live' AND NOT p.hidden
+              AND (${q.campusId ?? null}::uuid IS NULL OR p.campus_id IS NULL
+                OR p.campus_id = ${q.campusId ?? null}::uuid)
               AND p.expires_at > ${q.now}
               AND NOT EXISTS (SELECT 1 FROM gossip.reports r
                 WHERE r.post_id = p.id AND r.reporter_id = ${q.viewerId})

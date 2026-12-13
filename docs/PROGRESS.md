@@ -969,3 +969,14 @@ stage, one PR at the end (not merged), flags `college_hub.v1` and `clubs.v1` off
 on in dev/test; stop and ask on contradictions. Renumbered Phase 26 by the owner, who also
 approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT.md`. Branch
 `feature/phase-26-college-clubs` from `516afee`.
+
+- Stage 26A committed (`a6c9a92`). Owner (2026-12-13): approved the four recommended choices and
+  "Approved: Phase 25 complete"; adjusted 26B–26F (no new club tables, roles on `clubs.grants`,
+  full integration + e2e before the PR). Details and the migration-timestamp check:
+  `docs/audits/PHASE_26_AUDIT.md` section 5.
+- Stage 26B: header chip "🎓 Your College → <label>" (web header; mobile Feed and Profile headers)
+  and the College Hub (`/college`, web and mobile) with Clubs, Events, Gossip and People tabs,
+  each shown only while its flag is on. No campus yet → every tab shows the campus picker. New
+  gossip posts and events store the author's `campus_id`; `GET /v1/gossip?campus=mine` and
+  `GET /v1/events?myCampusOnly=true` keep my campus plus rows with no campus; the campus is never
+  sent back. People opens Search preset to my college (no campus filter, decision O7).

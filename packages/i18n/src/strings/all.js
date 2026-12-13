@@ -6,6 +6,7 @@ import './events.js';
 import './games.js';
 import './admin.js';
 import './feed.js';
+import './college.js';
 
 /**
  * Registers every feature catalog at once: apps without a bundle budget (mobile) and test

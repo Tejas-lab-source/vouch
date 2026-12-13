@@ -1469,7 +1469,10 @@ export const httpFixtures = {
     valid: [{ radarConsent: false }],
     invalid: [{ radarConsent: true }],
   },
-  'listGossip.query': { valid: [{}, { limit: 10 }], invalid: [{ limit: 0 }, { scope: 'all' }] },
+  'listGossip.query': {
+    valid: [{}, { limit: 10 }, { campus: 'mine' }],
+    invalid: [{ limit: 0 }, { scope: 'all' }, { campus: 'other' }],
+  },
   'listGossip.response': {
     valid: [{ items: [GOSSIP_POST], nextCursor: null }],
     invalid: [
@@ -1497,7 +1500,10 @@ export const httpFixtures = {
   },
   'deleteGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
   'deleteGossipPost.response': { valid: [{ deleted: true }], invalid: [{ deleted: false }] },
-  'listMyGossipPosts.query': { valid: [{}, { limit: 5 }], invalid: [{ limit: 99 }] },
+  'listMyGossipPosts.query': {
+    valid: [{}, { limit: 5 }],
+    invalid: [{ limit: 99 }, { campus: 'mine' }],
+  },
   'listMyGossipPosts.response': {
     valid: [{ items: [MY_GOSSIP_POST], nextCursor: null }],
     invalid: [{ items: [{ ...MY_GOSSIP_POST, status: 'maybe' }], nextCursor: null }],

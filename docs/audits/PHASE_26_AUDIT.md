@@ -71,14 +71,29 @@ active, created_at` and the view `platform.colleges_v`; `platform.campus_cluster
 | Campus of single-campus colleges           | —                                     | every college gets one default campus (named after its city); users there get it automatically            |
 | JIIT seed                                  | data file only                        | migration adds Sector 62 / Sector 128 only if a college with `mail.jiit.ac.in` exists; dev seed adds JIIT |
 | Club, slug per campus, faculty, recruiting | `clubs.clubs` without these           | add columns (nullable / defaults); slug backfilled from name                                              |
-| ClubMember admin/editor                    | `grants` (heads, expiring)            | `clubs.members`; each live grant becomes an admin member                                                  |
+| ClubMember admin/editor                    | `grants` (heads, expiring)            | superseded (owner, after 26A): `role` + `title` columns on `clubs.grants`; no new table, no migration     |
 | ClubFollow with `notify`                   | `clubs.follows`                       | add `notify` column                                                                                       |
 | ClubPost `post`/`announcement`, pinned     | `clubs.posts` + `pins`                | reuse; no copy                                                                                            |
 | ClubClaim / ClubHandover                   | `access_requests` is close to a claim | new `claims`, `handovers` tables                                                                          |
 | Categories enum                            | different list                        | new list; old value kept in `legacy_category` so the migration is reversible                              |
 | follower_count / post_count                | computed                              | counters updated in the same transaction + daily reconcile                                                |
 
-## 5. Questions for the owner (asked before stage 26A)
+## 5. Owner adjustments after stage 26A (2026-12-13)
+
+- 26B as specified; when the student's campus is not set, every Hub tab shows the campus picker.
+- 26C/26D: **no new club, post or follow tables and no 15B migration.** Only add what is missing:
+  `campus_id`, `status` (unclaimed, active, suspended), `recruiting`, `how_to_join`,
+  `founded_year`, a cover image, `faculty_name` / `faculty_dept` / `faculty_verified`, counters
+  if absent, and a member role model (admin or editor, plus a title) on `clubs.grants`. Reuse the
+  existing pins, likes, saves and follows. Following: same campus and verified only.
+- 26E as specified; 26F as specified plus the full integration suite and the web e2e before the PR.
+- Night theme everywhere; `#D62828` is never used.
+- Migration timestamps: the repo numbers migrations as the next date after the latest one, not
+  the real creation date (files committed on 2026-12-12 are dated 25–27 Dec), and the runner uses
+  `checkOrder`. Moving the 26A files to 20261213 would put them before migrations already applied
+  in production and stop deploys, so they keep 20261229; later Phase 26 files follow them.
+
+## 6. Questions for the owner (asked before stage 26A)
 
 See the conversation of 2026-12-13; answers are recorded in `docs/PROGRESS.md`.
 

@@ -12,6 +12,7 @@ const STRINGS = {
   search: () => import('@vouch/i18n/search'),
   events: () => import('@vouch/i18n/events'),
   games: () => import('@vouch/i18n/games'),
+  college: () => import('@vouch/i18n/college'),
 };
 
 /**
@@ -179,6 +180,12 @@ export const SearchPage = page(
 export const EventsPage = page(
   withStrings(['events'], () => import('../pages/events/EventsPage.jsx')),
   'EventsPage',
+);
+
+// Phase 26: the College Hub (its own chunk; it embeds the events and gossip lists).
+export const CollegeHubPage = page(
+  withStrings(['college', 'events', 'gossip'], () => import('../pages/college/CollegeHubPage.jsx')),
+  'CollegeHubPage',
 );
 
 // Feature parts outside their own pages (settings rows, chat games): lazy too, so the first

@@ -376,12 +376,12 @@ export function createEventsStores(tx) {
     events: {
       /** @param {any} e */
       insert: async (e) => {
-        await tx`INSERT INTO events.events (id, host_id, college_id, category, tier, title,
+        await tx`INSERT INTO events.events (id, host_id, college_id, campus_id, category, tier, title,
             description, rules, starts_at, ends_at, venue_type, locality_id, area, city,
             public_address, address_sealed, capacity, cost_kind, cost_amount, alcohol, min_age,
             women_only, audience, auto_approve, cover_upload_id, cover_key400, cover_key1080,
             cover_meta, after_cover, status, review_note, approved_by, created_at, updated_at)
-          VALUES (${e.id}, ${e.hostId}, ${e.collegeId}, ${e.category}, ${e.tier}, ${e.title},
+          VALUES (${e.id}, ${e.hostId}, ${e.collegeId}, ${e.campusId ?? null}, ${e.category}, ${e.tier}, ${e.title},
             ${e.description}, ${e.rules}, ${e.startsAt}, ${e.endsAt}, ${e.venueType},
             ${e.localityId}, ${e.area}, ${e.city}, ${e.publicAddress}, ${e.addressSealed},
             ${e.capacity}, ${e.costKind}, ${e.costAmount}, ${e.alcohol}, ${e.minAge},
@@ -472,7 +472,7 @@ export function createEventsStores(tx) {
       },
       /**
        * Live, upcoming events for a viewer (list). No address column is selected.
-       * @param {{ now: Date, tiers: string[], collegeId: string, city?: string, localityId?: string, category?: string, cost?: 'free' | 'paid', womenOk: boolean, myCollegeOnly: boolean, from?: Date, to?: Date, limit: number, after?: { startsAt: Date, id: string } }} q
+       * @param {{ now: Date, tiers: string[], collegeId: string, city?: string, localityId?: string, category?: string, cost?: 'free' | 'paid', womenOk: boolean, myCollegeOnly: boolean, campusId?: string | null, from?: Date, to?: Date, limit: number, after?: { startsAt: Date, id: string } }} q
        */
       listLive: async (q) =>
         rowsOf(
@@ -480,6 +480,8 @@ export function createEventsStores(tx) {
             WHERE e.status = 'live' AND e.ends_at > ${q.now} AND e.tier = ANY(${q.tiers})
               AND (e.audience = 'all' OR e.college_id = ${q.collegeId})
               AND (NOT ${q.myCollegeOnly} OR e.college_id = ${q.collegeId})
+              AND (${q.campusId ?? null}::uuid IS NULL OR (e.college_id = ${q.collegeId}
+                AND (e.campus_id IS NULL OR e.campus_id = ${q.campusId ?? null}::uuid)))
               AND (${q.city ?? null}::text IS NULL OR e.city = ${q.city ?? null})
               AND (${q.localityId ?? null}::uuid IS NULL OR e.locality_id = ${q.localityId ?? null})
               AND (${q.category ?? null}::text IS NULL OR e.category = ${q.category ?? null})
