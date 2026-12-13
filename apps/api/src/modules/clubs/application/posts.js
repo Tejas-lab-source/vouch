@@ -1,7 +1,7 @@
 // @ts-check
 import { clubPostModerated, ServiceError } from '@vouch/contracts';
 import { recordAudit } from '../../../platform/uow.js';
-import { postStatusAfterChecks, VOUCH_CLUB_ID } from '../domain/rules.js';
+import { memberRights, postStatusAfterChecks, VOUCH_CLUB_ID } from '../domain/rules.js';
 import { checkFeedLink, checkFeedText } from '../domain/text.js';
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -111,6 +111,7 @@ export function makePosts(deps, common) {
       publishedAt: post.publishedAt?.toISOString() ?? null,
       editedAt: post.editedAt?.toISOString() ?? null,
       interestCount: post.interestCount ?? 0,
+      ...(c.viewerOf.clubsV1 ? { announcement: Boolean(post.announcement) } : {}),
     };
   }
 
@@ -335,7 +336,7 @@ export function makePosts(deps, common) {
     ]);
     if (!visible(club) || club.id === VOUCH_CLUB_ID) throw new ServiceError('NOT_FOUND');
     if (!grant) throw new ServiceError('CLUB_ACCESS_REQUIRED');
-    return { me, club };
+    return { me, club, grant };
   }
 
   /** @param {any} ctx */
@@ -362,10 +363,12 @@ export function makePosts(deps, common) {
 
   const createClubPost = useCase(
     'clubs.createClubPost',
-    /** @param {{ id: string, kind: 'event' | 'update', body: string, imageUploadIds: string[], event?: any, audience: 'all' | 'college' }} input */
+    /** @param {{ id: string, kind: 'event' | 'update', body: string, imageUploadIds: string[], event?: any, audience: 'all' | 'college', announcement?: boolean }} input */
     async (input, ctx) => {
       await limitWrites(ctx);
       const { me, club } = await poster(ctx, input.id);
+      // Phase 26: an announcement-style update (clubs.v1 only).
+      const announcement = Boolean(input.announcement) && input.kind === 'update' && me.clubsV1;
       const text = checkText(input);
       const uploads = await checkUploads(input.imageUploadIds, me.id);
       const at = clock.now();
@@ -398,6 +401,7 @@ export function makePosts(deps, common) {
           ...eventColumns(input.event),
           registrationUrl: text.registrationUrl,
           audience: input.audience,
+          announcement,
           status,
           reviewReasons: reasons,
           publishedAt: status === 'published' ? at : null,
@@ -424,9 +428,13 @@ export function makePosts(deps, common) {
 
   /** A post of this club that a poster may change. @param {any} input @param {any} ctx */
   async function postOfClub(input, ctx) {
-    const { me, club } = await poster(ctx, input.id);
+    const { me, club, grant } = await poster(ctx, input.id);
     const post = await read((/** @type {any} */ stores) => stores.posts.find(input.postId));
     if (!post || post.clubId !== club.id || post.deletedAt) throw new ServiceError('NOT_FOUND');
+    // Phase 26 (clubs.v1): an editor changes only their own posts; a club admin any of the club's.
+    if (me.clubsV1 && !memberRights(grant.role).deleteAnyPost && post.authorUserId !== me.id) {
+      throw new ServiceError('FORBIDDEN', { details: { reason: 'not_your_post' } });
+    }
     return { me, club, post };
   }
 
@@ -1004,6 +1012,8 @@ export function makePosts(deps, common) {
     await stores.likes.erase(userId);
     await stores.saves.erase(userId);
     await stores.follows.erase(userId);
+    // Phase 26: member invites made or used by the account.
+    await stores.invites.erase(userId);
   }
 
   /** Everything a user wrote as a poster, with each version (lawful requests, `clubs` scope). @param {string} userId */

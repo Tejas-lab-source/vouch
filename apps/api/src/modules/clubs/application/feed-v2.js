@@ -100,7 +100,14 @@ export function makeFeedV2(deps, common, feed) {
       .map((/** @type {any} */ row) => ({
         item: row,
         id: /** @type {string} */ (row.id),
-        key: scoreKey(clubScore(row, { asOf, collegeId: me.collegeId, followed })),
+        key: scoreKey(
+          clubScore(row, {
+            asOf,
+            collegeId: me.collegeId,
+            followed,
+            followBoost: settings.followBoost,
+          }),
+        ),
       }))
       .sort(byKeyDesc);
   }

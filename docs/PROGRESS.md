@@ -988,3 +988,7 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
 - Stage 26C follow-up: with `clubs.v1` off, responses keep the 15B categories and status
   `hidden`; daily counter reconcile in `clubs.tick` plus `scripts/clubs-reconcile.js`.
   "Assign campus" and the no-campus club list are queued for 26E.
+- Stage 26D: club directory (`GET /v1/club-directory`, Hub Clubs tab on web and mobile) and the
+  club page by slug or id with Posts, Events, Team, About and Manage tabs; notification bell,
+  club pin, page details, members via one-time invite codes with yearly renewal (owner answers).
+  Decisions: `docs/audits/PHASE_26_AUDIT.md` section 5, "Stage 26D".

@@ -1,6 +1,7 @@
 // @ts-check
 import {
   gossipErrorKind,
+  useClubsV1Enabled,
   useCollegeClubs,
   useEventList,
   useFlags,
@@ -16,6 +17,7 @@ import { Link, useNavigate } from 'react-router';
 import { CampusPicker } from '../../features/campus/CampusPicker.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { EventDetail } from '../../features/events/EventDetail.jsx';
+import { ClubDirectory } from '../../widgets/club-post/ClubDirectory.jsx';
 import { GossipCard } from '../../widgets/gossip/GossipCard.jsx';
 
 /** @param {{ label: string }} props */
@@ -28,8 +30,13 @@ function Loading({ label }) {
   );
 }
 
-/** Clubs of my college (stage D adds the campus directory). */
+/** Clubs of my college: the Phase 26 directory with `clubs.v1` on, else the plain list. */
 function ClubsTab() {
+  return useClubsV1Enabled() ? <ClubDirectory /> : <ClubsList />;
+}
+
+/** The plain list of my college's clubs (before `clubs.v1`). */
+function ClubsList() {
   const clubs = useCollegeClubs('');
   if (clubs.isPending) return <Loading label={t('college.hub.tabs.clubs')} />;
   if (clubs.isError) return <EmptyState title={t('college.hub.error')} />;

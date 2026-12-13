@@ -140,7 +140,10 @@ export const FeedPage = page(
 );
 export const PostPage = page(() => import('../pages/feed/PostPage.jsx'), 'PostPage');
 export const SavedPage = page(() => import('../pages/feed/SavedPage.jsx'), 'SavedPage');
-export const ClubPage = page(() => import('../pages/club/ClubPage.jsx'), 'ClubPage');
+export const ClubPage = page(
+  withStrings(['college'], () => import('../pages/club/ClubPage.jsx')),
+  'ClubPage',
+);
 export const ClubAccessPage = page(
   () => import('../pages/club-access/ClubAccessPage.jsx'),
   'ClubAccessPage',

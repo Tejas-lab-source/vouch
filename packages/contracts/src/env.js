@@ -970,6 +970,9 @@ export const EnvSchema = z
       .default(300)
       .describe('Feed v2: how many recent club posts are ranked per paging session.'),
     CLUB_LIKES_PER_HOUR: z.coerce.number().int().min(10).max(2000).default(240),
+    // Phase 26: the feed weight of posts from clubs I follow, and how long a member invite lasts.
+    CLUB_FOLLOW_BOOST: z.coerce.number().min(1).max(10).default(2),
+    CLUB_INVITE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     FEED_ENABLED: z
       .stringbool()
       .default(true)

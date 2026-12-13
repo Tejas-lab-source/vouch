@@ -189,6 +189,41 @@ const ADMIN_CLUB_REQUEST = {
   createdAt: s.TS,
   decidedAt: null,
 };
+const CLUB_CARD = {
+  ...CLUB,
+  slug: 'robotics',
+  status: 'active',
+  verified: true,
+  recruiting: false,
+  followerCount: 12,
+  postCount: 4,
+  following: false,
+};
+
+const CLUB_PAGE = {
+  slug: 'robotics',
+  status: 'active',
+  verified: true,
+  cover: null,
+  recruiting: true,
+  howToJoin: 'Come to the lab.',
+  foundedYear: 2012,
+  postCount: 4,
+  notify: false,
+  myRole: 'admin',
+  faculty: { name: 'Dr. Rao', department: null, verified: false },
+};
+
+const CLUB_VIEW = {
+  ...CLUB,
+  about: 'We build robots.',
+  instagram: null,
+  website: null,
+  muted: false,
+  following: false,
+  followerCount: 12,
+};
+
 const ADMIN_CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
@@ -2404,7 +2439,10 @@ export const httpFixtures = {
     valid: [{ items: [CLUB], nextCursor: null }],
     invalid: [{ items: [{ ...CLUB, posterId: s.PUBLIC_ID }], nextCursor: null }],
   },
-  'getClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
+  'getClub.params': {
+    valid: [{ id: s.ID }, { id: 'robotics-club' }],
+    invalid: [{ id: 'Club!' }, { id: '-club' }],
+  },
   'getClub.response': {
     valid: [
       {
@@ -2495,7 +2533,10 @@ export const httpFixtures = {
     valid: [
       {
         requests: [ACCESS_REQUEST],
-        grants: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false }],
+        grants: [
+          { grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false },
+          { grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: true, role: 'editor' },
+        ],
         guidelinesVersion: '2026-12',
         eligible: 'ok',
       },
@@ -3049,5 +3090,133 @@ export const httpFixtures = {
   'adminReviewSearchAnomaly.response': {
     valid: [{ ...SEARCH_ANOMALY, status: 'reviewed', reviewedAt: s.TS }],
     invalid: [{ ...SEARCH_ANOMALY, status: 'closed' }],
+  },
+  // Phase 26D: directory, team, notify, club pins, page details, members, invites.
+  'listClubDirectory.query': {
+    valid: [
+      {},
+      { q: 'robo', category: 'tech', sort: 'new', recruiting: 'true', campus: 'all', limit: 20 },
+    ],
+    invalid: [{ sort: 'random' }, { campus: 'north' }, { category: 'poetry' }],
+  },
+  'listClubDirectory.response': {
+    valid: [{ items: [CLUB_CARD], nextCursor: null }],
+    invalid: [{ items: [{ ...CLUB_CARD, status: 'suspended' }], nextCursor: null }],
+  },
+  'getClubTeam.params': {
+    valid: [{ id: s.ID }, { id: 'robotics' }],
+    invalid: [{ id: 'Robo Club' }],
+  },
+  'getClubTeam.response': {
+    valid: [
+      {
+        heads: [{ firstName: 'Asha', title: 'President', role: 'admin', verified: true }],
+        editors: [{ firstName: 'Ravi', title: null, role: 'editor', verified: true }],
+        faculty: { name: 'Dr. Rao', department: 'CSE', verified: true },
+      },
+      { heads: [], editors: [], faculty: null },
+    ],
+    invalid: [
+      {
+        heads: [{ firstName: 'Asha', title: null, role: 'admin', verified: true, userId: s.ID }],
+        editors: [],
+        faculty: null,
+      },
+    ],
+  },
+  'setClubNotify.params': { valid: [{ id: s.ID }], invalid: [{ id: 'robotics' }] },
+  'setClubNotify.body': { valid: [{ notify: true }], invalid: [{}, { notify: 'yes' }] },
+  'setClubNotify.response': {
+    valid: [{ following: true, notify: false, followerCount: 3 }],
+    invalid: [{ following: false, notify: false, followerCount: 3 }],
+  },
+  'pinClubPost.params': { valid: [{ id: s.ID, postId: s.ID }], invalid: [{ id: s.ID }] },
+  'pinClubPost.response': { valid: [{ pinned: true }], invalid: [{ pinned: false }] },
+  'unpinClubPost.params': { valid: [{ id: s.ID, postId: s.ID }], invalid: [{ postId: s.ID }] },
+  'unpinClubPost.response': { valid: [{ pinned: false }], invalid: [{ pinned: true }] },
+  'updateClubPage.params': { valid: [{ id: s.ID }], invalid: [{ id: 'robotics' }] },
+  'updateClubPage.body': {
+    valid: [
+      {},
+      {
+        about: 'We build robots.',
+        recruiting: true,
+        howToJoin: 'Come to the lab on Fridays.',
+        foundedYear: 2012,
+        instagramUrl: 'https://instagram.com/robo',
+        websiteUrl: null,
+        facultyName: 'Dr. Rao',
+        facultyDepartment: 'CSE',
+      },
+    ],
+    invalid: [{ foundedYear: 1200 }, { instagramUrl: 'http://x.example' }, { name: 'New name' }],
+  },
+  'updateClubPage.response': { valid: [{ ...CLUB_VIEW, page: CLUB_PAGE }], invalid: [{ ...CLUB }] },
+  'listClubMembers.params': { valid: [{ id: s.ID }], invalid: [{}] },
+  'listClubMembers.response': {
+    valid: [
+      {
+        members: [
+          {
+            memberId: s.ID,
+            firstName: 'Asha',
+            role: 'admin',
+            title: 'President',
+            expiresAt: s.TS,
+            me: true,
+          },
+        ],
+        invites: [{ inviteId: s.ID, title: 'Design lead', expiresAt: s.TS }],
+        maxMembers: 3,
+      },
+    ],
+    invalid: [
+      {
+        members: [
+          {
+            memberId: s.ID,
+            firstName: 'Asha',
+            role: 'owner',
+            title: null,
+            expiresAt: s.TS,
+            me: true,
+          },
+        ],
+        invites: [],
+        maxMembers: 3,
+      },
+    ],
+  },
+  'createClubInvite.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'createClubInvite.body': { valid: [{}, { title: 'Design lead' }], invalid: [{ title: '' }] },
+  'createClubInvite.response': {
+    valid: [{ inviteId: s.ID, code: 'ABCD-EF23', expiresAt: s.TS }],
+    invalid: [{ inviteId: s.ID, code: 'abcd-ef23', expiresAt: s.TS }],
+  },
+  'revokeClubInvite.params': { valid: [{ id: s.ID, inviteId: s.ID }], invalid: [{ id: s.ID }] },
+  'revokeClubInvite.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
+  'redeemClubInvite.body': {
+    valid: [{ code: 'ABCD-EF23' }, { code: 'abcdef23' }],
+    invalid: [{ code: 'ABCD-EF01' }, {}],
+  },
+  'redeemClubInvite.response': {
+    valid: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false, role: 'editor' }],
+    invalid: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false, role: 'owner' }],
+  },
+  'removeClubMember.params': { valid: [{ id: s.ID, memberId: s.ID }], invalid: [{ id: s.ID }] },
+  'removeClubMember.response': { valid: [{ removed: true }], invalid: [{ removed: false }] },
+  'renewClubMember.params': { valid: [{ id: s.ID, memberId: s.ID }], invalid: [{ id: s.ID }] },
+  'renewClubMember.response': {
+    valid: [
+      {
+        memberId: s.ID,
+        firstName: 'Ravi',
+        role: 'editor',
+        title: null,
+        expiresAt: s.TS,
+        me: false,
+      },
+    ],
+    invalid: [{ memberId: s.ID, firstName: 'Ravi', role: 'editor', title: null, me: false }],
   },
 };

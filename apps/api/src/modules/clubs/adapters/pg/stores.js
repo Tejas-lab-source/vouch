@@ -13,6 +13,56 @@ export function createClubsStores(tx) {
     clubs: {
       /** Phase 26: the safety net for the counter triggers. */
       reconcileCounters: () => reconcileClubCounters(tx),
+      /**
+       * Phase 26: a slug within a college, my campus first, then college-wide, then any campus.
+       * @param {string} collegeId @param {string | null} campusId @param {string} slug
+       */
+      bySlug: async (collegeId, campusId, slug) =>
+        one(
+          await tx`SELECT * FROM clubs.clubs WHERE college_id = ${collegeId} AND slug = ${slug}
+            ORDER BY (campus_id IS NOT DISTINCT FROM ${campusId}::uuid) DESC,
+              (campus_id IS NULL) DESC, created_at
+            LIMIT 1`,
+        ),
+      /**
+       * Phase 26: the directory of a college (unclaimed and active, never suspended or disabled).
+       * @param {{ collegeId: string, campusId: string | null, q: string | null, category: string | null, recruiting: boolean | null, sort: 'popular' | 'active' | 'new', offset: number, limit: number }} q
+       */
+      directory: async (q) => {
+        const order =
+          q.sort === 'new'
+            ? tx`c.created_at DESC, c.id DESC`
+            : q.sort === 'active'
+              ? tx`c.post_count DESC, c.name_normalised, c.id`
+              : tx`c.follower_count DESC, c.name_normalised, c.id`;
+        return /** @type {any[]} */ (
+          await tx`SELECT c.* FROM clubs.clubs c
+            WHERE c.college_id = ${q.collegeId} AND c.status IN ('active', 'unclaimed')
+              AND c.disabled_at IS NULL AND NOT c.official
+              AND (${q.campusId}::uuid IS NULL OR c.campus_id IS NULL OR c.campus_id = ${q.campusId}::uuid)
+              AND (${q.q}::text IS NULL OR c.name_normalised LIKE '%' || ${q.q} || '%')
+              AND (${q.category}::text IS NULL OR c.category = ${q.category})
+              AND (${q.recruiting}::boolean IS NULL OR c.recruiting = ${q.recruiting})
+            ORDER BY ${order} OFFSET ${q.offset} LIMIT ${q.limit}`
+        );
+      },
+      /** Phase 26: page details (club admins). @param {string} id @param {any} f */
+      updatePage: async (id, f) => {
+        const has = (/** @type {string} */ k) => Object.prototype.hasOwnProperty.call(f, k);
+        await tx`UPDATE clubs.clubs SET
+            about = CASE WHEN ${has('about')} THEN ${f.about ?? ''} ELSE about END,
+            recruiting = CASE WHEN ${has('recruiting')} THEN ${f.recruiting ?? false} ELSE recruiting END,
+            how_to_join = CASE WHEN ${has('howToJoin')} THEN ${f.howToJoin ?? null} ELSE how_to_join END,
+            founded_year = CASE WHEN ${has('foundedYear')} THEN ${f.foundedYear ?? null}::int ELSE founded_year END,
+            instagram_url = CASE WHEN ${has('instagramUrl')} THEN ${f.instagramUrl ?? null} ELSE instagram_url END,
+            website_url = CASE WHEN ${has('websiteUrl')} THEN ${f.websiteUrl ?? null} ELSE website_url END,
+            faculty_name = CASE WHEN ${has('facultyName')} THEN ${f.facultyName ?? null} ELSE faculty_name END,
+            faculty_dept = CASE WHEN ${has('facultyDepartment')} THEN ${f.facultyDepartment ?? null} ELSE faculty_dept END,
+            faculty_verified = CASE WHEN ${has('facultyName') || has('facultyDepartment')} THEN false
+              ELSE faculty_verified END,
+            updated_at = ${f.at}
+          WHERE id = ${id}`;
+      },
       /** @param {string} id */
       find: async (id) => one(await tx`SELECT * FROM clubs.clubs WHERE id = ${id}`),
       /** @param {string} id */
@@ -271,6 +321,58 @@ export function createClubsStores(tx) {
         /** @type {any[]} */ (
           await tx`SELECT * FROM clubs.grants WHERE user_id = ${userId} ORDER BY starts_at`
         ),
+      /** Phase 26: a club's members (active grants), admins first. @param {string} clubId */
+      membersOf: async (clubId) =>
+        /** @type {any[]} */ (
+          await tx`SELECT * FROM clubs.grants WHERE club_id = ${clubId} AND ended_at IS NULL
+            ORDER BY (role = 'admin') DESC, starts_at, id`
+        ),
+      /** Phase 26: active admins of a club. @param {string} clubId */
+      adminCount: async (clubId) =>
+        Number(
+          one(
+            await tx`SELECT count(*)::int AS n FROM clubs.grants
+              WHERE club_id = ${clubId} AND ended_at IS NULL AND role = 'admin'`,
+          )?.n ?? 0,
+        ),
+    },
+
+    invites: {
+      /** @param {any} i */
+      insert: async (i) => {
+        await tx`INSERT INTO clubs.member_invites (id, club_id, code_hash, title, created_by,
+            created_at, expires_at)
+          VALUES (${i.id}, ${i.clubId}, ${i.codeHash}, ${i.title ?? null}, ${i.createdBy}, ${i.at},
+            ${i.expiresAt})`;
+      },
+      /** Open (unused, not cancelled, not expired). @param {string} clubId @param {Date} now */
+      openOf: async (clubId, now) =>
+        /** @type {any[]} */ (
+          await tx`SELECT * FROM clubs.member_invites WHERE club_id = ${clubId}
+            AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ${now}
+            ORDER BY created_at`
+        ),
+      /** @param {string} codeHash */
+      byHash: async (codeHash) =>
+        one(await tx`SELECT * FROM clubs.member_invites WHERE code_hash = ${codeHash}`),
+      /** @param {string} codeHash */
+      byHashForUpdate: async (codeHash) =>
+        one(await tx`SELECT * FROM clubs.member_invites WHERE code_hash = ${codeHash} FOR UPDATE`),
+      /** @param {string} id @param {string} userId @param {Date} at */
+      use: async (id, userId, at) => {
+        await tx`UPDATE clubs.member_invites SET used_by = ${userId}, used_at = ${at} WHERE id = ${id}`;
+      },
+      /** @param {string} clubId @param {string} id @param {Date} at */
+      revoke: async (clubId, id, at) =>
+        (
+          await tx`UPDATE clubs.member_invites SET revoked_at = ${at} WHERE id = ${id}
+            AND club_id = ${clubId} AND used_at IS NULL AND revoked_at IS NULL`
+        ).count === 1,
+      /** @param {string} userId */
+      /** Account erasure: invites the person made or used go with them. @param {string} userId */
+      erase: async (userId) => {
+        await tx`DELETE FROM clubs.member_invites WHERE used_by = ${userId} OR created_by = ${userId}`;
+      },
     },
 
     guidelines: {
@@ -359,12 +461,13 @@ export function createClubsStores(tx) {
       insert: async (p) => {
         await tx`INSERT INTO clubs.posts (id, club_id, college_id, category, author_user_id,
             author_staff_id, kind, body, links, event_title, starts_at, ends_at, venue, city,
-            registration_url, audience, status, review_reasons, published_at, created_at, updated_at)
+            registration_url, audience, status, review_reasons, published_at, created_at, updated_at,
+            announcement)
           VALUES (${p.id}, ${p.clubId}, ${p.collegeId}, ${p.category}, ${p.authorUserId ?? null},
             ${p.authorStaffId ?? null}, ${p.kind}, ${p.body}, ${tx.json(p.links)},
             ${p.eventTitle ?? null}, ${p.startsAt ?? null}, ${p.endsAt ?? null}, ${p.venue ?? null},
             ${p.city ?? null}, ${p.registrationUrl ?? null}, ${p.audience}, ${p.status},
-            ${p.reviewReasons}, ${p.publishedAt ?? null}, ${p.at}, ${p.at})`;
+            ${p.reviewReasons}, ${p.publishedAt ?? null}, ${p.at}, ${p.at}, ${p.announcement ?? false})`;
       },
       /** @param {string} id */
       find: async (id) => one(await tx`SELECT * FROM clubs.posts WHERE id = ${id}`),
@@ -495,6 +598,21 @@ export function createClubsStores(tx) {
       /** @param {string} postId */
       remove: async (postId) =>
         (await tx`DELETE FROM clubs.pins WHERE post_id = ${postId} AND kind = 'feed'`).count === 1,
+      /** Phase 26: the club-page pin of a club. @param {string} clubId */
+      clubPinOf: async (clubId) =>
+        one(await tx`SELECT * FROM clubs.pins WHERE kind = 'club' AND scope_club_id = ${clubId}`),
+      /** Phase 26: one pin per club; a new one replaces it. @param {{ postId: string, clubId: string, by: string, at: Date }} p */
+      putClub: async ({ postId, clubId, by, at }) => {
+        await tx`DELETE FROM clubs.pins WHERE kind = 'club' AND scope_club_id = ${clubId}`;
+        await tx`INSERT INTO clubs.pins (post_id, kind, scope_club_id, pinned_by, pinned_at)
+          VALUES (${postId}, 'club', ${clubId}, ${by}, ${at})`;
+      },
+      /** @param {string} clubId @param {string} postId */
+      removeClub: async (clubId, postId) =>
+        (
+          await tx`DELETE FROM clubs.pins WHERE kind = 'club' AND scope_club_id = ${clubId}
+            AND post_id = ${postId}`
+        ).count === 1,
     },
 
     postImages: {
@@ -698,6 +816,20 @@ export function createClubsStores(tx) {
                 AND f.club_id = c.id)
             ORDER BY last_post_at DESC NULLS LAST, c.name, c.id LIMIT ${q.limit}`
         ),
+      /**
+       * Phase 26: every published post of a club page, newest first.
+       * @param {{ clubId: string, collegeId: string, exclude: string | null, after: { at: Date, id: string } | null, limit: number }} q
+       */
+      clubPosts: async (q) =>
+        /** @type {any[]} */ (
+          await tx`SELECT p.* FROM clubs.posts p WHERE p.club_id = ${q.clubId}
+            AND p.status = 'published' AND p.disabled_at IS NULL AND p.hidden_at IS NULL
+            AND p.deleted_at IS NULL AND (p.audience = 'all' OR p.college_id = ${q.collegeId})
+            AND (${q.exclude}::uuid IS NULL OR p.id <> ${q.exclude}::uuid)
+            AND (${q.after?.at ?? null}::timestamptz IS NULL
+              OR (p.published_at, p.id) < (${q.after?.at ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
+            ORDER BY p.published_at DESC, p.id DESC LIMIT ${q.limit}`
+        ),
       /** The post ids in `postIds` that are pinned. @param {readonly string[]} postIds */
       pinnedOf: async (postIds) =>
         postIds.length === 0
@@ -863,6 +995,17 @@ export function createClubsStores(tx) {
       has: async (userId, clubId) =>
         (await tx`SELECT 1 FROM clubs.follows WHERE club_id = ${clubId} AND user_id = ${userId}`)
           .length > 0,
+      /** Phase 26: notifications on or off; false when I do not follow. @param {string} userId @param {string} clubId @param {boolean} notify */
+      setNotify: async (userId, clubId, notify) =>
+        (
+          await tx`UPDATE clubs.follows SET notify = ${notify}
+            WHERE club_id = ${clubId} AND user_id = ${userId}`
+        ).count === 1,
+      /** Phase 26: null when I do not follow. @param {string} userId @param {string} clubId */
+      notifyOf: async (userId, clubId) =>
+        one(
+          await tx`SELECT notify FROM clubs.follows WHERE club_id = ${clubId} AND user_id = ${userId}`,
+        )?.notify ?? null,
       /** The ids of the clubs I follow. @param {string} userId */
       clubIdsOf: async (userId) =>
         /** @type {string[]} */ (

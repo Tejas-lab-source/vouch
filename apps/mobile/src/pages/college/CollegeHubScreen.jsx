@@ -1,6 +1,7 @@
 // @ts-check
 import {
   gossipErrorKind,
+  useClubsV1Enabled,
   useCollegeClubs,
   useEventList,
   useFlags,
@@ -26,6 +27,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { CampusChoices } from '../../features/campus/CampusChoices.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
+import { ClubDirectory } from '../../widgets/club-post/ClubDirectory.jsx';
 
 function Loading() {
   return (
@@ -61,7 +63,12 @@ function PickCampus({ context, tabLabel }) {
   );
 }
 
+/** Clubs of my college: the Phase 26 directory with `clubs.v1` on, else the plain list. */
 function ClubsTab() {
+  return useClubsV1Enabled() ? <ClubDirectory /> : <ClubsList />;
+}
+
+function ClubsList() {
   const router = useRouter();
   const { space, minTouchTarget } = useTheme();
   const clubs = useCollegeClubs('');

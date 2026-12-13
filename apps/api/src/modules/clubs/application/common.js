@@ -27,6 +27,8 @@ import { accessEligibility, shownCategory } from '../domain/rules.js';
  * @property {number} [eventsPerPage]  EVENTS_FEED_PER_PAGE
  * @property {number} [likesPerHour]  CLUB_LIKES_PER_HOUR
  * @property {boolean} [clubsEnabled]  CLUBS_ENABLED (the default of the `clubs.v1` flag)
+ * @property {number} [followBoost]  CLUB_FOLLOW_BOOST
+ * @property {number} [inviteDays]  CLUB_INVITE_DAYS
  */
 
 /**
@@ -150,6 +152,34 @@ export function makeCommon(deps) {
   /** Whether a club can be seen by users. @param {any} club */
   const visible = (club) => club && club.status === 'active' && !club.disabledAt;
 
+  /**
+   * Phase 26: whether a club page can be read: active, or unclaimed while clubs.v1 is on
+   * (shown with "Claim this page"). Suspended clubs never are.
+   * @param {any} club @param {{ clubsV1: boolean }} viewerOf
+   */
+  const readable = (club, viewerOf) =>
+    visible(club) ||
+    Boolean(club && viewerOf.clubsV1 && club.status === 'unclaimed' && !club.disabledAt);
+
+  /** Phase 26: the viewer, with clubs.v1 on (FEATURE_DISABLED otherwise). @param {any} ctx */
+  async function v1Viewer(ctx) {
+    const me = await viewer(ctx);
+    if (!me.clubsV1) throw new ServiceError('FEATURE_DISABLED');
+    return me;
+  }
+
+  /**
+   * Phase 26: a club by id, or by slug within my college (clubs.v1). Null when none.
+   * @param {string} ref @param {{ collegeId: string, campusId?: string | null, clubsV1: boolean }} me
+   */
+  async function clubByRef(ref, me) {
+    const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref);
+    if (!isId && !me.clubsV1) return null;
+    return read((/** @type {any} */ stores) =>
+      isId ? stores.clubs.find(ref) : stores.clubs.bySlug(me.collegeId, me.campusId ?? null, ref),
+    );
+  }
+
   return {
     viewer,
     eligibility,
@@ -157,6 +187,9 @@ export function makeCommon(deps) {
     clubSummary,
     shown,
     visible,
+    readable,
+    v1Viewer,
+    clubByRef,
     requireActiveProfile,
     requireFeedV2,
     clubsOn,

@@ -189,7 +189,7 @@ export function useClub(clubId) {
   });
 }
 
-/** A club page's upcoming events, past events or updates. @param {string} clubId @param {'upcoming' | 'past' | 'updates'} when */
+/** A club page's upcoming events, past events, updates or (Phase 26) all posts, pin first. @param {string} clubId @param {'upcoming' | 'past' | 'updates' | 'posts'} when */
 export function useClubPosts(clubId, when) {
   const { client } = useServices();
   const query = useInfiniteQuery({

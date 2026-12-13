@@ -3,6 +3,7 @@ import {
   useClub,
   useClubFeedEnabled,
   useClubPosts,
+  useClubsV1Enabled,
   useFeedV2Enabled,
   useFollowClub,
   useMuteClub,
@@ -13,6 +14,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { ReportContentModal } from '../../features/content-report/ReportContentModal.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
+import { ClubPageV1, ClubUnavailable } from './ClubPageV1.jsx';
 
 const TABS = /** @type {const} */ ([
   ['upcoming', 'club.tab.upcoming'],
@@ -20,11 +22,26 @@ const TABS = /** @type {const} */ ([
   ['updates', 'club.tab.updates'],
 ]);
 
-/** A club page: the club (never its posters), its events and updates, hide and report. */
+/**
+ * A club page: the club (never its posters), its events and updates, hide and report. Phase 26:
+ * `/clubs/:clubId` takes an id or a slug; with `clubs.v1` on the page block is present and the
+ * Phase 26 page renders.
+ */
 export function ClubPage() {
-  const { clubId = '' } = useParams();
+  const { clubId: ref = '' } = useParams();
   const enabled = useClubFeedEnabled();
-  const club = useClub(clubId);
+  const v1 = useClubsV1Enabled();
+  const club = useClub(ref);
+  if (!enabled) return <EmptyState title={t('feed.notFound')} />;
+  if (club.isLoading) return <Skeleton height={200} />;
+  if (!club.data) return v1 ? <ClubUnavailable /> : <EmptyState title={t('feed.notFound')} />;
+  if (club.data.page) return <ClubPageV1 club={club.data} />;
+  return <ClassicClubPage club={club.data} />;
+}
+
+/** The Phase 15B / 25 club page. @param {{ club: any }} props */
+function ClassicClubPage({ club: c }) {
+  const clubId = c.clubId;
   const [when, setWhen] = useState(/** @type {'upcoming' | 'past' | 'updates'} */ ('upcoming'));
   const posts = useClubPosts(clubId, when);
   const mute = useMuteClub();
@@ -32,10 +49,6 @@ export function ClubPage() {
   const v2 = useFeedV2Enabled();
   const [reporting, setReporting] = useState(false);
   const [notice, setNotice] = useState(/** @type {string | null} */ (null));
-  if (!enabled) return <EmptyState title={t('feed.notFound')} />;
-  if (club.isLoading) return <Skeleton height={200} />;
-  if (!club.data) return <EmptyState title={t('feed.notFound')} />;
-  const c = club.data;
 
   return (
     <div className="w-page w-feed">

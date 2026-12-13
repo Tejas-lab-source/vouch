@@ -52,7 +52,17 @@ export function makeAccess(deps, common) {
     deps.useCase
   );
   const newId = /** @type {() => string} */ (deps.newId);
-  const { viewer, eligibility, collegesOf, clubSummary, shown, visible, staffView } = common;
+  const {
+    viewer,
+    eligibility,
+    collegesOf,
+    clubSummary,
+    shown,
+    visible,
+    staffView,
+    readable,
+    clubByRef,
+  } = common;
 
   // --- user side ----------------------------------------------------------------------------
 
@@ -89,26 +99,70 @@ export function makeAccess(deps, common) {
     /** @param {{ id: string }} input */
     async (input, ctx) => {
       const me = await viewer(ctx);
-      const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
-      if (!visible(club)) throw new ServiceError('NOT_FOUND');
-      const [colleges, muted, following, followerCount] = await Promise.all([
-        collegesOf([club.collegeId]),
-        read((/** @type {any} */ stores) => stores.mutes?.has(me.id, club.id) ?? false),
-        read((/** @type {any} */ stores) => stores.follows?.has(me.id, club.id) ?? false),
-        read((/** @type {any} */ stores) => stores.follows?.count(club.id) ?? 0),
-      ]);
-      return {
-        ...clubSummary(club, colleges, me),
-        about: club.about,
-        instagram: shown(club.instagramUrl),
-        website: shown(club.websiteUrl),
-        muted: Boolean(muted),
-        // Phase 25 (ADR 0124): a count, never who.
-        following: Boolean(following),
-        followerCount: Number(followerCount),
-      };
+      // Phase 26: an id or (with clubs.v1) a slug; unclaimed pages are readable with clubs.v1.
+      const club = await clubByRef(input.id, me);
+      if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
+      return clubView(club, me);
     },
   );
+
+  /**
+   * The club page view; with clubs.v1 on it carries the Phase 26 page details. Never names a
+   * member. @param {any} club @param {any} me
+   */
+  async function clubView(club, me) {
+    const [colleges, muted, following, notify, followerCount, grant] = await Promise.all([
+      collegesOf([club.collegeId]),
+      read((/** @type {any} */ stores) => stores.mutes?.has(me.id, club.id) ?? false),
+      read((/** @type {any} */ stores) => stores.follows?.has(me.id, club.id) ?? false),
+      me.clubsV1
+        ? read((/** @type {any} */ stores) => stores.follows.notifyOf(me.id, club.id))
+        : null,
+      read((/** @type {any} */ stores) => stores.follows?.count(club.id) ?? 0),
+      me.clubsV1
+        ? read((/** @type {any} */ stores) => stores.grants.activeOf(me.id, club.id))
+        : null,
+    ]);
+    return {
+      ...clubSummary(club, colleges, me),
+      about: club.about,
+      instagram: shown(club.instagramUrl),
+      website: shown(club.websiteUrl),
+      muted: Boolean(muted),
+      // Phase 25 (ADR 0124): a count, never who.
+      following: Boolean(following),
+      followerCount: Number(followerCount),
+      ...(me.clubsV1
+        ? {
+            page: {
+              slug: club.slug,
+              status: club.status === 'active' ? 'active' : 'unclaimed',
+              verified: club.status === 'active',
+              cover:
+                club.coverKey400 && club.coverKey1080
+                  ? {
+                      w400: media.photoUrl(club.coverKey400),
+                      w1080: media.photoUrl(club.coverKey1080),
+                    }
+                  : null,
+              recruiting: Boolean(club.recruiting),
+              howToJoin: club.howToJoin ?? null,
+              foundedYear: club.foundedYear ?? null,
+              postCount: Number(club.postCount ?? 0),
+              notify: Boolean(notify),
+              myRole: grant?.role ?? null,
+              faculty: club.facultyName
+                ? {
+                    name: club.facultyName,
+                    department: club.facultyDept ?? null,
+                    verified: Boolean(club.facultyVerified),
+                  }
+                : null,
+            },
+          }
+        : {}),
+    };
+  }
 
   /** @param {any} ctx */
   async function eligibleRequester(ctx) {
@@ -305,6 +359,7 @@ export function makeAccess(deps, common) {
           club: clubSummary(byId.get(g.clubId), colleges, me),
           expiresAt: g.expiresAt.toISOString(),
           renewable: renewable(g, now),
+          ...(me.clubsV1 ? { role: g.role ?? 'admin' } : {}),
         })),
       guidelinesVersion: settings.guidelinesVersion,
       eligible: await eligibility(me.id),
@@ -809,6 +864,10 @@ export function makeAccess(deps, common) {
   return {
     listClubs,
     getClub,
+    /** Phase 26: shared with the club page use cases (not a route). */
+    clubView,
+    httpsLink,
+    renewable,
     createClubAccessUpload,
     requestClubAccess,
     renewClubAccess,

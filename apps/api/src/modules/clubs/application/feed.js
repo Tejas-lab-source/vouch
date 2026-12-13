@@ -40,8 +40,16 @@ export function makeFeed(deps, common, posts) {
   const useCase = /** @type {import('../../../platform/use-case.js').UseCaseFactory} */ (
     deps.useCase
   );
-  const { viewer, collegesOf, clubSummary, visible, requireActiveProfile, clubsOn, eligibility } =
-    common;
+  const {
+    viewer,
+    collegesOf,
+    clubSummary,
+    visible,
+    readable,
+    requireActiveProfile,
+    clubsOn,
+    eligibility,
+  } = common;
   const { context, clubPost } = posts.views;
 
   // --- the per-viewer cache -------------------------------------------------------------------
@@ -293,11 +301,12 @@ export function makeFeed(deps, common, posts) {
 
   const listClubPosts = useCase(
     'clubs.listClubPosts',
-    /** @param {{ id: string, cursor?: string, limit: number, when: 'upcoming' | 'past' | 'updates' }} input */
+    /** @param {{ id: string, cursor?: string, limit: number, when: 'upcoming' | 'past' | 'updates' | 'posts' }} input */
     async (input, ctx) => {
       const me = await viewer(ctx);
       const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
-      if (!visible(club)) throw new ServiceError('NOT_FOUND');
+      if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
+      if (input.when === 'posts') return clubPagePosts(club, me, input);
       const rows = await read((/** @type {any} */ stores) =>
         stores.feed.ofClub({
           clubId: club.id,
@@ -322,6 +331,49 @@ export function makeFeed(deps, common, posts) {
       };
     },
   );
+
+  /**
+   * Phase 26: the club page's Posts tab — the club's pin first (on the first page), then every
+   * published post, newest first. @param {any} club @param {any} me
+   * @param {{ cursor?: string, limit: number }} input
+   */
+  async function clubPagePosts(club, me, input) {
+    const after = decode(input.cursor);
+    const [pin, rows] = await read(async (/** @type {any} */ stores) => {
+      const p = await stores.pins.clubPinOf(club.id);
+      return [
+        p,
+        await stores.feed.clubPosts({
+          clubId: club.id,
+          collegeId: me.collegeId,
+          exclude: p?.postId ?? null,
+          after,
+          limit: input.limit + 1,
+        }),
+      ];
+    });
+    const pinPost =
+      pin && !after
+        ? await read((/** @type {any} */ stores) => stores.posts.find(pin.postId))
+        : null;
+    const pinned =
+      pinPost &&
+      pinPost.status === 'published' &&
+      !pinPost.disabledAt &&
+      !pinPost.hiddenAt &&
+      !pinPost.deletedAt &&
+      (pinPost.audience === 'all' || pinPost.collegeId === me.collegeId)
+        ? pinPost
+        : null;
+    const page = rows.slice(0, input.limit);
+    const last = page.at(-1);
+    const shownRows = pinned ? [pinned, ...page] : page;
+    return {
+      items: await feedPosts(shownRows, me, new Set(pin ? [pin.postId] : [])),
+      nextCursor:
+        rows.length > input.limit && last ? cursorOf({ at: last.publishedAt, id: last.id }) : null,
+    };
+  }
 
   // --- interest and hiding --------------------------------------------------------------------
 
@@ -494,7 +546,8 @@ export function makeFeed(deps, common, posts) {
         const me = await viewer(ctx);
         await requireActiveProfile(me.id);
         const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
-        if (!club || !visible(club)) throw new ServiceError('NOT_FOUND');
+        // Phase 26: unclaimed pages can be followed too (clubs.v1).
+        if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
         // Phase 26 (clubs.v1): verified students of the club's college and campus only.
         if (on && (await clubsOn(me))) {
           const verdict = followEligibility({

@@ -23,11 +23,14 @@ export function proximity(startsAt, asOf) {
   return 0.6 * 0.5 ** ((days - 14) / 14);
 }
 
+/** Phase 26: the default feed weight of posts from clubs I follow (CLUB_FOLLOW_BOOST). */
+export const FOLLOWED_CLUB_BOOST = 2;
+
 /**
  * A club post's score as of a time: updates by recency (e^(−age/72 h)), events by proximity;
- * × 1.5 for my college's clubs and × 2 for clubs I follow.
+ * × 1.5 for my college's clubs and × CLUB_FOLLOW_BOOST (default 2) for clubs I follow.
  * @param {{ kind: string, publishedAt: Date | null, startsAt?: Date | null, collegeId?: string | null, clubId: string }} post
- * @param {{ asOf: Date, collegeId: string, followed: ReadonlySet<string> }} me
+ * @param {{ asOf: Date, collegeId: string, followed: ReadonlySet<string>, followBoost?: number }} me
  */
 export function clubScore(post, me) {
   const base =
@@ -37,7 +40,7 @@ export function clubScore(post, me) {
           -Math.max(0, me.asOf.getTime() - (post.publishedAt?.getTime() ?? 0)) / (72 * HOUR_MS),
         );
   const college = post.collegeId && post.collegeId === me.collegeId ? 1.5 : 1;
-  const follow = me.followed.has(post.clubId) ? 2 : 1;
+  const follow = me.followed.has(post.clubId) ? (me.followBoost ?? FOLLOWED_CLUB_BOOST) : 1;
   return base * college * follow;
 }
 

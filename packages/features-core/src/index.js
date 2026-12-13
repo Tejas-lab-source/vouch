@@ -103,6 +103,25 @@ export {
   useSavePost,
 } from './clubs/feed-v2.js';
 export {
+  CLUBS_V1_FLAG,
+  CLUB_PAGE_TABS,
+  CLUB_SORTS,
+  clubPageKeys,
+  clubPageRights,
+  clubPageTabs,
+  directoryQuery,
+  isInviteCode,
+  useClubDirectory,
+  useClubMemberActions,
+  useClubMembers,
+  useClubsV1Enabled,
+  useClubTeam,
+  usePinClubPost,
+  useRedeemClubInvite,
+  useSetClubNotify,
+  useUpdateClubPage,
+} from './clubs/pages.js';
+export {
   BATCH_MAX,
   createSignalBuffer,
   dwellBucket,

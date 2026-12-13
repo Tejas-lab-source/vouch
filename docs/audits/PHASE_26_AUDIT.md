@@ -137,6 +137,26 @@ release. The EAS build history itself cannot be read from this environment.
 Counters: the daily `clubs.tick` recomputes `follower_count` and `post_count` and logs a
 warning when any drifted; `apps/api/scripts/clubs-reconcile.js` does the same on demand.
 
+### Stage 26D: directory and club pages
+
+Owner answers (2026-12-13): members are added with **one-time invite codes** (7 days,
+`CLUB_INVITE_DAYS`) that a verified student of the same college and campus redeems to become an
+editor; editor grants **expire yearly** (`CLUB_GRANT_MONTHS`) and the club admin renews them;
+admins, editors and open invites share the `CLUB_MAX_POSTERS` cap. Pre-moderation still applies.
+
+- New table `clubs.member_invites` (hash of the code only; reversible). It is not one of the
+  Club/ClubPost/ClubFollow tables the owner ruled out.
+- `GET /v1/clubs/{id}` takes an id or a slug (slug only with `clubs.v1`; slugs resolve in my
+  college, my campus first). Mutations take ids. A suspended club is 404 and clients show
+  "This club page is unavailable".
+- The directory is a new endpoint, `GET /v1/club-directory`, so the 15B `listClubs` is unchanged.
+- Team tab: first name, title, verified badge (O5); posts still never name their author.
+- Editors edit and delete only their own posts; club admins any of the club's. One club pin per
+  club (a new pin replaces the old one). Announcements are update posts with a flag.
+- Followed-club boost in the feed v2 mix is configurable (`CLUB_FOLLOW_BOOST`, default 2).
+- Not yet: cover upload (cover stays empty), Events tab from `events.club_id` (26E; for now the
+  club's event posts), claiming (26E; the page says "Claiming opens soon").
+
 ## 6. Questions for the owner (asked before stage 26A)
 
 See the conversation of 2026-12-13; answers are recorded in `docs/PROGRESS.md`.

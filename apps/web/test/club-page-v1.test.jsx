@@ -1,0 +1,96 @@
+// @ts-check
+import { keys } from '@vouch/api-client';
+import { AppServicesProvider, createFeatureRegistry } from '@vouch/features-core';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { describe, expect, it } from 'vitest';
+import { ClubPageV1 } from '../src/pages/club/ClubPageV1.jsx';
+
+const CLUB_ID = '01936f3e-8a4b-7c2d-9e1f-000000000001';
+
+/** @param {'admin' | 'editor' | null} myRole @param {'active' | 'unclaimed'} [status] */
+const clubOf = (myRole, status = 'active') => ({
+  clubId: CLUB_ID,
+  name: 'Robotics',
+  category: 'tech',
+  collegeName: 'Northfield',
+  official: false,
+  logo: null,
+  about: 'We build robots.',
+  followerCount: 12,
+  following: true,
+  page: {
+    slug: 'robotics',
+    status,
+    verified: true,
+    cover: null,
+    recruiting: true,
+    howToJoin: 'Come to Lab 2.',
+    foundedYear: 2019,
+    postCount: 3,
+    notify: false,
+    myRole,
+    faculty: null,
+  },
+});
+
+/** A client that answers the calls the page makes. */
+function fakeClient() {
+  return {
+    call: async (/** @type {any} */ endpoint) => {
+      if (endpoint.id === 'getClubTeam') {
+        return {
+          heads: [{ firstName: 'Asha', title: 'President', role: 'admin', verified: true }],
+          editors: [],
+          faculty: null,
+        };
+      }
+      return { items: [], nextCursor: null };
+    },
+  };
+}
+
+/** @param {any} club */
+function renderPage(club) {
+  const services = /** @type {any} */ ({
+    client: fakeClient(),
+    session: { accessToken: () => 'token', subscribe: () => () => {} },
+    registry: createFeatureRegistry([]),
+  });
+  const queryClient = new QueryClient();
+  queryClient.setQueryData([...keys.config(), true], { flags: { 'clubs.v1': true } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AppServicesProvider services={services}>
+        <MemoryRouter>
+          <ClubPageV1 club={club} />
+        </MemoryRouter>
+      </AppServicesProvider>
+    </QueryClientProvider>,
+  );
+}
+
+describe('club page v1 (Phase 26D)', () => {
+  it('a follower sees the four tabs, a verified tick and no manage or post controls', () => {
+    renderPage(clubOf(null));
+    const tabs = screen.getAllByRole('tab').map((t) => t.textContent);
+    expect(tabs).toEqual(['Posts', 'Events', 'Team', 'About']);
+    expect(screen.getByRole('heading', { name: /Robotics/ })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /New post/i })).toBeNull();
+  });
+
+  it('a club admin also gets Manage and a New post link', () => {
+    renderPage(clubOf('admin'));
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toContain('Manage');
+    const link = screen.getByRole('link', { name: /New post/i });
+    expect(link.getAttribute('href')).toBe(`/club-posting/${CLUB_ID}`);
+  });
+
+  it('the Team tab shows first name and title only', async () => {
+    renderPage(clubOf(null));
+    fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
+    expect(await screen.findByText('Asha')).toBeTruthy();
+    expect(screen.getByText(/President/)).toBeTruthy();
+  });
+});

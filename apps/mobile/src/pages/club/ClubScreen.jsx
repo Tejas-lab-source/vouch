@@ -1,5 +1,11 @@
 // @ts-check
-import { useClub, useClubFeedEnabled, useClubPosts, useMuteClub } from '@vouch/features-core';
+import {
+  useClub,
+  useClubFeedEnabled,
+  useClubPosts,
+  useClubsV1Enabled,
+  useMuteClub,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Badge, Button, Card, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
@@ -7,20 +13,32 @@ import { FlatList, View } from 'react-native';
 import { ReportContentSheet } from '../../features/content-report/ReportContentSheet.jsx';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
+import { ClubScreenV1, ClubUnavailable } from './ClubScreenV1.jsx';
 
-/** A club page: the club (never its posters), its events and updates, hide and report. @param {{ clubId: string }} props */
-export function ClubScreen({ clubId }) {
-  const { space } = useTheme();
+/**
+ * A club page: the club (never its posters), its events and updates, hide and report. Phase 26:
+ * the route param is an id or a slug; with `clubs.v1` on the Phase 26 page renders.
+ * @param {{ clubId: string }} props
+ */
+export function ClubScreen({ clubId: ref }) {
   const enabled = useClubFeedEnabled();
-  const club = useClub(clubId);
+  const v1 = useClubsV1Enabled();
+  const club = useClub(ref);
+  if (!enabled) return <EmptyState title={t('feed.notFound')} />;
+  if (club.isLoading) return <Skeleton height={200} />;
+  if (!club.data) return v1 ? <ClubUnavailable /> : <EmptyState title={t('feed.notFound')} />;
+  if (club.data.page) return <ClubScreenV1 club={club.data} />;
+  return <ClassicClubScreen club={club.data} />;
+}
+
+/** The Phase 15B / 25 club page. @param {{ club: any }} props */
+function ClassicClubScreen({ club: c }) {
+  const { space } = useTheme();
+  const clubId = c.clubId;
   const [when, setWhen] = useState(/** @type {'upcoming' | 'past' | 'updates'} */ ('upcoming'));
   const posts = useClubPosts(clubId, when);
   const mute = useMuteClub();
   const [reporting, setReporting] = useState(false);
-  if (!enabled) return <EmptyState title={t('feed.notFound')} />;
-  if (club.isLoading) return <Skeleton height={200} />;
-  if (!club.data) return <EmptyState title={t('feed.notFound')} />;
-  const c = club.data;
   const header = (
     <View style={{ gap: space[3], paddingBottom: space[3] }}>
       <Card>
