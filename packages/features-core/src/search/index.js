@@ -110,7 +110,7 @@ export function toSearchQuery(form, page = 1) {
 /**
  * What kind of problem an error is, for the screen to explain it in a generic way (never why).
  * @param {unknown} error
- * @returns {'restricted' | 'disabled' | 'limit' | 'invalid' | 'offline' | 'error'}
+ * @returns {'restricted' | 'disabled' | 'limit' | 'invalid' | 'incomplete' | 'offline' | 'error'}
  */
 export function searchErrorKind(error) {
   const code = /** @type {{ code?: string } | null} */ (error)?.code;
@@ -123,6 +123,8 @@ export function searchErrorKind(error) {
       return 'limit';
     case 'VALIDATION_FAILED':
       return 'invalid';
+    case 'PROFILE_INCOMPLETE':
+      return 'incomplete';
     default:
       break;
   }

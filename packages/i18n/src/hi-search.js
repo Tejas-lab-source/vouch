@@ -42,6 +42,7 @@ export const hiSearch = {
   'search.state.invalid': 'इस खोज के लिए थोड़ा और चाहिए। नाम में अक्षर जोड़ें, या एक और फ़िल्टर लगाएँ।',
   'search.state.offline': 'आप ऑफ़लाइन हैं। कनेक्शन जाँचकर फिर कोशिश करें।',
   'search.state.error': 'कुछ गड़बड़ हो गई। फिर कोशिश करें।',
+  'search.state.incomplete': 'Search इस्तेमाल करने के लिए अपनी प्रोफ़ाइल पूरी करें।',
   'search.state.retry': 'फिर कोशिश करें',
   'search.state.loading': 'खोज रहे हैं…',
   'search.state.choose': 'खोजने से पहले चुनें कि आपको कौन खोज सकता है।',

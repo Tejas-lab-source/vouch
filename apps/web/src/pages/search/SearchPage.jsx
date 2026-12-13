@@ -97,13 +97,17 @@ export function SearchPage() {
           run(form, 1);
         }}
       />
-      {kind === 'limit' || kind === 'invalid' || kind === 'offline' || kind === 'error' ? (
+      {kind === 'limit' ||
+      kind === 'invalid' ||
+      kind === 'incomplete' ||
+      kind === 'offline' ||
+      kind === 'error' ? (
         <p role="alert">{t(`search.state.${kind}`)}</p>
       ) : null}
       {searched && results.length === 0 && !error ? (
         <EmptyState title={t('search.empty.title')} body={t('search.empty.body')} />
       ) : null}
-      {results.length > 0 ? <SearchResults key={String(pages.length)} results={results} /> : null}
+      {results.length > 0 ? <SearchResults results={results} /> : null}
       {hasMore && pages.length === 1 && last ? (
         <Button variant="secondary" block loading={search.isPending} onClick={() => run(last, 2)}>
           {t('search.more')}
