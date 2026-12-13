@@ -35,6 +35,11 @@ const EXEMPT = new Map([
     'identity.deleted_accounts.user_id',
     'the email HMAC (no address) of a deleted account, so a later ban can still block it',
   ],
+  // Phase 26: a pending campus change is withdrawn at deletion; the rows go with the account.
+  [
+    'identity.campus_change_requests.user_id',
+    'campus names only; pending ones are withdrawn at deletion, all go when the account is erased',
+  ],
   // Phase 15A, Stage 4 (ADRs 0033–0035)
   ['identity.appeal_tokens.user_id', '30-minute appeal-only tokens; purged by identity retention'],
   ['safety.appeals.user_id', 'moderation record of a ban appeal, kept with the ban'],

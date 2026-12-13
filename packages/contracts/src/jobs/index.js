@@ -121,6 +121,9 @@ export const JOBS = Object.freeze(
             'club.access_decided',
             'club.grant_expiring',
             'club.post_moderated',
+            // Phase 26: handover outcomes, and new posts of clubs whose bell is on.
+            'club.handover_decided',
+            'club.new_post',
             // Phase 20: a private profile lost its cover photo and is hidden.
             'profile.cover_missing',
           ]),

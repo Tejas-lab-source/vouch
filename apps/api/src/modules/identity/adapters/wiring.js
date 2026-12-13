@@ -1,6 +1,7 @@
 // @ts-check
 import { makeBiometricConsent } from '../application/biometric.js';
 import { makeRadarConsent } from '../application/radar-consent.js';
+import { makeCampus } from '../application/campus.js';
 import { makeGossipConsent } from '../application/gossip-consent.js';
 import { makeAccountUseCases } from '../application/account.js';
 import { makeDeviceUseCases } from '../application/devices.js';
@@ -126,6 +127,9 @@ export async function buildIdentityDeps(ctx) {
     newId: ctx.newId,
     privacyNoticeVersion: config.PRIVACY_NOTICE_VERSION,
     idCardFallback: config.ID_CARD_FALLBACK,
+    // Phase 26: College Hub (campus picker, change requests).
+    collegeHubOn: async (subject) =>
+      ctx.flags.isEnabledOr('college_hub.v1', subject, config.COLLEGE_HUB_ENABLED ?? false),
     inviteOnly: (collegeId) => ctx.flags.isEnabled(INVITE_ONLY_FLAG, { collegeId }),
     exporters: ctx.exporters,
     revocations:
@@ -169,10 +173,16 @@ export function buildIdentityHandlers(deps) {
     ...makeBiometricConsent(deps),
     ...makeRadarConsent(deps),
     ...makeGossipConsent(deps),
+    ...pickCampus(makeCampus(deps)),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
     queries: makeUserQueries(deps),
   };
+}
+
+/** The campus use cases served over HTTP (Phase 26). @param {ReturnType<typeof makeCampus>} c */
+function pickCampus({ getMyCampus, setMyCampus, requestCampusChange, cancelCampusChange }) {
+  return { getMyCampus, setMyCampus, requestCampusChange, cancelCampusChange };
 }
 
 /** The graduation use cases served over HTTP. @param {ReturnType<typeof makeGraduation>} g */

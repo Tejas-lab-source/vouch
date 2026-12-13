@@ -1,5 +1,6 @@
 // @ts-check
 import { adminEndpoints } from './admin.js';
+import { campusEndpoints } from './campus.js';
 import { chatEndpoints } from './chat.js';
 import { clubsEndpoints } from './clubs.js';
 import { discoveryEndpoints } from './discovery.js';
@@ -20,6 +21,7 @@ import { searchEndpoints } from './search.js';
 /** Every v1 REST endpoint, grouped by owning module. */
 export const ENDPOINTS = Object.freeze([
   ...identityEndpoints,
+  ...campusEndpoints,
   ...platformEndpoints,
   ...profilesEndpoints,
   ...mediaEndpoints,
@@ -48,6 +50,7 @@ for (const endpoint of ENDPOINTS) {
 }
 
 export * from './admin.js';
+export * from './campus.js';
 export * from './chat.js';
 export * from './games.js';
 export * from './clubs.js';

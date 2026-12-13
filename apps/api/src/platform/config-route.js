@@ -141,6 +141,13 @@ export function configRoute({ config, db, flags, apis, sections }) {
     'feed.v2': flags.isEnabledOr
       ? await flags.isEnabledOr('feed.v2', subject, config.FEED_V2_ENABLED ?? false)
       : false,
+    // Phase 26: College Hub and College Clubs (off by default in production).
+    'college_hub.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr('college_hub.v1', subject, config.COLLEGE_HUB_ENABLED ?? false)
+      : false,
+    'clubs.v1': flags.isEnabledOr
+      ? await flags.isEnabledOr('clubs.v1', subject, config.CLUBS_ENABLED ?? false)
+      : false,
     // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
     'recs.tracking': flags.isEnabledOr
       ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)

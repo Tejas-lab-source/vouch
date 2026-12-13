@@ -32,7 +32,8 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
 | 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
 | 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
-| 25  | Feed redesign, Instagram-style (flag off)                                         | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-25-feed-redesign-completion-report.md   |
+| 25  | Feed redesign, Instagram-style (flag off)                                         | Approved    | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
+| 26  | College Hub + College Clubs (flags off)                                           | In progress | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 
 ## Phase 25 run (owner, 2026-12-12)
 
@@ -960,3 +961,46 @@ Owner instructions recorded here so the phase that owns them picks them up.
 - Stage 2 (R4 learning from swipes, off until the gate): built; 20 counter/snapshot/control tests + 5 end-to-end tests; ADR 0060.
 - Stage 3 (R5 collaborative filtering, off until the data gate): Python trainer `apps/recs-trainer` (12 tests), views + role + tables, cf scorer, Render cron, CI job; 19 integration tests run the real trainer against Postgres; ADR 0061.
 - Stage 4 (R6 experiments, metrics, fairness): experiments with one-at-a-time index, stable assignment, admin panel and audit, daily metrics job and gauges, Recommendations dashboard, monthly fairness report; ADR 0062.
+
+## Phase 26 run (owner, 2026-12-13)
+
+**Instruction:** "Implement Phase 25 — College Hub + College Clubs", stages A–F, one commit per
+stage, one PR at the end (not merged), flags `college_hub.v1` and `clubs.v1` off in production,
+on in dev/test; stop and ask on contradictions. Renumbered Phase 26 by the owner, who also
+approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT.md`. Branch
+`feature/phase-26-college-clubs` from `516afee`.
+
+- Stage 26A committed (`a6c9a92`). Owner (2026-12-13): approved the four recommended choices and
+  "Approved: Phase 25 complete"; adjusted 26B–26F (no new club tables, roles on `clubs.grants`,
+  full integration + e2e before the PR). Details and the migration-timestamp check:
+  `docs/audits/PHASE_26_AUDIT.md` section 5.
+- Stage 26B: header chip "🎓 Your College → <label>" (web header; mobile Feed and Profile headers)
+  and the College Hub (`/college`, web and mobile) with Clubs, Events, Gossip and People tabs,
+  each shown only while its flag is on. No campus yet → every tab shows the campus picker. New
+  gossip posts and events store the author's `campus_id`; `GET /v1/gossip?campus=mine` and
+  `GET /v1/events?myCampusOnly=true` keep my campus plus rows with no campus; the campus is never
+  sent back. People opens Search preset to my college (no campus filter, decision O7).
+- Stage 26C: clubs tables extended in place (campus, slug, status unclaimed/active/suspended,
+  categories per O8 with `legacy_category`, page details, faculty coordinator, counters by
+  trigger, `role` + `title` on grants, `notify` on follows, club-page pins in `clubs.pins`,
+  announcement flag). Follows with `clubs.v1` on: same college and campus, verified. Mapping in
+  `docs/audits/PHASE_26_AUDIT.md` section 5.
+- Stage 26C follow-up: with `clubs.v1` off, responses keep the 15B categories and status
+  `hidden`; daily counter reconcile in `clubs.tick` plus `scripts/clubs-reconcile.js`.
+  "Assign campus" and the no-campus club list are queued for 26E.
+- Stage 26D: club directory (`GET /v1/club-directory`, Hub Clubs tab on web and mobile) and the
+  club page by slug or id with Posts, Events, Team, About and Manage tabs; notification bell,
+  club pin, page details, members via one-time invite codes with yearly renewal (owner answers).
+  Decisions: `docs/audits/PHASE_26_AUDIT.md` section 5, "Stage 26D".
+- Stage 26E: claims of unclaimed pages (proof photo required), handover to an editor (staff
+  approve), club-hosted Phase 23 events on the Events tab, staff tools (create unclaimed clubs,
+  assign campus with a "Clubs without a campus" panel, faculty check, handover queue) and
+  new-post notifications for followers with the bell on. Decisions: `docs/audits/PHASE_26_AUDIT.md`
+  section 5, "Stage 26E".
+- Stage 26E committed (`37b0ce4`).
+- Stage 26F: dev seed `pnpm --filter @vouch/api clubs:seed` / `clubs:unseed` (JIIT Noida Sector 62,
+  12 fake students, 8 clubs with one unclaimed, posts, followers); loading, error-with-retry and
+  accessible tab states on the club page, directory and Hub (web and mobile); the Hub's tabs now
+  load their styles; web e2e `e2e/college-hub.spec.js` with the PR screenshots; docs
+  `docs/features/clubs.md` (data model, permissions, flags, admin runbook, rollback) and the
+  ROADMAP entry. One PR, not merged; both flags stay off in production.

@@ -104,6 +104,9 @@ export function buildEventsHandlers(deps) {
     tick: lifecycle.tick,
     notifyAddressReady: joins.notifyAddressReady,
     consumers: lifecycle.consumers,
+    // Phase 26: club events, created and listed through the clubs module.
+    createForClub: events.create,
+    clubEvents: events.clubEvents,
     feedItems: lifecycle.feedItems,
     feedPage: lifecycle.feedPage,
     exportFor: lifecycle.exportFor,

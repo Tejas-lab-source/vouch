@@ -1,6 +1,13 @@
 // @ts-check
 import { ServiceError } from '@vouch/contracts';
-import { decodeFeedCursor, encodeFeedCursor, eventEnded } from '../domain/rules.js';
+import {
+  decodeFeedCursor,
+  encodeFeedCursor,
+  categoryInput,
+  eventEnded,
+  followEligibility,
+  legacyCategoryOf,
+} from '../domain/rules.js';
 
 const HOUR_MS = 3600 * 1000;
 
@@ -33,7 +40,16 @@ export function makeFeed(deps, common, posts) {
   const useCase = /** @type {import('../../../platform/use-case.js').UseCaseFactory} */ (
     deps.useCase
   );
-  const { viewer, collegesOf, clubSummary, visible, requireActiveProfile } = common;
+  const {
+    viewer,
+    collegesOf,
+    clubSummary,
+    visible,
+    readable,
+    requireActiveProfile,
+    clubsOn,
+    eligibility,
+  } = common;
   const { context, clubPost } = posts.views;
 
   // --- the per-viewer cache -------------------------------------------------------------------
@@ -87,15 +103,16 @@ export function makeFeed(deps, common, posts) {
   /**
    * Feed posts with my interest marks, likes and pins. With `v2`, also my saves and whether I
    * follow the club (Phase 25). Never who else liked, saved or followed.
-   * @param {readonly any[]} rows @param {string} userId @param {Set<string>} [pinnedIds]
-   * @param {{ v2?: boolean }} [options]
+   * @param {readonly any[]} rows @param {{ id: string, clubsV1: boolean }} me
+   * @param {Set<string>} [pinnedIds] @param {{ v2?: boolean }} [options]
    */
-  async function feedPosts(rows, userId, pinnedIds, options = {}) {
+  async function feedPosts(rows, me, pinnedIds, options = {}) {
     if (rows.length === 0) return [];
+    const userId = me.id;
     const ids = rows.map((p) => p.id);
     const now = clock.now();
     const [c, mine, liked, pins, saved, follows] = await read(async (/** @type {any} */ stores) => [
-      await context(rows, stores),
+      await context(rows, stores, me),
       await stores.interests.mine(userId, ids),
       await stores.likes.mine(userId, ids),
       pinnedIds ? null : await stores.feed.pinnedOf(ids),
@@ -131,7 +148,12 @@ export function makeFeed(deps, common, posts) {
         input.kind ?? '',
         input.category ?? '',
         input.scope,
+        me.clubsV1,
       ]);
+      // Phase 26: a 15B category maps to the current one; with clubs.v1 off it also has to be
+      // the club's 15B category, so the filter gives exactly what it gave before.
+      const wanted = input.category ? categoryInput(input.category).category : null;
+      const legacy = input.category && !me.clubsV1 ? input.category : null;
       const clubPage = await cached(me.id, key, async () => {
         const now = clock.now();
         const cursor = decodeFeedCursor(input.cursor);
@@ -139,7 +161,8 @@ export function makeFeed(deps, common, posts) {
         const base = {
           collegeId: me.collegeId,
           userId: me.id,
-          category: input.category ?? null,
+          category: wanted,
+          legacyCategory: legacy,
           collegeOnly: input.scope === 'college',
         };
         // Pins show on the first page only, and nowhere else in the feed.
@@ -153,7 +176,12 @@ export function makeFeed(deps, common, posts) {
         const shownPins = pinnedRows.filter(
           (/** @type {any} */ p) =>
             (!input.kind || p.kind === input.kind) &&
-            (!input.category || p.category === input.category) &&
+            (!wanted || p.category === wanted) &&
+            (!legacy ||
+              legacyCategoryOf({
+                category: p.clubCategory,
+                legacyCategory: p.clubLegacyCategory,
+              }) === legacy) &&
             (input.scope === 'all' || p.collegeId === me.collegeId || !p.collegeId) &&
             !eventEnded(p, now),
         );
@@ -202,8 +230,8 @@ export function makeFeed(deps, common, posts) {
         }
         const pinnedIds = new Set(exclude);
         return {
-          pinned: input.cursor ? [] : await feedPosts(shownPins, me.id, pinnedIds),
-          items: await feedPosts(rows, me.id, new Set()),
+          pinned: input.cursor ? [] : await feedPosts(shownPins, me, pinnedIds),
+          items: await feedPosts(rows, me, new Set()),
           nextCursor: next ? encodeFeedCursor(next) : null,
         };
       });
@@ -266,18 +294,19 @@ export function makeFeed(deps, common, posts) {
     async (input, ctx) => {
       const me = await viewer(ctx);
       const post = await visiblePost(me, input.id);
-      const [view] = await feedPosts([post], me.id);
+      const [view] = await feedPosts([post], me);
       return view;
     },
   );
 
   const listClubPosts = useCase(
     'clubs.listClubPosts',
-    /** @param {{ id: string, cursor?: string, limit: number, when: 'upcoming' | 'past' | 'updates' }} input */
+    /** @param {{ id: string, cursor?: string, limit: number, when: 'upcoming' | 'past' | 'updates' | 'posts' }} input */
     async (input, ctx) => {
       const me = await viewer(ctx);
       const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
-      if (!visible(club)) throw new ServiceError('NOT_FOUND');
+      if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
+      if (input.when === 'posts') return clubPagePosts(club, me, input);
       const rows = await read((/** @type {any} */ stores) =>
         stores.feed.ofClub({
           clubId: club.id,
@@ -291,7 +320,7 @@ export function makeFeed(deps, common, posts) {
       const page = rows.slice(0, input.limit);
       const last = page.at(-1);
       return {
-        items: await feedPosts(page, me.id),
+        items: await feedPosts(page, me),
         nextCursor:
           rows.length > input.limit && last
             ? cursorOf({
@@ -302,6 +331,49 @@ export function makeFeed(deps, common, posts) {
       };
     },
   );
+
+  /**
+   * Phase 26: the club page's Posts tab — the club's pin first (on the first page), then every
+   * published post, newest first. @param {any} club @param {any} me
+   * @param {{ cursor?: string, limit: number }} input
+   */
+  async function clubPagePosts(club, me, input) {
+    const after = decode(input.cursor);
+    const [pin, rows] = await read(async (/** @type {any} */ stores) => {
+      const p = await stores.pins.clubPinOf(club.id);
+      return [
+        p,
+        await stores.feed.clubPosts({
+          clubId: club.id,
+          collegeId: me.collegeId,
+          exclude: p?.postId ?? null,
+          after,
+          limit: input.limit + 1,
+        }),
+      ];
+    });
+    const pinPost =
+      pin && !after
+        ? await read((/** @type {any} */ stores) => stores.posts.find(pin.postId))
+        : null;
+    const pinned =
+      pinPost &&
+      pinPost.status === 'published' &&
+      !pinPost.disabledAt &&
+      !pinPost.hiddenAt &&
+      !pinPost.deletedAt &&
+      (pinPost.audience === 'all' || pinPost.collegeId === me.collegeId)
+        ? pinPost
+        : null;
+    const page = rows.slice(0, input.limit);
+    const last = page.at(-1);
+    const shownRows = pinned ? [pinned, ...page] : page;
+    return {
+      items: await feedPosts(shownRows, me, new Set(pin ? [pin.postId] : [])),
+      nextCursor:
+        rows.length > input.limit && last ? cursorOf({ at: last.publishedAt, id: last.id }) : null,
+    };
+  }
 
   // --- interest and hiding --------------------------------------------------------------------
 
@@ -350,7 +422,7 @@ export function makeFeed(deps, common, posts) {
       const page = rows.slice(0, input.limit);
       const last = page.at(-1);
       return {
-        items: await feedPosts(page, me.id),
+        items: await feedPosts(page, me),
         nextCursor:
           rows.length > input.limit && last ? cursorOf({ at: last.savedAt, id: last.id }) : null,
       };
@@ -399,7 +471,7 @@ export function makeFeed(deps, common, posts) {
       return {
         items: page.flatMap((/** @type {any} */ m) => {
           const club = byId.get(m.clubId);
-          return club ? [clubSummary(club, colleges)] : [];
+          return club ? [clubSummary(club, colleges, me)] : [];
         }),
         nextCursor:
           muted.length > offset + input.limit
@@ -474,7 +546,18 @@ export function makeFeed(deps, common, posts) {
         const me = await viewer(ctx);
         await requireActiveProfile(me.id);
         const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
-        if (!club || !visible(club)) throw new ServiceError('NOT_FOUND');
+        // Phase 26: unclaimed pages can be followed too (clubs.v1).
+        if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
+        // Phase 26 (clubs.v1): verified students of the club's college and campus only.
+        if (on && (await clubsOn(me))) {
+          const verdict = followEligibility({
+            eligibility: await eligibility(me.id),
+            user: /** @type {any} */ (me),
+            club,
+          });
+          if (verdict !== 'ok')
+            throw new ServiceError('FORBIDDEN', { details: { reason: verdict } });
+        }
         const at = clock.now();
         const count = await uow.run(async (/** @type {any} */ { stores }) => {
           if (on) {
@@ -506,7 +589,7 @@ export function makeFeed(deps, common, posts) {
       const page = shownIds.slice(offset, offset + input.limit);
       const colleges = await collegesOf(page.map((id) => byId.get(id)?.collegeId));
       return {
-        items: page.map((id) => clubSummary(byId.get(id), colleges)),
+        items: page.map((id) => clubSummary(byId.get(id), colleges, me)),
         nextCursor:
           shownIds.length > offset + input.limit
             ? Buffer.from(String(offset + input.limit)).toString('base64url')

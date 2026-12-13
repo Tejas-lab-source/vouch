@@ -46,6 +46,7 @@ const eventOf = (r) =>
     addressPurgedAt: r.addressPurgedAt,
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
+    clubId: r.clubId ?? null,
   };
 
 /** @param {any} r */
@@ -376,19 +377,20 @@ export function createEventsStores(tx) {
     events: {
       /** @param {any} e */
       insert: async (e) => {
-        await tx`INSERT INTO events.events (id, host_id, college_id, category, tier, title,
+        await tx`INSERT INTO events.events (id, host_id, college_id, campus_id, category, tier, title,
             description, rules, starts_at, ends_at, venue_type, locality_id, area, city,
             public_address, address_sealed, capacity, cost_kind, cost_amount, alcohol, min_age,
             women_only, audience, auto_approve, cover_upload_id, cover_key400, cover_key1080,
-            cover_meta, after_cover, status, review_note, approved_by, created_at, updated_at)
-          VALUES (${e.id}, ${e.hostId}, ${e.collegeId}, ${e.category}, ${e.tier}, ${e.title},
+            cover_meta, after_cover, status, review_note, approved_by, created_at, updated_at, club_id)
+          VALUES (${e.id}, ${e.hostId}, ${e.collegeId}, ${e.campusId ?? null}, ${e.category}, ${e.tier}, ${e.title},
             ${e.description}, ${e.rules}, ${e.startsAt}, ${e.endsAt}, ${e.venueType},
             ${e.localityId}, ${e.area}, ${e.city}, ${e.publicAddress}, ${e.addressSealed},
             ${e.capacity}, ${e.costKind}, ${e.costAmount}, ${e.alcohol}, ${e.minAge},
             ${e.womenOnly}, ${e.audience}, ${e.autoApprove}, ${e.coverUploadId},
             ${e.coverKey400 ?? null}, ${e.coverKey1080 ?? null},
             ${e.coverMeta ? tx.json(e.coverMeta) : null}, ${e.afterCover ?? null}, ${e.status},
-            ${e.reviewNote ?? null}, ${e.approvedBy ?? null}, ${e.createdAt}, ${e.createdAt})`;
+            ${e.reviewNote ?? null}, ${e.approvedBy ?? null}, ${e.createdAt}, ${e.createdAt},
+            ${e.clubId ?? null})`;
       },
       /** @param {string} id */
       find: async (id) => {
@@ -398,7 +400,7 @@ export function createEventsStores(tx) {
               cost_kind, cost_amount, alcohol, min_age, women_only, audience, auto_approve,
               cover_upload_id, cover_key400, cover_key1080, cover_meta, after_cover, status, review_note,
               approved_by, cancelled_reason, disabled_at, reminded_at, rating_prompted_at, address_purged_at,
-              created_at, updated_at, NULL::bytea AS address_sealed
+              created_at, updated_at, club_id, NULL::bytea AS address_sealed
             FROM events.events WHERE id = ${id}`,
         );
         return eventOf(r);
@@ -472,7 +474,7 @@ export function createEventsStores(tx) {
       },
       /**
        * Live, upcoming events for a viewer (list). No address column is selected.
-       * @param {{ now: Date, tiers: string[], collegeId: string, city?: string, localityId?: string, category?: string, cost?: 'free' | 'paid', womenOk: boolean, myCollegeOnly: boolean, from?: Date, to?: Date, limit: number, after?: { startsAt: Date, id: string } }} q
+       * @param {{ now: Date, tiers: string[], collegeId: string, city?: string, localityId?: string, category?: string, cost?: 'free' | 'paid', womenOk: boolean, myCollegeOnly: boolean, campusId?: string | null, from?: Date, to?: Date, limit: number, after?: { startsAt: Date, id: string } }} q
        */
       listLive: async (q) =>
         rowsOf(
@@ -480,6 +482,8 @@ export function createEventsStores(tx) {
             WHERE e.status = 'live' AND e.ends_at > ${q.now} AND e.tier = ANY(${q.tiers})
               AND (e.audience = 'all' OR e.college_id = ${q.collegeId})
               AND (NOT ${q.myCollegeOnly} OR e.college_id = ${q.collegeId})
+              AND (${q.campusId ?? null}::uuid IS NULL OR (e.college_id = ${q.collegeId}
+                AND (e.campus_id IS NULL OR e.campus_id = ${q.campusId ?? null}::uuid)))
               AND (${q.city ?? null}::text IS NULL OR e.city = ${q.city ?? null})
               AND (${q.localityId ?? null}::uuid IS NULL OR e.locality_id = ${q.localityId ?? null})
               AND (${q.category ?? null}::text IS NULL OR e.category = ${q.category ?? null})
@@ -492,6 +496,27 @@ export function createEventsStores(tx) {
               AND (${q.after?.startsAt ?? null}::timestamptz IS NULL
                 OR (e.starts_at, e.id) > (${q.after?.startsAt ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
             ORDER BY e.starts_at, e.id LIMIT ${q.limit}`,
+        ).map(eventOf),
+      /**
+       * Phase 26: a club's events, live or ended (never cancelled, held or pending), upcoming
+       * soonest first or past latest first. No address column is selected.
+       * @param {{ clubId: string, now: Date, past: boolean, tiers: string[], limit: number, after?: { startsAt: Date, id: string } }} q
+       */
+      listOfClub: async (q) =>
+        rowsOf(
+          q.past
+            ? await tx`SELECT e.*, NULL::bytea AS address_sealed FROM events.events e
+                WHERE e.club_id = ${q.clubId} AND e.status IN ('live', 'ended')
+                  AND e.ends_at <= ${q.now} AND e.tier = ANY(${q.tiers})
+                  AND (${q.after?.startsAt ?? null}::timestamptz IS NULL
+                    OR (e.starts_at, e.id) < (${q.after?.startsAt ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
+                ORDER BY e.starts_at DESC, e.id DESC LIMIT ${q.limit}`
+            : await tx`SELECT e.*, NULL::bytea AS address_sealed FROM events.events e
+                WHERE e.club_id = ${q.clubId} AND e.status = 'live' AND e.ends_at > ${q.now}
+                  AND e.tier = ANY(${q.tiers})
+                  AND (${q.after?.startsAt ?? null}::timestamptz IS NULL
+                    OR (e.starts_at, e.id) > (${q.after?.startsAt ?? null}::timestamptz, ${q.after?.id ?? null}::uuid))
+                ORDER BY e.starts_at, e.id LIMIT ${q.limit}`,
         ).map(eventOf),
       /** Events of one host or of one attendee. @param {{ userId: string, role: 'hosting' | 'going' | 'requested' | 'past', now: Date, afterStarts?: Date, afterId?: string, limit: number }} q */
       listMine: async ({ userId, role, now, afterStarts, afterId, limit }) => {

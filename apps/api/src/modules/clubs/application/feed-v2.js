@@ -42,10 +42,10 @@ export function makeFeedV2(deps, common, feed) {
 
   /**
    * Club rows as v2 items: pinned official updates are announcements.
-   * @param {readonly any[]} rows @param {string} userId @param {Set<string>} [pinnedIds]
+   * @param {readonly any[]} rows @param {{ id: string, clubsV1: boolean }} me @param {Set<string>} [pinnedIds]
    */
-  async function clubItems(rows, userId, pinnedIds) {
-    const views = await feedPosts(rows, userId, pinnedIds, { v2: true });
+  async function clubItems(rows, me, pinnedIds) {
+    const views = await feedPosts(rows, me, pinnedIds, { v2: true });
     return views.map((/** @type {any} */ post) => ({
       type:
         post.pinned && post.club.official && post.kind === 'update'
@@ -100,7 +100,14 @@ export function makeFeedV2(deps, common, feed) {
       .map((/** @type {any} */ row) => ({
         item: row,
         id: /** @type {string} */ (row.id),
-        key: scoreKey(clubScore(row, { asOf, collegeId: me.collegeId, followed })),
+        key: scoreKey(
+          clubScore(row, {
+            asOf,
+            collegeId: me.collegeId,
+            followed,
+            followBoost: settings.followBoost,
+          }),
+        ),
       }))
       .sort(byKeyDesc);
   }
@@ -189,7 +196,7 @@ export function makeFeedV2(deps, common, feed) {
     // Views: club rows in one batch (my likes, saves, follows), then in page order.
     const clubRows = result.items.filter((i) => i.source === 'club').map((i) => i.item);
     const clubViews = new Map(
-      (await clubItems(clubRows, me.id, pinned)).map((v) => [v.post.postId, v]),
+      (await clubItems(clubRows, me, pinned)).map((v) => [v.post.postId, v]),
     );
     const streamItems = result.items.map((i) =>
       i.source === 'club'
@@ -198,7 +205,7 @@ export function makeFeedV2(deps, common, feed) {
           ? eventItem(i.item)
           : gossipItem(i.item),
     );
-    const pinItems = first ? await clubItems(pinRows, me.id, pinned) : [];
+    const pinItems = first ? await clubItems(pinRows, me, pinned) : [];
 
     /** @param {'club' | 'event' | 'gossip'} source @param {import('../domain/feed-mix.js').Position} prev */
     const nextPos = (source, prev) => {
@@ -295,7 +302,7 @@ export function makeFeedV2(deps, common, feed) {
       (
         await clubItems(
           pageItems.filter((m) => m.source === 'club').map((m) => m.item),
-          me.id,
+          me,
         )
       ).map((v) => [v.post.postId, v]),
     );
@@ -417,7 +424,7 @@ export function makeFeedV2(deps, common, feed) {
         (/** @type {any} */ r) =>
           r.startsAt < until && (r.endsAt ?? r.startsAt) >= from && !r.clubDemo,
       );
-      const views = await clubItems(rows, me.id);
+      const views = await clubItems(rows, me);
       return [
         ...views.map((v) => ({ at: new Date(v.post.event.startsAt).getTime(), v })),
         ...cards.map((c) => ({ at: new Date(c.startsAt).getTime(), v: eventItem(c) })),
@@ -450,7 +457,7 @@ export function makeFeedV2(deps, common, feed) {
     const clubStories = await Promise.all(
       clubIds.map(async ({ id, latest }) => {
         const rows = (byClub.get(id) ?? []).slice(0, 10);
-        const items = await clubItems(rows, me.id);
+        const items = await clubItems(rows, me);
         return {
           id: `club-${id}`,
           kind: /** @type {const} */ ('club'),
@@ -518,7 +525,7 @@ export function makeFeedV2(deps, common, feed) {
       stories,
       happeningToday: today.slice(0, 5),
       clubsToFollow: visibleSuggestions.map((/** @type {any} */ c, /** @type {number} */ i) => ({
-        ...clubSummary(c, colleges),
+        ...clubSummary(c, colleges, me),
         followerCount: Number(counts.at(i) ?? 0),
       })),
       trendingTea: trending,

@@ -10,6 +10,7 @@ import {
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Linking, ScrollView } from 'react-native';
 import { DiscoverabilityChoice } from '../../features/search/DiscoverabilityChoice.jsx';
@@ -23,6 +24,8 @@ import { SearchResults } from '../../widgets/search/SearchResults.jsx';
  */
 export function SearchScreen() {
   const { space } = useTheme();
+  const params = useLocalSearchParams();
+  const presetCollege = typeof params.college === 'string' ? params.college : undefined;
   const enabled = useSearchEnabled();
   const settings = useSearchSettings({ enabled });
   const ready =
@@ -94,6 +97,7 @@ export function SearchScreen() {
       <ScreenHeader title={t('search.title')} />
       <Text muted>{t('search.intro')}</Text>
       <SearchForm
+        initial={presetCollege ? { collegeId: presetCollege } : {}}
         filters={filters.data}
         catalog={catalog.data}
         busy={search.isPending && pages.length === 0}

@@ -5,7 +5,10 @@ import { makeCommon } from '../application/common.js';
 import { makeClubConsumers } from '../application/consumers.js';
 import { makeFeed } from '../application/feed.js';
 import { makeFeedV2 } from '../application/feed-v2.js';
+import { makePages } from '../application/pages.js';
+import { makeInviteCodes } from './codes/invite-codes.js';
 import { makePosts } from '../application/posts.js';
+import { makeStewardship } from '../application/stewardship.js';
 import { createClubsStores } from './pg/stores.js';
 
 /** @param {string | undefined} list */
@@ -70,6 +73,10 @@ export function buildClubsDeps(ctx) {
       candidates: config.FEED_V2_CANDIDATES ?? 300,
       eventsPerPage: config.EVENTS_FEED_PER_PAGE ?? 2,
       likesPerHour: config.CLUB_LIKES_PER_HOUR ?? 240,
+      // Phase 26: the default of the `clubs.v1` flag (club pages, campus follows, members).
+      clubsEnabled: config.CLUBS_ENABLED ?? false,
+      followBoost: config.CLUB_FOLLOW_BOOST ?? 2,
+      inviteDays: config.CLUB_INVITE_DAYS ?? 7,
     },
   };
 }
@@ -85,14 +92,32 @@ export function buildClubsHandlers(deps) {
   });
   const feed = makeFeed(deps, common, posts);
   const feedV2 = makeFeedV2(deps, common, feed);
+  // Phase 26: directory, team, notifications, club pins, page details, members.
+  const pages = makePages({ ...deps, inviteCodes: makeInviteCodes() }, common, access);
+  // Phase 26 (stage E): handovers, club events and the staff club tools.
+  const stewardship = makeStewardship(deps, common, access, pages);
+  /** Phase 26: recomputes the follower and post counters; a drift means a trigger missed. */
+  const reconcileTick = async () => {
+    const { fixed } = await deps.uow.run((/** @type {any} */ { stores }) =>
+      stores.clubs.reconcileCounters(),
+    );
+    if (fixed > 0) deps.logger.warn({ fixed }, 'club counters drifted and were recomputed');
+    return { countersFixed: fixed };
+  };
   return {
     ...access,
     ...posts,
     ...feed,
     ...feedV2,
-    admin: { ...access.admin, ...posts.admin },
+    ...pages,
+    ...stewardship,
+    admin: { ...access.admin, ...posts.admin, ...stewardship.admin },
     consumers,
-    tick: async () => ({ ...(await access.accessTick()), ...(await posts.purgeTick()) }),
+    tick: async () => ({
+      ...(await access.accessTick()),
+      ...(await posts.purgeTick()),
+      ...(await reconcileTick()),
+    }),
     /**
      * The lawful-request `clubs` scope (ADR 0036, 0044): what the account did as a poster —
      * requests (never the coordinator's details), grants, and every post with its versions.

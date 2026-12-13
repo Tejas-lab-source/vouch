@@ -1,7 +1,7 @@
 // @ts-check
 import { ServiceError } from '@vouch/contracts';
 import { checkFeedLink } from '../domain/text.js';
-import { accessEligibility } from '../domain/rules.js';
+import { accessEligibility, shownCategory } from '../domain/rules.js';
 
 /**
  * @typedef {object} ClubsSettings
@@ -26,6 +26,9 @@ import { accessEligibility } from '../domain/rules.js';
  * @property {number} [candidates]  FEED_V2_CANDIDATES
  * @property {number} [eventsPerPage]  EVENTS_FEED_PER_PAGE
  * @property {number} [likesPerHour]  CLUB_LIKES_PER_HOUR
+ * @property {boolean} [clubsEnabled]  CLUBS_ENABLED (the default of the `clubs.v1` flag)
+ * @property {number} [followBoost]  CLUB_FOLLOW_BOOST
+ * @property {number} [inviteDays]  CLUB_INVITE_DAYS
  */
 
 /**
@@ -51,9 +54,12 @@ export function makeCommon(deps) {
       settings.feedEnabled,
     );
     if (!on) throw new ServiceError('FEATURE_DISABLED');
-    return /** @type {{ id: string, publicId: string, collegeId: string, status: string }} */ (
-      user
-    );
+    // Phase 26: with clubs.v1 off, responses keep the Phase 15B categories.
+    const clubsV1 = await clubsOn(user);
+    return /** @type {{ id: string, publicId: string, collegeId: string, status: string, campusId?: string | null, clubsV1: boolean }} */ ({
+      ...user,
+      clubsV1,
+    });
   }
 
   /**
@@ -80,6 +86,26 @@ export function makeCommon(deps) {
   }
 
   /**
+   * Phase 26: whether `clubs.v1` (club pages, campus follows, members) is on for this user.
+   * @param {{ id: string, publicId: string, collegeId: string }} user
+   */
+  const clubsOn = (user) =>
+    flags.isEnabledOr(
+      'clubs.v1',
+      { userId: user.id, publicId: user.publicId, collegeId: user.collegeId },
+      settings.clubsEnabled ?? false,
+    );
+
+  /**
+   * Phase 26: how staff see clubs: the default of `clubs.v1` (Phase 15B categories and the
+   * "hidden" status while it is off).
+   * @returns {Promise<{ clubsV1: boolean }>}
+   */
+  const staffView = async () => ({
+    clubsV1: await flags.isEnabledOr('clubs.v1', {}, settings.clubsEnabled ?? false),
+  });
+
+  /**
    * Whether this user may ask for (or hold) club access now: active, verified, not past their
    * graduation.
    * @param {string} userId
@@ -100,11 +126,14 @@ export function makeCommon(deps) {
     return new Map(rows.map((/** @type {any} */ r) => [r.id, r]));
   }
 
-  /** @param {any} club @param {Map<string, any>} colleges */
-  const clubSummary = (club, colleges) => ({
+  /**
+   * @param {any} club @param {Map<string, any>} colleges
+   * @param {{ clubsV1: boolean }} viewerOf  the viewer (Phase 15B categories while clubs.v1 is off)
+   */
+  const clubSummary = (club, colleges, viewerOf) => ({
     clubId: club.id,
     name: club.name,
-    category: club.category,
+    category: shownCategory(club, viewerOf.clubsV1),
     collegeName: club.collegeId ? (colleges.get(club.collegeId)?.name ?? null) : null,
     official: Boolean(club.official),
     logo:
@@ -123,6 +152,34 @@ export function makeCommon(deps) {
   /** Whether a club can be seen by users. @param {any} club */
   const visible = (club) => club && club.status === 'active' && !club.disabledAt;
 
+  /**
+   * Phase 26: whether a club page can be read: active, or unclaimed while clubs.v1 is on
+   * (shown with "Claim this page"). Suspended clubs never are.
+   * @param {any} club @param {{ clubsV1: boolean }} viewerOf
+   */
+  const readable = (club, viewerOf) =>
+    visible(club) ||
+    Boolean(club && viewerOf.clubsV1 && club.status === 'unclaimed' && !club.disabledAt);
+
+  /** Phase 26: the viewer, with clubs.v1 on (FEATURE_DISABLED otherwise). @param {any} ctx */
+  async function v1Viewer(ctx) {
+    const me = await viewer(ctx);
+    if (!me.clubsV1) throw new ServiceError('FEATURE_DISABLED');
+    return me;
+  }
+
+  /**
+   * Phase 26: a club by id, or by slug within my college (clubs.v1). Null when none.
+   * @param {string} ref @param {{ collegeId: string, campusId?: string | null, clubsV1: boolean }} me
+   */
+  async function clubByRef(ref, me) {
+    const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref);
+    if (!isId && !me.clubsV1) return null;
+    return read((/** @type {any} */ stores) =>
+      isId ? stores.clubs.find(ref) : stores.clubs.bySlug(me.collegeId, me.campusId ?? null, ref),
+    );
+  }
+
   return {
     viewer,
     eligibility,
@@ -130,7 +187,12 @@ export function makeCommon(deps) {
     clubSummary,
     shown,
     visible,
+    readable,
+    v1Viewer,
+    clubByRef,
     requireActiveProfile,
     requireFeedV2,
+    clubsOn,
+    staffView,
   };
 }

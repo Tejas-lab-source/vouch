@@ -13,6 +13,7 @@ import { Discoverability } from '../common/search.js';
 import {
   AuditEntryId,
   BanId,
+  CollegeId,
   PhotoId,
   PublicUserId,
   ReportId,
@@ -23,6 +24,7 @@ import {
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
 import { RestrictableFeature } from '../common/radar.js';
+import { CampusId } from './campus.js';
 import { ClubCategory, ClubPost, ShownLink } from './clubs.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
 import { defineEndpoint, EmptyBody } from './endpoint.js';
@@ -1006,7 +1008,7 @@ const AdminClubRequest = z.strictObject({
   requestId: Uuidv7,
   userId: PublicUserId.describe('The requester (staff only).'),
   collegeName: z.string().max(200).nullable(),
-  kind: z.enum(['new', 'renewal']),
+  kind: z.enum(['new', 'renewal', 'claim']).describe('Phase 26: "claim" for an unclaimed page.'),
   club: z.strictObject({ clubId: Uuidv7, name: z.string().max(80) }).nullable(),
   proposed: z
     .strictObject({
@@ -1017,7 +1019,13 @@ const AdminClubRequest = z.strictObject({
     })
     .nullable(),
   roleInClub: z.string().max(80),
-  clubLink: ShownLink,
+  clubLink: ShownLink.nullable().describe('Phase 26: may be missing on a claim.'),
+  note: z
+    .string()
+    .max(500)
+    .nullable()
+    .optional()
+    .describe("Phase 26: the claimant's text proof (purged with the proof)."),
   hasProof: z.boolean(),
   hasCoordinator: z.boolean(),
   guidelinesVersion: z.string().max(40),
@@ -1096,12 +1104,30 @@ const AdminClub = z.strictObject({
   about: z.string().max(1000),
   instagram: ShownLink.nullable(),
   website: ShownLink.nullable(),
-  status: z.enum(['active', 'hidden']),
+  status: z
+    .enum(['unclaimed', 'active', 'suspended', 'hidden'])
+    .describe('Phase 26: "hidden" (Phase 15B) while clubs.v1 is off; then suspended or unclaimed.'),
   hiddenReason: z.string().max(500).nullable(),
   disabled: z.boolean().describe('Disabled by a report (disable first).'),
   official: z.boolean(),
   activePosters: z.int().min(0),
   createdAt: Timestamp,
+  campusName: z
+    .string()
+    .max(200)
+    .nullable()
+    .optional()
+    .describe('Phase 26: null for a club with no campus (college-wide).'),
+  slug: z.string().max(60).optional(),
+  faculty: z
+    .strictObject({
+      name: z.string().max(80),
+      department: z.string().max(80).nullable(),
+      verified: z.boolean(),
+    })
+    .nullable()
+    .optional()
+    .describe('Phase 26: the faculty coordinator (a name only).'),
 });
 
 export const listAdminClubs = defineEndpoint({
@@ -1113,8 +1139,13 @@ export const listAdminClubs = defineEndpoint({
   summary: 'Phase 15B: clubs, by name.',
   query: z.strictObject({
     ...PageQuery.shape,
-    status: z.enum(['active', 'hidden']).default('active'),
+    status: z.enum(['unclaimed', 'active', 'suspended', 'hidden']).default('active'),
     q: z.string().trim().max(80).optional(),
+    noCampus: z
+      .stringbool()
+      .optional()
+      .describe('Phase 26: only clubs of a college that have no campus yet.'),
+    collegeId: CollegeId.optional().describe('Phase 26: only clubs of this college.'),
   }),
   response: { status: 200, schema: page(AdminClub) },
 });
@@ -1150,6 +1181,120 @@ export const hideAdminClub = defineEndpoint({
   body: z.strictObject({ hidden: z.boolean(), note: z.string().trim().min(1).max(500) }),
   response: { status: 200, schema: AdminClub },
   errors: ['NOT_FOUND'],
+});
+
+export const createAdminClub = defineEndpoint({
+  id: 'adminCreateClub',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/clubs',
+  auth: 'admin',
+  summary: 'Phase 26: create an unclaimed club page (admin); students can then claim it.',
+  description:
+    'Give a campus (its college follows) or a college (a college-wide club). The id is the ' +
+    'idempotency key. The logo is added by its club admin later.',
+  idempotency: 'body',
+  idempotencyField: 'clubId',
+  body: z
+    .strictObject({
+      clubId: Uuidv7,
+      name: z.string().trim().min(2).max(80),
+      category: ClubCategory,
+      about: z.string().trim().max(1000).default(''),
+      campusId: CampusId.optional(),
+      collegeId: CollegeId.optional(),
+    })
+    .refine((b) => b.campusId !== undefined || b.collegeId !== undefined, {
+      message: 'give a campus or a college',
+    }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const assignAdminClubCampus = defineEndpoint({
+  id: 'adminAssignClubCampus',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/clubs/{id}/campus',
+  auth: 'admin',
+  summary: "Phase 26: set a club's campus (a campus of the club's college).",
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ campusId: CampusId, note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const verifyAdminClubFaculty = defineEndpoint({
+  id: 'adminVerifyClubFaculty',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/clubs/{id}/faculty',
+  auth: 'admin',
+  summary: "Phase 26: mark a club's faculty coordinator as checked by staff (or undo it).",
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ verified: z.boolean(), note: z.string().trim().min(1).max(500) }),
+  response: { status: 200, schema: AdminClub },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const listAdminClubCampuses = defineEndpoint({
+  id: 'adminListClubCampuses',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-campuses',
+  auth: 'admin',
+  summary: 'Phase 26: campuses as "College · Campus", for the club forms.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z.array(z.strictObject({ id: CampusId, name: z.string().min(1).max(400) })).max(2000),
+    }),
+  },
+});
+
+const AdminClubHandover = z.strictObject({
+  handoverId: Uuidv7,
+  club: z.strictObject({ clubId: Uuidv7, name: z.string().max(80) }),
+  fromUserId: PublicUserId.describe('The nominating admin (staff only).'),
+  toUserId: PublicUserId.describe('The nominated editor (staff only).'),
+  outgoing: z.enum(['editor', 'leave']),
+  status: z.enum(['pending', 'approved', 'rejected', 'cancelled']),
+  decisionReason: z.string().max(500).nullable(),
+  createdAt: Timestamp,
+  decidedAt: Timestamp.nullable(),
+});
+
+export const listAdminClubHandovers = defineEndpoint({
+  id: 'adminListClubHandovers',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/club-handovers',
+  auth: 'admin',
+  summary: 'Phase 26: club handovers, oldest first.',
+  query: z.strictObject({
+    ...PageQuery.shape,
+    status: z.enum(['pending', 'approved', 'rejected', 'cancelled']).default('pending'),
+  }),
+  response: { status: 200, schema: page(AdminClubHandover) },
+});
+
+export const decideAdminClubHandover = defineEndpoint({
+  id: 'adminDecideClubHandover',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/club-handovers/{id}/decision',
+  auth: 'admin',
+  summary: 'Phase 26: approve or reject a handover; both admins are told.',
+  description:
+    'On approval the successor becomes an admin and the nominating admin an editor, or leaves. ' +
+    'CONFLICT when either is no longer a member, or the successor is no longer eligible.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({
+    decision: z.enum(['approve', 'reject']),
+    reason: z.string().trim().min(1).max(500),
+  }),
+  response: { status: 200, schema: AdminClubHandover },
+  errors: ['NOT_FOUND', 'CONFLICT'],
 });
 
 const ClubPoster = z.strictObject({
@@ -1727,6 +1872,12 @@ export const adminEndpoints = [
   hideAdminClub,
   listClubPosters,
   revokeClubGrant,
+  createAdminClub,
+  assignAdminClubCampus,
+  verifyAdminClubFaculty,
+  listAdminClubCampuses,
+  listAdminClubHandovers,
+  decideAdminClubHandover,
   listPostReviews,
   decidePost,
   listAdminPosts,

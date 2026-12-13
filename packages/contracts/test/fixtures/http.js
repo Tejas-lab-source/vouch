@@ -1,6 +1,6 @@
 // @ts-check
 import { profileCatalogDocument } from '../../src/catalogs/profile.js';
-import { CARD as EVENT_CARD } from './events.js';
+import { CARD as EVENT_CARD, DETAIL as EVENT_DETAIL, EVENT_INPUT } from './events.js';
 import * as s from './samples.js';
 
 const restriction = {
@@ -152,7 +152,7 @@ const metricsRow = {
 const CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
-  category: 'debate',
+  category: 'literary',
   collegeName: 'Northfield Institute',
   official: false,
   logo: s.photoUrls,
@@ -175,7 +175,7 @@ const ADMIN_CLUB_REQUEST = {
   club: null,
   proposed: {
     name: 'Debate Society',
-    category: 'debate',
+    category: 'literary',
     about: '',
     similarClubs: ['Debating Club'],
   },
@@ -189,10 +189,64 @@ const ADMIN_CLUB_REQUEST = {
   createdAt: s.TS,
   decidedAt: null,
 };
+const CLUB_CARD = {
+  ...CLUB,
+  slug: 'robotics',
+  status: 'active',
+  verified: true,
+  recruiting: false,
+  followerCount: 12,
+  postCount: 4,
+  following: false,
+};
+
+const CLUB_PAGE = {
+  slug: 'robotics',
+  status: 'active',
+  verified: true,
+  cover: null,
+  recruiting: true,
+  howToJoin: 'Come to the lab.',
+  foundedYear: 2012,
+  postCount: 4,
+  notify: false,
+  myRole: 'admin',
+  faculty: { name: 'Dr. Rao', department: null, verified: false },
+};
+
+const CLUB_VIEW = {
+  ...CLUB,
+  about: 'We build robots.',
+  instagram: null,
+  website: null,
+  muted: false,
+  following: false,
+  followerCount: 12,
+};
+
+const CLUB_HANDOVER = {
+  handoverId: s.ID,
+  successor: { memberId: s.ID2, firstName: 'Ravi' },
+  outgoing: 'editor',
+  status: 'pending',
+  decisionReason: null,
+  createdAt: s.TS,
+};
+const ADMIN_CLUB_HANDOVER = {
+  handoverId: s.ID,
+  club: { clubId: s.ID2, name: 'Debate Society' },
+  fromUserId: s.PUBLIC_ID,
+  toUserId: s.PUBLIC_ID2,
+  outgoing: 'leave',
+  status: 'pending',
+  decisionReason: null,
+  createdAt: s.TS,
+  decidedAt: null,
+};
 const ADMIN_CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
-  category: 'debate',
+  category: 'literary',
   collegeName: 'Northfield Institute',
   about: 'We argue.',
   instagram: LINK,
@@ -1469,7 +1523,10 @@ export const httpFixtures = {
     valid: [{ radarConsent: false }],
     invalid: [{ radarConsent: true }],
   },
-  'listGossip.query': { valid: [{}, { limit: 10 }], invalid: [{ limit: 0 }, { scope: 'all' }] },
+  'listGossip.query': {
+    valid: [{}, { limit: 10 }, { campus: 'mine' }],
+    invalid: [{ limit: 0 }, { scope: 'all' }, { campus: 'other' }],
+  },
   'listGossip.response': {
     valid: [{ items: [GOSSIP_POST], nextCursor: null }],
     invalid: [
@@ -1497,7 +1554,10 @@ export const httpFixtures = {
   },
   'deleteGossipPost.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
   'deleteGossipPost.response': { valid: [{ deleted: true }], invalid: [{ deleted: false }] },
-  'listMyGossipPosts.query': { valid: [{}, { limit: 5 }], invalid: [{ limit: 99 }] },
+  'listMyGossipPosts.query': {
+    valid: [{}, { limit: 5 }],
+    invalid: [{ limit: 99 }, { campus: 'mine' }],
+  },
   'listMyGossipPosts.response': {
     valid: [{ items: [MY_GOSSIP_POST], nextCursor: null }],
     invalid: [{ items: [{ ...MY_GOSSIP_POST, status: 'maybe' }], nextCursor: null }],
@@ -2398,7 +2458,10 @@ export const httpFixtures = {
     valid: [{ items: [CLUB], nextCursor: null }],
     invalid: [{ items: [{ ...CLUB, posterId: s.PUBLIC_ID }], nextCursor: null }],
   },
-  'getClub.params': { valid: [{ id: s.ID }], invalid: [{ id: 'club' }] },
+  'getClub.params': {
+    valid: [{ id: s.ID }, { id: 'robotics-club' }],
+    invalid: [{ id: 'Club!' }, { id: '-club' }],
+  },
   'getClub.response': {
     valid: [
       {
@@ -2451,15 +2514,26 @@ export const httpFixtures = {
   'requestClubAccess.body': {
     valid: [
       { ...ACCESS_BODY, clubId: s.ID },
+      // Phase 26 (stage E): a claim of an unclaimed page: proof photo, no link needed.
+      {
+        roleInClub: 'President',
+        clubId: s.ID,
+        proofUploadId: s.ID2,
+        note: 'I run the club; our faculty lead is Dr. Rao.',
+        coordinatorName: 'Dr. Rao',
+        coordinatorEmail: 'rao@northfield.edu',
+        guidelinesVersion: '2026-12',
+        turnstileToken: 'token',
+      },
       {
         ...ACCESS_BODY,
-        proposed: { name: 'Debate Society', category: 'debate', logoUploadId: s.ID },
+        proposed: { name: 'Debate Society', category: 'literary', logoUploadId: s.ID },
         proofUploadId: s.ID2,
       },
     ],
     invalid: [
       ACCESS_BODY,
-      { ...ACCESS_BODY, clubId: s.ID, proposed: { name: 'Debate', category: 'debate' } },
+      { ...ACCESS_BODY, clubId: s.ID, proposed: { name: 'Debate', category: 'literary' } },
       { ...ACCESS_BODY, clubId: s.ID, clubLink: 'http://instagram.com/debate' },
       { ...ACCESS_BODY, clubId: s.ID, coordinatorEmail: 'not-an-email' },
     ],
@@ -2489,7 +2563,10 @@ export const httpFixtures = {
     valid: [
       {
         requests: [ACCESS_REQUEST],
-        grants: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false }],
+        grants: [
+          { grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false },
+          { grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: true, role: 'editor' },
+        ],
         guidelinesVersion: '2026-12',
         eligible: 'ok',
       },
@@ -2534,8 +2611,8 @@ export const httpFixtures = {
     invalid: [{ ...ADMIN_CLUB_REQUEST, hasProof: 'yes' }],
   },
   'adminListClubs.query': {
-    valid: [{}, { status: 'hidden', q: 'debate' }],
-    invalid: [{ status: 'deleted' }],
+    valid: [{}, { status: 'suspended', q: 'debate' }, { noCampus: 'true', collegeId: s.ID }],
+    invalid: [{ status: 'deleted' }, { noCampus: 'maybe' }],
   },
   'adminListClubs.response': {
     valid: [{ items: [ADMIN_CLUB], nextCursor: null }],
@@ -2565,8 +2642,15 @@ export const httpFixtures = {
     ],
   },
   'adminHideClub.response': {
-    valid: [{ ...ADMIN_CLUB, status: 'hidden', hiddenReason: 'Impersonation.' }],
-    invalid: [{ ...ADMIN_CLUB, disabled: 'no' }],
+    valid: [
+      { ...ADMIN_CLUB, status: 'suspended', hiddenReason: 'Impersonation.' },
+      { ...ADMIN_CLUB, status: 'hidden', category: 'debate', hiddenReason: 'Impersonation.' },
+    ],
+    invalid: [
+      { ...ADMIN_CLUB, disabled: 'no' },
+      { ...ADMIN_CLUB, status: 'deleted' },
+      { ...ADMIN_CLUB, category: 'poetry' },
+    ],
   },
   'adminListClubPosters.query': { valid: [{}, { clubId: s.ID }], invalid: [{ clubId: 'club' }] },
   'adminListClubPosters.response': {
@@ -3036,5 +3120,235 @@ export const httpFixtures = {
   'adminReviewSearchAnomaly.response': {
     valid: [{ ...SEARCH_ANOMALY, status: 'reviewed', reviewedAt: s.TS }],
     invalid: [{ ...SEARCH_ANOMALY, status: 'closed' }],
+  },
+  // Phase 26D: directory, team, notify, club pins, page details, members, invites.
+  'listClubDirectory.query': {
+    valid: [
+      {},
+      { q: 'robo', category: 'tech', sort: 'new', recruiting: 'true', campus: 'all', limit: 20 },
+    ],
+    invalid: [{ sort: 'random' }, { campus: 'north' }, { category: 'poetry' }],
+  },
+  'listClubDirectory.response': {
+    valid: [{ items: [CLUB_CARD], nextCursor: null }],
+    invalid: [{ items: [{ ...CLUB_CARD, status: 'suspended' }], nextCursor: null }],
+  },
+  'getClubTeam.params': {
+    valid: [{ id: s.ID }, { id: 'robotics' }],
+    invalid: [{ id: 'Robo Club' }],
+  },
+  'getClubTeam.response': {
+    valid: [
+      {
+        heads: [{ firstName: 'Asha', title: 'President', role: 'admin', verified: true }],
+        editors: [{ firstName: 'Ravi', title: null, role: 'editor', verified: true }],
+        faculty: { name: 'Dr. Rao', department: 'CSE', verified: true },
+      },
+      { heads: [], editors: [], faculty: null },
+    ],
+    invalid: [
+      {
+        heads: [{ firstName: 'Asha', title: null, role: 'admin', verified: true, userId: s.ID }],
+        editors: [],
+        faculty: null,
+      },
+    ],
+  },
+  'setClubNotify.params': { valid: [{ id: s.ID }], invalid: [{ id: 'robotics' }] },
+  'setClubNotify.body': { valid: [{ notify: true }], invalid: [{}, { notify: 'yes' }] },
+  'setClubNotify.response': {
+    valid: [{ following: true, notify: false, followerCount: 3 }],
+    invalid: [{ following: false, notify: false, followerCount: 3 }],
+  },
+  'pinClubPost.params': { valid: [{ id: s.ID, postId: s.ID }], invalid: [{ id: s.ID }] },
+  'pinClubPost.response': { valid: [{ pinned: true }], invalid: [{ pinned: false }] },
+  'unpinClubPost.params': { valid: [{ id: s.ID, postId: s.ID }], invalid: [{ postId: s.ID }] },
+  'unpinClubPost.response': { valid: [{ pinned: false }], invalid: [{ pinned: true }] },
+  'updateClubPage.params': { valid: [{ id: s.ID }], invalid: [{ id: 'robotics' }] },
+  'updateClubPage.body': {
+    valid: [
+      {},
+      {
+        about: 'We build robots.',
+        recruiting: true,
+        howToJoin: 'Come to the lab on Fridays.',
+        foundedYear: 2012,
+        instagramUrl: 'https://instagram.com/robo',
+        websiteUrl: null,
+        facultyName: 'Dr. Rao',
+        facultyDepartment: 'CSE',
+      },
+    ],
+    invalid: [{ foundedYear: 1200 }, { instagramUrl: 'http://x.example' }, { name: 'New name' }],
+  },
+  'updateClubPage.response': { valid: [{ ...CLUB_VIEW, page: CLUB_PAGE }], invalid: [{ ...CLUB }] },
+  'listClubMembers.params': { valid: [{ id: s.ID }], invalid: [{}] },
+  'listClubMembers.response': {
+    valid: [
+      {
+        members: [
+          {
+            memberId: s.ID,
+            firstName: 'Asha',
+            role: 'admin',
+            title: 'President',
+            expiresAt: s.TS,
+            me: true,
+          },
+        ],
+        invites: [{ inviteId: s.ID, title: 'Design lead', expiresAt: s.TS }],
+        maxMembers: 3,
+      },
+    ],
+    invalid: [
+      {
+        members: [
+          {
+            memberId: s.ID,
+            firstName: 'Asha',
+            role: 'owner',
+            title: null,
+            expiresAt: s.TS,
+            me: true,
+          },
+        ],
+        invites: [],
+        maxMembers: 3,
+      },
+    ],
+  },
+  'createClubInvite.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'createClubInvite.body': { valid: [{}, { title: 'Design lead' }], invalid: [{ title: '' }] },
+  'createClubInvite.response': {
+    valid: [{ inviteId: s.ID, code: 'ABCD-EF23', expiresAt: s.TS }],
+    invalid: [{ inviteId: s.ID, code: 'abcd-ef23', expiresAt: s.TS }],
+  },
+  'revokeClubInvite.params': { valid: [{ id: s.ID, inviteId: s.ID }], invalid: [{ id: s.ID }] },
+  'revokeClubInvite.response': { valid: [{ revoked: true }], invalid: [{ revoked: false }] },
+  'redeemClubInvite.body': {
+    valid: [{ code: 'ABCD-EF23' }, { code: 'abcdef23' }],
+    invalid: [{ code: 'ABCD-EF01' }, {}],
+  },
+  'redeemClubInvite.response': {
+    valid: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false, role: 'editor' }],
+    invalid: [{ grantId: s.ID, club: CLUB, expiresAt: s.TS, renewable: false, role: 'owner' }],
+  },
+  'removeClubMember.params': { valid: [{ id: s.ID, memberId: s.ID }], invalid: [{ id: s.ID }] },
+  'removeClubMember.response': { valid: [{ removed: true }], invalid: [{ removed: false }] },
+  'renewClubMember.params': { valid: [{ id: s.ID, memberId: s.ID }], invalid: [{ id: s.ID }] },
+  'renewClubMember.response': {
+    valid: [
+      {
+        memberId: s.ID,
+        firstName: 'Ravi',
+        role: 'editor',
+        title: null,
+        expiresAt: s.TS,
+        me: false,
+      },
+    ],
+    invalid: [{ memberId: s.ID, firstName: 'Ravi', role: 'editor', title: null, me: false }],
+  },
+  // Phase 26 (stage E): claims, handover, club events, staff club tools.
+  'nominateClubSuccessor.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'nominateClubSuccessor.body': {
+    valid: [
+      { memberId: s.ID, outgoing: 'editor' },
+      { memberId: s.ID, outgoing: 'leave' },
+    ],
+    invalid: [{ memberId: s.ID, outgoing: 'stay' }, { outgoing: 'leave' }],
+  },
+  'nominateClubSuccessor.response': {
+    valid: [CLUB_HANDOVER],
+    invalid: [
+      { ...CLUB_HANDOVER, status: 'open' },
+      { ...CLUB_HANDOVER, userId: s.ID },
+    ],
+  },
+  'cancelClubHandover.params': { valid: [{ id: s.ID }], invalid: [{}] },
+  'cancelClubHandover.response': { valid: [{ cancelled: true }], invalid: [{ cancelled: false }] },
+  'listClubEvents.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'listClubEvents.query': {
+    valid: [{}, { when: 'past', limit: '10' }],
+    invalid: [{ when: 'soon' }],
+  },
+  'listClubEvents.response': {
+    valid: [{ items: [{ ...EVENT_CARD, clubId: s.ID }], nextCursor: null }],
+    invalid: [{ items: [{ ...EVENT_CARD, clubId: 'x' }], nextCursor: null }],
+  },
+  'createClubEvent.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'createClubEvent.body': {
+    valid: [{ eventId: s.ID, event: EVENT_INPUT }],
+    invalid: [{ event: EVENT_INPUT }, { eventId: s.ID, event: { ...EVENT_INPUT, capacity: -1 } }],
+  },
+  'createClubEvent.response': {
+    valid: [{ ...EVENT_DETAIL, clubId: s.ID, host: null }, EVENT_DETAIL],
+    invalid: [{ ...EVENT_DETAIL, host: { userId: s.PUBLIC_ID } }],
+  },
+  'adminCreateClub.body': {
+    valid: [
+      { clubId: s.ID, name: 'Robotics Club', category: 'tech', campusId: s.UUID4 },
+      { clubId: s.ID, name: 'Robotics Club', category: 'tech', about: 'Bots.', collegeId: s.ID2 },
+    ],
+    invalid: [
+      { clubId: s.ID, name: 'Robotics Club', category: 'tech' },
+      { clubId: s.ID, name: 'R', category: 'tech', campusId: s.UUID4 },
+      { clubId: s.ID, name: 'Robotics Club', category: 'poetry', campusId: s.UUID4 },
+    ],
+  },
+  'adminCreateClub.response': {
+    valid: [
+      {
+        ...ADMIN_CLUB,
+        status: 'unclaimed',
+        category: 'tech',
+        campusName: 'Sector 62',
+        slug: 'robotics-club',
+        faculty: null,
+      },
+    ],
+    invalid: [{ ...ADMIN_CLUB, campusName: 7 }],
+  },
+  'adminAssignClubCampus.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminAssignClubCampus.body': {
+    valid: [{ campusId: s.UUID4, note: 'Sector 62 club.' }],
+    invalid: [{ campusId: s.UUID4, note: '' }, { note: 'x' }],
+  },
+  'adminAssignClubCampus.response': {
+    valid: [{ ...ADMIN_CLUB, campusName: 'Sector 128' }],
+    invalid: [{ ...ADMIN_CLUB, status: 'deleted' }],
+  },
+  'adminVerifyClubFaculty.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminVerifyClubFaculty.body': {
+    valid: [{ verified: true, note: 'Called the department.' }],
+    invalid: [{ verified: 'yes', note: 'x' }, { verified: true }],
+  },
+  'adminVerifyClubFaculty.response': {
+    valid: [{ ...ADMIN_CLUB, faculty: { name: 'Dr. Rao', department: 'CSE', verified: true } }],
+    invalid: [{ ...ADMIN_CLUB, faculty: { name: 'Dr. Rao' } }],
+  },
+  'adminListClubCampuses.response': {
+    valid: [{ items: [{ id: s.UUID4, name: 'JIIT Noida · Sector 62' }] }],
+    invalid: [{ items: [{ id: 'x', name: 'JIIT' }] }],
+  },
+  'adminListClubHandovers.query': {
+    valid: [{}, { status: 'approved' }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListClubHandovers.response': {
+    valid: [{ items: [ADMIN_CLUB_HANDOVER], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_CLUB_HANDOVER, fromUserId: 'x' }], nextCursor: null }],
+  },
+  'adminDecideClubHandover.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminDecideClubHandover.body': {
+    valid: [{ decision: 'approve', reason: 'Both confirmed.' }],
+    invalid: [
+      { decision: 'maybe', reason: 'x' },
+      { decision: 'reject', reason: '' },
+    ],
+  },
+  'adminDecideClubHandover.response': {
+    valid: [{ ...ADMIN_CLUB_HANDOVER, status: 'approved', decisionReason: 'Ok.', decidedAt: s.TS }],
+    invalid: [{ ...ADMIN_CLUB_HANDOVER, status: 'done' }],
   },
 };

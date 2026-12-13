@@ -25,6 +25,7 @@ import {
 import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
+import { CampusGate } from '../../features/campus/CampusGate.jsx';
 import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 
 /**
@@ -78,6 +79,7 @@ function OnboardedTabs() {
     <MatchMomentProvider>
       <NotificationTaps />
       <NoticeConsentGate />
+      <CampusGate />
       <Tabs
         screenOptions={{
           // The landing page's lights: the active tab is gold on a dark glass bar.

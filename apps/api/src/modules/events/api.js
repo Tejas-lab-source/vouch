@@ -9,6 +9,10 @@
  */
 export function createEventsApi(handlers) {
   return {
+    // Phase 26: `createForClub({ eventId, event, clubId }, ctx)` once clubs checked the member;
+    // `clubEvents({ clubId, when, cursor, limit }, ctx)` for a club page.
+    createForClub: handlers.createForClub,
+    clubEvents: handlers.clubEvents,
     feedItems: handlers.feedItems,
     feedPage: handlers.feedPage,
     admin: {

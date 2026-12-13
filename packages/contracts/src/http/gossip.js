@@ -68,7 +68,13 @@ export const MyGossipPost = z.strictObject({
 
 const PostResult = z.strictObject({ post: MyGossipPost, support: GossipSupport.nullable() });
 
-const GossipPageQuery = z.strictObject({ ...PageQuery.shape });
+const GossipPageQuery = z.strictObject({
+  ...PageQuery.shape,
+  campus: z
+    .enum(['mine'])
+    .optional()
+    .describe('Phase 26 (College Hub): posts from my campus, plus those with no campus.'),
+});
 
 export const listGossip = defineEndpoint({
   id: 'listGossip',
@@ -141,7 +147,7 @@ export const listMyGossipPosts = defineEndpoint({
   auth: 'user',
   summary:
     'Phase 19: your own posts with their state (live, under review, not published, expired).',
-  query: GossipPageQuery,
+  query: z.strictObject({ ...PageQuery.shape }),
   response: { status: 200, schema: page(MyGossipPost) },
   errors: ['FEATURE_DISABLED'],
 });

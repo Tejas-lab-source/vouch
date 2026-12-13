@@ -31,12 +31,15 @@ function Select({ id, label, value, options, onChange }) {
 /**
  * The search bar and the filters. The form is held here only and handed to `onSearch` on submit;
  * nothing is stored. The hint shows before any request when the form is not enough to search.
- * @param {{ filters: any, catalog: any, busy: boolean, onSearch: (form: import('@vouch/features-core').SearchForm) => void }} props
+ * `initial` presets the form (Phase 26: the College Hub's People tab sets the college).
+ * @param {{ filters: any, catalog: any, busy: boolean, onSearch: (form: import('@vouch/features-core').SearchForm) => void, initial?: Partial<import('@vouch/features-core').SearchForm> }} props
  */
-export function SearchForm({ filters, catalog, busy, onSearch }) {
-  const [form, setForm] = useState(/** @type {import('@vouch/features-core').SearchForm} */ ({}));
+export function SearchForm({ filters, catalog, busy, onSearch, initial }) {
+  const [form, setForm] = useState(
+    /** @type {import('@vouch/features-core').SearchForm} */ ({ ...initial }),
+  );
   const [tried, setTried] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(initial?.collegeId));
   /** @param {Partial<import('@vouch/features-core').SearchForm>} patch */
   const set = (patch) => setForm({ ...form, ...patch });
   const allowed = searchIsAllowed(form);

@@ -586,6 +586,40 @@ export const eventFixtures = {
 
 // Phase 15B: club events, added to the event fixtures below.
 Object.assign(eventFixtures, {
+  'event.club.handover_decided.v1': {
+    valid: [
+      envelope('club.handover_decided.v1', 1, {
+        handoverId: s.ID,
+        fromUserId: s.ID2,
+        toUserId: s.ID,
+        clubName: 'Robotics',
+        decision: 'approved',
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('club.handover_decided.v1', 1, {
+        handoverId: s.ID,
+        fromUserId: s.PUBLIC_ID,
+        toUserId: s.ID,
+        clubName: 'Robotics',
+        decision: 'maybe',
+        decidedAt: s.TS,
+      }),
+    ],
+  },
+  'event.club.post_notified.v1': {
+    valid: [
+      envelope('club.post_notified.v1', 1, {
+        postId: s.ID,
+        clubName: 'Robotics',
+        userIds: [s.ID2],
+      }),
+    ],
+    invalid: [
+      envelope('club.post_notified.v1', 1, { postId: s.ID, clubName: 'Robotics', userIds: [] }),
+    ],
+  },
   'event.club.access_decided.v1': {
     valid: [
       envelope('club.access_decided.v1', 1, {

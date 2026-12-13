@@ -1,0 +1,144 @@
+# College Hub and College Clubs (Phase 26)
+
+The College Hub is a student's home for their own college and campus: the clubs directory,
+club events, campus gossip and people. Club pages extend the Phase 15B clubs (the same tables,
+grants and pre-moderation) with campuses, a member model, claiming, handover, club events and
+notifications. Decisions and their reasons are in `docs/audits/PHASE_26_AUDIT.md` (owner
+decisions O1–O8 and section 5); progress is in `docs/PROGRESS.md`, "Phase 26 run".
+
+## Flags
+
+| Flag             | Env default           | Production (`render.yaml`) | Turns on                                                                                                                                                                     |
+| ---------------- | --------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `college_hub.v1` | `COLLEGE_HUB_ENABLED` | off                        | The "🎓 Your College" header chip, the College Hub (Clubs, Events, Gossip, People tabs), the campus picker and campus-change requests.                                       |
+| `clubs.v1`       | `CLUBS_ENABLED`       | off                        | Club pages (cover, tabs, team, about, manage), the new categories and statuses, campus follow rules, members and invites, claims, handover, club events, bell notifications. |
+
+Both are on in dev and test (`.env.example`). With `clubs.v1` off every response keeps the
+Phase 15B shape (15B categories, `hidden` for any non-active status) and Phase 25 follows are
+unchanged; `test/modules/phase26/club-legacy-view.integration.test.js` covers both states.
+
+**Turning them on** (staff first, then everyone): admin console → Flags → the flag, or
+`PUT /v1/admin/flags/<key>` with `{ "enabled": true, "rules": [...] }`. Flags are cached for
+30 s. Turn `college_hub.v1` on before `clubs.v1` (the Hub hosts the directory). Before the
+production switch: run the campus backfill for multi-campus colleges
+(`scripts/campus-backfill.js`), assign campuses to JIIT clubs (admin panel "Clubs without a
+campus"), and read the checklist at the end of this page.
+
+## Data model
+
+No new club, post or follow tables (owner adjustment after 26A). Every migration is additive
+and reversible; the Down sections restore every Phase 15B value.
+
+| Migration (all `20261229…`)                    | What it adds                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `100000` platform campuses                     | `platform.campuses` (JIIT Noida gets Sector 62 and Sector 128; every other college one "Main campus"), a trigger for new colleges, `platform.campuses_v`                                                                                                                                                                                                                                |
+| `100100` identity campus                       | `identity.users.campus_id` (set at sign-up for one-campus colleges), `identity.campus_change_requests`                                                                                                                                                                                                                                                                                  |
+| `100200` gossip campus, `100300` events campus | campus columns for scoping the Hub's Gossip and Events tabs                                                                                                                                                                                                                                                                                                                             |
+| `100400` clubs pages                           | on `clubs.clubs`: `campus_id`, `slug`, `status` (unclaimed / active / suspended), `legacy_category`, recruiting, how to join, founded year, cover, faculty coordinator (name, department, verified), `follower_count`, `post_count`; on `clubs.grants`: `role` (admin / editor) and `title`; `clubs.follows.notify`; `clubs.posts.announcement`; club pins (`clubs.pins.kind = 'club'`) |
+| `100500` member invites                        | `clubs.member_invites` (one-time codes, stored as a hash)                                                                                                                                                                                                                                                                                                                               |
+| `100600` claims and handovers                  | `clubs.access_requests` kind `claim` and `note`; `clubs.handovers` (one open per club)                                                                                                                                                                                                                                                                                                  |
+| `100700` events club                           | `events.events.club_id`                                                                                                                                                                                                                                                                                                                                                                 |
+
+Counters (`follower_count`, `post_count`) are kept by triggers in the same transaction. The
+daily `clubs.tick` recomputes them and logs a warning on drift; `scripts/clubs-reconcile.js`
+does the same on demand.
+
+## Permissions
+
+| Who                           | Can                                                                                                                                                                                                             |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any signed-in student         | See the directory and active club pages of their college (campus first); see the Team tab (first name, title, verified badge only); report a club or post.                                                      |
+| Verified student, same campus | Follow a club; turn the bell on (a follow kept from before `clubs.v1` must meet the same rule). Refusals are `403` with `details.reason` (`other_campus`, `other_college`, `not_active`, `graduation_lapsed`).  |
+| Same campus, page unclaimed   | Claim the page: a proof photo is required, a note and the club link are optional; one open request per person, `CLUB_REQUESTS_PER_DAY`.                                                                         |
+| Editor                        | Post (pre-moderation as in 15B), edit and delete their own posts, create club events (they must be an approved Phase 23 host).                                                                                  |
+| Club admin                    | Everything an editor can, plus: edit the page, pin one post, mark announcements, edit or delete any club post, invite members (7-day codes, `CLUB_INVITE_DAYS`), renew or remove members, nominate a successor. |
+| Moderator                     | Review club access requests and claims, decide handovers, review posts, handle reports.                                                                                                                         |
+| Admin                         | Everything a moderator can, plus: create unclaimed clubs, assign campuses, mark the faculty coordinator verified, suspend / unsuspend clubs, revoke posters, delete any post.                                   |
+
+Posts never name their author; club events are hosted by the club (the creating member is kept
+for staff only). Admins, editors and open invites share the `CLUB_MAX_POSTERS` cap; grants
+expire after `CLUB_GRANT_MONTHS` and are renewed by the club admin.
+
+## API
+
+User endpoints (contracts in `packages/contracts/src/clubs.js`): `GET /v1/club-directory`,
+`GET /v1/clubs/{id}` (id or slug), `PATCH /v1/clubs/{id}/page`, `GET /v1/clubs/{id}/team`,
+`/members`, `/members/{memberId}` (+ `/renew`), `/invites`, `POST /v1/club-invites/redeem`,
+`/follow` (with `notify`), `/posts/{postId}/pin`, `GET|POST /v1/clubs/{id}/events`,
+`POST|DELETE /v1/clubs/{id}/handover`, claims through `POST /v1/club-access/requests`, campus
+through `GET|PUT /v1/me/campus` and `/v1/me/campus/change-requests`.
+
+Notifications: claim and handover decisions (both people), and one push per new published
+post to followers with the bell on (never the author), in batches of 500. Pushes name the club
+only.
+
+## Admin runbook
+
+Admin console panels (module `clubs`, plus `identity.campus-requests`):
+
+- **Club requests**: access requests and claims (kind column, proof photo, note). Approving a
+  claim activates the club, makes the claimant its admin and rejects the other open claims.
+- **Clubs**: create an unclaimed club ("Create club": name, category, about, campus), suspend or
+  unsuspend, assign a campus, mark the faculty coordinator checked or unchecked.
+- **Clubs without a campus**: active clubs of multi-campus colleges with no campus; assign one.
+- **Club handovers**: approve or reject. Approval re-checks that both people are still members
+  and that the successor is verified and still at the club's campus.
+- **Club posters**, **Post reviews**, **Club posts**: the 15B tools (revoke a poster, review,
+  delete any post).
+- **Campus requests**: approve or reject a student's campus change.
+
+Every action is audited (`club.created`, `club.campus_set`, `club.faculty_verified`,
+`club.handover_approved`, …) in the admin audit log.
+
+Common tasks:
+
+1. _A club asks for a page._ Create it unclaimed (Clubs → Create club) and tell them to claim
+   it from the app; review the claim in Club requests.
+2. _An admin graduates._ They nominate an editor (Manage → Hand over); approve in Club
+   handovers. With no editor, revoke the old grant and let the club claim again.
+3. _A page breaks the rules._ Suspend it (Clubs); its posts leave the feed and the page shows
+   "unavailable". Unsuspend restores it.
+4. _Counters look wrong._ Run `node scripts/clubs-reconcile.js` (it recounts and prints how
+   many clubs it fixed).
+
+## Dev seed
+
+`pnpm --filter @vouch/api clubs:seed` adds JIIT Noida (if missing), twelve fake students at
+Sector 62, eight clubs (seven active with a team, one unclaimed: "Quiz Club (dev)"), posts and
+followers (four with the bell on). `clubs:unseed` removes every seed row again. A JIIT college
+that already existed is left in place.
+
+Guard (`seedGuard`, tested in `test/scripts/clubs-seed-guard.test.js`): both commands, and the
+exported add and remove functions, refuse to run when `NODE_ENV=production`, when the database
+is the one in `PRODUCTION_DATABASE_URL` (if set), or when its host is not local or private
+(localhost, Docker networks, Compose service names). `CLUBS_SEED_ALLOW_HOST` trusts one more
+development host; it never overrides the two production checks.
+
+## Known issues
+
+- No cover image upload for club pages yet (the cover stays empty), and no logo upload in the
+  staff "Create club" form (the club admin adds the logo after claiming).
+- The post "Save" button still uses the bell icon from Phase 15B.
+
+## Rollback
+
+1. **Flags first.** Turn `clubs.v1` and then `college_hub.v1` off. Clients fall back to the
+   Phase 15B/25 club screens and responses at once (30 s flag cache); no data is lost.
+2. **Code.** Redeploy the previous release; the new columns and tables are unused by it.
+3. **Schema (only if needed).** `pnpm --filter @vouch/api db:migrate:down --count N` from the
+   newest migration back (`20261229100700` … `20261229100000`). Each Down restores the 15B
+   values: `suspended` and `unclaimed` → `hidden`, categories from `legacy_category`, club pins
+   removed, grants lose role and title. Claims become 15B `new` requests (a claim without a
+   link gets the placeholder `https://vouch.invalid/claim`; no request row is removed). Data
+   that only exists in Phase 26 (campuses, invites, handovers, claim notes, club events'
+   `club_id`, bells, announcements, page details) is dropped by the Down, so export it first if
+   it must be kept.
+
+## Before production
+
+- [ ] Campus backfill run for every multi-campus college; JIIT clubs given a campus.
+- [ ] Staff created the unclaimed pages for the launch colleges.
+- [ ] `college_hub.v1` on for staff, checked on web and mobile; then for everyone.
+- [ ] `clubs.v1` on for staff, a claim and a handover tried end to end; then for everyone.
+- [ ] Follow-ups accepted or scheduled (see the Phase 26 PR): logo upload in the staff "create
+      club" form, cover upload, polls, comments, cross-college browsing, analytics.

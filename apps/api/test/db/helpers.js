@@ -34,6 +34,8 @@ export const PUBLISHED_VIEWS = [
   'matching.likes_in_v',
   'matching.seen_v',
   'platform.campus_clusters_v',
+  // Phase 26: campuses of active colleges.
+  'platform.campuses_v',
   'platform.colleges_v',
   'profiles.candidates_v',
   'profiles.gossip_names_v',

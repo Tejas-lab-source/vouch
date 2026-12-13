@@ -1271,6 +1271,18 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-07).** Built; completion report `docs/phases/phase-21-search-completion-report.md` sent; awaiting owner approval.
 
+### Phase 26 — College Hub + College Clubs (added by the owner, 2026-12-13)
+
+> Added at the owner's explicit request, built in stages 26A–26F under that request's approval (see `docs/PROGRESS.md`, "Phase 26 run"). Part A applies otherwise.
+
+**Objective.** Give every student a College Hub for their college and campus (header chip, Clubs, Events, Gossip and People tabs, campus picker and staff-approved campus changes), and turn the Phase 15B clubs into club pages: campus-scoped directory, page details, admin and editor members with invite codes and yearly renewal, verified same-campus follows with a notification bell, claiming unclaimed pages with proof, handover to an editor, club-hosted Phase 23 events, and staff tools.
+
+**Depends on.** Phases 15A, 15B, 19, 23, 24 and 25.
+
+**Out of scope.** Polls, comments, shared clubs on dating profiles, cross-college browsing UI, analytics; new club, post or follow tables (owner adjustment).
+
+**Plan and decisions.** `docs/audits/PHASE_26_AUDIT.md` (owner decisions O1–O8 and stage notes) and `docs/features/clubs.md` (data model, permissions, flags, admin runbook, rollback). Flags `college_hub.v1` and `clubs.v1` are off in production.
+
 ### Phase 25 — Feed redesign, Instagram-style (added by the owner, 2026-12-12)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

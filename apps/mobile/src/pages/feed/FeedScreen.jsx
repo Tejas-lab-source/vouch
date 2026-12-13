@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  CLUB_CATEGORIES,
+  useClubCategories,
   useClubFeedEnabled,
   useFeed,
   useFeedV2Enabled,
@@ -16,6 +16,7 @@ import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 import { FeedV2Screen } from './FeedV2Screen.jsx';
+import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
 
 /** The Feed tab: the Phase 25 redesign while feed.v2 is on, else the Phase 15B feed. */
 export function FeedScreen() {
@@ -24,6 +25,8 @@ export function FeedScreen() {
 
 /** The Phase 15B feed: pinned, upcoming events, then updates, with filters. */
 function ClassicFeed() {
+  // Phase 26: the Phase 15B categories while clubs.v1 is off.
+  const categories = useClubCategories();
   const { space } = useTheme();
   const router = useRouter();
   const enabled = useClubFeedEnabled();
@@ -67,7 +70,7 @@ function ClassicFeed() {
           selected={!category}
           onPress={() => setCategory('')}
         />
-        {CLUB_CATEGORIES.map(([v, key]) => (
+        {categories.map(([v, key]) => (
           <Choice key={v} label={t(key)} selected={category === v} onPress={() => setCategory(v)} />
         ))}
       </ScrollView>
@@ -91,6 +94,7 @@ function ClassicFeed() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={t('feed.title')}
+        below={<CollegeChip />}
         right={
           <Button
             compact

@@ -15,6 +15,7 @@
  * @property {number | null} gradYear
  * @property {Date} createdAt
  * @property {Date | null} deletedAt
+ * @property {string | null} [campusId]  Phase 26: null until chosen (multi-campus colleges).
  * @property {string | null} [inviteCodeId]  The invite code that admitted the account (Phase 15).
  * @property {'college_email' | 'id_card'} [verificationMethod]  How the account proved it is a student (Phase 15A).
  * @property {'ok' | 'due_soon' | 'lapsed'} [graduationStatus]  Phase 15A (ADR 0038).
@@ -137,6 +138,24 @@
  *   resolve(tokenHash: Buffer, now: Date): Promise<string | null>,
  *   purge(before: Date): Promise<number>,
  * }} appealTokens  Appeal-only tokens for banned accounts (Phase 15A, ADR 0035).
+ * @property {CampusStores} campus  Phase 26: campuses, the student's campus and change requests.
+ */
+
+/**
+ * @typedef {{ id: string, collegeId: string, name: string, slug: string }} CampusRow
+ * @typedef {{ id: string, userId: string, fromCampusId: string | null, toCampusId: string, reason: string, status: 'pending' | 'approved' | 'rejected' | 'cancelled', reviewedBy: string | null, reviewedAt: Date | null, note: string | null, createdAt: Date }} CampusRequestRow
+ * @typedef {object} CampusStores
+ * @property {(userId: string) => Promise<{ collegeId: string, campusId: string | null, collegeName: string, collegeShortName: string | null, clusterId: string, clusterName: string | null } | null>} contextOf
+ * @property {(collegeIds: readonly string[]) => Promise<CampusRow[]>} campusesOf
+ * @property {(userId: string, campusId: string) => Promise<boolean>} setIfUnset  True when it was unset and is now set.
+ * @property {(userId: string, campusId: string) => Promise<void>} set
+ * @property {(userId: string) => Promise<CampusRequestRow | null>} pendingOf
+ * @property {(row: { id: string, userId: string, fromCampusId: string | null, toCampusId: string, reason: string, at: Date }) => Promise<void>} insertRequest
+ * @property {(userId: string, at: Date) => Promise<boolean>} cancelPending
+ * @property {(id: string) => Promise<CampusRequestRow | null>} requestForUpdate
+ * @property {(id: string, decision: { status: 'approved' | 'rejected', staffId: string, note: string | null, at: Date }) => Promise<void>} decide
+ * @property {(status: 'pending' | 'approved' | 'rejected', page: { limit: number, cursor: { at: Date, id: string } | null }) => Promise<CampusRequestRow[]>} listRequests
+ * @property {(userId: string, since: Date) => Promise<number>} requestsSince
  */
 
 /**
@@ -237,6 +256,7 @@
  * @property {() => string} newId
  * @property {string} privacyNoticeVersion
  * @property {boolean} idCardFallback  Sign-up with any email plus a reviewed student ID (Phase 10).
+ * @property {(subject: { userId: string, collegeId: string }) => Promise<boolean>} [collegeHubOn]  Phase 26: the `college_hub.v1` flag.
  * @property {(collegeId: string) => Promise<boolean>} inviteOnly  Whether new sign-ups at this college need an invite code (the `beta.invite_only` flag, Phase 15).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters
  * @property {SmsSender} sms  Phase 15A (ADR 0039).

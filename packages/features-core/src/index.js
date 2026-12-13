@@ -43,7 +43,23 @@ export {
   useSetDiscoverySettings,
 } from './discovery-settings/index.js';
 export {
+  CLUBS_FLAG,
+  COLLEGE_HUB_FLAG,
+  HUB_TABS,
+  MY_CAMPUS_KEY,
+  useCancelCampusChange,
+  useCollegeHubEnabled,
+  useMyCampus,
+  useRequestCampusChange,
+  useSetCampus,
+  visibleHubTabs,
+} from './college/index.js';
+export {
   CLUB_CATEGORIES,
+  LEGACY_CLUB_CATEGORIES,
+  clubCategoriesFor,
+  clubCategoryKey,
+  useClubCategories,
   CLUB_FEED_FLAG,
   clubKeys,
   eventWhen,
@@ -86,6 +102,29 @@ export {
   usePrefetchFeedTabs,
   useSavePost,
 } from './clubs/feed-v2.js';
+export {
+  CLUBS_V1_FLAG,
+  CLUB_PAGE_TABS,
+  CLUB_SORTS,
+  claimReady,
+  clubPageKeys,
+  clubPageRights,
+  clubPageTabs,
+  directoryQuery,
+  handoverCandidates,
+  isInviteCode,
+  useClubDirectory,
+  useClubEvents,
+  useClubHandover,
+  useClubMemberActions,
+  useClubMembers,
+  useClubsV1Enabled,
+  useClubTeam,
+  usePinClubPost,
+  useRedeemClubInvite,
+  useSetClubNotify,
+  useUpdateClubPage,
+} from './clubs/pages.js';
 export {
   BATCH_MAX,
   createSignalBuffer,
@@ -192,6 +231,7 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./onboarding/index.js').OnboardingStep} OnboardingStep
  * @typedef {import('./deck/index.js').ProfileCard} ProfileCard
  * @typedef {import('./privacy/index.js').ProfilePrivacy} ProfilePrivacy
+ * @typedef {import('./college/index.js').CampusContext} CampusContext
  * @typedef {import('./discovery-settings/index.js').DiscoverySettings} DiscoverySettings
  * @typedef {import('./discovery-settings/index.js').ClusterEntry} ClusterEntry
  * @typedef {import('./profile/index.js').ProfileState} ProfileState

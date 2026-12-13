@@ -5,6 +5,7 @@ import {
   byKeyDesc,
   clubScore,
   decodeCursor,
+  FOLLOWED_CLUB_BOOST,
   encodeCursor,
   istWindows,
   mixPage,
@@ -63,6 +64,10 @@ describe('scores (ADR 0122)', () => {
     expect(
       clubScore({ ...post, collegeId: 'c1' }, { asOf, collegeId: 'c1', followed: new Set(['k']) }),
     ).toBeCloseTo(base * 3);
+    // Phase 26: the follow weight is a setting (CLUB_FOLLOW_BOOST), 2 by default.
+    expect(FOLLOWED_CLUB_BOOST).toBe(2);
+    const me = { asOf, collegeId: 'c1', followed: new Set(['k']), followBoost: 4 };
+    expect(clubScore(post, me)).toBeCloseTo(base * 4);
   });
 
   it('a followed club’s older post outranks a fresh post from an unfollowed club', () => {

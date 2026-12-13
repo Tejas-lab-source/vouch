@@ -1,6 +1,6 @@
 // @ts-check
 import {
-  CLUB_CATEGORIES,
+  useClubCategories,
   useClubAccessUpload,
   useClubFeedEnabled,
   useCollegeClubs,
@@ -134,6 +134,8 @@ async function pickImage() {
 
 /** @param {{ guidelinesVersion: string }} props */
 function RequestForm({ guidelinesVersion }) {
+  // Phase 26: the Phase 15B categories while clubs.v1 is off.
+  const categories = useClubCategories();
   const { space } = useTheme();
   const router = useRouter();
   const request = useRequestClubAccess();
@@ -231,7 +233,7 @@ function RequestForm({ guidelinesVersion }) {
             />
             <Text variant="label">{t('clubAccess.form.category')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-              {CLUB_CATEGORIES.map(([v, key]) => (
+              {categories.map(([v, key]) => (
                 <Choice
                   key={v}
                   label={t(key)}

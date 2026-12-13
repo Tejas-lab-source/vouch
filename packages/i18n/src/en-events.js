@@ -54,6 +54,7 @@ export const enEvents = Object.freeze({
   'events.card.statusPaused': 'Paused',
   'events.detail.about': 'About',
   'events.detail.rules': 'House rules',
+  'events.detail.clubHost': 'Club event',
   'events.detail.host': 'Hosted by {name}',
   'events.detail.rating': 'Rating {rating} · {count} events hosted',
   'events.detail.noRating': 'No ratings yet · {count} events hosted',

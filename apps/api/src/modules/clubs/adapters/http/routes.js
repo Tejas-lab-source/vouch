@@ -29,6 +29,22 @@ import {
   listFollowedClubs,
   getFeedV2,
   getFeedHighlights,
+  listClubDirectory,
+  getClubTeam,
+  setClubNotify,
+  pinClubPost,
+  unpinClubPost,
+  updateClubPage,
+  listClubMembers,
+  createClubInvite,
+  revokeClubInvite,
+  redeemClubInvite,
+  removeClubMember,
+  renewClubMember,
+  nominateClubSuccessor,
+  cancelClubHandover,
+  listClubEvents,
+  createClubEvent,
 } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
 import { clientIpOf } from '../../../../platform/client-ip.js';
@@ -183,5 +199,38 @@ export function clubsRoutes(handlers) {
         handlers.listMyClubPosts(request.query, contextOf(request)),
       ),
     );
+    // Phase 26 (stage D): directory, team, notifications, club pins, page details, members.
+    /** @param {any} request */
+    const all = (request) => ({
+      .../** @type {any} */ (request.params ?? {}),
+      .../** @type {any} */ (request.query ?? {}),
+      .../** @type {any} */ (request.body ?? {}),
+    });
+    for (const [endpoint, handler] of /** @type {const} */ ([
+      [listClubDirectory, handlers.listClubDirectory],
+      [getClubTeam, handlers.getClubTeam],
+      [setClubNotify, handlers.setClubNotify],
+      [pinClubPost, handlers.pinClubPost],
+      [unpinClubPost, handlers.unpinClubPost],
+      [updateClubPage, handlers.updateClubPage],
+      [listClubMembers, handlers.listClubMembers],
+      [createClubInvite, handlers.createClubInvite],
+      [revokeClubInvite, handlers.revokeClubInvite],
+      [redeemClubInvite, handlers.redeemClubInvite],
+      [removeClubMember, handlers.removeClubMember],
+      [renewClubMember, handlers.renewClubMember],
+      // Phase 26 (stage E): handover and the club's events.
+      [nominateClubSuccessor, handlers.nominateClubSuccessor],
+      [cancelClubHandover, handlers.cancelClubHandover],
+      [listClubEvents, handlers.listClubEvents],
+      [createClubEvent, handlers.createClubEvent],
+    ])) {
+      app.route(
+        contractRoute(endpoint, async (request, reply) => {
+          if (endpoint.response.status === 201) reply.code(201);
+          return handler(all(request), contextOf(request));
+        }),
+      );
+    }
   };
 }

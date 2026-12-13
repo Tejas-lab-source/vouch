@@ -946,6 +946,15 @@ export const EnvSchema = z
       .stringbool()
       .default(false)
       .describe('The default of the `feed.v2` flag (new feed UI, /v1/feed/v2, highlights).'),
+    // Phase 26: College Hub (campuses, nav chip, /college) and College Clubs (pages, members).
+    COLLEGE_HUB_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `college_hub.v1` flag (campus, nav chip, College Hub).'),
+    CLUBS_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe('The default of the `clubs.v1` flag (club directory, club pages, members).'),
     GOSSIP_FEED_RATIO: z.coerce
       .number()
       .int()
@@ -961,6 +970,9 @@ export const EnvSchema = z
       .default(300)
       .describe('Feed v2: how many recent club posts are ranked per paging session.'),
     CLUB_LIKES_PER_HOUR: z.coerce.number().int().min(10).max(2000).default(240),
+    // Phase 26: the feed weight of posts from clubs I follow, and how long a member invite lasts.
+    CLUB_FOLLOW_BOOST: z.coerce.number().min(1).max(10).default(2),
+    CLUB_INVITE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     FEED_ENABLED: z
       .stringbool()
       .default(true)

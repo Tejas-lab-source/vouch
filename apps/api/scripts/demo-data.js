@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { z } from 'zod';
 import { createPrng } from './lib/prng.js';
 import { profileV2 } from './lib/profile-v2-seed.js';
+import { removeRowsByIds } from './lib/remove-by-ids.js';
 import { uuidv7From } from '../src/platform/ids.js';
 import { createS3Storage } from '../src/modules/media/adapters/storage/s3.js';
 
@@ -116,7 +117,7 @@ const CLUBS = [
   },
   {
     name: 'Rhythm Crew (demo)',
-    category: 'dance',
+    category: 'dance_music',
     about: 'Hip-hop, contemporary and Bollywood. Auditions every semester. Demo club.',
     posts: ['Auditions for the fest team are open. Come with one song you love dancing to.'],
     event: { title: 'Open Dance Workshop', venue: 'Auditorium', days: 8 },
@@ -640,48 +641,12 @@ export async function insertDemoRows(sql, rows) {
 }
 
 /**
- * Deletes every row that points at a demo id, in any table, in one transaction. Tables are
- * found from the catalogue, so rows the app wrote later (the viewer's swipes on demo people,
- * their messages, notifications) go too. Tables that refuse a delete (append-only audit
- * tables) are skipped and listed. Repeats passes so foreign keys without a cascade resolve.
+ * Deletes every row that points at a demo id, in any table (see `removeRowsByIds`).
  * @param {import('postgres').Sql} sql
  * @returns {Promise<{ deleted: number, skipped: string[] }>}
  */
 export async function removeDemoRows(sql) {
-  const { all } = demoIds();
-  const columns = await sql`
-    SELECT n.nspname AS schema, c.relname AS table, a.attname AS column
-    FROM pg_attribute a
-    JOIN pg_class c ON c.oid = a.attrelid
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE c.relkind IN ('r', 'p') AND NOT c.relispartition
-      AND a.attnum > 0 AND NOT a.attisdropped AND a.atttypid = 'uuid'::regtype
-      AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'public')
-      AND n.nspname NOT LIKE 'pg_%'
-    ORDER BY n.nspname, c.relname, a.attname`;
-  let deleted = 0;
-  /** @type {Set<string>} */
-  const failed = new Set();
-  await sql.begin(async (tx) => {
-    for (let pass = 0; pass < 5; pass += 1) {
-      let progress = 0;
-      failed.clear();
-      for (const { schema, table, column } of columns) {
-        try {
-          const result = await tx.savepoint(
-            (sp) =>
-              sp`DELETE FROM ${sp(schema)}.${sp(table)} WHERE ${sp(column)} = ANY(${all}::uuid[])`,
-          );
-          progress += result.count;
-        } catch {
-          failed.add(`${schema}.${table}.${column}`);
-        }
-      }
-      deleted += progress;
-      if (progress === 0) break;
-    }
-  });
-  return { deleted, skipped: [...failed] };
+  return removeRowsByIds(sql, demoIds().all);
 }
 
 const baseEnv = z.object({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) });

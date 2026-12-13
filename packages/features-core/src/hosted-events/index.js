@@ -4,6 +4,7 @@ import {
   cancelEvent,
   cancelEventJoin,
   createEvent,
+  createClubEvent,
   createEventUpload,
   decideEventJoinRequests,
   getEvent,
@@ -323,7 +324,7 @@ export function useApplyAsHost() {
 
 /**
  * Upcoming events for the tab, with filters.
- * @param {{ section?: string, category?: string, date?: string, city?: string, localityId?: string, cost?: 'free' | 'paid', womenOnly?: boolean, myCollegeOnly?: boolean }} filters
+ * @param {{ section?: string, category?: string, date?: string, city?: string, localityId?: string, cost?: 'free' | 'paid', womenOnly?: boolean, myCollegeOnly?: boolean, myCampusOnly?: boolean }} filters
  * @param {{ enabled?: boolean }} [options]
  */
 export function useEventList(filters, { enabled = true } = {}) {
@@ -381,12 +382,20 @@ export function useCreateEvent() {
   const { client, newId } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    /** @param {{ eventId?: string, event: ReturnType<typeof blankEventForm> }} input */
-    mutationFn: ({ eventId, event }) =>
-      createEvent(client, {
-        body: /** @type {any} */ ({ eventId: eventId ?? (newId ?? newEventId)(), event }),
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all() }),
+    /**
+     * Phase 26 (stage E): with `clubId`, the club hosts it (a member of the club creates it).
+     * @param {{ eventId?: string, event: ReturnType<typeof blankEventForm>, clubId?: string }} input
+     */
+    mutationFn: ({ eventId, event, clubId }) => {
+      const body = /** @type {any} */ ({ eventId: eventId ?? (newId ?? newEventId)(), event });
+      return clubId
+        ? createClubEvent(client, { params: { id: clubId }, body })
+        : createEvent(client, { body });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: eventKeys.all() });
+      queryClient.invalidateQueries({ queryKey: ['vouch', 'clubs', 'events'] });
+    },
   });
 }
 

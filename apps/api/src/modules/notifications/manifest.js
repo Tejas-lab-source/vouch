@@ -81,6 +81,33 @@ export default defineModule({
           ctx,
         ),
     ),
+    // Phase 26: handover outcomes (both members) and new posts for followers with the bell on.
+    'club.handover_decided.v1': consumer(
+      (c) => async (/** @type {any} */ p, /** @type {any} */ ctx) => {
+        for (const userId of [p.fromUserId, p.toUserId]) {
+          await c.onClubNotice(
+            'club.handover_decided',
+            userId,
+            { decision: p.decision, clubName: p.clubName, handoverId: p.handoverId },
+            `club-handover:${p.handoverId}:${userId}`,
+            ctx,
+          );
+        }
+      },
+    ),
+    'club.post_notified.v1': consumer(
+      (c) => async (/** @type {any} */ p, /** @type {any} */ ctx) => {
+        for (const userId of p.userIds) {
+          await c.onClubNotice(
+            'club.new_post',
+            userId,
+            { clubName: p.clubName, postId: p.postId },
+            `club-new-post:${p.postId}:${userId}`,
+            ctx,
+          );
+        }
+      },
+    ),
   },
   jobs: {
     queue: 'external',

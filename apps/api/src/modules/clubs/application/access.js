@@ -7,7 +7,14 @@ import {
 } from '@vouch/contracts';
 import { checkFeedLink, checkFeedText } from '../domain/text.js';
 import { recordAudit } from '../../../platform/uow.js';
-import { addMonths, normaliseClubName, VOUCH_CLUB_ID } from '../domain/rules.js';
+import {
+  addMonths,
+  categoryInput,
+  normaliseClubName,
+  shownCategory,
+  shownStatus,
+  VOUCH_CLUB_ID,
+} from '../domain/rules.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 const HOUR_MS = 3600 * 1000;
@@ -45,7 +52,17 @@ export function makeAccess(deps, common) {
     deps.useCase
   );
   const newId = /** @type {() => string} */ (deps.newId);
-  const { viewer, eligibility, collegesOf, clubSummary, shown, visible } = common;
+  const {
+    viewer,
+    eligibility,
+    collegesOf,
+    clubSummary,
+    shown,
+    visible,
+    staffView,
+    readable,
+    clubByRef,
+  } = common;
 
   // --- user side ----------------------------------------------------------------------------
 
@@ -68,7 +85,7 @@ export function makeAccess(deps, common) {
       const colleges = await collegesOf([me.collegeId]);
       const last = page.at(-1);
       return {
-        items: page.map((/** @type {any} */ c) => clubSummary(c, colleges)),
+        items: page.map((/** @type {any} */ c) => clubSummary(c, colleges, me)),
         nextCursor:
           rows.length > input.limit && last
             ? Buffer.from(last.nameNormalised).toString('base64url')
@@ -82,26 +99,70 @@ export function makeAccess(deps, common) {
     /** @param {{ id: string }} input */
     async (input, ctx) => {
       const me = await viewer(ctx);
-      const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
-      if (!visible(club)) throw new ServiceError('NOT_FOUND');
-      const [colleges, muted, following, followerCount] = await Promise.all([
-        collegesOf([club.collegeId]),
-        read((/** @type {any} */ stores) => stores.mutes?.has(me.id, club.id) ?? false),
-        read((/** @type {any} */ stores) => stores.follows?.has(me.id, club.id) ?? false),
-        read((/** @type {any} */ stores) => stores.follows?.count(club.id) ?? 0),
-      ]);
-      return {
-        ...clubSummary(club, colleges),
-        about: club.about,
-        instagram: shown(club.instagramUrl),
-        website: shown(club.websiteUrl),
-        muted: Boolean(muted),
-        // Phase 25 (ADR 0124): a count, never who.
-        following: Boolean(following),
-        followerCount: Number(followerCount),
-      };
+      // Phase 26: an id or (with clubs.v1) a slug; unclaimed pages are readable with clubs.v1.
+      const club = await clubByRef(input.id, me);
+      if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
+      return clubView(club, me);
     },
   );
+
+  /**
+   * The club page view; with clubs.v1 on it carries the Phase 26 page details. Never names a
+   * member. @param {any} club @param {any} me
+   */
+  async function clubView(club, me) {
+    const [colleges, muted, following, notify, followerCount, grant] = await Promise.all([
+      collegesOf([club.collegeId]),
+      read((/** @type {any} */ stores) => stores.mutes?.has(me.id, club.id) ?? false),
+      read((/** @type {any} */ stores) => stores.follows?.has(me.id, club.id) ?? false),
+      me.clubsV1
+        ? read((/** @type {any} */ stores) => stores.follows.notifyOf(me.id, club.id))
+        : null,
+      read((/** @type {any} */ stores) => stores.follows?.count(club.id) ?? 0),
+      me.clubsV1
+        ? read((/** @type {any} */ stores) => stores.grants.activeOf(me.id, club.id))
+        : null,
+    ]);
+    return {
+      ...clubSummary(club, colleges, me),
+      about: club.about,
+      instagram: shown(club.instagramUrl),
+      website: shown(club.websiteUrl),
+      muted: Boolean(muted),
+      // Phase 25 (ADR 0124): a count, never who.
+      following: Boolean(following),
+      followerCount: Number(followerCount),
+      ...(me.clubsV1
+        ? {
+            page: {
+              slug: club.slug,
+              status: club.status === 'active' ? 'active' : 'unclaimed',
+              verified: club.status === 'active',
+              cover:
+                club.coverKey400 && club.coverKey1080
+                  ? {
+                      w400: media.photoUrl(club.coverKey400),
+                      w1080: media.photoUrl(club.coverKey1080),
+                    }
+                  : null,
+              recruiting: Boolean(club.recruiting),
+              howToJoin: club.howToJoin ?? null,
+              foundedYear: club.foundedYear ?? null,
+              postCount: Number(club.postCount ?? 0),
+              notify: Boolean(notify),
+              myRole: grant?.role ?? null,
+              faculty: club.facultyName
+                ? {
+                    name: club.facultyName,
+                    department: club.facultyDept ?? null,
+                    verified: Boolean(club.facultyVerified),
+                  }
+                : null,
+            },
+          }
+        : {}),
+    };
+  }
 
   /** @param {any} ctx */
   async function eligibleRequester(ctx) {
@@ -178,16 +239,43 @@ export function makeAccess(deps, common) {
           message: 'The club posting guidelines changed. Read and accept the current version.',
         });
       }
-      const clubLink = httpsLink(input.clubLink);
+      const clubLink = input.clubLink ? httpsLink(input.clubLink) : null;
       if (await read((/** @type {any} */ stores) => stores.requests.openFor(me.id))) {
         throw new ServiceError('CLUB_REQUEST_OPEN');
       }
 
       /** @type {Record<string, unknown>} */
       let target = {};
+      let kind = 'new';
       if (input.clubId) {
         const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.clubId));
-        if (!visible(club) || club.id === VOUCH_CLUB_ID) throw new ServiceError('NOT_FOUND');
+        // Phase 26 (stage E): a request for an unclaimed page is a claim (clubs.v1 on).
+        const claim =
+          Boolean(me.clubsV1) && club?.status === 'unclaimed' && !club.disabledAt && !club.official;
+        if ((!claim && !visible(club)) || club.id === VOUCH_CLUB_ID) {
+          throw new ServiceError('NOT_FOUND');
+        }
+        if (claim) {
+          if (club.campusId && club.campusId !== (me.campusId ?? null)) {
+            throw new ServiceError('FORBIDDEN', {
+              message: 'Only students of this campus can claim this page.',
+              details: { reason: 'other_campus' },
+            });
+          }
+          // Owner: a claim needs its proof image; the club link is optional.
+          if (!input.proofUploadId) {
+            throw new ServiceError('VALIDATION_FAILED', {
+              message: 'Add a photo that proves you run this club.',
+              details: { field: 'proofUploadId' },
+            });
+          }
+          kind = 'claim';
+        } else if (!clubLink) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: "Add the club's Instagram or website.",
+            details: { field: 'clubLink' },
+          });
+        }
         // Server-enforced: only students of the club's college.
         if (club.collegeId !== me.collegeId) throw new ServiceError('CLUB_WRONG_COLLEGE');
         if (await read((/** @type {any} */ stores) => stores.grants.activeOf(me.id, club.id))) {
@@ -241,10 +329,11 @@ export function makeAccess(deps, common) {
           id,
           userId: me.id,
           collegeId: me.collegeId,
-          kind: 'new',
+          kind,
           ...target,
           roleInClub: input.roleInClub,
           clubLink,
+          note: input.note?.trim() ? input.note.trim() : null,
           coordinatorEnc,
           proofKey,
           guidelinesVersion: input.guidelinesVersion,
@@ -295,9 +384,10 @@ export function makeAccess(deps, common) {
         .filter((/** @type {any} */ g) => byId.has(g.clubId))
         .map((/** @type {any} */ g) => ({
           grantId: g.id,
-          club: clubSummary(byId.get(g.clubId), colleges),
+          club: clubSummary(byId.get(g.clubId), colleges, me),
           expiresAt: g.expiresAt.toISOString(),
           renewable: renewable(g, now),
+          ...(me.clubsV1 ? { role: g.role ?? 'admin' } : {}),
         })),
       guidelinesVersion: settings.guidelinesVersion,
       eligible: await eligibility(me.id),
@@ -378,7 +468,8 @@ export function makeAccess(deps, common) {
           }
         : null,
       roleInClub: r.roleInClub,
-      clubLink: shown(r.clubLink) ?? { url: r.clubLink, host: '' },
+      clubLink: r.clubLink ? (shown(r.clubLink) ?? { url: r.clubLink, host: '' }) : null,
+      note: r.note ?? null,
       hasProof: Boolean(r.proofKey),
       hasCoordinator: Boolean(r.coordinatorEnc),
       guidelinesVersion: r.guidelinesVersion,
@@ -487,7 +578,8 @@ export function makeAccess(deps, common) {
             collegeId: r.collegeId,
             name: r.proposedName,
             nameNormalised: normalised,
-            category: r.proposedCategory,
+            // Phase 26: a 15B category is stored as the current one, the 15B value kept beside it.
+            ...categoryInput(r.proposedCategory),
             about: r.proposedAbout ?? '',
             ...(r.clubLink.includes('instagram.com')
               ? { instagramUrl: r.clubLink }
@@ -507,13 +599,43 @@ export function makeAccess(deps, common) {
           }
         }
         const club = await stores.clubs.findForUpdate(clubId);
-        if (!club || club.status !== 'active') throw new ServiceError('CONFLICT');
+        // Phase 26 (stage E): approving a claim makes the page active and the claimant its admin.
+        if (r.kind === 'claim') {
+          if (!club || club.status !== 'unclaimed') {
+            throw new ServiceError('CONFLICT', { message: 'This page is no longer unclaimed.' });
+          }
+          await stores.clubs.activate(clubId, at);
+          const others = await stores.requests.rejectOtherClaims(clubId, r.id, {
+            reason: 'Another claim for this club was approved.',
+            by: staffId,
+            at,
+            purgeAfter,
+          });
+          for (const other of others) {
+            await emit(clubAccessDecided, {
+              requestId: other.id,
+              userId: other.userId,
+              clubName: club.name,
+              decision: 'rejected',
+              reason: 'Another claim for this club was approved.',
+              decidedAt: at.toISOString(),
+            });
+          }
+        } else if (!club || club.status !== 'active') {
+          throw new ServiceError('CONFLICT');
+        }
         clubName = club.name;
         const startsAt = at;
         let expiresAt = addMonths(at, settings.grantMonths);
+        // Phase 26: a club head is an admin titled with the role they gave; a renewal keeps
+        // the role and title of the grant it replaces.
+        let role = 'admin';
+        let title = r.roleInClub ?? null;
         if (r.kind === 'renewal') {
           const current = await stores.grants.activeOf(r.userId, clubId);
           if (current) {
+            role = current.role ?? role;
+            title = current.title ?? title;
             expiresAt = addMonths(current.expiresAt, settings.grantMonths);
             await stores.grants.end(current.id, { reason: 'renewed', by: staffId, at });
             await emit(clubGrantEnded, {
@@ -535,6 +657,8 @@ export function makeAccess(deps, common) {
           requestId: r.id,
           startsAt,
           expiresAt,
+          role,
+          title,
         });
       } else if (r.clubId) {
         clubName = (await stores.clubs.find(r.clubId))?.name ?? clubName;
@@ -576,39 +700,56 @@ export function makeAccess(deps, common) {
     );
   }
 
-  /** @param {any} c @param {Map<string, any>} colleges */
-  const adminClubView = (c, colleges) => ({
+  /**
+   * @param {any} c @param {Map<string, any>} colleges
+   * @param {{ clubsV1: boolean }} view  Phase 15B category and "hidden" while clubs.v1 is off
+   */
+  const adminClubView = (c, colleges, view) => ({
     clubId: c.id,
     name: c.name,
-    category: c.category,
+    category: shownCategory(c, view.clubsV1),
     collegeName: c.collegeId ? (colleges.get(c.collegeId)?.name ?? null) : null,
     about: c.about,
     instagram: shown(c.instagramUrl),
     website: shown(c.websiteUrl),
-    status: c.status,
+    status: shownStatus(c.status, view.clubsV1),
     hiddenReason: c.hiddenReason ?? null,
     disabled: Boolean(c.disabledAt),
     official: Boolean(c.official),
     activePosters: Number(c.activePosters ?? 0),
     createdAt: c.createdAt.toISOString(),
+    // Phase 26
+    campusName: c.campusName ?? null,
+    slug: c.slug,
+    faculty: c.facultyName
+      ? {
+          name: c.facultyName,
+          department: c.facultyDept ?? null,
+          verified: Boolean(c.facultyVerified),
+        }
+      : null,
   });
 
-  /** @param {{ status: string, q?: string, cursor?: string, limit: number }} q */
-  async function listAdminClubs({ status, q, cursor, limit }) {
+  /** @param {{ status: string, q?: string, cursor?: string, limit: number, noCampus?: boolean, collegeId?: string }} q */
+  async function listAdminClubs({ status, q, cursor, limit, noCampus, collegeId }) {
     const after = cursor ? Buffer.from(cursor, 'base64url').toString() : null;
+    const view = await staffView();
     const rows = await read((/** @type {any} */ stores) =>
       stores.clubs.list({
-        status,
+        // Phase 15B "hidden" covers what is now suspended or unclaimed.
+        statuses: status === 'hidden' ? ['suspended', 'unclaimed'] : [status],
         q: q ? normaliseClubName(q) : null,
         after,
         limit: limit + 1,
+        noCampus: Boolean(noCampus),
+        collegeId: collegeId ?? null,
       }),
     );
     const page = rows.slice(0, limit);
     const colleges = await collegesOf(page.map((/** @type {any} */ c) => c.collegeId));
     const last = page.at(-1);
     return {
-      items: page.map((/** @type {any} */ c) => adminClubView(c, colleges)),
+      items: page.map((/** @type {any} */ c) => adminClubView(c, colleges, view)),
       nextCursor:
         rows.length > limit && last ? Buffer.from(last.nameNormalised).toString('base64url') : null,
     };
@@ -621,7 +762,14 @@ export function makeAccess(deps, common) {
       await stores.grants.activeCount(id),
     ]);
     if (!row) throw new ServiceError('NOT_FOUND');
-    return adminClubView({ ...row, activePosters: active }, await collegesOf([row.collegeId]));
+    const campusName = row.campusId
+      ? await read((/** @type {any} */ stores) => stores.clubs.campusName(row.campusId))
+      : null;
+    return adminClubView(
+      { ...row, activePosters: active, campusName },
+      await collegesOf([row.collegeId]),
+      await staffView(),
+    );
   }
 
   /**
@@ -641,7 +789,12 @@ export function makeAccess(deps, common) {
           throw new ServiceError('CONFLICT', { message: 'A club with this name exists.' });
         }
       }
-      await stores.clubs.update(id, { ...input, nameNormalised, at });
+      await stores.clubs.update(id, {
+        ...input,
+        ...(input.category ? categoryInput(input.category) : {}),
+        nameNormalised,
+        at,
+      });
       await recordAudit(emit, trail, { action: 'club.updated', targetType: 'club', targetId: id });
     });
     return adminClub(id);
@@ -694,6 +847,7 @@ export function makeAccess(deps, common) {
     await uow.run(async (/** @type {any} */ { stores, emit }) => {
       const ended = await stores.grants.end(grantId, { reason: 'revoked', by: staffId, at });
       if (!ended) throw new ServiceError('NOT_FOUND');
+      await stores.handovers.cancelFor(ended.clubId, ended.userId, at);
       await emit(clubGrantEnded, {
         grantId,
         userId: ended.userId,
@@ -721,6 +875,7 @@ export function makeAccess(deps, common) {
     const at = clock.now();
     const ended = await stores.grants.endAllFor(userId, { reason, at });
     for (const g of ended) {
+      await stores.handovers.cancelFor(g.clubId, userId, at);
       await emit(clubGrantEnded, {
         grantId: g.id,
         userId,
@@ -744,6 +899,7 @@ export function makeAccess(deps, common) {
       await uow.run(async (/** @type {any} */ { stores, emit }) => {
         const ended = await stores.grants.end(g.id, { reason: 'expired', by: null, at: now });
         if (ended) {
+          await stores.handovers.cancelFor(g.clubId, g.userId, now);
           await emit(clubGrantEnded, {
             grantId: g.id,
             userId: g.userId,
@@ -779,6 +935,10 @@ export function makeAccess(deps, common) {
   return {
     listClubs,
     getClub,
+    /** Phase 26: shared with the club page use cases (not a route). */
+    clubView,
+    httpsLink,
+    renewable,
     createClubAccessUpload,
     requestClubAccess,
     renewClubAccess,
@@ -793,6 +953,9 @@ export function makeAccess(deps, common) {
       listClubPosters,
       revokeGrant,
     },
+    /** Phase 26: shared with stewardship.js (not routes). */
+    adminClub,
+    adminClubView,
     endAccessOf,
     accessTick,
   };

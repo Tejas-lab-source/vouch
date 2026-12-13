@@ -257,6 +257,9 @@ const EventCardSchema = z.strictObject({
   mine: z.boolean().describe('You host it.'),
   join: EventJoinStatus.nullable().describe('Your request, if any.'),
   clubEvent: z.boolean().describe('A club announcement shown read-only.'),
+  clubId: Uuidv7.optional().describe(
+    'Phase 26: the club this event is for; its page names the club, never the student host.',
+  ),
   status: EventStatus.optional().describe('Only for your own events.'),
 });
 export const EventCard = EventCardSchema;
@@ -275,13 +278,16 @@ export const EventDetail = EventCardSchema.extend({
   ),
   audience: EventAudience,
   autoApprove: z.boolean(),
-  host: z.strictObject({
-    userId: PublicUserId,
-    name: z.string().max(80),
-    badge: HostBadge,
-    ratingAverage: z.number().min(1).max(5).nullable(),
-    eventsHosted: z.int().min(0),
-  }),
+  host: z
+    .strictObject({
+      userId: PublicUserId,
+      name: z.string().max(80),
+      badge: HostBadge,
+      ratingAverage: z.number().min(1).max(5).nullable(),
+      eventsHosted: z.int().min(0),
+    })
+    .nullable()
+    .describe('Phase 26: null for a club event (`clubId`); the club is shown instead.'),
   paymentNotice: z.string().max(200).nullable().describe('Present on every paid event.'),
   safetyTips: z.boolean().describe('Show the safety tips before the first request (high-risk).'),
   emergency: z.array(z.strictObject({ label: z.string(), number: z.string() })).max(10),
@@ -350,6 +356,12 @@ export const listEvents = defineEndpoint({
     cost: z.enum(['free', 'paid']).optional(),
     womenOnly: z.stringbool().optional(),
     myCollegeOnly: z.stringbool().optional(),
+    myCampusOnly: z
+      .stringbool()
+      .optional()
+      .describe(
+        'Phase 26 (College Hub): events of my college at my campus, plus college-wide ones.',
+      ),
   }),
   response: { status: 200, schema: page(EventCard) },
   errors: ['FEATURE_DISABLED'],

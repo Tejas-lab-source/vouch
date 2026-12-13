@@ -32,6 +32,7 @@ import { securePrefs } from '../../shared/lib/prefs.js';
 import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { FeedItem } from '../../widgets/club-post/FeedCards.jsx';
+import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
 
 /** Which stories were opened (story id → its latest item time): device-only, never sent. */
 const SEEN_KEY = 'vouch.feed.storiesSeen';
@@ -198,6 +199,7 @@ export function FeedV2Screen() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={t('feed.title')}
+        below={<CollegeChip />}
         right={
           <Button
             compact
