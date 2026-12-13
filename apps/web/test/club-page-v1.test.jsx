@@ -35,10 +35,15 @@ const clubOf = (myRole, status = 'active') => ({
   },
 });
 
-/** A client that answers the calls the page makes. */
-function fakeClient() {
+/** A client that answers the calls the page makes; `failTeam` makes the team load fail once. */
+function fakeClient({ failTeam = false } = {}) {
+  let teamFailures = failTeam ? 1 : 0;
   return {
     call: async (/** @type {any} */ endpoint) => {
+      if (endpoint.id === 'getClubTeam' && teamFailures > 0) {
+        teamFailures -= 1;
+        throw Object.assign(new Error('offline'), { code: 'INTERNAL' });
+      }
       if (endpoint.id === 'listClubEvents') {
         return {
           items: [
@@ -77,14 +82,14 @@ function fakeClient() {
   };
 }
 
-/** @param {any} club */
-function renderPage(club) {
+/** @param {any} club @param {{ failTeam?: boolean }} [opts] */
+function renderPage(club, opts) {
   const services = /** @type {any} */ ({
-    client: fakeClient(),
+    client: fakeClient(opts),
     session: { accessToken: () => 'token', subscribe: () => () => {} },
     registry: createFeatureRegistry([]),
   });
-  const queryClient = new QueryClient();
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   queryClient.setQueryData([...keys.config(), true], { flags: { 'clubs.v1': true } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -142,5 +147,25 @@ describe('club page v1 (Phase 26D)', () => {
     renderPage(clubOf('editor'));
     fireEvent.click(screen.getByRole('tab', { name: 'Events' }));
     expect(screen.getByRole('button', { name: /Create a club event/ })).toBeTruthy();
+  });
+
+  it('tabs follow the WAI-ARIA pattern: one tab stop, a labelled panel, arrow keys (stage F)', () => {
+    renderPage(clubOf(null));
+    const posts = screen.getByRole('tab', { name: 'Posts' });
+    expect(posts.getAttribute('tabindex')).toBe('0');
+    expect(screen.getByRole('tab', { name: 'Team' }).getAttribute('tabindex')).toBe('-1');
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(posts.id);
+    fireEvent.keyDown(screen.getByRole('tablist'), { key: 'ArrowRight' });
+    const events = screen.getByRole('tab', { name: 'Events' });
+    expect(events.getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(events);
+  });
+
+  it('a failed tab load shows an error with a working retry (stage F)', async () => {
+    renderPage(clubOf(null), { failTeam: true });
+    fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
+    expect(await screen.findByText('Something went wrong.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Asha')).toBeTruthy();
   });
 });

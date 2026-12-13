@@ -187,6 +187,18 @@ export function ClubDirectory() {
         />
       </View>
       {list.isPending ? <Skeleton height={160} /> : null}
+      {list.isError ? (
+        <EmptyState
+          title={t('common.error')}
+          action={
+            <Button
+              variant="secondary"
+              title={t('common.retry')}
+              onPress={() => void list.refetch()}
+            />
+          }
+        />
+      ) : null}
       {list.isSuccess && list.clubs.length === 0 ? (
         <EmptyState title={t('clubs.dir.empty')} />
       ) : null}

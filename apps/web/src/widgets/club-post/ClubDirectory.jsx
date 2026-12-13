@@ -188,7 +188,21 @@ export function ClubDirectory() {
           {t('clubs.dir.allCampuses')}
         </button>
       </div>
-      {list.isPending ? <Skeleton height={160} /> : null}
+      {list.isPending ? (
+        <div role="status" aria-busy="true" aria-label={t('common.loading')}>
+          <Skeleton height={160} />
+        </div>
+      ) : null}
+      {list.isError ? (
+        <EmptyState
+          title={t('common.error')}
+          action={
+            <Button variant="secondary" onClick={() => void list.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      ) : null}
       {list.isSuccess && list.clubs.length === 0 ? (
         <EmptyState title={t('clubs.dir.empty')} />
       ) : null}

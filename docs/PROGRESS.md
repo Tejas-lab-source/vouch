@@ -997,3 +997,10 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   assign campus with a "Clubs without a campus" panel, faculty check, handover queue) and
   new-post notifications for followers with the bell on. Decisions: `docs/audits/PHASE_26_AUDIT.md`
   section 5, "Stage 26E".
+- Stage 26E committed (`37b0ce4`).
+- Stage 26F: dev seed `pnpm --filter @vouch/api clubs:seed` / `clubs:unseed` (JIIT Noida Sector 62,
+  12 fake students, 8 clubs with one unclaimed, posts, followers); loading, error-with-retry and
+  accessible tab states on the club page, directory and Hub (web and mobile); the Hub's tabs now
+  load their styles; web e2e `e2e/college-hub.spec.js` with the PR screenshots; docs
+  `docs/features/clubs.md` (data model, permissions, flags, admin runbook, rollback) and the
+  ROADMAP entry. One PR, not merged; both flags stay off in production.

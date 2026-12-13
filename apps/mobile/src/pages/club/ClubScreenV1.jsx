@@ -17,7 +17,7 @@ import {
   useUpdateClubPage,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Badge, Button, Card, EmptyState, Input, Text, useTheme } from '@vouch/ui-native';
+import { Badge, Button, Card, EmptyState, Input, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -50,11 +50,32 @@ const membersError = (error) =>
       ? t('clubs.members.lastAdmin')
       : t('common.error');
 
+/** A busy region for a tab that is loading. */
+export function Loading() {
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={t('common.loading')}>
+      <Skeleton height={72} />
+    </View>
+  );
+}
+
+/** A failed load with a retry button. @param {{ retry: () => unknown }} props */
+export function Failed({ retry }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text accessibilityRole="alert">{t('common.error')}</Text>
+      <Button variant="secondary" title={t('common.retry')} onPress={() => void retry()} />
+    </View>
+  );
+}
+
 /** @param {{ club: any, when: 'posts' | 'upcoming' | 'past', canPin?: boolean }} props */
 function PostsList({ club, when, canPin = false }) {
   const { space } = useTheme();
   const posts = useClubPosts(club.clubId, /** @type {any} */ (when));
   const pin = usePinClubPost();
+  if (posts.isPending) return <Loading />;
+  if (posts.isError) return <Failed retry={posts.refetch} />;
   return (
     <View style={{ gap: space[3] }}>
       {posts.isSuccess && posts.posts.length === 0 ? <Text muted>{t('club.empty')}</Text> : null}
@@ -90,7 +111,8 @@ function PostsList({ club, when, canPin = false }) {
 function TeamTab({ club }) {
   const { space } = useTheme();
   const team = useClubTeam(club.clubId);
-  if (!team.data) return null;
+  if (team.isError) return <Failed retry={team.refetch} />;
+  if (!team.data) return <Loading />;
   const { heads, editors, faculty } = /** @type {any} */ (team.data);
   if (heads.length + editors.length === 0 && !faculty) {
     return <Text muted>{t('clubs.page.team.empty')}</Text>;
@@ -355,8 +377,8 @@ function MembersPanel({ club }) {
 function ClubEventList({ clubId, when, onOpen }) {
   const { space } = useTheme();
   const list = useClubEvents(clubId, when);
-  if (list.isLoading) return <Text muted>{t('common.loading')}</Text>;
-  if (list.isError) return <Text accessibilityRole="alert">{t('common.error')}</Text>;
+  if (list.isLoading) return <Loading />;
+  if (list.isError) return <Failed retry={list.refetch} />;
   if (list.events.length === 0) return <Text muted>{t('clubs.events.none')}</Text>;
   return (
     <View style={{ gap: space[2] }}>

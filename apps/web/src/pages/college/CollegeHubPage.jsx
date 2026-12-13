@@ -1,4 +1,6 @@
 // @ts-check
+// The Hub's section tabs are the shared feed Tabs (Phase 25); their styles live in feed.css.
+import '@vouch/ui-web/feed.css';
 import {
   gossipErrorKind,
   useClubsV1Enabled,

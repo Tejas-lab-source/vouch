@@ -17,7 +17,7 @@ import {
   useUpdateClubPage,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Badge, Button, Card, EmptyState, Flag, Input } from '@vouch/ui-web';
+import { Badge, Button, Card, EmptyState, Flag, Input, Skeleton } from '@vouch/ui-web';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ClaimClubForm } from '../../features/club-claim/ClaimClubForm.jsx';
@@ -26,6 +26,28 @@ import { EventCard } from '../../features/events/EventCard.jsx';
 import { EventDetail } from '../../features/events/EventDetail.jsx';
 import { EventForm } from '../../features/events/EventForm.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
+
+/** A busy region for a tab that is loading. @param {{ label: string }} props */
+export function Loading({ label }) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label} className="w-stack">
+      <Skeleton height={72} />
+      <Skeleton height={72} />
+    </div>
+  );
+}
+
+/** A failed load with a retry button. @param {{ retry: () => unknown }} props */
+export function Failed({ retry }) {
+  return (
+    <div role="alert" className="w-stack">
+      <p className="v-field__error">{t('common.error')}</p>
+      <Button variant="secondary" onClick={() => void retry()}>
+        {t('common.retry')}
+      </Button>
+    </div>
+  );
+}
 
 /** @param {string} iso */
 const dateOf = (iso) => new Date(iso).toLocaleDateString();
@@ -55,6 +77,8 @@ function ClubPost({ post, club, canPin }) {
 /** @param {{ club: any, when: 'posts' | 'upcoming' | 'past', canPin?: boolean }} props */
 function PostsList({ club, when, canPin = false }) {
   const posts = useClubPosts(club.clubId, /** @type {any} */ (when));
+  if (posts.isPending) return <Loading label={t('common.loading')} />;
+  if (posts.isError) return <Failed retry={posts.refetch} />;
   return (
     <div className="w-stack">
       {posts.isSuccess && posts.posts.length === 0 ? (
@@ -100,7 +124,8 @@ const TAB_KEYS = /** @type {Map<string, any>} */ (
 /** @param {{ club: any }} props */
 function TeamTab({ club }) {
   const team = useClubTeam(club.clubId);
-  if (!team.data) return null;
+  if (team.isError) return <Failed retry={team.refetch} />;
+  if (!team.data) return <Loading label={t('common.loading')} />;
   const { heads, editors, faculty } = /** @type {any} */ (team.data);
   if (heads.length + editors.length === 0 && !faculty) {
     return <p className="w-muted">{t('clubs.page.team.empty')}</p>;
@@ -374,14 +399,8 @@ function MembersPanel({ club }) {
 /** @param {{ clubId: string, when: 'upcoming' | 'past', onOpen: (id: string) => void }} props */
 function ClubEventList({ clubId, when, onOpen }) {
   const list = useClubEvents(clubId, when);
-  if (list.isLoading) return <p className="w-muted">{t('common.loading')}</p>;
-  if (list.isError) {
-    return (
-      <p role="alert" className="v-field__error">
-        {t('common.error')}
-      </p>
-    );
-  }
+  if (list.isLoading) return <Loading label={t('common.loading')} />;
+  if (list.isError) return <Failed retry={list.refetch} />;
   if (list.events.length === 0) return <p className="w-muted">{t('clubs.events.none')}</p>;
   return (
     <ul className="w-list">
@@ -645,13 +664,29 @@ export function ClubPageV1({ club: c }) {
         ) : null}
       </Card>
       {rights.claim ? <ClaimClubForm club={c} /> : null}
-      <div className="w-segmented" role="tablist">
+      <div
+        className="w-segmented"
+        role="tablist"
+        aria-label={c.name}
+        onKeyDown={(e) => {
+          // Arrow keys move between tabs (WAI-ARIA tabs pattern).
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (step === 0) return;
+          e.preventDefault();
+          const next = tabs.at((tabs.indexOf(tab) + step) % tabs.length) ?? 'posts';
+          setTab(next);
+          document.getElementById(`club-tab-${next}`)?.focus();
+        }}
+      >
         {tabs.map((value) => (
           <button
             key={value}
+            id={`club-tab-${value}`}
             type="button"
             role="tab"
             aria-selected={tab === value}
+            aria-controls="club-tabpanel"
+            tabIndex={tab === value ? 0 : -1}
             className={`w-segmented__item${tab === value ? ' w-segmented__item--on' : ''}`}
             onClick={() => setTab(value)}
           >
@@ -659,17 +694,19 @@ export function ClubPageV1({ club: c }) {
           </button>
         ))}
       </div>
-      {tab === 'posts' ? <PostsList club={c} when="posts" canPin={rights.pin} /> : null}
-      {tab === 'events' ? <EventsTab club={c} canCreate={rights.post} /> : null}
-      {tab === 'team' ? <TeamTab club={c} /> : null}
-      {tab === 'about' ? <AboutTab club={c} /> : null}
-      {tab === 'manage' && rights.manage ? (
-        <div className="w-stack">
-          <PageForm club={c} />
-          <MembersPanel club={c} />
-          <HandoverPanel club={c} />
-        </div>
-      ) : null}
+      <div id="club-tabpanel" role="tabpanel" aria-labelledby={`club-tab-${tab}`} tabIndex={0}>
+        {tab === 'posts' ? <PostsList club={c} when="posts" canPin={rights.pin} /> : null}
+        {tab === 'events' ? <EventsTab club={c} canCreate={rights.post} /> : null}
+        {tab === 'team' ? <TeamTab club={c} /> : null}
+        {tab === 'about' ? <AboutTab club={c} /> : null}
+        {tab === 'manage' && rights.manage ? (
+          <div className="w-stack">
+            <PageForm club={c} />
+            <MembersPanel club={c} />
+            <HandoverPanel club={c} />
+          </div>
+        ) : null}
+      </div>
       {reporting ? (
         <ReportContentModal
           open

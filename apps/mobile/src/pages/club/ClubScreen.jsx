@@ -13,7 +13,7 @@ import { FlatList, View } from 'react-native';
 import { ReportContentSheet } from '../../features/content-report/ReportContentSheet.jsx';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
-import { ClubScreenV1, ClubUnavailable } from './ClubScreenV1.jsx';
+import { ClubScreenV1, ClubUnavailable, Failed } from './ClubScreenV1.jsx';
 
 /**
  * A club page: the club (never its posters), its events and updates, hide and report. Phase 26:
@@ -26,6 +26,10 @@ export function ClubScreen({ clubId: ref }) {
   const club = useClub(ref);
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
   if (club.isLoading) return <Skeleton height={200} />;
+  // A missing or suspended club is a 404; anything else (offline, 5xx) can be retried.
+  if (club.isError && /** @type {any} */ (club.error)?.code !== 'NOT_FOUND') {
+    return <Failed retry={club.refetch} />;
+  }
   if (!club.data) return v1 ? <ClubUnavailable /> : <EmptyState title={t('feed.notFound')} />;
   if (club.data.page) return <ClubScreenV1 club={club.data} />;
   return <ClassicClubScreen club={club.data} />;

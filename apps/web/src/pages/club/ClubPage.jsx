@@ -14,7 +14,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { ReportContentModal } from '../../features/content-report/ReportContentModal.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
-import { ClubPageV1, ClubUnavailable } from './ClubPageV1.jsx';
+import { ClubPageV1, ClubUnavailable, Failed } from './ClubPageV1.jsx';
 
 const TABS = /** @type {const} */ ([
   ['upcoming', 'club.tab.upcoming'],
@@ -33,7 +33,17 @@ export function ClubPage() {
   const v1 = useClubsV1Enabled();
   const club = useClub(ref);
   if (!enabled) return <EmptyState title={t('feed.notFound')} />;
-  if (club.isLoading) return <Skeleton height={200} />;
+  if (club.isLoading) {
+    return (
+      <div role="status" aria-busy="true" aria-label={t('common.loading')}>
+        <Skeleton height={200} />
+      </div>
+    );
+  }
+  // A missing or suspended club is a 404; anything else (offline, 5xx) can be retried.
+  if (club.isError && /** @type {any} */ (club.error)?.code !== 'NOT_FOUND') {
+    return <Failed retry={club.refetch} />;
+  }
   if (!club.data) return v1 ? <ClubUnavailable /> : <EmptyState title={t('feed.notFound')} />;
   if (club.data.page) return <ClubPageV1 club={club.data} />;
   return <ClassicClubPage club={club.data} />;
