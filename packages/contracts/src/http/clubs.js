@@ -72,6 +72,7 @@ export const ClubSlug = z
   .string()
   .min(1)
   .max(60)
+  // eslint-disable-next-line security/detect-unsafe-regex -- each group starts with a literal '-', so matching is linear; input is capped at 60
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 
 export const ClubRole = z.enum(['admin', 'editor']);
