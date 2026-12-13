@@ -41,6 +41,10 @@ import {
   redeemClubInvite,
   removeClubMember,
   renewClubMember,
+  nominateClubSuccessor,
+  cancelClubHandover,
+  listClubEvents,
+  createClubEvent,
 } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
 import { clientIpOf } from '../../../../platform/client-ip.js';
@@ -215,6 +219,11 @@ export function clubsRoutes(handlers) {
       [redeemClubInvite, handlers.redeemClubInvite],
       [removeClubMember, handlers.removeClubMember],
       [renewClubMember, handlers.renewClubMember],
+      // Phase 26 (stage E): handover and the club's events.
+      [nominateClubSuccessor, handlers.nominateClubSuccessor],
+      [cancelClubHandover, handlers.cancelClubHandover],
+      [listClubEvents, handlers.listClubEvents],
+      [createClubEvent, handlers.createClubEvent],
     ])) {
       app.route(
         contractRoute(endpoint, async (request, reply) => {

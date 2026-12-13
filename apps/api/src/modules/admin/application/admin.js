@@ -441,6 +441,41 @@ export function makeAdmin(deps) {
     async ({ id, ...body }, staff, trail) => clubsAdmin().revokeGrant(id, body, staff.id, trail),
   );
 
+  // Phase 26 (stage E): unclaimed clubs, campuses, the faculty check (admins) and handovers
+  // (moderators, like claims and access requests).
+  const createAdminClub = action(
+    'createAdminClub',
+    'admin',
+    /** @param {any} input */
+    async (input, staff, trail) => clubsAdmin().createClub(input, staff.id, trail),
+  );
+  const assignAdminClubCampus = action(
+    'assignAdminClubCampus',
+    'admin',
+    /** @param {{ id: string, campusId: string, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().assignCampus(id, body, staff.id, trail),
+  );
+  const verifyAdminClubFaculty = action(
+    'verifyAdminClubFaculty',
+    'admin',
+    /** @param {{ id: string, verified: boolean, note: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().verifyFaculty(id, body, staff.id, trail),
+  );
+  const listAdminClubCampuses = reader('listAdminClubCampuses', 'admin', () =>
+    clubsAdmin().listCampuses(),
+  );
+  const listAdminClubHandovers = reader(
+    'listAdminClubHandovers',
+    'moderator',
+    /** @param {any} q */ (q) => clubsAdmin().listHandovers(q),
+  );
+  const decideAdminClubHandover = action(
+    'decideAdminClubHandover',
+    'moderator',
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason: string }} input */
+    async ({ id, ...body }, staff, trail) => clubsAdmin().decideHandover(id, body, staff.id, trail),
+  );
+
   // Phase 15B, Stage 2 (ADR 0044): club posts. Review and hiding are moderation; removing a
   // post and seeing who wrote it are admin decisions.
   const listPostReviews = reader(
@@ -1026,6 +1061,12 @@ export function makeAdmin(deps) {
     hideAdminClub,
     listClubPosters,
     revokeClubGrant,
+    createAdminClub,
+    assignAdminClubCampus,
+    verifyAdminClubFaculty,
+    listAdminClubCampuses,
+    listAdminClubHandovers,
+    decideAdminClubHandover,
     listPostReviews,
     decidePost,
     listAdminPosts,

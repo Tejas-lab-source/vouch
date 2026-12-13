@@ -232,7 +232,7 @@ export function makeEvents(deps, common) {
       Promise.all([s.hosts.ratingFacts(event.hostId), s.ratings.exists(event.id, viewer.id)]),
     );
     const host = await read((/** @type {any} */ s) => s.hosts.find(event.hostId));
-    const hostName = await hostNameOf(viewer.id, event.hostId);
+    const hostName = event.clubId ? '' : await hostNameOf(viewer.id, event.hostId);
     const pub = await common.publicIds([event.hostId]);
     const isHost = event.hostId === viewer.id;
     const joined = card.join === 'approved';
@@ -254,14 +254,17 @@ export function makeEvents(deps, common) {
           : null,
       audience: event.audience,
       autoApprove: event.autoApprove,
-      host: {
-        userId: pub.get(event.hostId) ?? '',
-        name: hostName,
-        badge: host?.hostType ?? 'student_host',
-        ratingAverage:
-          facts.ratingAverage === null ? null : Math.round(facts.ratingAverage * 10) / 10,
-        eventsHosted: facts.hosted,
-      },
+      // Phase 26 (owner): a club event names the club, never the student host (staff see it).
+      host: event.clubId
+        ? null
+        : {
+            userId: pub.get(event.hostId) ?? '',
+            name: hostName,
+            badge: host?.hostType ?? 'student_host',
+            ratingAverage:
+              facts.ratingAverage === null ? null : Math.round(facts.ratingAverage * 10) / 10,
+            eventsHosted: facts.hosted,
+          },
       paymentNotice: noticeOf(event.costKind),
       safetyTips: event.tier !== 'low',
       emergency: parseEmergency(settings.emergencyNumbers),
@@ -281,13 +284,19 @@ export function makeEvents(deps, common) {
 
   const create = useCase(
     'events.create',
-    /** @param {{ eventId: string, event: any }} input */
+    /**
+     * `clubId` is set only by the clubs module (`createForClub`), after it checked that the
+     * host is an admin or editor of that club; the public route cannot send it.
+     * @param {{ eventId: string, event: any, clubId?: string }} input
+     */
     async (input, ctx) => {
       const user = await gate(ctx);
       const host = await requireHost(user.id);
       const existing = await read((/** @type {any} */ s) => s.events.find(input.eventId));
       if (existing) {
-        if (existing.hostId !== user.id) throw new ServiceError('CONFLICT');
+        if (existing.hostId !== user.id || (existing.clubId ?? null) !== (input.clubId ?? null)) {
+          throw new ServiceError('CONFLICT');
+        }
         return detailOf(user, existing);
       }
       await rateLimiter.hit([
@@ -332,6 +341,7 @@ export function makeEvents(deps, common) {
         womenOnly: e.womenOnly,
         audience: e.audience,
         autoApprove: e.autoApprove,
+        clubId: input.clubId ?? null,
         createdAt: now,
       };
       const live = await uow.run(async ({ stores, emit }) => {
@@ -616,6 +626,42 @@ export function makeEvents(deps, common) {
     },
   );
 
+  /**
+   * Phase 26: the events of one club for its page, upcoming or past. The clubs module checks
+   * that the club page is readable; each event still goes through `canSee`.
+   */
+  const clubEvents = useCase(
+    'events.clubEvents',
+    /** @param {{ clubId: string, when: 'upcoming' | 'past', cursor?: string, limit?: number }} q */
+    async (q, ctx) => {
+      const user = await gate(ctx);
+      const now = clock.now();
+      const limit = q.limit ?? 20;
+      const after = decodeCursor(q.cursor);
+      const rows = await read((/** @type {any} */ s) =>
+        s.events.listOfClub({
+          clubId: q.clubId,
+          now,
+          past: q.when === 'past',
+          tiers: common.tiersOn(user),
+          limit: limit + 1,
+          after: after ? { startsAt: new Date(after.s), id: after.i } : undefined,
+        }),
+      );
+      const page = rows.slice(0, limit);
+      const shown = [];
+      for (const r of page) if (await canSee(user, r, { join: null })) shown.push(r);
+      const last = page.at(-1);
+      return {
+        items: await cardsOf(user, shown),
+        nextCursor:
+          rows.length > limit && last
+            ? encodeCursor({ s: last.startsAt.toISOString(), i: last.id })
+            : null,
+      };
+    },
+  );
+
   const mine = useCase(
     'events.mine',
     /** @param {{ role: 'hosting' | 'going' | 'requested' | 'past', cursor?: string, limit: number }} q */
@@ -656,6 +702,7 @@ export function makeEvents(deps, common) {
     get,
     list,
     mine,
+    clubEvents,
     limits: EVENT_LIMITS,
   };
 }

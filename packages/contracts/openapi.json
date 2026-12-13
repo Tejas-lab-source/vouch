@@ -28148,7 +28148,7 @@
       "post": {
         "operationId": "requestClubAccess",
         "summary": "Phase 15B: ask to post for a club of my college (staff decide).",
-        "description": "For an existing club of my college (`clubId`) or a new one (`proposed`). One open request per person. Only students of the club’s college. The club posting guidelines version must be the current one. The faculty coordinator’s details are sealed and seen only by staff.",
+        "description": "Phase 26: for an unclaimed club (with `clubs.v1` on) this is a claim: the proof image is required (VALIDATION_FAILED without it), the club link optional, and approval makes me its admin and the page active. For an existing club of my college (`clubId`) or a new one (`proposed`). One open request per person. Only students of the club’s college. The club posting guidelines version must be the current one. The faculty coordinator’s details are sealed and seen only by staff.",
         "tags": [
           "clubs"
         ],
@@ -28259,10 +28259,15 @@
                     "maxLength": 80
                   },
                   "clubLink": {
+                    "description": "The club's Instagram or website. Required, except to claim an unclaimed page.",
                     "type": "string",
                     "maxLength": 300,
-                    "pattern": "^https:\\/\\/[^\\s]+$",
-                    "description": "The club's Instagram or website."
+                    "pattern": "^https:\\/\\/[^\\s]+$"
+                  },
+                  "note": {
+                    "description": "Phase 26: a short text proof for a claim (seen by staff, purged with the proof).",
+                    "type": "string",
+                    "maxLength": 500
                   },
                   "coordinatorName": {
                     "type": "string",
@@ -28293,7 +28298,6 @@
                 },
                 "required": [
                   "roleInClub",
-                  "clubLink",
                   "coordinatorName",
                   "coordinatorEmail",
                   "guidelinesVersion",
@@ -28321,8 +28325,10 @@
                       "type": "string",
                       "enum": [
                         "new",
-                        "renewal"
-                      ]
+                        "renewal",
+                        "claim"
+                      ],
+                      "description": "Phase 26: \"claim\" is a request for an unclaimed club page."
                     },
                     "status": {
                       "type": "string",
@@ -28597,8 +28603,10 @@
                       "type": "string",
                       "enum": [
                         "new",
-                        "renewal"
-                      ]
+                        "renewal",
+                        "claim"
+                      ],
+                      "description": "Phase 26: \"claim\" is a request for an unclaimed club page."
                     },
                     "status": {
                       "type": "string",
@@ -28822,8 +28830,10 @@
                             "type": "string",
                             "enum": [
                               "new",
-                              "renewal"
-                            ]
+                              "renewal",
+                              "claim"
+                            ],
+                            "description": "Phase 26: \"claim\" is a request for an unclaimed club page."
                           },
                           "status": {
                             "type": "string",
@@ -32884,6 +32894,12 @@
                             "type": "boolean",
                             "description": "A club announcement shown read-only."
                           },
+                          "clubId": {
+                            "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
                           "status": {
                             "description": "Only for your own events.",
                             "type": "string",
@@ -35752,6 +35768,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FORBIDDEN",
           "NOT_FOUND",
           "CONFLICT",
           "APP_VERSION_UNSUPPORTED",
@@ -35851,7 +35868,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -37562,6 +37579,12 @@
                                   "clubEvent": {
                                     "type": "boolean",
                                     "description": "A club announcement shown read-only."
+                                  },
+                                  "clubId": {
+                                    "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                                   },
                                   "status": {
                                     "description": "Only for your own events.",
@@ -39316,6 +39339,12 @@
                                           "type": "boolean",
                                           "description": "A club announcement shown read-only."
                                         },
+                                        "clubId": {
+                                          "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                                          "type": "string",
+                                          "format": "uuid",
+                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                        },
                                         "status": {
                                           "description": "Only for your own events.",
                                           "type": "string",
@@ -40832,6 +40861,12 @@
                                   "clubEvent": {
                                     "type": "boolean",
                                     "description": "A club announcement shown read-only."
+                                  },
+                                  "clubId": {
+                                    "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                                   },
                                   "status": {
                                     "description": "Only for your own events.",
@@ -42902,6 +42937,85 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 9007199254740991
+                    },
+                    "handover": {
+                      "description": "Phase 26 (stage E): the open handover of this club, if any.",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "handoverId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                            },
+                            "successor": {
+                              "type": "object",
+                              "properties": {
+                                "memberId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                                },
+                                "firstName": {
+                                  "type": "string",
+                                  "maxLength": 80
+                                }
+                              },
+                              "required": [
+                                "memberId",
+                                "firstName"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "outgoing": {
+                              "type": "string",
+                              "enum": [
+                                "editor",
+                                "leave"
+                              ],
+                              "description": "What the nominating admin becomes."
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected",
+                                "cancelled"
+                              ]
+                            },
+                            "decisionReason": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 500
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": [
+                            "handoverId",
+                            "successor",
+                            "outgoing",
+                            "status",
+                            "decisionReason",
+                            "createdAt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -43947,6 +44061,1575 @@
           },
           "409": {
             "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clubs/{id}/handover": {
+      "post": {
+        "operationId": "nominateClubSuccessor",
+        "summary": "Phase 26: hand the club over to one of its editors (club admins; staff decide).",
+        "description": "The successor must be an editor of this club, verified and still at its campus. One open handover per club (CONFLICT). On approval the successor becomes an admin and I become an editor or leave, as chosen here.",
+        "tags": [
+          "clubs"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "CONFLICT",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "memberId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "outgoing": {
+                    "type": "string",
+                    "enum": [
+                      "editor",
+                      "leave"
+                    ]
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "outgoing"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Phase 26: hand the club over to one of its editors (club admins; staff decide).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handoverId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "successor": {
+                      "type": "object",
+                      "properties": {
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "memberId",
+                        "firstName"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "outgoing": {
+                      "type": "string",
+                      "enum": [
+                        "editor",
+                        "leave"
+                      ],
+                      "description": "What the nominating admin becomes."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "cancelled"
+                      ]
+                    },
+                    "decisionReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "handoverId",
+                    "successor",
+                    "outgoing",
+                    "status",
+                    "decisionReason",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelClubHandover",
+        "summary": "Phase 26: withdraw the open handover (club admins).",
+        "tags": [
+          "clubs"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 26: withdraw the open handover (club admins).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cancelled": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "cancelled"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clubs/{id}/events": {
+      "get": {
+        "operationId": "listClubEvents",
+        "summary": "Phase 26: a club's events (Phase 23 events created for it), upcoming or past.",
+        "description": "Each event still follows the Phase 23 visibility rules; the events flag must be on for me.",
+        "tags": [
+          "clubs"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,200}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "when",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "upcoming",
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "past"
+              ]
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 26: a club's events (Phase 23 events created for it), upcoming or past.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "eventId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "description": "Event id (UUIDv7, chosen by the client when creating)."
+                          },
+                          "title": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "emoji": {
+                            "type": "string",
+                            "maxLength": 8
+                          },
+                          "tier": {
+                            "type": "string",
+                            "enum": [
+                              "low",
+                              "private_venue",
+                              "trip"
+                            ]
+                          },
+                          "startsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "endsAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "area": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "city": {
+                            "type": "string",
+                            "maxLength": 80
+                          },
+                          "cost": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "free",
+                                  "at_venue",
+                                  "upfront"
+                                ]
+                              },
+                              "amountInr": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 100000
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amountInr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "womenOnly": {
+                            "type": "boolean"
+                          },
+                          "alcohol": {
+                            "type": "boolean"
+                          },
+                          "minAge": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "badge": {
+                            "type": "string",
+                            "enum": [
+                              "student_host",
+                              "verified_organiser"
+                            ]
+                          },
+                          "goingCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "capacity": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "full": {
+                            "type": "boolean"
+                          },
+                          "coverUrl": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "cover": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "w400": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "400 px variant, used in decks."
+                                  },
+                                  "w1080": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "1080 px variant, used in detail views."
+                                  },
+                                  "width": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 20000
+                                  },
+                                  "height": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 20000
+                                  },
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-f]{6}$"
+                                  }
+                                },
+                                "required": [
+                                  "w400",
+                                  "w1080"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Phase 25: the 400 and 1080 px cover, with its size."
+                          },
+                          "audience": {
+                            "type": "string",
+                            "enum": [
+                              "my_college",
+                              "all"
+                            ],
+                            "description": "Phase 25: \"my_college\" shows a lock on the card."
+                          },
+                          "mine": {
+                            "type": "boolean",
+                            "description": "You host it."
+                          },
+                          "join": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "requested",
+                                  "approved",
+                                  "declined",
+                                  "waitlisted",
+                                  "cancelled",
+                                  "removed"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Your request, if any."
+                          },
+                          "clubEvent": {
+                            "type": "boolean",
+                            "description": "A club announcement shown read-only."
+                          },
+                          "clubId": {
+                            "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "status": {
+                            "description": "Only for your own events.",
+                            "type": "string",
+                            "enum": [
+                              "pending_moderation",
+                              "pending_approval",
+                              "changes_requested",
+                              "live",
+                              "rejected",
+                              "cancelled",
+                              "ended",
+                              "disabled",
+                              "archived"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "eventId",
+                          "title",
+                          "category",
+                          "emoji",
+                          "tier",
+                          "startsAt",
+                          "endsAt",
+                          "area",
+                          "city",
+                          "cost",
+                          "womenOnly",
+                          "alcohol",
+                          "minAge",
+                          "badge",
+                          "goingCount",
+                          "capacity",
+                          "full",
+                          "coverUrl",
+                          "cover",
+                          "audience",
+                          "mine",
+                          "join",
+                          "clubEvent"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,200}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createClubEvent",
+        "summary": "Phase 26: create a Phase 23 event for my club (club admins and editors).",
+        "description": "I must be an approved Phase 23 host; every event rule applies (checks, review, tiers). The event page names the club, never me. The id is the idempotency key.",
+        "tags": [
+          "clubs"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "body",
+          "field": "eventId"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "EVENT_HOST_REQUIRED",
+          "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "CONFLICT",
+          "UPLOAD_NOT_UPLOADED",
+          "EVENT_TEXT_REJECTED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "eventId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "description": "Event id (UUIDv7, chosen by the client when creating)."
+                  },
+                  "event": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "category": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z_]{2,39}$"
+                      },
+                      "description": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1500
+                      },
+                      "rules": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 600
+                      },
+                      "startsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      },
+                      "endsAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      },
+                      "venueType": {
+                        "type": "string",
+                        "enum": [
+                          "public",
+                          "private"
+                        ]
+                      },
+                      "localityId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "description": "Locality id (UUIDv7)."
+                      },
+                      "address": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300,
+                        "description": "Public venue: shown to everyone. Private venue: encrypted, shown only to the host and approved attendees in the reveal window."
+                      },
+                      "capacity": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 500
+                      },
+                      "cost": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "free",
+                              "at_venue",
+                              "upfront"
+                            ]
+                          },
+                          "amountInr": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100000
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "amountInr"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "alcohol": {
+                        "type": "boolean"
+                      },
+                      "minAge": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 18,
+                            "maximum": 30
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "womenOnly": {
+                        "type": "boolean"
+                      },
+                      "audience": {
+                        "type": "string",
+                        "enum": [
+                          "my_college",
+                          "all"
+                        ]
+                      },
+                      "autoApprove": {
+                        "type": "boolean"
+                      },
+                      "coverUploadId": {
+                        "description": "A confirmed `event_cover` upload (`POST /v1/events/uploads`). Null removes the cover; left out on an edit, the current cover stays.",
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "description": "Upload id (UUIDv7)."
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "category",
+                      "description",
+                      "rules",
+                      "startsAt",
+                      "endsAt",
+                      "venueType",
+                      "localityId",
+                      "address",
+                      "capacity",
+                      "cost",
+                      "alcohol",
+                      "minAge",
+                      "womenOnly",
+                      "audience",
+                      "autoApprove"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "eventId",
+                  "event"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 26: create a Phase 23 event for my club (club admins and editors).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "eventId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "description": "Event id (UUIDv7, chosen by the client when creating)."
+                    },
+                    "title": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "emoji": {
+                      "type": "string",
+                      "maxLength": 8
+                    },
+                    "tier": {
+                      "type": "string",
+                      "enum": [
+                        "low",
+                        "private_venue",
+                        "trip"
+                      ]
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "area": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "city": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "cost": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "free",
+                            "at_venue",
+                            "upfront"
+                          ]
+                        },
+                        "amountInr": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "amountInr"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "womenOnly": {
+                      "type": "boolean"
+                    },
+                    "alcohol": {
+                      "type": "boolean"
+                    },
+                    "minAge": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "badge": {
+                      "type": "string",
+                      "enum": [
+                        "student_host",
+                        "verified_organiser"
+                      ]
+                    },
+                    "goingCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "capacity": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "full": {
+                      "type": "boolean"
+                    },
+                    "coverUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cover": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "w400": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "400 px variant, used in decks."
+                            },
+                            "w1080": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "1080 px variant, used in detail views."
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20000
+                            },
+                            "height": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20000
+                            },
+                            "color": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-f]{6}$"
+                            }
+                          },
+                          "required": [
+                            "w400",
+                            "w1080"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Phase 25: the 400 and 1080 px cover, with its size."
+                    },
+                    "audience": {
+                      "type": "string",
+                      "enum": [
+                        "my_college",
+                        "all"
+                      ]
+                    },
+                    "mine": {
+                      "type": "boolean",
+                      "description": "You host it."
+                    },
+                    "join": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "requested",
+                            "approved",
+                            "declined",
+                            "waitlisted",
+                            "cancelled",
+                            "removed"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Your request, if any."
+                    },
+                    "clubEvent": {
+                      "type": "boolean",
+                      "description": "A club announcement shown read-only."
+                    },
+                    "clubId": {
+                      "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "status": {
+                      "description": "Only for your own events.",
+                      "type": "string",
+                      "enum": [
+                        "pending_moderation",
+                        "pending_approval",
+                        "changes_requested",
+                        "live",
+                        "rejected",
+                        "cancelled",
+                        "ended",
+                        "disabled",
+                        "archived"
+                      ]
+                    },
+                    "description": {
+                      "type": "string",
+                      "maxLength": 1500
+                    },
+                    "rules": {
+                      "type": "string",
+                      "maxLength": 600
+                    },
+                    "venueType": {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "private"
+                      ]
+                    },
+                    "address": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 300
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Public venues only. A private venue shows area and city."
+                    },
+                    "addressAvailableAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Private venues: when the host and approved attendees can open the address."
+                    },
+                    "autoApprove": {
+                      "type": "boolean"
+                    },
+                    "host": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "userId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                              "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                            },
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "badge": {
+                              "type": "string",
+                              "enum": [
+                                "student_host",
+                                "verified_organiser"
+                              ]
+                            },
+                            "ratingAverage": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 5
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "eventsHosted": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "userId",
+                            "name",
+                            "badge",
+                            "ratingAverage",
+                            "eventsHosted"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Phase 26: null for a club event (`clubId`); the club is shown instead."
+                    },
+                    "paymentNotice": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Present on every paid event."
+                    },
+                    "safetyTips": {
+                      "type": "boolean",
+                      "description": "Show the safety tips before the first request (high-risk)."
+                    },
+                    "emergency": {
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "number": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "number"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canRate": {
+                      "type": "boolean"
+                    },
+                    "rated": {
+                      "type": "boolean"
+                    },
+                    "reviewNote": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Host only: why it was held or rejected."
+                    }
+                  },
+                  "required": [
+                    "eventId",
+                    "title",
+                    "category",
+                    "emoji",
+                    "tier",
+                    "startsAt",
+                    "endsAt",
+                    "area",
+                    "city",
+                    "cost",
+                    "womenOnly",
+                    "alcohol",
+                    "minAge",
+                    "badge",
+                    "goingCount",
+                    "capacity",
+                    "full",
+                    "coverUrl",
+                    "cover",
+                    "audience",
+                    "mine",
+                    "join",
+                    "clubEvent",
+                    "description",
+                    "rules",
+                    "venueType",
+                    "address",
+                    "addressAvailableAt",
+                    "autoApprove",
+                    "host",
+                    "paymentNotice",
+                    "safetyTips",
+                    "emergency",
+                    "canRate",
+                    "rated",
+                    "reviewNote"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, EVENT_HOST_REQUIRED, FEATURE_DISABLED, FEATURE_RESTRICTED, FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT, UPLOAD_NOT_UPLOADED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Error codes: EVENT_TEXT_REJECTED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -56229,6 +57912,12 @@
                             "type": "boolean",
                             "description": "A club announcement shown read-only."
                           },
+                          "clubId": {
+                            "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
                           "status": {
                             "description": "Only for your own events.",
                             "type": "string",
@@ -56777,6 +58466,12 @@
                       "type": "boolean",
                       "description": "A club announcement shown read-only."
                     },
+                    "clubId": {
+                      "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
                     "status": {
                       "description": "Only for your own events.",
                       "type": "string",
@@ -56836,50 +58531,58 @@
                       "type": "boolean"
                     },
                     "host": {
-                      "type": "object",
-                      "properties": {
-                        "userId": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_-]{16,32}$",
-                          "description": "Random public id of a user. Internal user UUIDs are never exposed."
-                        },
-                        "name": {
-                          "type": "string",
-                          "maxLength": 80
-                        },
-                        "badge": {
-                          "type": "string",
-                          "enum": [
-                            "student_host",
-                            "verified_organiser"
-                          ]
-                        },
-                        "ratingAverage": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "minimum": 1,
-                              "maximum": 5
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "userId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                              "description": "Random public id of a user. Internal user UUIDs are never exposed."
                             },
-                            {
-                              "type": "null"
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "badge": {
+                              "type": "string",
+                              "enum": [
+                                "student_host",
+                                "verified_organiser"
+                              ]
+                            },
+                            "ratingAverage": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 5
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "eventsHosted": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             }
-                          ]
+                          },
+                          "required": [
+                            "userId",
+                            "name",
+                            "badge",
+                            "ratingAverage",
+                            "eventsHosted"
+                          ],
+                          "additionalProperties": false
                         },
-                        "eventsHosted": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "userId",
-                        "name",
-                        "badge",
-                        "ratingAverage",
-                        "eventsHosted"
                       ],
-                      "additionalProperties": false
+                      "description": "Phase 26: null for a club event (`clubId`); the club is shown instead."
                     },
                     "paymentNotice": {
                       "anyOf": [
@@ -57354,6 +59057,12 @@
                             "type": "boolean",
                             "description": "A club announcement shown read-only."
                           },
+                          "clubId": {
+                            "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
                           "status": {
                             "description": "Only for your own events.",
                             "type": "string",
@@ -57736,6 +59445,12 @@
                       "type": "boolean",
                       "description": "A club announcement shown read-only."
                     },
+                    "clubId": {
+                      "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
                     "status": {
                       "description": "Only for your own events.",
                       "type": "string",
@@ -57795,50 +59510,58 @@
                       "type": "boolean"
                     },
                     "host": {
-                      "type": "object",
-                      "properties": {
-                        "userId": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_-]{16,32}$",
-                          "description": "Random public id of a user. Internal user UUIDs are never exposed."
-                        },
-                        "name": {
-                          "type": "string",
-                          "maxLength": 80
-                        },
-                        "badge": {
-                          "type": "string",
-                          "enum": [
-                            "student_host",
-                            "verified_organiser"
-                          ]
-                        },
-                        "ratingAverage": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "minimum": 1,
-                              "maximum": 5
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "userId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                              "description": "Random public id of a user. Internal user UUIDs are never exposed."
                             },
-                            {
-                              "type": "null"
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "badge": {
+                              "type": "string",
+                              "enum": [
+                                "student_host",
+                                "verified_organiser"
+                              ]
+                            },
+                            "ratingAverage": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 5
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "eventsHosted": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             }
-                          ]
+                          },
+                          "required": [
+                            "userId",
+                            "name",
+                            "badge",
+                            "ratingAverage",
+                            "eventsHosted"
+                          ],
+                          "additionalProperties": false
                         },
-                        "eventsHosted": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "userId",
-                        "name",
-                        "badge",
-                        "ratingAverage",
-                        "eventsHosted"
                       ],
-                      "additionalProperties": false
+                      "description": "Phase 26: null for a club event (`clubId`); the club is shown instead."
                     },
                     "paymentNotice": {
                       "anyOf": [
@@ -58431,6 +60154,12 @@
                       "type": "boolean",
                       "description": "A club announcement shown read-only."
                     },
+                    "clubId": {
+                      "description": "Phase 26: the club this event is for; its page names the club, never the student host.",
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
                     "status": {
                       "description": "Only for your own events.",
                       "type": "string",
@@ -58490,50 +60219,58 @@
                       "type": "boolean"
                     },
                     "host": {
-                      "type": "object",
-                      "properties": {
-                        "userId": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_-]{16,32}$",
-                          "description": "Random public id of a user. Internal user UUIDs are never exposed."
-                        },
-                        "name": {
-                          "type": "string",
-                          "maxLength": 80
-                        },
-                        "badge": {
-                          "type": "string",
-                          "enum": [
-                            "student_host",
-                            "verified_organiser"
-                          ]
-                        },
-                        "ratingAverage": {
-                          "anyOf": [
-                            {
-                              "type": "number",
-                              "minimum": 1,
-                              "maximum": 5
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "userId": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                              "description": "Random public id of a user. Internal user UUIDs are never exposed."
                             },
-                            {
-                              "type": "null"
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "badge": {
+                              "type": "string",
+                              "enum": [
+                                "student_host",
+                                "verified_organiser"
+                              ]
+                            },
+                            "ratingAverage": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 1,
+                                  "maximum": 5
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "eventsHosted": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             }
-                          ]
+                          },
+                          "required": [
+                            "userId",
+                            "name",
+                            "badge",
+                            "ratingAverage",
+                            "eventsHosted"
+                          ],
+                          "additionalProperties": false
                         },
-                        "eventsHosted": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 9007199254740991
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "userId",
-                        "name",
-                        "badge",
-                        "ratingAverage",
-                        "eventsHosted"
                       ],
-                      "additionalProperties": false
+                      "description": "Phase 26: null for a club event (`clubId`); the club is shown instead."
                     },
                     "paymentNotice": {
                       "anyOf": [
@@ -69311,8 +71048,10 @@
                             "type": "string",
                             "enum": [
                               "new",
-                              "renewal"
-                            ]
+                              "renewal",
+                              "claim"
+                            ],
+                            "description": "Phase 26: \"claim\" for an unclaimed page."
                           },
                           "club": {
                             "anyOf": [
@@ -69398,24 +71137,44 @@
                             "maxLength": 80
                           },
                           "clubLink": {
-                            "type": "object",
-                            "properties": {
-                              "url": {
-                                "type": "string",
-                                "maxLength": 300,
-                                "format": "uri"
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "url": {
+                                    "type": "string",
+                                    "maxLength": 300,
+                                    "format": "uri"
+                                  },
+                                  "host": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 253
+                                  }
+                                },
+                                "required": [
+                                  "url",
+                                  "host"
+                                ],
+                                "additionalProperties": false
                               },
-                              "host": {
-                                "type": "string",
-                                "minLength": 1,
-                                "maxLength": 253
+                              {
+                                "type": "null"
                               }
-                            },
-                            "required": [
-                              "url",
-                              "host"
                             ],
-                            "additionalProperties": false
+                            "description": "Phase 26: may be missing on a claim."
+                          },
+                          "note": {
+                            "description": "Phase 26: the claimant's text proof (purged with the proof).",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "hasProof": {
                             "type": "boolean"
@@ -69886,8 +71645,10 @@
                       "type": "string",
                       "enum": [
                         "new",
-                        "renewal"
-                      ]
+                        "renewal",
+                        "claim"
+                      ],
+                      "description": "Phase 26: \"claim\" for an unclaimed page."
                     },
                     "club": {
                       "anyOf": [
@@ -69973,24 +71734,44 @@
                       "maxLength": 80
                     },
                     "clubLink": {
-                      "type": "object",
-                      "properties": {
-                        "url": {
-                          "type": "string",
-                          "maxLength": 300,
-                          "format": "uri"
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
                         },
-                        "host": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 253
+                        {
+                          "type": "null"
                         }
-                      },
-                      "required": [
-                        "url",
-                        "host"
                       ],
-                      "additionalProperties": false
+                      "description": "Phase 26: may be missing on a claim."
+                    },
+                    "note": {
+                      "description": "Phase 26: the claimant's text proof (purged with the proof).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "hasProof": {
                       "type": "boolean"
@@ -70216,6 +71997,26 @@
             }
           },
           {
+            "name": "noCampus",
+            "in": "query",
+            "required": false,
+            "description": "Phase 26: only clubs of a college that have no campus yet.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collegeId",
+            "in": "query",
+            "required": false,
+            "description": "Phase 26: only clubs of this college.",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
             "name": "x-app-version",
             "in": "header",
             "required": true,
@@ -70371,6 +72172,59 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "campusName": {
+                            "description": "Phase 26: null for a club with no campus (college-wide).",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "slug": {
+                            "type": "string",
+                            "maxLength": 60
+                          },
+                          "faculty": {
+                            "description": "Phase 26: the faculty coordinator (a name only).",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "department": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "maxLength": 80
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "verified": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "department",
+                                  "verified"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -70434,6 +72288,405 @@
           },
           "403": {
             "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "adminCreateClub",
+        "summary": "Phase 26: create an unclaimed club page (admin); students can then claim it.",
+        "description": "Give a campus (its college follows) or a college (a college-wide club). The id is the idempotency key. The logo is added by its club admin later.",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "body",
+          "field": "clubId"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "NOT_FOUND",
+          "CONFLICT",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clubId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tech",
+                      "cultural",
+                      "dance_music",
+                      "sports",
+                      "literary",
+                      "entrepreneurship",
+                      "social_service",
+                      "other",
+                      "debate",
+                      "dance",
+                      "music",
+                      "drama"
+                    ]
+                  },
+                  "about": {
+                    "default": "",
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "campusId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Campus id. Campuses are not personal data."
+                  },
+                  "collegeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "description": "College id (UUIDv7). Colleges are not personal data."
+                  }
+                },
+                "required": [
+                  "clubId",
+                  "name",
+                  "category"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 26: create an unclaimed club page (admin); students can then claim it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "tech",
+                        "cultural",
+                        "dance_music",
+                        "sports",
+                        "literary",
+                        "entrepreneurship",
+                        "social_service",
+                        "other",
+                        "debate",
+                        "dance",
+                        "music",
+                        "drama"
+                      ]
+                    },
+                    "collegeName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "about": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "instagram": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "website": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unclaimed",
+                        "active",
+                        "suspended",
+                        "hidden"
+                      ],
+                      "description": "Phase 26: \"hidden\" (Phase 15B) while clubs.v1 is off; then suspended or unclaimed."
+                    },
+                    "hiddenReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "disabled": {
+                      "type": "boolean",
+                      "description": "Disabled by a report (disable first)."
+                    },
+                    "official": {
+                      "type": "boolean"
+                    },
+                    "activePosters": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "campusName": {
+                      "description": "Phase 26: null for a club with no campus (college-wide).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "faculty": {
+                      "description": "Phase 26: the faculty coordinator (a name only).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "department": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "department",
+                            "verified"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name",
+                    "category",
+                    "collegeName",
+                    "about",
+                    "instagram",
+                    "website",
+                    "status",
+                    "hiddenReason",
+                    "disabled",
+                    "official",
+                    "activePosters",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT.",
             "content": {
               "application/json": {
                 "schema": {
@@ -70736,6 +72989,59 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "campusName": {
+                      "description": "Phase 26: null for a club with no campus (college-wide).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "faculty": {
+                      "description": "Phase 26: the faculty coordinator (a name only).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "department": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "department",
+                            "verified"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -71074,6 +73380,59 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "campusName": {
+                      "description": "Phase 26: null for a club with no campus (college-wide).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "faculty": {
+                      "description": "Phase 26: the faculty coordinator (a name only).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "department": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "department",
+                            "verified"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -71469,6 +73828,1452 @@
                   },
                   "required": [
                     "revoked"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/clubs/{id}/campus": {
+      "post": {
+        "operationId": "adminAssignClubCampus",
+        "summary": "Phase 26: set a club's campus (a campus of the club's college).",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "NOT_FOUND",
+          "CONFLICT",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "campusId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Campus id. Campuses are not personal data."
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "campusId",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 26: set a club's campus (a campus of the club's college).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "tech",
+                        "cultural",
+                        "dance_music",
+                        "sports",
+                        "literary",
+                        "entrepreneurship",
+                        "social_service",
+                        "other",
+                        "debate",
+                        "dance",
+                        "music",
+                        "drama"
+                      ]
+                    },
+                    "collegeName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "about": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "instagram": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "website": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unclaimed",
+                        "active",
+                        "suspended",
+                        "hidden"
+                      ],
+                      "description": "Phase 26: \"hidden\" (Phase 15B) while clubs.v1 is off; then suspended or unclaimed."
+                    },
+                    "hiddenReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "disabled": {
+                      "type": "boolean",
+                      "description": "Disabled by a report (disable first)."
+                    },
+                    "official": {
+                      "type": "boolean"
+                    },
+                    "activePosters": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "campusName": {
+                      "description": "Phase 26: null for a club with no campus (college-wide).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "faculty": {
+                      "description": "Phase 26: the faculty coordinator (a name only).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "department": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "department",
+                            "verified"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name",
+                    "category",
+                    "collegeName",
+                    "about",
+                    "instagram",
+                    "website",
+                    "status",
+                    "hiddenReason",
+                    "disabled",
+                    "official",
+                    "activePosters",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/clubs/{id}/faculty": {
+      "post": {
+        "operationId": "adminVerifyClubFaculty",
+        "summary": "Phase 26: mark a club's faculty coordinator as checked by staff (or undo it).",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "NOT_FOUND",
+          "CONFLICT",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verified": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "verified",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 26: mark a club's faculty coordinator as checked by staff (or undo it).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clubId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "tech",
+                        "cultural",
+                        "dance_music",
+                        "sports",
+                        "literary",
+                        "entrepreneurship",
+                        "social_service",
+                        "other",
+                        "debate",
+                        "dance",
+                        "music",
+                        "drama"
+                      ]
+                    },
+                    "collegeName": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "about": {
+                      "type": "string",
+                      "maxLength": 1000
+                    },
+                    "instagram": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "website": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "url": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "format": "uri"
+                            },
+                            "host": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 253
+                            }
+                          },
+                          "required": [
+                            "url",
+                            "host"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unclaimed",
+                        "active",
+                        "suspended",
+                        "hidden"
+                      ],
+                      "description": "Phase 26: \"hidden\" (Phase 15B) while clubs.v1 is off; then suspended or unclaimed."
+                    },
+                    "hiddenReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "disabled": {
+                      "type": "boolean",
+                      "description": "Disabled by a report (disable first)."
+                    },
+                    "official": {
+                      "type": "boolean"
+                    },
+                    "activePosters": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "campusName": {
+                      "description": "Phase 26: null for a club with no campus (college-wide).",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "slug": {
+                      "type": "string",
+                      "maxLength": 60
+                    },
+                    "faculty": {
+                      "description": "Phase 26: the faculty coordinator (a name only).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 80
+                            },
+                            "department": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "maxLength": 80
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "verified": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "department",
+                            "verified"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "clubId",
+                    "name",
+                    "category",
+                    "collegeName",
+                    "about",
+                    "instagram",
+                    "website",
+                    "status",
+                    "hiddenReason",
+                    "disabled",
+                    "official",
+                    "activePosters",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/club-campuses": {
+      "get": {
+        "operationId": "adminListClubCampuses",
+        "summary": "Phase 26: campuses as \"College · Campus\", for the club forms.",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 26: campuses as \"College · Campus\", for the club forms.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "maxItems": 2000,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "description": "Campus id. Campuses are not personal data."
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/club-handovers": {
+      "get": {
+        "operationId": "adminListClubHandovers",
+        "summary": "Phase 26: club handovers, oldest first.",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,200}$"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected",
+                "cancelled"
+              ]
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 26: club handovers, oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "handoverId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "club": {
+                            "type": "object",
+                            "properties": {
+                              "clubId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 80
+                              }
+                            },
+                            "required": [
+                              "clubId",
+                              "name"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "fromUserId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                            "description": "The nominating admin (staff only)."
+                          },
+                          "toUserId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                            "description": "The nominated editor (staff only)."
+                          },
+                          "outgoing": {
+                            "type": "string",
+                            "enum": [
+                              "editor",
+                              "leave"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "approved",
+                              "rejected",
+                              "cancelled"
+                            ]
+                          },
+                          "decisionReason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "decidedAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "handoverId",
+                          "club",
+                          "fromUserId",
+                          "toUserId",
+                          "outgoing",
+                          "status",
+                          "decisionReason",
+                          "createdAt",
+                          "decidedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,200}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/club-handovers/{id}/decision": {
+      "post": {
+        "operationId": "adminDecideClubHandover",
+        "summary": "Phase 26: approve or reject a handover; both admins are told.",
+        "description": "On approval the successor becomes an admin and the nominating admin an editor, or leaves. CONFLICT when either is no longer a member, or the successor is no longer eligible.",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "NOT_FOUND",
+          "CONFLICT",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "decision",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 26: approve or reject a handover; both admins are told.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handoverId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "club": {
+                      "type": "object",
+                      "properties": {
+                        "clubId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "clubId",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "fromUserId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "The nominating admin (staff only)."
+                    },
+                    "toUserId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "The nominated editor (staff only)."
+                    },
+                    "outgoing": {
+                      "type": "string",
+                      "enum": [
+                        "editor",
+                        "leave"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "approved",
+                        "rejected",
+                        "cancelled"
+                      ]
+                    },
+                    "decisionReason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "decidedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "handoverId",
+                    "club",
+                    "fromUserId",
+                    "toUserId",
+                    "outgoing",
+                    "status",
+                    "decisionReason",
+                    "createdAt",
+                    "decidedAt"
                   ],
                   "additionalProperties": false
                 }

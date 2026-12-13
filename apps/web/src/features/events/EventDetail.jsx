@@ -1,5 +1,6 @@
 // @ts-check
 import {
+  useClub,
   codeKey,
   costText,
   eventErrorKind,
@@ -17,6 +18,20 @@ import { t, tx } from '@vouch/i18n';
 import { Button, Chip, Modal } from '@vouch/ui-web';
 import { useState } from 'react';
 import { ReportDialog } from './ReportDialog.jsx';
+
+/**
+ * Phase 26 (stage E): a club's event names the club as its host, never the member who made it.
+ * @param {{ clubId?: string }} props
+ */
+function ClubHost({ clubId }) {
+  const club = useClub(clubId ?? '');
+  const name = /** @type {any} */ (club.data)?.name;
+  return (
+    <p>
+      {name ? t('events.detail.host', { name }) : null} <Chip>{t('events.detail.clubHost')}</Chip>
+    </p>
+  );
+}
 
 /** @param {{ eventId: string }} props The private address, only on request and only in its window. */
 function AddressBlock({ eventId }) {
@@ -213,19 +228,23 @@ export function EventDetail({ eventId, onBack, onManage, onEdit }) {
         <h2 className="w-subtitle">{t('events.detail.rules')}</h2>
         <p>{e.rules}</p>
       </section>
-      <p>
-        {t('events.detail.host', { name: e.host.name })} ·{' '}
-        <Chip>{tx(`events.host.badge.${codeKey(e.host.badge)}`)}</Chip>
-        <br />
-        <span className="w-muted">
-          {e.host.ratingAverage
-            ? t('events.detail.rating', {
-                rating: e.host.ratingAverage.toFixed(1),
-                count: e.host.eventsHosted,
-              })
-            : t('events.detail.noRating', { count: e.host.eventsHosted })}
-        </span>
-      </p>
+      {e.host ? (
+        <p>
+          {t('events.detail.host', { name: e.host.name })} ·{' '}
+          <Chip>{tx(`events.host.badge.${codeKey(e.host.badge)}`)}</Chip>
+          <br />
+          <span className="w-muted">
+            {e.host.ratingAverage
+              ? t('events.detail.rating', {
+                  rating: e.host.ratingAverage.toFixed(1),
+                  count: e.host.eventsHosted,
+                })
+              : t('events.detail.noRating', { count: e.host.eventsHosted })}
+          </span>
+        </p>
+      ) : (
+        <ClubHost clubId={e.clubId} />
+      )}
       {privateVenue && !canSeeAddress ? (
         <p className="w-muted">{t('events.detail.privateNote', { hours: 3 })}</p>
       ) : null}
@@ -307,7 +326,7 @@ export function EventDetail({ eventId, onBack, onManage, onEdit }) {
               {t('events.safety.report')}
             </Button>
           ) : null}
-          {!e.mine ? (
+          {!e.mine && e.host ? (
             <Button variant="ghost" onClick={() => setReport('host')}>
               {t('events.safety.reportHost')}
             </Button>
@@ -325,7 +344,7 @@ export function EventDetail({ eventId, onBack, onManage, onEdit }) {
       {report ? (
         <ReportDialog
           eventId={eventId}
-          hostId={e.host.userId}
+          hostId={e.host?.userId}
           target={report}
           onClose={() => setReport(null)}
         />

@@ -98,13 +98,17 @@ export function createClubsStores(tx) {
               AND (${after}::text IS NULL OR name_normalised > ${after})
             ORDER BY name_normalised LIMIT ${limit}`
         ),
-      /** @param {{ statuses: string[], q: string | null, after: string | null, limit: number }} q */
-      list: async ({ statuses, q, after, limit }) =>
+      /** @param {{ statuses: string[], q: string | null, after: string | null, limit: number, noCampus?: boolean, collegeId?: string | null }} q */
+      list: async ({ statuses, q, after, limit, noCampus = false, collegeId = null }) =>
         /** @type {any[]} */ (
           await tx`SELECT c.*, (SELECT count(*)::int FROM clubs.grants g
-                WHERE g.club_id = c.id AND g.ended_at IS NULL) AS active_posters
+                WHERE g.club_id = c.id AND g.ended_at IS NULL) AS active_posters,
+              k.name AS campus_name
             FROM clubs.clubs c
+            LEFT JOIN platform.campuses_v k ON k.id = c.campus_id
             WHERE c.status = ANY(${statuses})
+              AND (NOT ${noCampus} OR (c.campus_id IS NULL AND c.college_id IS NOT NULL))
+              AND (${collegeId}::uuid IS NULL OR c.college_id = ${collegeId}::uuid)
               AND (${q}::text IS NULL OR c.name_normalised LIKE '%' || ${q} || '%')
               AND (${after}::text IS NULL OR c.name_normalised > ${after})
             ORDER BY c.name_normalised LIMIT ${limit}`
@@ -112,11 +116,46 @@ export function createClubsStores(tx) {
       /** @param {any} c */
       insert: async (c) => {
         await tx`INSERT INTO clubs.clubs (id, college_id, name, name_normalised, category,
-            legacy_category, about, instagram_url, website_url, logo_upload_id, created_at, updated_at)
+            legacy_category, about, instagram_url, website_url, logo_upload_id, created_at, updated_at,
+            status, campus_id)
           VALUES (${c.id}, ${c.collegeId}, ${c.name}, ${c.nameNormalised}, ${c.category},
             ${c.legacyCategory ?? null}, ${c.about},
-            ${c.instagramUrl ?? null}, ${c.websiteUrl ?? null}, ${c.logoUploadId ?? null}, ${c.at}, ${c.at})`;
+            ${c.instagramUrl ?? null}, ${c.websiteUrl ?? null}, ${c.logoUploadId ?? null}, ${c.at}, ${c.at},
+            ${c.status ?? 'active'}, ${c.campusId ?? null})`;
       },
+      /** Phase 26: a campus of the club's college. @param {string} id @param {string} campusId @param {Date} at */
+      setCampus: async (id, campusId, at) =>
+        (
+          await tx`UPDATE clubs.clubs c SET campus_id = ${campusId}, updated_at = ${at}
+            WHERE c.id = ${id} AND EXISTS (SELECT 1 FROM platform.campuses_v k
+              WHERE k.id = ${campusId} AND k.college_id = c.college_id)`
+        ).count === 1,
+      /** Phase 26: an unclaimed club becomes active (its claim was approved). @param {string} id @param {Date} at */
+      activate: async (id, at) =>
+        (
+          await tx`UPDATE clubs.clubs SET status = 'active', updated_at = ${at}
+            WHERE id = ${id} AND status = 'unclaimed'`
+        ).count === 1,
+      /** Phase 26: staff checked the faculty coordinator. @param {string} id @param {boolean} verified @param {Date} at */
+      setFacultyVerified: async (id, verified, at) =>
+        (
+          await tx`UPDATE clubs.clubs SET faculty_verified = ${verified}, updated_at = ${at}
+            WHERE id = ${id} AND (NOT ${verified} OR faculty_name IS NOT NULL)`
+        ).count === 1,
+      /** Phase 26: campuses for the staff "Assign campus" form. */
+      campuses: async () =>
+        /** @type {any[]} */ (
+          await tx`SELECT k.id, k.name AS campus_name, c.name AS college_name
+            FROM platform.campuses_v k JOIN platform.colleges_v c ON c.id = k.college_id
+            ORDER BY c.name, k.name LIMIT 2000`
+        ),
+      /** Phase 26: a campus and its college. @param {string} id */
+      campus: async (id) =>
+        one(await tx`SELECT id, name, college_id FROM platform.campuses_v WHERE id = ${id}`),
+      /** @param {string} id */
+      campusName: async (id) =>
+        /** @type {any[]} */ (await tx`SELECT name FROM platform.campuses_v WHERE id = ${id}`)[0]
+          ?.name ?? null,
       /** @param {string} id @param {any} f */
       update: async (id, f) => {
         await tx`UPDATE clubs.clubs SET
@@ -165,11 +204,12 @@ export function createClubsStores(tx) {
         (
           await tx`INSERT INTO clubs.access_requests (id, user_id, college_id, kind, club_id,
               proposed_name, proposed_category, proposed_about, proposed_logo_upload_id, role_in_club,
-              club_link, coordinator_enc, proof_key, guidelines_version, created_at)
+              club_link, coordinator_enc, proof_key, guidelines_version, created_at, note)
             VALUES (${r.id}, ${r.userId}, ${r.collegeId}, ${r.kind}, ${r.clubId ?? null},
               ${r.proposedName ?? null}, ${r.proposedCategory ?? null}, ${r.proposedAbout ?? null},
-              ${r.proposedLogoUploadId ?? null}, ${r.roleInClub}, ${r.clubLink},
-              ${r.coordinatorEnc ?? null}, ${r.proofKey ?? null}, ${r.guidelinesVersion}, ${r.at})
+              ${r.proposedLogoUploadId ?? null}, ${r.roleInClub}, ${r.clubLink ?? null},
+              ${r.coordinatorEnc ?? null}, ${r.proofKey ?? null}, ${r.guidelinesVersion}, ${r.at},
+              ${r.note ?? null})
             ON CONFLICT DO NOTHING`
         ).count === 1,
       /** @param {string} id */
@@ -206,6 +246,17 @@ export function createClubsStores(tx) {
               purge_evidence_after = ${d.purgeAfter}
             WHERE id = ${id} AND status = 'pending'`
         ).count === 1,
+      /**
+       * Phase 26: rejects the other open claims on a club once one is approved.
+       * @param {string} clubId @param {string} keepId @param {{ reason: string, by: string, at: Date, purgeAfter: Date }} d
+       */
+      rejectOtherClaims: async (clubId, keepId, d) =>
+        /** @type {any[]} */ (
+          await tx`UPDATE clubs.access_requests SET status = 'rejected', decision_reason = ${d.reason},
+              decided_by = ${d.by}, decided_at = ${d.at}, purge_evidence_after = ${d.purgeAfter}
+            WHERE club_id = ${clubId} AND kind = 'claim' AND status = 'pending' AND id <> ${keepId}
+            RETURNING id, user_id`
+        ),
       /** Closes a user's open request (ban, deletion, graduation). @param {string} userId @param {Date} at */
       withdrawOpen: async (userId, at) =>
         (
@@ -218,23 +269,25 @@ export function createClubsStores(tx) {
         /** @type {any[]} */ (
           await tx`SELECT id, proof_key FROM clubs.access_requests
             WHERE purge_evidence_after <= ${now}
-              AND (proof_key IS NOT NULL OR coordinator_enc IS NOT NULL)
+              AND (proof_key IS NOT NULL OR coordinator_enc IS NOT NULL OR note IS NOT NULL)
             LIMIT ${limit}`
         ),
       /** @param {readonly string[]} ids */
       dropEvidence: async (ids) => {
         if (ids.length === 0) return;
-        await tx`UPDATE clubs.access_requests SET proof_key = NULL, coordinator_enc = NULL
+        await tx`UPDATE clubs.access_requests SET proof_key = NULL, coordinator_enc = NULL, note = NULL
           WHERE id = ANY(${ids})`;
       },
       /** @param {string} userId */
       eraseUser: async (userId) => {
         // Requests behind a grant stay (the grant's record), without their evidence.
         const kept = /** @type {any[]} */ (
-          await tx`UPDATE clubs.access_requests r SET proof_key = NULL, coordinator_enc = NULL
+          await tx`UPDATE clubs.access_requests r SET proof_key = NULL, coordinator_enc = NULL,
+              note = NULL
             FROM clubs.access_requests prev
             WHERE r.id = prev.id AND r.user_id = ${userId}
-              AND (prev.proof_key IS NOT NULL OR prev.coordinator_enc IS NOT NULL)
+              AND (prev.proof_key IS NOT NULL OR prev.coordinator_enc IS NOT NULL
+                OR prev.note IS NOT NULL)
               AND EXISTS (SELECT 1 FROM clubs.grants g WHERE g.request_id = r.id)
             RETURNING prev.proof_key`
         );
@@ -247,7 +300,60 @@ export function createClubsStores(tx) {
       },
     },
 
+    /** Phase 26: handovers of a club from one admin to one of its editors (staff decide). */
+    handovers: {
+      /** @param {{ id: string, clubId: string, fromUserId: string, toUserId: string, outgoing: 'editor' | 'leave', at: Date }} h */
+      insert: async (h) =>
+        (
+          await tx`INSERT INTO clubs.handovers (id, club_id, from_user_id, to_user_id, outgoing, created_at)
+            VALUES (${h.id}, ${h.clubId}, ${h.fromUserId}, ${h.toUserId}, ${h.outgoing}, ${h.at})
+            ON CONFLICT DO NOTHING`
+        ).count === 1,
+      /** @param {string} id */
+      find: async (id) => one(await tx`SELECT * FROM clubs.handovers WHERE id = ${id}`),
+      /** @param {string} id */
+      findForUpdate: async (id) =>
+        one(await tx`SELECT * FROM clubs.handovers WHERE id = ${id} FOR UPDATE`),
+      /** @param {string} clubId */
+      openOf: async (clubId) =>
+        one(
+          await tx`SELECT * FROM clubs.handovers WHERE club_id = ${clubId} AND status = 'pending'`,
+        ),
+      /** @param {{ status: string, after: { at: Date, id: string } | null, limit: number }} q */
+      list: async ({ status, after, limit }) =>
+        /** @type {any[]} */ (
+          await tx`SELECT h.*, c.name AS club_name FROM clubs.handovers h
+            JOIN clubs.clubs c ON c.id = h.club_id
+            WHERE h.status = ${status}
+              AND (${after?.at ?? null}::timestamptz IS NULL OR (h.created_at, h.id) > (${after?.at ?? null}::timestamptz, ${after?.id ?? null}::uuid))
+            ORDER BY h.created_at, h.id LIMIT ${limit}`
+        ),
+      /** @param {string} id @param {{ status: string, reason: string | null, by: string | null, at: Date }} d */
+      decide: async (id, d) =>
+        (
+          await tx`UPDATE clubs.handovers SET status = ${d.status}, decision_reason = ${d.reason},
+              decided_by = ${d.by}, decided_at = ${d.at}
+            WHERE id = ${id} AND status = 'pending'`
+        ).count === 1,
+      /** Cancels the open handovers a member is part of (they left or lost access). @param {string} clubId @param {string} userId @param {Date} at */
+      cancelFor: async (clubId, userId, at) =>
+        (
+          await tx`UPDATE clubs.handovers SET status = 'cancelled', decided_at = ${at}
+            WHERE club_id = ${clubId} AND status = 'pending'
+              AND (from_user_id = ${userId} OR to_user_id = ${userId})`
+        ).count,
+      /** @param {string} userId */
+      erase: async (userId) => {
+        await tx`DELETE FROM clubs.handovers WHERE from_user_id = ${userId} OR to_user_id = ${userId}`;
+      },
+    },
+
     grants: {
+      /** Phase 26: a member's role changes (handover). @param {string} grantId @param {'admin' | 'editor'} role */
+      setRole: async (grantId, role) =>
+        (
+          await tx`UPDATE clubs.grants SET role = ${role} WHERE id = ${grantId} AND ended_at IS NULL`
+        ).count === 1,
       /** @param {any} g */
       insert: async (g) => {
         await tx`INSERT INTO clubs.grants (id, user_id, club_id, request_id, starts_at, expires_at,
@@ -1006,6 +1112,14 @@ export function createClubsStores(tx) {
         one(
           await tx`SELECT notify FROM clubs.follows WHERE club_id = ${clubId} AND user_id = ${userId}`,
         )?.notify ?? null,
+      /** Phase 26: followers with the bell on (up to `limit`, oldest follow first). @param {string} clubId @param {number} [limit] */
+      notifyIds: async (clubId, limit = 5000) =>
+        /** @type {string[]} */ (
+          (
+            await tx`SELECT user_id FROM clubs.follows WHERE club_id = ${clubId} AND notify
+              ORDER BY created_at, user_id LIMIT ${limit}`
+          ).map((/** @type {any} */ r) => r.userId)
+        ),
       /** The ids of the clubs I follow. @param {string} userId */
       clubIdsOf: async (userId) =>
         /** @type {string[]} */ (

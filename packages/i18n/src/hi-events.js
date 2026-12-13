@@ -56,6 +56,7 @@ export const hiEvents = {
   'events.card.statusPaused': 'रुका हुआ',
   'events.detail.about': 'जानकारी',
   'events.detail.rules': 'घर के नियम',
+  'events.detail.clubHost': 'क्लब इवेंट',
   'events.detail.host': '{name} द्वारा आयोजित',
   'events.detail.rating': 'रेटिंग {rating} · {count} इवेंट आयोजित',
   'events.detail.noRating': 'अभी कोई रेटिंग नहीं · {count} इवेंट आयोजित',

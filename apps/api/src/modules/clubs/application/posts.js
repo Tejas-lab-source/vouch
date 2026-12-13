@@ -1,11 +1,12 @@
 // @ts-check
-import { clubPostModerated, ServiceError } from '@vouch/contracts';
+import { clubPostModerated, clubPostNotified, ServiceError } from '@vouch/contracts';
 import { recordAudit } from '../../../platform/uow.js';
 import { memberRights, postStatusAfterChecks, VOUCH_CLUB_ID } from '../domain/rules.js';
 import { checkFeedLink, checkFeedText } from '../domain/text.js';
 
 const DAY_MS = 24 * 3600 * 1000;
 const HOUR_MS = 3600 * 1000;
+const NOTIFY_BATCH = 500;
 
 /** The author or editor of content whose account was deleted (ADR 0044). */
 export const ERASED_USER_ID = '00000000-0000-0000-0000-000000000000';
@@ -322,6 +323,27 @@ export function makePosts(deps, common) {
     });
   }
 
+  /**
+   * Phase 26: the first time a post is published, tell the club's followers who turned the
+   * bell on (never the author), in batches. The push names the club, never the author.
+   * @param {any} stores @param {any} emit @param {any} before @param {any} after
+   */
+  async function tellFollowers(stores, emit, before, after) {
+    if (after.status !== 'published' || before?.publishedAt || after.hiddenAt) return;
+    const club = await stores.clubs.find(after.clubId);
+    if (!club || club.disabledAt || club.status !== 'active') return;
+    const ids = (await stores.follows.notifyIds(club.id)).filter(
+      (/** @type {string} */ id) => id !== after.authorUserId,
+    );
+    for (let i = 0; i < ids.length; i += NOTIFY_BATCH) {
+      await emit(clubPostNotified, {
+        postId: after.id,
+        clubName: club.name,
+        userIds: ids.slice(i, i + NOTIFY_BATCH),
+      });
+    }
+  }
+
   // --- posting --------------------------------------------------------------------------------
 
   /**
@@ -420,7 +442,9 @@ export function makePosts(deps, common) {
           const rejected = await stores.posts.update(id, { reviewReason: IMAGE_REJECTED });
           await tellPoster(emit, rejected, club.name, 'rejected', IMAGE_REJECTED, at);
         }
-        return stores.posts.find(id);
+        const created = await stores.posts.find(id);
+        await tellFollowers(stores, emit, null, created);
+        return created;
       });
       return viewOne(post, myPost, me);
     },
@@ -472,7 +496,7 @@ export function makePosts(deps, common) {
       const added = imageUploadIds.filter((/** @type {string} */ id) => !kept.has(id));
       await checkUploads(added, me.id);
       const at = clock.now();
-      const updated = await uow.run(async (/** @type {any} */ { stores }) => {
+      const updated = await uow.run(async (/** @type {any} */ { stores, emit }) => {
         const locked = await stores.posts.findForUpdate(post.id);
         if (!locked || locked.deletedAt || locked.status === 'rejected') {
           throw new ServiceError('POST_NOT_EDITABLE');
@@ -531,6 +555,7 @@ export function makePosts(deps, common) {
           updatedAt: at,
         };
         const row = await stores.posts.update(post.id, fields);
+        await tellFollowers(stores, emit, locked, row);
         await stores.postImages.replace(post.id, images);
         await stores.edits.append({
           id: newId(),
@@ -609,6 +634,7 @@ export function makePosts(deps, common) {
         publishedAt: status === 'published' ? (post.publishedAt ?? at) : post.publishedAt,
         updatedAt: at,
       });
+      await tellFollowers(stores, emit, post, row);
       if (status === 'rejected') {
         const club = await stores.clubs.find(post.clubId);
         await tellPoster(emit, row, club?.name ?? 'your club', 'rejected', IMAGE_REJECTED, at);
@@ -659,6 +685,7 @@ export function makePosts(deps, common) {
         publishedAt: status === 'published' ? (post.publishedAt ?? at) : post.publishedAt,
         updatedAt: at,
       });
+      await tellFollowers(stores, emit, post, updated);
       if (input.decision !== 'approve') {
         const club = await stores.clubs.find(post.clubId);
         await tellPoster(
@@ -1014,6 +1041,8 @@ export function makePosts(deps, common) {
     await stores.follows.erase(userId);
     // Phase 26: member invites made or used by the account.
     await stores.invites.erase(userId);
+    // Phase 26 (stage E): handovers they nominated or were nominated in.
+    await stores.handovers.erase(userId);
   }
 
   /** Everything a user wrote as a poster, with each version (lawful requests, `clubs` scope). @param {string} userId */

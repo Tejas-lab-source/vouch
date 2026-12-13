@@ -69,9 +69,40 @@ export const clubPostModerated = defineEvent({
   }),
 });
 
+export const clubHandoverDecided = defineEvent({
+  name: 'club.handover_decided.v1',
+  producer: 'clubs',
+  description:
+    'Phase 26: staff approved or rejected a club handover. Notifications pushes both members ' +
+    '(the nominating admin and the nominated editor); nobody else.',
+  payload: z.strictObject({
+    handoverId: Uuidv7,
+    fromUserId: Uuidv7,
+    toUserId: Uuidv7,
+    clubName: z.string().min(1).max(80),
+    decision: z.enum(['approved', 'rejected']),
+    decidedAt: Timestamp,
+  }),
+});
+
+export const clubPostNotified = defineEvent({
+  name: 'club.post_notified.v1',
+  producer: 'clubs',
+  description:
+    'Phase 26: a club post was published; these followers turned the bell on for the club. ' +
+    'Emitted in batches; notifications pushes each once per post.',
+  payload: z.strictObject({
+    postId: Uuidv7,
+    clubName: z.string().min(1).max(80),
+    userIds: z.array(Uuidv7).min(1).max(500),
+  }),
+});
+
 export const clubsEvents = [
   clubAccessDecided,
   clubGrantExpiring,
   clubGrantEnded,
   clubPostModerated,
+  clubHandoverDecided,
+  clubPostNotified,
 ];

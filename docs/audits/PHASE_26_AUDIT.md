@@ -154,8 +154,40 @@ admins, editors and open invites share the `CLUB_MAX_POSTERS` cap. Pre-moderatio
 - Editors edit and delete only their own posts; club admins any of the club's. One club pin per
   club (a new pin replaces the old one). Announcements are update posts with a flag.
 - Followed-club boost in the feed v2 mix is configurable (`CLUB_FOLLOW_BOOST`, default 2).
-- Not yet: cover upload (cover stays empty), Events tab from `events.club_id` (26E; for now the
-  club's event posts), claiming (26E; the page says "Claiming opens soon").
+- Not yet: cover upload (cover stays empty). The Events tab and claiming came in 26E.
+
+### Stage 26E: claims, handover, club events, staff tools, notifications
+
+Owner answers (2026-12-13): a club event is **hosted by the club** (the event page names the club;
+the member who made it is kept for staff only); the handover **successor must already be an
+editor** of the club; a **claim needs a proof photo**, with a short note and the club link optional.
+
+- Claims reuse the 15B access request (new kind `claim`, `club_link` nullable for claims only, new
+  `note` column; migration `20261229100600`, reversible). A claim is any request for an
+  `unclaimed` page while `clubs.v1` is on; the claimant must be at the club's campus. The 15B
+  limits apply (one open request per person, `CLUB_REQUESTS_PER_DAY`). Approving one activates the
+  club, makes the claimant its admin and rejects the other open claims (each claimant is told).
+- Handover: new table `clubs.handovers` (one open per club). An admin nominates an editor and
+  chooses to stay as an editor or leave; staff (moderators, like access requests) approve or
+  reject; both people are notified. Approval re-checks that both are still members and that the
+  successor is verified and still at the club's campus. A handover is cancelled when either
+  person leaves, is removed, expires, graduates, is banned or deletes their account.
+- Club events: `events.events.club_id` (migration `20261229100700`, reversible). The clubs module
+  checks membership and calls the events module's in-process API (`createForClub`,
+  `clubEvents`); every Phase 23 rule still applies (the creator must be an approved host). The
+  event detail returns `host: null` and `clubId`, and clients show the club; "report host" is
+  hidden for club events (the event itself can still be reported).
+- Staff tools: create an unclaimed club (name, category, about, campus or college), assign a
+  campus, mark the faculty coordinator checked, decide handovers; new panels "Clubs without a
+  campus" (owner item 2: clubs of single-campus colleges got a campus in 26C, so this lists the
+  multi-campus colleges, JIIT; `collegeId` narrows it to one college) and "Club handovers".
+  Suspend/unsuspend, removing members and deleting any post are the existing 15B actions.
+- New-post notifications: the first time a post is published, followers with the bell on (never
+  the author) get one push, in batches of 500 (`club.post_notified.v1`). The push names the club
+  only. Turning the bell on follows the 26C follow rule (the club's college and campus), so a
+  follow kept from before `clubs.v1` is never told about an "only my college" post.
+- Not yet: the logo upload in the staff "create club" form (the club admin adds it after the
+  claim).
 
 ## 6. Questions for the owner (asked before stage 26A)
 

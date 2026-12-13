@@ -1,6 +1,6 @@
 // @ts-check
 import { profileCatalogDocument } from '../../src/catalogs/profile.js';
-import { CARD as EVENT_CARD } from './events.js';
+import { CARD as EVENT_CARD, DETAIL as EVENT_DETAIL, EVENT_INPUT } from './events.js';
 import * as s from './samples.js';
 
 const restriction = {
@@ -224,6 +224,25 @@ const CLUB_VIEW = {
   followerCount: 12,
 };
 
+const CLUB_HANDOVER = {
+  handoverId: s.ID,
+  successor: { memberId: s.ID2, firstName: 'Ravi' },
+  outgoing: 'editor',
+  status: 'pending',
+  decisionReason: null,
+  createdAt: s.TS,
+};
+const ADMIN_CLUB_HANDOVER = {
+  handoverId: s.ID,
+  club: { clubId: s.ID2, name: 'Debate Society' },
+  fromUserId: s.PUBLIC_ID,
+  toUserId: s.PUBLIC_ID2,
+  outgoing: 'leave',
+  status: 'pending',
+  decisionReason: null,
+  createdAt: s.TS,
+  decidedAt: null,
+};
 const ADMIN_CLUB = {
   clubId: s.ID,
   name: 'Debate Society',
@@ -2495,6 +2514,17 @@ export const httpFixtures = {
   'requestClubAccess.body': {
     valid: [
       { ...ACCESS_BODY, clubId: s.ID },
+      // Phase 26 (stage E): a claim of an unclaimed page: proof photo, no link needed.
+      {
+        roleInClub: 'President',
+        clubId: s.ID,
+        proofUploadId: s.ID2,
+        note: 'I run the club; our faculty lead is Dr. Rao.',
+        coordinatorName: 'Dr. Rao',
+        coordinatorEmail: 'rao@northfield.edu',
+        guidelinesVersion: '2026-12',
+        turnstileToken: 'token',
+      },
       {
         ...ACCESS_BODY,
         proposed: { name: 'Debate Society', category: 'literary', logoUploadId: s.ID },
@@ -2581,8 +2611,8 @@ export const httpFixtures = {
     invalid: [{ ...ADMIN_CLUB_REQUEST, hasProof: 'yes' }],
   },
   'adminListClubs.query': {
-    valid: [{}, { status: 'suspended', q: 'debate' }],
-    invalid: [{ status: 'deleted' }],
+    valid: [{}, { status: 'suspended', q: 'debate' }, { noCampus: 'true', collegeId: s.ID }],
+    invalid: [{ status: 'deleted' }, { noCampus: 'maybe' }],
   },
   'adminListClubs.response': {
     valid: [{ items: [ADMIN_CLUB], nextCursor: null }],
@@ -3218,5 +3248,107 @@ export const httpFixtures = {
       },
     ],
     invalid: [{ memberId: s.ID, firstName: 'Ravi', role: 'editor', title: null, me: false }],
+  },
+  // Phase 26 (stage E): claims, handover, club events, staff club tools.
+  'nominateClubSuccessor.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'nominateClubSuccessor.body': {
+    valid: [
+      { memberId: s.ID, outgoing: 'editor' },
+      { memberId: s.ID, outgoing: 'leave' },
+    ],
+    invalid: [{ memberId: s.ID, outgoing: 'stay' }, { outgoing: 'leave' }],
+  },
+  'nominateClubSuccessor.response': {
+    valid: [CLUB_HANDOVER],
+    invalid: [
+      { ...CLUB_HANDOVER, status: 'open' },
+      { ...CLUB_HANDOVER, userId: s.ID },
+    ],
+  },
+  'cancelClubHandover.params': { valid: [{ id: s.ID }], invalid: [{}] },
+  'cancelClubHandover.response': { valid: [{ cancelled: true }], invalid: [{ cancelled: false }] },
+  'listClubEvents.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'listClubEvents.query': {
+    valid: [{}, { when: 'past', limit: '10' }],
+    invalid: [{ when: 'soon' }],
+  },
+  'listClubEvents.response': {
+    valid: [{ items: [{ ...EVENT_CARD, clubId: s.ID }], nextCursor: null }],
+    invalid: [{ items: [{ ...EVENT_CARD, clubId: 'x' }], nextCursor: null }],
+  },
+  'createClubEvent.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'createClubEvent.body': {
+    valid: [{ eventId: s.ID, event: EVENT_INPUT }],
+    invalid: [{ event: EVENT_INPUT }, { eventId: s.ID, event: { ...EVENT_INPUT, capacity: -1 } }],
+  },
+  'createClubEvent.response': {
+    valid: [{ ...EVENT_DETAIL, clubId: s.ID, host: null }, EVENT_DETAIL],
+    invalid: [{ ...EVENT_DETAIL, host: { userId: s.PUBLIC_ID } }],
+  },
+  'adminCreateClub.body': {
+    valid: [
+      { clubId: s.ID, name: 'Robotics Club', category: 'tech', campusId: s.UUID4 },
+      { clubId: s.ID, name: 'Robotics Club', category: 'tech', about: 'Bots.', collegeId: s.ID2 },
+    ],
+    invalid: [
+      { clubId: s.ID, name: 'Robotics Club', category: 'tech' },
+      { clubId: s.ID, name: 'R', category: 'tech', campusId: s.UUID4 },
+      { clubId: s.ID, name: 'Robotics Club', category: 'poetry', campusId: s.UUID4 },
+    ],
+  },
+  'adminCreateClub.response': {
+    valid: [
+      {
+        ...ADMIN_CLUB,
+        status: 'unclaimed',
+        category: 'tech',
+        campusName: 'Sector 62',
+        slug: 'robotics-club',
+        faculty: null,
+      },
+    ],
+    invalid: [{ ...ADMIN_CLUB, campusName: 7 }],
+  },
+  'adminAssignClubCampus.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminAssignClubCampus.body': {
+    valid: [{ campusId: s.UUID4, note: 'Sector 62 club.' }],
+    invalid: [{ campusId: s.UUID4, note: '' }, { note: 'x' }],
+  },
+  'adminAssignClubCampus.response': {
+    valid: [{ ...ADMIN_CLUB, campusName: 'Sector 128' }],
+    invalid: [{ ...ADMIN_CLUB, status: 'deleted' }],
+  },
+  'adminVerifyClubFaculty.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminVerifyClubFaculty.body': {
+    valid: [{ verified: true, note: 'Called the department.' }],
+    invalid: [{ verified: 'yes', note: 'x' }, { verified: true }],
+  },
+  'adminVerifyClubFaculty.response': {
+    valid: [{ ...ADMIN_CLUB, faculty: { name: 'Dr. Rao', department: 'CSE', verified: true } }],
+    invalid: [{ ...ADMIN_CLUB, faculty: { name: 'Dr. Rao' } }],
+  },
+  'adminListClubCampuses.response': {
+    valid: [{ items: [{ id: s.UUID4, name: 'JIIT Noida · Sector 62' }] }],
+    invalid: [{ items: [{ id: 'x', name: 'JIIT' }] }],
+  },
+  'adminListClubHandovers.query': {
+    valid: [{}, { status: 'approved' }],
+    invalid: [{ status: 'open' }],
+  },
+  'adminListClubHandovers.response': {
+    valid: [{ items: [ADMIN_CLUB_HANDOVER], nextCursor: null }],
+    invalid: [{ items: [{ ...ADMIN_CLUB_HANDOVER, fromUserId: 'x' }], nextCursor: null }],
+  },
+  'adminDecideClubHandover.params': { valid: [{ id: s.ID }], invalid: [{ id: '1' }] },
+  'adminDecideClubHandover.body': {
+    valid: [{ decision: 'approve', reason: 'Both confirmed.' }],
+    invalid: [
+      { decision: 'maybe', reason: 'x' },
+      { decision: 'reject', reason: '' },
+    ],
+  },
+  'adminDecideClubHandover.response': {
+    valid: [{ ...ADMIN_CLUB_HANDOVER, status: 'approved', decisionReason: 'Ok.', decidedAt: s.TS }],
+    invalid: [{ ...ADMIN_CLUB_HANDOVER, status: 'done' }],
   },
 };

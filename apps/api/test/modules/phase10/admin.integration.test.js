@@ -108,6 +108,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       'clubs.post-reviews',
       'clubs.posts',
       'safety.content-reports',
+      // Phase 26E: club handovers (moderators).
+      'clubs.club-handovers',
     ];
     // Phase 19: the Gossip queues (moderators) and nickname and blocklist editors (admins).
     const GOSSIP = ['gossip.urgent', 'gossip.review', 'gossip.reported'];
@@ -129,6 +131,7 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
         ...STAGE_4,
         ...CLUBS,
         'clubs.clubs',
+        'clubs.clubs-no-campus',
         'clubs.club-posters',
         ...GOSSIP,
         'gossip.nicknames',

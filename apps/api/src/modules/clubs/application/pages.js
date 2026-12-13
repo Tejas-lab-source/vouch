@@ -1,5 +1,5 @@
 // @ts-check
-import { ServiceError } from '@vouch/contracts';
+import { clubGrantEnded, ServiceError } from '@vouch/contracts';
 import { addMonths, followEligibility, memberRights, normaliseClubName } from '../domain/rules.js';
 
 const DAY_MS = 86_400_000;
@@ -157,6 +157,16 @@ export function makePages(deps, common, access) {
       const me = await v1Viewer(ctx);
       const club = await read((/** @type {any} */ stores) => stores.clubs.find(input.id));
       if (!readable(club, me)) throw new ServiceError('NOT_FOUND');
+      // Stage E: the bell follows the follow rule, so a follow kept from before clubs.v1 (another
+      // college or campus) is never told about the club's posts.
+      if (input.notify) {
+        const verdict = followEligibility({
+          eligibility: await eligibility(me.id),
+          user: me,
+          club,
+        });
+        if (verdict !== 'ok') throw new ServiceError('FORBIDDEN', { details: { reason: verdict } });
+      }
       const [changed, count] = await uow.run(async (/** @type {any} */ { stores }) => [
         await stores.follows.setNotify(me.id, club.id, input.notify),
         await stores.follows.count(club.id),
@@ -243,12 +253,31 @@ export function makePages(deps, common, access) {
     async (input, ctx) => {
       const { me, club } = await clubAdmin(ctx, input.id);
       const now = clock.now();
-      const [members, invites] = await read(async (/** @type {any} */ stores) => [
+      const [members, invites, handover] = await read(async (/** @type {any} */ stores) => [
         await stores.grants.membersOf(club.id),
         await stores.invites.openOf(club.id, now),
+        await stores.handovers.openOf(club.id),
       ]);
       const names = await firstNames(members.map((/** @type {any} */ m) => m.userId));
+      const successor = handover
+        ? members.find((/** @type {any} */ g) => g.userId === handover.toUserId)
+        : null;
       return {
+        // Phase 26 (stage E): the handover waiting for staff, if any.
+        handover:
+          handover && successor
+            ? {
+                handoverId: handover.id,
+                successor: {
+                  memberId: successor.id,
+                  firstName: names.get(successor.userId) || 'Member',
+                },
+                outgoing: handover.outgoing,
+                status: handover.status,
+                decisionReason: handover.decisionReason ?? null,
+                createdAt: handover.createdAt.toISOString(),
+              }
+            : null,
         members: members.map((/** @type {any} */ g) => memberView(g, names, me.id)),
         invites: invites.map((/** @type {any} */ i) => ({
           inviteId: i.id,
@@ -366,7 +395,7 @@ export function makePages(deps, common, access) {
     async (input, ctx) => {
       const me = await v1Viewer(ctx);
       const at = clock.now();
-      await uow.run(async (/** @type {any} */ { stores }) => {
+      await uow.run(async (/** @type {any} */ { stores, emit }) => {
         const club = await stores.clubs.findForUpdate(input.id);
         if (!visible(club)) throw new ServiceError('NOT_FOUND');
         const target = await stores.grants.find(input.memberId);
@@ -388,7 +417,16 @@ export function makePages(deps, common, access) {
             message: 'A club needs an admin. Hand the club over first.',
           });
         }
-        await stores.grants.end(target.id, { reason: 'revoked', by: me.id, at });
+        const ended = await stores.grants.end(target.id, { reason: 'revoked', by: me.id, at });
+        await emit(clubGrantEnded, {
+          grantId: ended.id,
+          userId: ended.userId,
+          clubId: club.id,
+          reason: 'revoked',
+          endedAt: at.toISOString(),
+        });
+        // Phase 26 (stage E): a handover the member was part of cannot go ahead.
+        await stores.handovers.cancelFor(club.id, target.userId, at);
       });
       return { removed: /** @type {const} */ (true) };
     },
@@ -429,6 +467,9 @@ export function makePages(deps, common, access) {
   );
 
   return {
+    /** Shared with stewardship.js (not routes). */
+    clubAdmin,
+    firstNames,
     listClubDirectory,
     getClubTeam,
     setClubNotify,

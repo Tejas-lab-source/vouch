@@ -23,9 +23,10 @@ const toLocalInput = (iso) => {
  * Create or edit an event. A private venue's address is sent once, stored encrypted, and never
  * read back here (an edit asks for it again). Text is checked by the server; contacts and
  * payment IDs are not allowed.
- * @param {{ event?: any, onDone: (result: { status: string } | null) => void }} props
+ * Phase 26 (stage E): with `clubId`, a new event is the club's (its page names the club).
+ * @param {{ event?: any, clubId?: string, onDone: (result: { status: string } | null) => void }} props
  */
-export function EventForm({ event, onDone }) {
+export function EventForm({ event, clubId, onDone }) {
   const config = useEventsConfig();
   const create = useCreateEvent();
   const update = useUpdateEvent();
@@ -72,7 +73,7 @@ export function EventForm({ event, onDone }) {
     const payload = { ...form, autoApprove: form.venueType === 'public' && form.autoApprove };
     const done = (/** @type {any} */ res) => onDone(res);
     if (event) update.mutate({ eventId: event.eventId, event: payload }, { onSuccess: done });
-    else create.mutate({ event: payload }, { onSuccess: done });
+    else create.mutate({ event: payload, clubId }, { onSuccess: done });
   };
 
   return (

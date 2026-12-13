@@ -53,7 +53,7 @@ export const CARD = {
   join: null,
   clubEvent: false,
 };
-const DETAIL = {
+export const DETAIL = {
   ...CARD,
   description: 'Casual chai.',
   rules: 'Be kind.',
@@ -78,7 +78,7 @@ const DETAIL = {
 };
 const badDetail = { ...DETAIL, venueType: 'rooftop' };
 const detailOf = { valid: [DETAIL], invalid: [badDetail, { ...DETAIL, extra: 1 }] };
-const EVENT_INPUT = {
+export const EVENT_INPUT = {
   title: 'Chai at the corner',
   category: 'chai_meetup',
   description: 'Casual chai.',

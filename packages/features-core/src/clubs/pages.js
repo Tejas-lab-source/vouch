@@ -1,6 +1,9 @@
 // @ts-check
 import {
+  cancelClubHandover,
   createClubInvite,
+  listClubEvents,
+  nominateClubSuccessor,
   getClubTeam,
   listClubDirectory,
   listClubMembers,
@@ -37,12 +40,14 @@ export const clubPageKeys = Object.freeze({
   team: (ref) => /** @type {const} */ (['vouch', 'clubs', 'team', ref]),
   /** @param {string} clubId */
   members: (clubId) => /** @type {const} */ (['vouch', 'clubs', 'members', clubId]),
+  /** @param {string} clubId @param {'upcoming' | 'past'} when */
+  events: (clubId, when) => /** @type {const} */ (['vouch', 'clubs', 'events', clubId, when]),
 });
 
 /** The directory's sort orders, in menu order. */
 export const CLUB_SORTS = /** @type {const} */ (['popular', 'active', 'new']);
 
-/** The club page tabs, in order. Events come from stage E. */
+/** The club page tabs, in order. */
 export const CLUB_PAGE_TABS = /** @type {const} */ (['posts', 'events', 'team', 'about']);
 
 /**
@@ -205,3 +210,61 @@ export function useRedeemClubInvite() {
 
 /** Whether a typed invite code looks right (8 letters/digits, an optional hyphen). @param {string} code */
 export const isInviteCode = (code) => /^[A-Za-z2-9]{4}-?[A-Za-z2-9]{4}$/.test(code.trim());
+
+// --- Phase 26 (stage E) ----------------------------------------------------------------------
+
+/** A club's events (Phase 23 events it hosts), upcoming or past. @param {string} clubId @param {'upcoming' | 'past'} when */
+export function useClubEvents(clubId, when) {
+  const { client } = useServices();
+  const enabled = useClubsV1Enabled();
+  const result = useInfiniteQuery({
+    queryKey: clubPageKeys.events(clubId, when),
+    initialPageParam: /** @type {string | undefined} */ (undefined),
+    queryFn: ({ pageParam, signal }) =>
+      listClubEvents(client, {
+        params: { id: clubId },
+        query: /** @type {any} */ ({
+          when,
+          limit: 20,
+          ...(pageParam ? { cursor: pageParam } : {}),
+        }),
+        signal,
+      }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: enabled && Boolean(clubId),
+  });
+  return { ...result, events: result.data?.pages.flatMap((p) => p.items) ?? [] };
+}
+
+/** Hand the club to one of its editors, or withdraw that (club admins; staff decide). @param {string} clubId */
+export function useClubHandover(clubId) {
+  const { client } = useServices();
+  const qc = useQueryClient();
+  const onSettled = () => refreshClubs(qc);
+  return {
+    nominate: useMutation({
+      /** @param {{ memberId: string, outgoing: 'editor' | 'leave' }} body */
+      mutationFn: (body) => nominateClubSuccessor(client, { params: { id: clubId }, body }),
+      onSettled,
+    }),
+    cancel: useMutation({
+      mutationFn: () => cancelClubHandover(client, { params: { id: clubId } }),
+      onSettled,
+    }),
+  };
+}
+
+/**
+ * Whether a claim form is ready to send: a proof photo and a role; the note is optional.
+ * @param {{ proofUploadId?: string | null, roleInClub?: string, coordinatorName?: string, coordinatorEmail?: string }} f
+ */
+export const claimReady = (f) =>
+  Boolean(
+    f.proofUploadId &&
+    f.roleInClub?.trim() &&
+    f.coordinatorName?.trim() &&
+    /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.coordinatorEmail?.trim() ?? ''),
+  );
+
+/** Editors who could take the club over (the handover successor list). @param {Array<{ memberId: string, role: string, me: boolean }>} members */
+export const handoverCandidates = (members) => members.filter((m) => m.role === 'editor' && !m.me);

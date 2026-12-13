@@ -5,7 +5,7 @@ import { PhotoUrls, SizedPhotoUrls } from '../common/entities.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
-import { EventCard } from './events.js';
+import { EventCard, EventDetail, EventId, EventInput as Phase23EventInput } from './events.js';
 import { GossipPost } from './gossip.js';
 
 /**
@@ -129,7 +129,9 @@ const Https = z
 
 export const ClubAccessRequest = z.strictObject({
   requestId: Uuidv7,
-  kind: z.enum(['new', 'renewal']),
+  kind: z
+    .enum(['new', 'renewal', 'claim'])
+    .describe('Phase 26: "claim" is a request for an unclaimed club page.'),
   status: z.enum(['pending', 'approved', 'rejected', 'withdrawn']),
   club: z
     .strictObject({ clubId: Uuidv7.nullable(), name: z.string().max(80) })
@@ -198,7 +200,9 @@ export const requestClubAccess = defineEndpoint({
   auth: 'user',
   summary: 'Phase 15B: ask to post for a club of my college (staff decide).',
   description:
-    'For an existing club of my college (`clubId`) or a new one (`proposed`). One open request ' +
+    'Phase 26: for an unclaimed club (with `clubs.v1` on) this is a claim: the proof image is ' +
+    'required (VALIDATION_FAILED without it), the club link optional, and approval makes me its ' +
+    'admin and the page active. For an existing club of my college (`clubId`) or a new one (`proposed`). One open request ' +
     'per person. Only students of the club’s college. The club posting guidelines version must ' +
     'be the current one. The faculty coordinator’s details are sealed and seen only by staff.',
   body: z
@@ -213,7 +217,17 @@ export const requestClubAccess = defineEndpoint({
         })
         .optional(),
       roleInClub: z.string().trim().min(2).max(80),
-      clubLink: Https.describe("The club's Instagram or website."),
+      clubLink: Https.optional().describe(
+        "The club's Instagram or website. Required, except to claim an unclaimed page.",
+      ),
+      note: z
+        .string()
+        .trim()
+        .max(500)
+        .optional()
+        .describe(
+          'Phase 26: a short text proof for a claim (seen by staff, purged with the proof).',
+        ),
       coordinatorName: z.string().trim().min(2).max(100),
       coordinatorEmail: z.email().max(254),
       proofUploadId: Uuidv7.optional(),
@@ -222,6 +236,10 @@ export const requestClubAccess = defineEndpoint({
     })
     .refine((b) => (b.clubId === undefined) !== (b.proposed === undefined), {
       message: 'give either clubId or proposed',
+    })
+    .refine((b) => b.clubId !== undefined || b.clubLink !== undefined, {
+      message: 'a new club needs its link',
+      path: ['clubLink'],
     }),
   response: { status: 201, schema: ClubAccessRequest },
   errors: [
@@ -234,6 +252,7 @@ export const requestClubAccess = defineEndpoint({
     'LINK_NOT_ALLOWED',
     'RATE_LIMITED',
     'CONFLICT',
+    'VALIDATION_FAILED',
     'FEATURE_DISABLED',
   ],
 });
@@ -896,7 +915,7 @@ export const setClubNotify = defineEndpoint({
       followerCount: z.int().min(0),
     }),
   },
-  errors: ['NOT_FOUND', 'CONFLICT', 'FEATURE_DISABLED'],
+  errors: ['NOT_FOUND', 'CONFLICT', 'FORBIDDEN', 'FEATURE_DISABLED'],
 });
 
 const PinParams = z.strictObject({ id: Uuidv7, postId: Uuidv7 });
@@ -953,6 +972,16 @@ export const updateClubPage = defineEndpoint({
   errors: [...CLUBS_V1_ERRORS, 'LINK_NOT_ALLOWED'],
 });
 
+/** Phase 26 (stage E): a handover from a club admin to one of the club's editors. */
+export const ClubHandover = z.strictObject({
+  handoverId: Uuidv7,
+  successor: z.strictObject({ memberId: Uuidv7, firstName: z.string().max(80) }),
+  outgoing: z.enum(['editor', 'leave']).describe('What the nominating admin becomes.'),
+  status: z.enum(['pending', 'approved', 'rejected', 'cancelled']),
+  decisionReason: z.string().max(500).nullable(),
+  createdAt: Timestamp,
+});
+
 /** A member as their club's admins see them (never an account id or contact detail). */
 export const ClubMember = z.strictObject({
   memberId: Uuidv7.describe('The membership (grant) id.'),
@@ -985,6 +1014,9 @@ export const listClubMembers = defineEndpoint({
         )
         .max(20),
       maxMembers: z.int().min(1),
+      handover: ClubHandover.nullable()
+        .optional()
+        .describe('Phase 26 (stage E): the open handover of this club, if any.'),
     }),
   },
   errors: [...CLUBS_V1_ERRORS],
@@ -1073,6 +1105,78 @@ export const renewClubMember = defineEndpoint({
   errors: [...CLUBS_V1_ERRORS, 'CONFLICT'],
 });
 
+export const nominateClubSuccessor = defineEndpoint({
+  id: 'nominateClubSuccessor',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/handover',
+  auth: 'user',
+  summary: 'Phase 26: hand the club over to one of its editors (club admins; staff decide).',
+  description:
+    'The successor must be an editor of this club, verified and still at its campus. One open ' +
+    'handover per club (CONFLICT). On approval the successor becomes an admin and I become an ' +
+    'editor or leave, as chosen here.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ memberId: Uuidv7, outgoing: z.enum(['editor', 'leave']) }),
+  response: { status: 201, schema: ClubHandover },
+  errors: [...CLUBS_V1_ERRORS, 'CONFLICT', 'RATE_LIMITED'],
+});
+
+export const cancelClubHandover = defineEndpoint({
+  id: 'cancelClubHandover',
+  module: 'clubs',
+  method: 'DELETE',
+  path: '/v1/clubs/{id}/handover',
+  auth: 'user',
+  summary: 'Phase 26: withdraw the open handover (club admins).',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: { status: 200, schema: z.strictObject({ cancelled: z.literal(true) }) },
+  errors: [...CLUBS_V1_ERRORS],
+});
+
+export const listClubEvents = defineEndpoint({
+  id: 'listClubEvents',
+  module: 'clubs',
+  method: 'GET',
+  path: '/v1/clubs/{id}/events',
+  auth: 'user',
+  summary: "Phase 26: a club's events (Phase 23 events created for it), upcoming or past.",
+  description:
+    'Each event still follows the Phase 23 visibility rules; the events flag must be on for me.',
+  params: z.strictObject({ id: Uuidv7 }),
+  query: z.strictObject({
+    ...PageQuery.shape,
+    when: z.enum(['upcoming', 'past']).default('upcoming'),
+  }),
+  response: { status: 200, schema: page(EventCard) },
+  errors: [...CLUBS_V1_ERRORS],
+});
+
+export const createClubEvent = defineEndpoint({
+  id: 'createClubEvent',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/events',
+  auth: 'user',
+  summary: 'Phase 26: create a Phase 23 event for my club (club admins and editors).',
+  description:
+    'I must be an approved Phase 23 host; every event rule applies (checks, review, tiers). The ' +
+    'event page names the club, never me. The id is the idempotency key.',
+  idempotency: 'body',
+  idempotencyField: 'eventId',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ eventId: EventId, event: Phase23EventInput }),
+  response: { status: 200, schema: EventDetail },
+  errors: [
+    ...CLUBS_V1_ERRORS,
+    'EVENT_HOST_REQUIRED',
+    'EVENT_TEXT_REJECTED',
+    'FEATURE_RESTRICTED',
+    'UPLOAD_NOT_UPLOADED',
+    'CONFLICT',
+  ],
+});
+
 export const clubsEndpoints = [
   listClubs,
   getClub,
@@ -1115,4 +1219,8 @@ export const clubsEndpoints = [
   redeemClubInvite,
   removeClubMember,
   renewClubMember,
+  nominateClubSuccessor,
+  cancelClubHandover,
+  listClubEvents,
+  createClubEvent,
 ];

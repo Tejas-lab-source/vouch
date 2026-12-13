@@ -149,6 +149,29 @@ export const V1_TEMPLATES = [
       data: { type: 'club.post_moderated', postId: String(p.postId ?? '') },
     }),
   },
+  // Phase 26: a club handover outcome (both members), and a new post of a club whose bell the
+  // follower turned on (opt-in per club, so no app-wide preference).
+  {
+    name: 'club.handover_decided',
+    pref: null,
+    render: (p) => ({
+      title: p.decision === 'approved' ? 'Club handover approved' : 'Club handover not approved',
+      body:
+        p.decision === 'approved'
+          ? `The handover of ${String(p.clubName ?? 'your club')} is done.`
+          : 'Open the app to see why.',
+      data: { type: 'club.handover_decided', handoverId: String(p.handoverId ?? '') },
+    }),
+  },
+  {
+    name: 'club.new_post',
+    pref: null,
+    render: (p) => ({
+      title: String(p.clubName ?? 'A club you follow'),
+      body: 'New post. Open the app to see it.',
+      data: { type: 'club.new_post', postId: String(p.postId ?? '') },
+    }),
+  },
   {
     // Phase 23 (ADR 0112): one template for every events notice. Text is fixed per kind; it never
     // carries a title, a name, a time or an address (a lock screen is public). The address-ready

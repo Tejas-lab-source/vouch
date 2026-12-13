@@ -2,9 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLUB_SORTS,
+  claimReady,
   clubPageRights,
   clubPageTabs,
   directoryQuery,
+  handoverCandidates,
   isInviteCode,
 } from '../src/index.js';
 
@@ -53,5 +55,27 @@ describe('club pages (Phase 26D)', () => {
     expect(isInviteCode('abcdef23')).toBe(true);
     expect(isInviteCode('ABCD-EF2')).toBe(false);
     expect(isInviteCode('ABCD EF23')).toBe(false);
+  });
+
+  it('a claim needs a proof photo, a role and the faculty coordinator (stage E)', () => {
+    const full = {
+      proofUploadId: 'u1',
+      roleInClub: 'President',
+      coordinatorName: 'Dr. Rao',
+      coordinatorEmail: 'rao@college.edu',
+    };
+    expect(claimReady(full)).toBe(true);
+    expect(claimReady({ ...full, proofUploadId: null })).toBe(false);
+    expect(claimReady({ ...full, roleInClub: '  ' })).toBe(false);
+    expect(claimReady({ ...full, coordinatorEmail: 'rao' })).toBe(false);
+  });
+
+  it('only other editors can be nominated to take the club over (stage E)', () => {
+    const members = [
+      { memberId: 'a', role: 'admin', me: true },
+      { memberId: 'b', role: 'editor', me: false },
+      { memberId: 'c', role: 'admin', me: false },
+    ];
+    expect(handoverCandidates(members).map((m) => m.memberId)).toEqual(['b']);
   });
 });

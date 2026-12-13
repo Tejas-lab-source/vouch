@@ -69,6 +69,15 @@ export const adminAddGossipBlocklistTerm = (client, input) =>
   client.call(ENDPOINTS.adminAddGossipBlocklistTerm, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/clubs/{id}/campus — Phase 26: set a club's campus (a campus of the club's college).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').assignAdminClubCampus.params>, body: import('zod').input<typeof import('@vouch/contracts').assignAdminClubCampus.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').assignAdminClubCampus.response.schema>>}
+ */
+export const adminAssignClubCampus = (client, input) =>
+  client.call(ENDPOINTS.adminAssignClubCampus, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/events/{id}/cancel — Phase 23: cancel any event (attendees are told); pauses nothing else.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').adminCancelEvent.params>, body: import('zod').input<typeof import('@vouch/contracts').adminCancelEvent.body>, signal?: AbortSignal }} input
@@ -103,6 +112,15 @@ export const adminCloseLawfulRequest = (client, input) =>
  */
 export const adminCreateBan = (client, input) =>
   client.call(ENDPOINTS.adminCreateBan, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/clubs — Phase 26: create an unclaimed club page (admin); students can then claim it.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createAdminClub.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createAdminClub.response.schema>>}
+ */
+export const adminCreateClub = (client, input) =>
+  client.call(ENDPOINTS.adminCreateClub, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/games/prompts — Phase 22: add a prompt. The deck linter must pass; a violation is rejected.
@@ -175,6 +193,15 @@ export const adminDecideCampusRequest = (client, input) =>
  */
 export const adminDecideChatFlag = (client, input) =>
   client.call(ENDPOINTS.adminDecideChatFlag, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/club-handovers/{id}/decision — Phase 26: approve or reject a handover; both admins are told.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').decideAdminClubHandover.params>, body: import('zod').input<typeof import('@vouch/contracts').decideAdminClubHandover.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').decideAdminClubHandover.response.schema>>}
+ */
+export const adminDecideClubHandover = (client, input) =>
+  client.call(ENDPOINTS.adminDecideClubHandover, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/club-requests/{id}/decision — Phase 15B: approve or reject club access, with a reason shown to the requester.
@@ -481,6 +508,24 @@ export const adminListCampusRequests = (client, input = {}) =>
  */
 export const adminListChatFlags = (client, input = {}) =>
   client.call(ENDPOINTS.adminListChatFlags, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/club-campuses — Phase 26: campuses as "College · Campus", for the club forms.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminClubCampuses.response.schema>>}
+ */
+export const adminListClubCampuses = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListClubCampuses, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/admin/club-handovers — Phase 26: club handovers, oldest first.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminClubHandovers.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminClubHandovers.response.schema>>}
+ */
+export const adminListClubHandovers = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListClubHandovers, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/admin/club-posters — Phase 15B: who can post for which club (admin only).
@@ -969,6 +1014,15 @@ export const adminUpdateGossipNickname = (client, input) =>
   client.call(ENDPOINTS.adminUpdateGossipNickname, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/clubs/{id}/faculty — Phase 26: mark a club's faculty coordinator as checked by staff (or undo it).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').verifyAdminClubFaculty.params>, body: import('zod').input<typeof import('@vouch/contracts').verifyAdminClubFaculty.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').verifyAdminClubFaculty.response.schema>>}
+ */
+export const adminVerifyClubFaculty = (client, input) =>
+  client.call(ENDPOINTS.adminVerifyClubFaculty, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/host-application — Phase 23: apply to host events (stores the Host Agreement version).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').applyAsHost.body>, signal?: AbortSignal }} input
@@ -994,6 +1048,15 @@ export const blockUser = (client, input) =>
  */
 export const cancelCampusChange = (client, input = {}) =>
   client.call(ENDPOINTS.cancelCampusChange, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/clubs/{id}/handover — Phase 26: withdraw the open handover (club admins).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').cancelClubHandover.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').cancelClubHandover.response.schema>>}
+ */
+export const cancelClubHandover = (client, input) =>
+  client.call(ENDPOINTS.cancelClubHandover, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/events/{eventId}/cancel — Phase 23: cancel your event; approved attendees are told.
@@ -1057,6 +1120,15 @@ export const confirmUpload = (client, input) =>
  */
 export const createClubAccessUpload = (client, input) =>
   client.call(ENDPOINTS.createClubAccessUpload, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/clubs/{id}/events — Phase 26: create a Phase 23 event for my club (club admins and editors).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').createClubEvent.params>, body: import('zod').input<typeof import('@vouch/contracts').createClubEvent.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createClubEvent.response.schema>>}
+ */
+export const createClubEvent = (client, input) =>
+  client.call(ENDPOINTS.createClubEvent, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/clubs/{id}/invites — Phase 26: a one-time code that makes its user an editor (club admins).
@@ -1689,6 +1761,15 @@ export const listClubDirectory = (client, input = {}) =>
   client.call(ENDPOINTS.listClubDirectory, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/clubs/{id}/events — Phase 26: a club's events (Phase 23 events created for it), upcoming or past.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').listClubEvents.params>, query?: import('zod').input<typeof import('@vouch/contracts').listClubEvents.query>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listClubEvents.response.schema>>}
+ */
+export const listClubEvents = (client, input) =>
+  client.call(ENDPOINTS.listClubEvents, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/clubs/{id}/members — Phase 26: the members of my club and its open invites (club admins).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').listClubMembers.params>, signal?: AbortSignal }} input
@@ -1930,6 +2011,15 @@ export const markInterested = (client, input) =>
  */
 export const muteClub = (client, input) =>
   client.call(ENDPOINTS.muteClub, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/clubs/{id}/handover — Phase 26: hand the club over to one of its editors (club admins; staff decide).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').nominateClubSuccessor.params>, body: import('zod').input<typeof import('@vouch/contracts').nominateClubSuccessor.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').nominateClubSuccessor.response.schema>>}
+ */
+export const nominateClubSuccessor = (client, input) =>
+  client.call(ENDPOINTS.nominateClubSuccessor, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/clubs/{id}/posts/{postId}/pin — Phase 26: pin a published post to the top of the club page (club admins; it replaces the club's pin).
@@ -2657,6 +2747,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'body',
   },
+  adminAssignClubCampus: {
+    id: 'adminAssignClubCampus',
+    method: 'POST',
+    path: '/v1/admin/clubs/{id}/campus',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   adminCancelEvent: {
     id: 'adminCancelEvent',
     method: 'POST',
@@ -2684,6 +2781,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/bans',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminCreateClub: {
+    id: 'adminCreateClub',
+    method: 'POST',
+    path: '/v1/admin/clubs',
+    auth: 'admin',
+    idempotency: 'body',
   },
   adminCreateGamePrompt: {
     id: 'adminCreateGamePrompt',
@@ -2738,6 +2842,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminDecideChatFlag',
     method: 'POST',
     path: '/v1/admin/chat-flags/{id}/decision',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminDecideClubHandover: {
+    id: 'adminDecideClubHandover',
+    method: 'POST',
+    path: '/v1/admin/club-handovers/{id}/decision',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -2976,6 +3087,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListChatFlags',
     method: 'GET',
     path: '/v1/admin/chat-flags',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListClubCampuses: {
+    id: 'adminListClubCampuses',
+    method: 'GET',
+    path: '/v1/admin/club-campuses',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListClubHandovers: {
+    id: 'adminListClubHandovers',
+    method: 'GET',
+    path: '/v1/admin/club-handovers',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -3357,6 +3482,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminVerifyClubFaculty: {
+    id: 'adminVerifyClubFaculty',
+    method: 'POST',
+    path: '/v1/admin/clubs/{id}/faculty',
+    auth: 'admin',
+    idempotency: 'header',
+  },
   applyAsHost: {
     id: 'applyAsHost',
     method: 'POST',
@@ -3375,6 +3507,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'cancelCampusChange',
     method: 'DELETE',
     path: '/v1/me/campus/change-requests',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  cancelClubHandover: {
+    id: 'cancelClubHandover',
+    method: 'DELETE',
+    path: '/v1/clubs/{id}/handover',
     auth: 'user',
     idempotency: 'none',
   },
@@ -3426,6 +3565,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/club-access/uploads',
     auth: 'user',
     idempotency: 'header',
+  },
+  createClubEvent: {
+    id: 'createClubEvent',
+    method: 'POST',
+    path: '/v1/clubs/{id}/events',
+    auth: 'user',
+    idempotency: 'body',
   },
   createClubInvite: {
     id: 'createClubInvite',
@@ -3905,6 +4051,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listClubEvents: {
+    id: 'listClubEvents',
+    method: 'GET',
+    path: '/v1/clubs/{id}/events',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listClubMembers: {
     id: 'listClubMembers',
     method: 'GET',
@@ -4091,6 +4244,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'muteClub',
     method: 'POST',
     path: '/v1/clubs/{id}/mute',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  nominateClubSuccessor: {
+    id: 'nominateClubSuccessor',
+    method: 'POST',
+    path: '/v1/clubs/{id}/handover',
     auth: 'user',
     idempotency: 'header',
   },

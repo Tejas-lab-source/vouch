@@ -39,6 +39,32 @@ const clubOf = (myRole, status = 'active') => ({
 function fakeClient() {
   return {
     call: async (/** @type {any} */ endpoint) => {
+      if (endpoint.id === 'listClubEvents') {
+        return {
+          items: [
+            {
+              eventId: '01936f3e-8a4b-7c2d-9e1f-000000000099',
+              clubId: CLUB_ID,
+              title: 'Robot workshop',
+              category: 'chai_meetup',
+              startsAt: '2026-12-20T10:00:00Z',
+              endsAt: '2026-12-20T12:00:00Z',
+              locality: 'Kothrud',
+              city: 'Pune',
+              cost: { kind: 'free', amountInr: null },
+              going: 2,
+              capacity: 10,
+              badge: 'student_host',
+              status: 'live',
+              coverUrl: null,
+            },
+          ],
+          nextCursor: null,
+        };
+      }
+      if (endpoint.id === 'getMyClubAccess') {
+        return { requests: [], grants: [], eligible: true, guidelinesVersion: '2026-12-draft' };
+      }
       if (endpoint.id === 'getClubTeam') {
         return {
           heads: [{ firstName: 'Asha', title: 'President', role: 'admin', verified: true }],
@@ -92,5 +118,29 @@ describe('club page v1 (Phase 26D)', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
     expect(await screen.findByText('Asha')).toBeTruthy();
     expect(screen.getByText(/President/)).toBeTruthy();
+  });
+
+  it('the Events tab lists the club’s events (stage E)', async () => {
+    renderPage(clubOf(null));
+    fireEvent.click(screen.getByRole('tab', { name: 'Events' }));
+    expect(await screen.findByText('Robot workshop')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Upcoming events' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Create a club event/ })).toBeNull();
+  });
+
+  it('an unclaimed page offers a claim with a required proof photo (stage E)', async () => {
+    renderPage(clubOf(null, 'unclaimed'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim this club' }));
+    expect(screen.getByRole('heading', { name: 'Claim Robotics' })).toBeTruthy();
+    const send = /** @type {HTMLButtonElement} */ (
+      screen.getByRole('button', { name: 'Send claim' })
+    );
+    expect(send.disabled).toBe(true);
+  });
+
+  it('a club editor can create a club event', () => {
+    renderPage(clubOf('editor'));
+    fireEvent.click(screen.getByRole('tab', { name: 'Events' }));
+    expect(screen.getByRole('button', { name: /Create a club event/ })).toBeTruthy();
   });
 });

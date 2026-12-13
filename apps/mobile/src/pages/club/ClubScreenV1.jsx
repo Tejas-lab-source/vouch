@@ -1,5 +1,8 @@
 // @ts-check
 import {
+  handoverCandidates,
+  useClubEvents,
+  useClubHandover,
   clubCategoryKey,
   clubPageRights,
   clubPageTabs,
@@ -18,7 +21,11 @@ import { Badge, Button, Card, EmptyState, Input, Text, useTheme } from '@vouch/u
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { ClaimClubForm } from '../../features/club-claim/ClaimClubForm.jsx';
 import { ReportContentSheet } from '../../features/content-report/ReportContentSheet.jsx';
+import { EventCard } from '../../features/events/EventCard.jsx';
+import { EventDetail } from '../../features/events/EventDetail.jsx';
+import { EventForm } from '../../features/events/EventForm.jsx';
 import { Choice } from '../../shared/ui/Choice.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
 
@@ -344,6 +351,165 @@ function MembersPanel({ club }) {
   );
 }
 
+/** @param {{ clubId: string, when: 'upcoming' | 'past', onOpen: (id: string) => void }} props */
+function ClubEventList({ clubId, when, onOpen }) {
+  const { space } = useTheme();
+  const list = useClubEvents(clubId, when);
+  if (list.isLoading) return <Text muted>{t('common.loading')}</Text>;
+  if (list.isError) return <Text accessibilityRole="alert">{t('common.error')}</Text>;
+  if (list.events.length === 0) return <Text muted>{t('clubs.events.none')}</Text>;
+  return (
+    <View style={{ gap: space[2] }}>
+      {list.events.map((/** @type {any} */ e) => (
+        <EventCard key={e.eventId} event={e} onOpen={onOpen} />
+      ))}
+      {list.hasNextPage ? (
+        <Button
+          variant="secondary"
+          title={t('feed.more')}
+          onPress={() => void list.fetchNextPage()}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Phase 26 (stage E): the club's events (Phase 23 events it hosts), upcoming and past, then its
+ * event posts. Members create events for the club with the usual event form.
+ * @param {{ club: any, canCreate: boolean }} props
+ */
+function EventsTab({ club, canCreate }) {
+  const { space } = useTheme();
+  const router = useRouter();
+  const [view, setView] = useState(
+    /** @type {{ name: 'list' } | { name: 'detail', id: string } | { name: 'form' }} */ ({
+      name: 'list',
+    }),
+  );
+  const [notice, setNotice] = useState(/** @type {string | null} */ (null));
+  const back = () => setView({ name: 'list' });
+  if (view.name === 'detail') {
+    return (
+      <EventDetail
+        eventId={view.id}
+        onBack={back}
+        onManage={() => router.push('/events')}
+        onEdit={() => router.push('/events')}
+      />
+    );
+  }
+  if (view.name === 'form') {
+    return (
+      <EventForm
+        clubId={club.clubId}
+        onDone={(res) => {
+          back();
+          if (res) setNotice(t('clubs.events.created'));
+        }}
+      />
+    );
+  }
+  const open = (/** @type {string} */ id) => setView({ name: 'detail', id });
+  return (
+    <View style={{ gap: space[3] }}>
+      {canCreate ? (
+        <Button
+          variant="secondary"
+          title={t('clubs.events.create')}
+          onPress={() => setView({ name: 'form' })}
+        />
+      ) : null}
+      {notice ? <Text muted>{notice}</Text> : null}
+      <Text variant="h2">{t('clubs.events.upcoming')}</Text>
+      <ClubEventList clubId={club.clubId} when="upcoming" onOpen={open} />
+      <Text variant="h2">{t('clubs.events.past')}</Text>
+      <ClubEventList clubId={club.clubId} when="past" onOpen={open} />
+      <Text variant="h2">{t('clubs.events.posts')}</Text>
+      <PostsList club={club} when="upcoming" />
+      <PostsList club={club} when="past" />
+    </View>
+  );
+}
+
+/**
+ * Phase 26 (stage E): hand the club to one of its editors (staff approve). I choose whether I
+ * stay as an editor or leave.
+ * @param {{ club: any }} props
+ */
+function HandoverPanel({ club }) {
+  const { space } = useTheme();
+  const members = useClubMembers(club.clubId);
+  const handover = useClubHandover(club.clubId);
+  const [memberId, setMemberId] = useState('');
+  const [outgoing, setOutgoing] = useState(/** @type {'editor' | 'leave'} */ ('editor'));
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  if (!members.data) return null;
+  const data = /** @type {any} */ (members.data);
+  const open = data.handover;
+  const candidates = handoverCandidates(data.members);
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <Text variant="h2">{t('clubs.handover.title')}</Text>
+        {open ? (
+          <>
+            <Text>{t('clubs.handover.pending', { name: open.successor.firstName })}</Text>
+            <Button
+              variant="ghost"
+              title={t('clubs.handover.cancel')}
+              loading={handover.cancel.isPending}
+              onPress={() => handover.cancel.mutate()}
+            />
+          </>
+        ) : candidates.length === 0 ? (
+          <Text muted>{t('clubs.handover.noEditors')}</Text>
+        ) : (
+          <>
+            <Text muted>{t('clubs.handover.intro')}</Text>
+            <Text variant="label">{t('clubs.handover.successor')}</Text>
+            {candidates.map((/** @type {any} */ m) => (
+              <Choice
+                key={m.memberId}
+                wide
+                label={`${m.firstName}${m.title ? ` · ${m.title}` : ''}`}
+                selected={memberId === m.memberId}
+                onPress={() => setMemberId(m.memberId)}
+              />
+            ))}
+            <Text variant="label">{t('clubs.handover.outgoing')}</Text>
+            {
+              /** @type {const} */ (['editor', 'leave']).map((value) => (
+                <Choice
+                  key={value}
+                  wide
+                  label={value === 'editor' ? t('clubs.handover.stay') : t('clubs.handover.leave')}
+                  selected={outgoing === value}
+                  onPress={() => setOutgoing(value)}
+                />
+              ))
+            }
+            {error ? <Text accessibilityRole="alert">{error}</Text> : null}
+            <Button
+              variant="secondary"
+              title={t('clubs.handover.send')}
+              disabled={!memberId}
+              loading={handover.nominate.isPending}
+              onPress={() => {
+                setError(null);
+                handover.nominate.mutate(
+                  { memberId, outgoing },
+                  { onError: () => setError(t('clubs.handover.failed')) },
+                );
+              }}
+            />
+          </>
+        )}
+      </View>
+    </Card>
+  );
+}
+
 /**
  * Phase 26 (stage D): the club page with `clubs.v1` on — logo, verified tick, counts, Follow and
  * the notification bell; tabs Posts, Events, Team, About (and Manage for club admins). Posts
@@ -440,10 +606,10 @@ export function ClubScreenV1({ club: c }) {
                 onPress={() => setReporting(true)}
               />
             </View>
-            {rights.claim ? <Text muted>{t('clubs.dir.claimSoon')}</Text> : null}
             {notice ? <Text muted>{notice}</Text> : null}
           </View>
         </Card>
+        {rights.claim ? <ClaimClubForm club={c} /> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           {tabs.map((value) => (
             <Choice
@@ -455,19 +621,14 @@ export function ClubScreenV1({ club: c }) {
           ))}
         </ScrollView>
         {tab === 'posts' ? <PostsList club={c} when="posts" canPin={rights.pin} /> : null}
-        {tab === 'events' ? (
-          <View style={{ gap: space[3] }}>
-            <PostsList club={c} when="upcoming" />
-            <Text variant="h2">{t('club.tab.past')}</Text>
-            <PostsList club={c} when="past" />
-          </View>
-        ) : null}
+        {tab === 'events' ? <EventsTab club={c} canCreate={rights.post} /> : null}
         {tab === 'team' ? <TeamTab club={c} /> : null}
         {tab === 'about' ? <AboutTab club={c} /> : null}
         {tab === 'manage' && rights.manage ? (
           <View style={{ gap: space[3] }}>
             <PageForm club={c} />
             <MembersPanel club={c} />
+            <HandoverPanel club={c} />
           </View>
         ) : null}
       </ScrollView>

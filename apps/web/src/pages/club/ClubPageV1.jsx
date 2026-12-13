@@ -3,6 +3,9 @@ import {
   clubCategoryKey,
   clubPageRights,
   clubPageTabs,
+  handoverCandidates,
+  useClubEvents,
+  useClubHandover,
   useClubMemberActions,
   useClubMembers,
   useClubPosts,
@@ -16,8 +19,12 @@ import {
 import { t } from '@vouch/i18n';
 import { Badge, Button, Card, EmptyState, Flag, Input } from '@vouch/ui-web';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
+import { ClaimClubForm } from '../../features/club-claim/ClaimClubForm.jsx';
 import { ReportContentModal } from '../../features/content-report/ReportContentModal.jsx';
+import { EventCard } from '../../features/events/EventCard.jsx';
+import { EventDetail } from '../../features/events/EventDetail.jsx';
+import { EventForm } from '../../features/events/EventForm.jsx';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
 
 /** @param {string} iso */
@@ -364,6 +371,184 @@ function MembersPanel({ club }) {
   );
 }
 
+/** @param {{ clubId: string, when: 'upcoming' | 'past', onOpen: (id: string) => void }} props */
+function ClubEventList({ clubId, when, onOpen }) {
+  const list = useClubEvents(clubId, when);
+  if (list.isLoading) return <p className="w-muted">{t('common.loading')}</p>;
+  if (list.isError) {
+    return (
+      <p role="alert" className="v-field__error">
+        {t('common.error')}
+      </p>
+    );
+  }
+  if (list.events.length === 0) return <p className="w-muted">{t('clubs.events.none')}</p>;
+  return (
+    <ul className="w-list">
+      {list.events.map((/** @type {any} */ e) => (
+        <EventCard key={e.eventId} event={e} onOpen={onOpen} />
+      ))}
+      {list.hasNextPage ? (
+        <Button variant="secondary" onClick={() => void list.fetchNextPage()}>
+          {t('feed.more')}
+        </Button>
+      ) : null}
+    </ul>
+  );
+}
+
+/**
+ * Phase 26 (stage E): the club's events (Phase 23 events it hosts), upcoming and past, then its
+ * event posts. Members create events for the club with the usual event form.
+ * @param {{ club: any, canCreate: boolean }} props
+ */
+function EventsTab({ club, canCreate }) {
+  const navigate = useNavigate();
+  const [view, setView] = useState(
+    /** @type {{ name: 'list' } | { name: 'detail', id: string } | { name: 'form' }} */ ({
+      name: 'list',
+    }),
+  );
+  const [notice, setNotice] = useState(/** @type {string | null} */ (null));
+  const back = () => setView({ name: 'list' });
+  if (view.name === 'detail') {
+    return (
+      <EventDetail
+        eventId={view.id}
+        onBack={back}
+        onManage={() => void navigate('/events')}
+        onEdit={() => void navigate('/events')}
+      />
+    );
+  }
+  if (view.name === 'form') {
+    return (
+      <EventForm
+        clubId={club.clubId}
+        onDone={(res) => {
+          back();
+          if (res) setNotice(t('clubs.events.created'));
+        }}
+      />
+    );
+  }
+  const open = (/** @type {string} */ id) => setView({ name: 'detail', id });
+  return (
+    <div className="w-stack">
+      {canCreate ? (
+        <Button variant="secondary" onClick={() => setView({ name: 'form' })}>
+          {t('clubs.events.create')}
+        </Button>
+      ) : null}
+      {notice ? (
+        <p role="status" className="w-muted">
+          {notice}
+        </p>
+      ) : null}
+      <h2 className="w-subtitle">{t('clubs.events.upcoming')}</h2>
+      <ClubEventList clubId={club.clubId} when="upcoming" onOpen={open} />
+      <h2 className="w-subtitle">{t('clubs.events.past')}</h2>
+      <ClubEventList clubId={club.clubId} when="past" onOpen={open} />
+      <h2 className="w-subtitle">{t('clubs.events.posts')}</h2>
+      <PostsList club={club} when="upcoming" />
+      <PostsList club={club} when="past" />
+    </div>
+  );
+}
+
+/**
+ * Phase 26 (stage E): hand the club to one of its editors (staff approve). I choose whether I
+ * stay as an editor or leave.
+ * @param {{ club: any }} props
+ */
+function HandoverPanel({ club }) {
+  const members = useClubMembers(club.clubId);
+  const handover = useClubHandover(club.clubId);
+  const [memberId, setMemberId] = useState('');
+  const [outgoing, setOutgoing] = useState(/** @type {'editor' | 'leave'} */ ('editor'));
+  const [error, setError] = useState(/** @type {string | null} */ (null));
+  if (!members.data) return null;
+  const data = /** @type {any} */ (members.data);
+  const open = data.handover;
+  const candidates = handoverCandidates(data.members);
+  return (
+    <section className="w-card w-stack" aria-labelledby="handover-title">
+      <h2 id="handover-title" className="w-subtitle">
+        {t('clubs.handover.title')}
+      </h2>
+      {open ? (
+        <div className="w-row w-wrap">
+          <p role="status">{t('clubs.handover.pending', { name: open.successor.firstName })}</p>
+          <Button
+            variant="ghost"
+            loading={handover.cancel.isPending}
+            onClick={() => handover.cancel.mutate()}
+          >
+            {t('clubs.handover.cancel')}
+          </Button>
+        </div>
+      ) : candidates.length === 0 ? (
+        <p className="w-muted">{t('clubs.handover.noEditors')}</p>
+      ) : (
+        <form
+          className="w-stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError(null);
+            handover.nominate.mutate(
+              { memberId, outgoing },
+              { onError: () => setError(t('clubs.handover.failed')) },
+            );
+          }}
+        >
+          <p className="w-muted">{t('clubs.handover.intro')}</p>
+          <label className="v-field">
+            <span className="v-field__label">{t('clubs.handover.successor')}</span>
+            <select
+              className="v-input"
+              value={memberId}
+              required
+              onChange={(e) => setMemberId(e.target.value)}
+            >
+              <option value="">{t('clubs.handover.choose')}</option>
+              {candidates.map((/** @type {any} */ m) => (
+                <option key={m.memberId} value={m.memberId}>
+                  {m.firstName}
+                  {m.title ? ` · ${m.title}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="w-fieldset">
+            <legend>{t('clubs.handover.outgoing')}</legend>
+            {
+              /** @type {const} */ (['editor', 'leave']).map((value) => (
+                <label key={value} className="w-check">
+                  <input
+                    type="radio"
+                    name="outgoing"
+                    checked={outgoing === value}
+                    onChange={() => setOutgoing(value)}
+                  />
+                  {value === 'editor' ? t('clubs.handover.stay') : t('clubs.handover.leave')}
+                </label>
+              ))
+            }
+          </fieldset>
+          {error ? (
+            <p role="alert" className="v-field__error">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" variant="secondary" loading={handover.nominate.isPending}>
+            {t('clubs.handover.send')}
+          </Button>
+        </form>
+      )}
+    </section>
+  );
+}
+
 /**
  * Phase 26 (stage D): the club page with `clubs.v1` on — cover, logo, verified tick, counts,
  * Follow and the notification bell; tabs Posts, Events, Team, About (and Manage for club
@@ -442,7 +627,6 @@ export function ClubPageV1({ club: c }) {
               {t('clubs.page.newPost')}
             </Link>
           ) : null}
-          {rights.claim ? <span className="w-muted">{t('clubs.dir.claimSoon')}</span> : null}
           <Button
             variant="ghost"
             loading={mute.isPending}
@@ -460,6 +644,7 @@ export function ClubPageV1({ club: c }) {
           </p>
         ) : null}
       </Card>
+      {rights.claim ? <ClaimClubForm club={c} /> : null}
       <div className="w-segmented" role="tablist">
         {tabs.map((value) => (
           <button
@@ -475,19 +660,14 @@ export function ClubPageV1({ club: c }) {
         ))}
       </div>
       {tab === 'posts' ? <PostsList club={c} when="posts" canPin={rights.pin} /> : null}
-      {tab === 'events' ? (
-        <div className="w-stack">
-          <PostsList club={c} when="upcoming" />
-          <h2 className="w-subtitle">{t('club.tab.past')}</h2>
-          <PostsList club={c} when="past" />
-        </div>
-      ) : null}
+      {tab === 'events' ? <EventsTab club={c} canCreate={rights.post} /> : null}
       {tab === 'team' ? <TeamTab club={c} /> : null}
       {tab === 'about' ? <AboutTab club={c} /> : null}
       {tab === 'manage' && rights.manage ? (
         <div className="w-stack">
           <PageForm club={c} />
           <MembersPanel club={c} />
+          <HandoverPanel club={c} />
         </div>
       ) : null}
       {reporting ? (

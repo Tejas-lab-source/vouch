@@ -169,6 +169,8 @@ export function makeCommon(deps) {
         mine: isMine,
         join: mine.get(e.id) ?? null,
         clubEvent: false,
+        // Phase 26: the club that hosts it (its page shows the club, never the student host).
+        ...(e.clubId ? { clubId: e.clubId } : {}),
         ...(isMine ? { status: e.status } : {}),
       };
     });

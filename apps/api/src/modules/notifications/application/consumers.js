@@ -195,7 +195,7 @@ export function makeNotificationConsumers(deps) {
     /**
      * Phase 15B (ADR 0043): a push to the student about their own club access request, renewal
      * or post. Nobody else is told.
-     * @param {'club.access_decided' | 'club.grant_expiring' | 'club.post_moderated'} template
+     * @param {'club.access_decided' | 'club.grant_expiring' | 'club.post_moderated' | 'club.handover_decided' | 'club.new_post'} template
      * @param {string} userId @param {Record<string, string>} params @param {string} dedupeKey
      * @param {{ tx: import('postgres').TransactionSql }} context
      */

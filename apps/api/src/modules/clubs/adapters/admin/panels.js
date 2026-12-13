@@ -1,10 +1,51 @@
 // @ts-check
+import { CURRENT_CLUB_CATEGORIES } from '@vouch/contracts';
+
+const CLUB_CATEGORY_OPTIONS = CURRENT_CLUB_CATEGORIES.map((value) => ({
+  value,
+  label: value.charAt(0).toUpperCase() + value.slice(1).replaceAll('_', ' '),
+}));
 
 /**
  * The clubs module's admin panels (Phase 15B, ADR 0043). Rendered generically by the admin app;
  * every action is audited in the same transaction as the change (ADR 0025), with the reason
  * kept on the row, never in audit details.
  */
+/** Phase 26 (stage E): a campus, read from the staff campus list. */
+const CAMPUS_FIELD = {
+  name: 'campusId',
+  label: 'Campus',
+  type: 'select',
+  optionsFrom: { endpoint: 'adminListClubCampuses', valueField: 'id', labelField: 'name' },
+};
+
+/** An unclaimed club page; a student of its campus can then claim it. */
+const CREATE_CLUB_FORM = {
+  id: 'create_club',
+  label: 'Create an unclaimed club',
+  endpoint: 'adminCreateClub',
+  idField: 'clubId',
+  fields: [
+    { name: 'name', label: 'Name', maxLength: 80 },
+    {
+      name: 'category',
+      label: 'Category',
+      type: 'select',
+      options: CLUB_CATEGORY_OPTIONS,
+    },
+    { name: 'about', label: 'About', required: false, maxLength: 500 },
+    CAMPUS_FIELD,
+  ],
+};
+
+const ASSIGN_CAMPUS_FORM = {
+  id: 'assign_campus',
+  label: 'Assign campus',
+  endpoint: 'adminAssignClubCampus',
+  target: 'row',
+  fields: [CAMPUS_FIELD, { name: 'note', label: 'Why (kept on the audit trail)', maxLength: 500 }],
+};
+
 export const clubsPanels = [
   {
     id: 'clubs.club-requests',
@@ -21,6 +62,7 @@ export const clubsPanels = [
         { field: 'proposed', label: 'New club', kind: 'json' },
         { field: 'roleInClub', label: 'Role' },
         { field: 'clubLink.url', label: 'Club link' },
+        { field: 'note', label: 'Note (claims)' },
         { field: 'userId', label: 'Requester', kind: 'user' },
         { field: 'hasProof', label: 'Proof', kind: 'status' },
       ],
@@ -58,8 +100,10 @@ export const clubsPanels = [
       columns: [
         { field: 'name', label: 'Club' },
         { field: 'collegeName', label: 'College' },
+        { field: 'campusName', label: 'Campus' },
         { field: 'category', label: 'Category', kind: 'status' },
-        { field: 'activePosters', label: 'Posters' },
+        { field: 'activePosters', label: 'Members' },
+        { field: 'faculty', label: 'Faculty coordinator', kind: 'json' },
         { field: 'status', label: 'Status', kind: 'status' },
         { field: 'disabled', label: 'Disabled by a report', kind: 'status' },
         { field: 'createdAt', label: 'Created', kind: 'timestamp' },
@@ -83,6 +127,86 @@ export const clubsPanels = [
         body: { hidden: false },
         needsNote: true,
         confirm: true,
+      },
+      // Phase 26 (stage E): the faculty coordinator named on the page, checked by staff.
+      {
+        id: 'verify_faculty',
+        label: 'Faculty coordinator checked',
+        endpoint: 'adminVerifyClubFaculty',
+        body: { verified: true },
+        needsNote: true,
+        confirm: true,
+      },
+      {
+        id: 'unverify_faculty',
+        label: 'Remove faculty check',
+        endpoint: 'adminVerifyClubFaculty',
+        body: { verified: false },
+        needsNote: true,
+        confirm: true,
+      },
+    ],
+    forms: [CREATE_CLUB_FORM, ASSIGN_CAMPUS_FORM],
+  },
+  // Phase 26 (stage E, owner): clubs with no campus yet. Clubs of single-campus colleges got
+  // their campus in 26C, so this is the multi-campus colleges (JIIT); the list endpoint also
+  // takes `collegeId` for one college.
+  {
+    id: 'clubs.clubs-no-campus',
+    module: 'clubs',
+    title: 'Clubs without a campus',
+    roles: ['admin'],
+    list: {
+      endpoint: 'adminListClubs',
+      query: { status: 'active', noCampus: 'true' },
+      columns: [
+        { field: 'name', label: 'Club' },
+        { field: 'collegeName', label: 'College' },
+        { field: 'activePosters', label: 'Members' },
+        { field: 'createdAt', label: 'Created', kind: 'timestamp' },
+      ],
+    },
+    detail: null,
+    actions: [],
+    forms: [ASSIGN_CAMPUS_FORM],
+  },
+  {
+    id: 'clubs.club-handovers',
+    module: 'clubs',
+    title: 'Club handovers',
+    roles: ['moderator', 'admin'],
+    list: {
+      endpoint: 'adminListClubHandovers',
+      query: { status: 'pending' },
+      columns: [
+        { field: 'createdAt', label: 'Asked', kind: 'timestamp' },
+        { field: 'club.name', label: 'Club' },
+        { field: 'fromUserId', label: 'Current admin', kind: 'user' },
+        { field: 'toUserId', label: 'Successor (an editor)', kind: 'user' },
+        { field: 'outgoing', label: 'Current admin then', kind: 'status' },
+        { field: 'status', label: 'Status', kind: 'status' },
+      ],
+    },
+    detail: null,
+    actions: [
+      {
+        id: 'approve',
+        label: 'Approve handover',
+        endpoint: 'adminDecideClubHandover',
+        body: { decision: 'approve' },
+        needsNote: true,
+        noteField: 'reason',
+        confirm: true,
+      },
+      {
+        id: 'reject',
+        label: 'Reject',
+        endpoint: 'adminDecideClubHandover',
+        body: { decision: 'reject' },
+        needsNote: true,
+        noteField: 'reason',
+        confirm: true,
+        danger: true,
       },
     ],
   },

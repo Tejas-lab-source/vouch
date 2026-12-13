@@ -992,3 +992,8 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   club page by slug or id with Posts, Events, Team, About and Manage tabs; notification bell,
   club pin, page details, members via one-time invite codes with yearly renewal (owner answers).
   Decisions: `docs/audits/PHASE_26_AUDIT.md` section 5, "Stage 26D".
+- Stage 26E: claims of unclaimed pages (proof photo required), handover to an editor (staff
+  approve), club-hosted Phase 23 events on the Events tab, staff tools (create unclaimed clubs,
+  assign campus with a "Clubs without a campus" panel, faculty check, handover queue) and
+  new-post notifications for followers with the bell on. Decisions: `docs/audits/PHASE_26_AUDIT.md`
+  section 5, "Stage 26E".
