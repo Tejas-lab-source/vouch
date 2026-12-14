@@ -1,5 +1,6 @@
 // @ts-check
 import { clubGrantEnded, ServiceError } from '@vouch/contracts';
+import { CLUB_COVER, fitsClubCover } from '../domain/images.js';
 import { addMonths, followEligibility, memberRights, normaliseClubName } from '../domain/rules.js';
 
 const DAY_MS = 86_400_000;
@@ -15,7 +16,7 @@ const firstNameOf = (name) => name.trim().split(/\s+/)[0] ?? '';
  * @param {any} deps @param {any} common @param {any} access
  */
 export function makePages(deps, common, access) {
-  const { uow, read, clock, settings, rateLimiter, profiles, logger } = deps;
+  const { uow, read, clock, settings, rateLimiter, profiles, logger, media } = deps;
   const useCase = /** @type {import('../../../platform/use-case.js').UseCaseFactory} */ (
     deps.useCase
   );
@@ -214,22 +215,164 @@ export function makePages(deps, common, access) {
 
   // --- page details ---------------------------------------------------------------------------
 
+  /**
+   * Phase 26 follow-up: an upload for the club's logo or cover (club admins). Media checks the
+   * type and size (a cover has its own, smaller cap) and caps open uploads per purpose.
+   */
+  const createClubPageUpload = useCase(
+    'clubs.createClubPageUpload',
+    /** @param {{ id: string, purpose: 'club_logo' | 'club_cover', file: { contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number } }} input */
+    async (input, ctx) => {
+      await limit(ctx, 30, 'pages');
+      const { me } = await clubAdmin(ctx, input.id);
+      if (input.purpose === 'club_cover' && input.file.sizeBytes > CLUB_COVER.maxBytes) {
+        throw new ServiceError('FILE_TOO_LARGE');
+      }
+      return media.createUpload({
+        userId: me.id,
+        purpose: input.purpose,
+        contentType: input.file.contentType,
+        sizeBytes: input.file.sizeBytes,
+      });
+    },
+  );
+
+  const IMAGE_REFUSED = 'This image was not accepted. Choose another one.';
+  const COVER_SHAPE =
+    'A cover must be a wide banner: between 2:1 and 4:1, at least 900 pixels wide.';
+
+  /**
+   * A page image must be my own confirmed upload of its purpose that was not refused.
+   * @param {string} uploadId @param {'logo' | 'cover'} kind @param {string} userId
+   */
+  async function checkPageUpload(uploadId, kind, userId) {
+    const upload = await media.uploadOf(uploadId);
+    if (!upload || upload.userId !== userId || upload.purpose !== `club_${kind}`) {
+      throw new ServiceError('VALIDATION_FAILED', {
+        message: 'Unknown image.',
+        details: { field: `${kind}UploadId` },
+      });
+    }
+    if (upload.status === 'pending' || upload.status === 'expired') {
+      throw new ServiceError('UPLOAD_NOT_UPLOADED');
+    }
+    if (upload.status === 'rejected') {
+      throw new ServiceError('VALIDATION_FAILED', {
+        message: IMAGE_REFUSED,
+        details: { field: `${kind}UploadId` },
+      });
+    }
+  }
+
+  /**
+   * Applies one logo or cover change in the writing transaction (the upload's lock is already
+   * held). An image that passed is shown at once; one still being checked waits in `pending_*`
+   * and the page keeps the old one. Returns the upload ids no longer used.
+   * @param {any} stores @param {any} club  Locked. @param {'logo' | 'cover'} kind
+   * @param {string | null} uploadId
+   * @returns {Promise<string[]>}
+   */
+  async function applyPageImage(stores, club, kind, uploadId) {
+    const shown = kind === 'logo' ? club.logoUploadId : club.coverUploadId;
+    const waiting = kind === 'logo' ? club.pendingLogoUploadId : club.pendingCoverUploadId;
+    const unused = (/** @type {(string | null | undefined)[]} */ ids) =>
+      /** @type {string[]} */ (ids.filter((u) => u && u !== uploadId));
+    if (uploadId === null) {
+      await stores.clubs.setImage(club.id, kind, null);
+      return unused([shown, waiting]);
+    }
+    if (uploadId === shown) {
+      await stores.clubs.setPending(club.id, kind, null);
+      return unused([waiting]);
+    }
+    const [check] = await stores.images.byIds([uploadId]);
+    if (check?.status === 'rejected') {
+      throw new ServiceError('VALIDATION_FAILED', {
+        message: kind === 'cover' ? `${IMAGE_REFUSED} ${COVER_SHAPE}` : IMAGE_REFUSED,
+        details: { field: `${kind}UploadId` },
+      });
+    }
+    if (check?.status === 'approved') {
+      if (kind === 'cover' && !fitsClubCover(check.meta)) {
+        throw new ServiceError('VALIDATION_FAILED', {
+          message: COVER_SHAPE,
+          details: { field: 'coverUploadId' },
+        });
+      }
+      await stores.clubs.setImage(club.id, kind, {
+        uploadId,
+        key400: check.key400,
+        key1080: check.key1080,
+      });
+      return unused([shown, waiting]);
+    }
+    await stores.clubs.setPending(club.id, kind, uploadId);
+    return unused([waiting]);
+  }
+
+  /** Forgets page images no club uses any more (best effort; the daily tick retries). @param {readonly string[]} uploadIds */
+  async function releasePageImages(uploadIds) {
+    for (const uploadId of uploadIds) {
+      try {
+        // The same image may be used elsewhere (an admin's own upload on two clubs).
+        if (await read((/** @type {any} */ stores) => stores.images.pageImageInUse(uploadId))) {
+          continue;
+        }
+        const upload = await media.uploadOf(uploadId);
+        if (upload) await media.releaseUpload(uploadId, upload.userId);
+        await uow.run((/** @type {any} */ { stores }) => stores.images.remove([uploadId]));
+      } catch (err) {
+        logger.warn({ err: /** @type {any} */ (err)?.name }, 'club page image release failed');
+      }
+    }
+  }
+
+  /**
+   * Daily (clubs.tick): logos and covers no club shows or waits for, a week after they were
+   * checked (replaced, refused, or uploaded and never used), are released.
+   */
+  async function releaseUnusedPageImages() {
+    const before = new Date(clock.now().getTime() - 7 * DAY_MS);
+    const rows = await read((/** @type {any} */ stores) =>
+      stores.images.unusedPageImages(before, 500),
+    );
+    await releasePageImages(rows.map((/** @type {any} */ r) => r.uploadId));
+    return { pageImagesReleased: rows.length };
+  }
+
   const updateClubPage = useCase(
     'clubs.updateClubPage',
-    /** @param {{ id: string, about?: string, recruiting?: boolean, howToJoin?: string | null, foundedYear?: number | null, instagramUrl?: string | null, websiteUrl?: string | null, facultyName?: string | null, facultyDepartment?: string | null }} input */
+    /** @param {{ id: string, about?: string, recruiting?: boolean, howToJoin?: string | null, foundedYear?: number | null, instagramUrl?: string | null, websiteUrl?: string | null, facultyName?: string | null, facultyDepartment?: string | null, logoUploadId?: string | null, coverUploadId?: string | null }} input */
     async (input, ctx) => {
       await limit(ctx, 30, 'pages');
       const { me, club } = await clubAdmin(ctx, input.id);
-      const { id: _id, ...fields } = input;
+      const { id: _id, logoUploadId, coverUploadId, ...fields } = input;
       for (const link of [fields.instagramUrl, fields.websiteUrl]) if (link) httpsLink(link);
       if (fields.howToJoin === '') fields.howToJoin = null;
       if (fields.facultyDepartment === '') fields.facultyDepartment = null;
       if (fields.facultyName === null) fields.facultyDepartment = null;
+      // Phase 26 follow-up: every club admin may change the logo and the cover.
+      /** @type {['logo' | 'cover', string | null][]} */
+      const images = [];
+      if (logoUploadId !== undefined) images.push(['logo', logoUploadId]);
+      if (coverUploadId !== undefined) images.push(['cover', coverUploadId]);
+      for (const [kind, uploadId] of images) {
+        if (uploadId) await checkPageUpload(uploadId, kind, me.id);
+      }
       const at = clock.now();
-      await uow.run(async (/** @type {any} */ { stores }) => {
-        await stores.clubs.findForUpdate(club.id);
+      const released = await uow.run(async (/** @type {any} */ { stores }) => {
+        // Upload locks first, then the club row: the same order as the photo check's consumer.
+        await stores.postImages.lock(images.flatMap(([, u]) => (u ? [u] : [])));
+        const locked = await stores.clubs.findForUpdate(club.id);
         await stores.clubs.updatePage(club.id, { ...fields, at });
+        /** @type {string[]} */
+        const unused = [];
+        for (const [kind, uploadId] of images) {
+          unused.push(...(await applyPageImage(stores, locked, kind, uploadId)));
+        }
+        return unused;
       });
+      if (released.length > 0) await releasePageImages(released);
       const fresh = await read((/** @type {any} */ stores) => stores.clubs.find(club.id));
       return clubView(fresh, me);
     },
@@ -476,6 +619,8 @@ export function makePages(deps, common, access) {
     pinClubPost: pin(true),
     unpinClubPost: pin(false),
     updateClubPage,
+    createClubPageUpload,
+    releaseUnusedPageImages,
     listClubMembers,
     createClubInvite,
     revokeClubInvite,

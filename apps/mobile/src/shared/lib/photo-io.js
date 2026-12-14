@@ -15,7 +15,13 @@ export async function prepareImage(asset) {
   const image = await context.renderAsync();
   const result = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
   const blob = await (await fetch(result.uri)).blob();
-  return { body: blob, contentType: 'image/jpeg', sizeBytes: blob.size };
+  return {
+    body: blob,
+    contentType: 'image/jpeg',
+    sizeBytes: blob.size,
+    width: size.width,
+    height: size.height,
+  };
 }
 
 /** @type {import('@vouch/features-core').PhotoIo} */

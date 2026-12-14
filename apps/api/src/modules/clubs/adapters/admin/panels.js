@@ -98,6 +98,7 @@ export const clubsPanels = [
     list: {
       endpoint: 'adminListClubs',
       columns: [
+        { field: 'logo', label: 'Logo', kind: 'clubLogo' },
         { field: 'name', label: 'Club' },
         { field: 'collegeName', label: 'College' },
         { field: 'campusName', label: 'Campus' },

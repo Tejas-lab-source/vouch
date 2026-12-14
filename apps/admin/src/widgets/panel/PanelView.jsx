@@ -17,7 +17,7 @@ import { PostAsVouch } from '../../features/post-as-vouch/PostAsVouch.jsx';
 import { PostHistory } from '../../features/post-history/PostHistory.jsx';
 
 /**
- * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
+ * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'clubLogo' }} PanelField
  * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string>, alert?: { field: string, label: string } }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[], forms?: import('../../features/panel-form/PanelForm.jsx').PanelFormDef[] }} Panel
  */
 
@@ -109,7 +109,12 @@ export function PanelView({ client, panel, role = 'moderator' }) {
                 <tr key={id} className={alerted.includes(row) ? 'a-row--alert' : undefined}>
                   {panel.list.columns.map((c) => (
                     <td key={c.field}>
-                      <FieldValue value={getPath(row, c.field)} kind={c.kind} label={c.label} />
+                      <FieldValue
+                        value={getPath(row, c.field)}
+                        kind={c.kind}
+                        label={c.label}
+                        row={row}
+                      />
                     </td>
                   ))}
                   <td className="a-actions">
@@ -194,7 +199,12 @@ function Detail({ client, panel, id }) {
             <div key={f.field} className="a-detail__row">
               <dt>{f.label}</dt>
               <dd>
-                <FieldValue value={getPath(query.data, f.field)} kind={f.kind} label={f.label} />
+                <FieldValue
+                  value={getPath(query.data, f.field)}
+                  kind={f.kind}
+                  label={f.label}
+                  row={query.data}
+                />
               </dd>
             </div>
           ))}

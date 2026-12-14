@@ -1,5 +1,6 @@
 // @ts-check
 import { randomBytes } from 'node:crypto';
+import { CLUB_COVER } from '@vouch/domain';
 import { lockKey } from '../../../platform/locks.js';
 import { makeProcessing } from '../application/process.js';
 import { makeRelease } from '../application/release.js';
@@ -50,12 +51,16 @@ export function buildMediaDeps(ctx) {
       purposeLimits: {
         post_image: config.MEDIA_LIMIT_POST_IMAGE ?? 24,
         club_logo: config.MEDIA_LIMIT_CLUB_LOGO ?? 2,
+        // Phase 26 follow-up: club covers (a replaced cover's upload is released by clubs).
+        club_cover: 4,
         club_proof: config.MEDIA_LIMIT_CLUB_PROOF ?? 3,
         // Phase 23 follow-up: open uploads per user for event covers and organiser documents.
         event_cover: 6,
         event_organiser_doc: 3,
       },
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
+      // Phase 26 follow-up: purposes with a smaller file cap than UPLOAD_MAX_BYTES.
+      purposeMaxBytes: { club_cover: CLUB_COVER.maxBytes },
       uploadUrlTtlSeconds: config.UPLOAD_URL_TTL_SECONDS,
       cdnBaseUrl: config.CDN_BASE_URL,
       privatePhotoUrlTtlSeconds: config.PROFILE_PRIVACY_SIGNED_URL_TTL_SECONDS ?? 300,

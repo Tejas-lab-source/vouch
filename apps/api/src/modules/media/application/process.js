@@ -27,7 +27,11 @@ const bytesOf = (processed, variant) => {
  */
 const purposeField = (upload) =>
   upload.purpose && upload.purpose !== 'profile_photo'
-    ? { purpose: /** @type {'post_image' | 'club_logo' | 'event_cover'} */ (upload.purpose) }
+    ? {
+        purpose: /** @type {'post_image' | 'club_logo' | 'club_cover' | 'event_cover'} */ (
+          upload.purpose
+        ),
+      }
     : {};
 
 /**

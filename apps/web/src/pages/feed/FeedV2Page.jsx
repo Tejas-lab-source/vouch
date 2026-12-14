@@ -1,4 +1,5 @@
 // @ts-check
+import { clubInitials } from '@vouch/domain';
 import '@vouch/ui-web/feed.css';
 import './feed-v2.css';
 import {
@@ -63,8 +64,7 @@ function writeSeen(seen) {
 /** The story ring's picture: a club logo, or an emoji for the built-in stories. @param {{ story: any }} props */
 function StoryFace({ story }) {
   if (story.club?.logo) return <img src={story.club.logo.w400} alt="" />;
-  if (story.club)
-    return <span aria-hidden="true">{story.club.name.slice(0, 1).toUpperCase()}</span>;
+  if (story.club) return <span aria-hidden="true">{clubInitials(story.club.name)}</span>;
   const emoji = { today: '📅', weekend: '🎉', tea: '☕' }[
     /** @type {'today' | 'weekend' | 'tea'} */ (story.kind)
   ];

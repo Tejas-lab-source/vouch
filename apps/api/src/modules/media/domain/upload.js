@@ -25,6 +25,7 @@ export const PURPOSES = Object.freeze([
   'profile_photo',
   'post_image',
   'club_logo',
+  'club_cover',
   'club_proof',
   'event_cover',
   'event_organiser_doc',
@@ -33,7 +34,8 @@ export const PURPOSES = Object.freeze([
 /**
  * Phase 23 follow-up: `event_cover` is public like a club logo, under `events/`;
  * `event_organiser_doc` is private like a club proof (sealed by events, never processed).
- * @typedef {'profile_photo' | 'post_image' | 'club_logo' | 'club_proof' | 'event_cover' | 'event_organiser_doc'} UploadPurpose
+ * Phase 26 follow-up: `club_cover` is public like a club logo, under `clubs/`.
+ * @typedef {'profile_photo' | 'post_image' | 'club_logo' | 'club_cover' | 'club_proof' | 'event_cover' | 'event_organiser_doc'} UploadPurpose
  */
 
 /** Purposes that are private documents: never processed, published or emitted. */
@@ -50,6 +52,7 @@ const PUBLIC_PREFIX = new Map([
   ['profile_photo', 'photos'],
   ['post_image', 'posts'],
   ['club_logo', 'clubs'],
+  ['club_cover', 'clubs'],
   ['event_cover', 'events'],
 ]);
 

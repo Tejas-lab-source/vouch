@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@vouch/config": "workspace:*",
+    "@vouch/ui-tokens": "workspace:*",
     "eslint": "9.39.5",
     "vitest": "5.1.1"
   }

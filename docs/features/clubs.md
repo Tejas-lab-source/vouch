@@ -39,6 +39,10 @@ and reversible; the Down sections restore every Phase 15B value.
 | `100600` claims and handovers                  | `clubs.access_requests` kind `claim` and `note`; `clubs.handovers` (one open per club)                                                                                                                                                                                                                                                                                                  |
 | `100700` events club                           | `events.events.club_id`                                                                                                                                                                                                                                                                                                                                                                 |
 
+Follow-up migrations (`20261230…`): `100000` media adds the `club_cover` upload purpose;
+`100100` clubs adds `clubs.clubs.pending_logo_upload_id` and `pending_cover_upload_id` (an
+upload waiting for its content check) and allows `club_cover` in `clubs.approved_images`.
+
 Counters (`follower_count`, `post_count`) are kept by triggers in the same transaction. The
 daily `clubs.tick` recomputes them and logs a warning on drift; `scripts/clubs-reconcile.js`
 does the same on demand.
@@ -59,10 +63,29 @@ Posts never name their author; club events are hosted by the club (the creating 
 for staff only). Admins, editors and open invites share the `CLUB_MAX_POSTERS` cap; grants
 expire after `CLUB_GRANT_MONTHS` and are renewed by the club admin.
 
+## Logo and cover
+
+- **Placeholder logo.** A club without a logo shows a generated one: up to two initials of the
+  club name ("Robotics Club" → RC; small words such as "of" and "the" are skipped) on a colour
+  picked by category from the night theme (`clubPlaceholderLogo` in `@vouch/domain`). Every
+  pair is a checked contrast pair (at least 4.5:1); the same placeholder is used on web,
+  mobile and the admin clubs list. Staff never upload a logo; the claimer uploads the real one.
+- **Who.** Every club admin can change the logo and the cover; editors cannot (`403`).
+- **Upload.** `POST /v1/clubs/{id}/page-uploads` with purpose `club_logo` or `club_cover`, then
+  `PATCH /v1/clubs/{id}/page` with `logoUploadId` / `coverUploadId` (`null` removes the cover).
+  Both go through the same content check as `club_logo` in 15B. An image that has not passed
+  yet is kept as pending (`page.pendingImages`, admins only) and shown once it passes; a
+  rejected image is never shown and cannot be saved again.
+- **Cover limits.** At most 5 MB; after processing, a wide banner: width ÷ height from 2 to 4
+  and at least 900 px wide (`CLUB_COVER`). Clients check before uploading; the server checks
+  the processed image and records a non-banner as rejected. The logo keeps the general limits.
+- **Clean-up.** A replaced or removed image is released from storage at once when nothing else
+  uses it; `clubs.tick` releases page images unused for more than 7 days.
+
 ## API
 
 User endpoints (contracts in `packages/contracts/src/clubs.js`): `GET /v1/club-directory`,
-`GET /v1/clubs/{id}` (id or slug), `PATCH /v1/clubs/{id}/page`, `GET /v1/clubs/{id}/team`,
+`GET /v1/clubs/{id}` (id or slug), `PATCH /v1/clubs/{id}/page`, `POST /v1/clubs/{id}/page-uploads`, `GET /v1/clubs/{id}/team`,
 `/members`, `/members/{memberId}` (+ `/renew`), `/invites`, `POST /v1/club-invites/redeem`,
 `/follow` (with `notify`), `/posts/{postId}/pin`, `GET|POST /v1/clubs/{id}/events`,
 `POST|DELETE /v1/clubs/{id}/handover`, claims through `POST /v1/club-access/requests`, campus
@@ -116,8 +139,8 @@ development host; it never overrides the two production checks.
 
 ## Known issues
 
-- No cover image upload for club pages yet (the cover stays empty), and no logo upload in the
-  staff "Create club" form (the club admin adds the logo after claiming).
+- By design there is no logo upload in the staff "Create club" form: unclaimed pages show the
+  generated placeholder, and the club admin uploads the logo after claiming.
 - The post "Save" button still uses the bell icon from Phase 15B.
 
 ## Rollback
@@ -140,5 +163,5 @@ development host; it never overrides the two production checks.
 - [ ] Staff created the unclaimed pages for the launch colleges.
 - [ ] `college_hub.v1` on for staff, checked on web and mobile; then for everyone.
 - [ ] `clubs.v1` on for staff, a claim and a handover tried end to end; then for everyone.
-- [ ] Follow-ups accepted or scheduled (see the Phase 26 PR): logo upload in the staff "create
-      club" form, cover upload, polls, comments, cross-college browsing, analytics.
+- [ ] Follow-ups accepted or scheduled (see the Phase 26 PR): polls, comments, cross-college
+      browsing, analytics. (Cover upload and the placeholder logo shipped in the follow-up PR.)

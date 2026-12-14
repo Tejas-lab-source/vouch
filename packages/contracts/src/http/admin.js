@@ -598,7 +598,13 @@ export const adminLogout = defineEndpoint({
 const PanelField = z.strictObject({
   field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/),
   label: z.string().min(1).max(60),
-  kind: z.enum(['text', 'timestamp', 'status', 'user', 'image', 'json']).default('text'),
+  kind: z
+    .enum(['text', 'timestamp', 'status', 'user', 'image', 'json', 'clubLogo'])
+    .default('text')
+    .describe(
+      'Phase 26 follow-up: `clubLogo` shows the club logo, or its generated placeholder ' +
+        "(initials on the category colour) from the row's `name` and `category`.",
+    ),
 });
 
 /** An action button; `endpoint` names the operationId the admin app calls. */
@@ -1119,6 +1125,9 @@ const AdminClub = z.strictObject({
     .optional()
     .describe('Phase 26: null for a club with no campus (college-wide).'),
   slug: z.string().max(60).optional(),
+  logo: PhotoUrls.nullable()
+    .optional()
+    .describe('Phase 26 follow-up: null shows the generated placeholder (staff never upload one).'),
   faculty: z
     .strictObject({
       name: z.string().max(80),

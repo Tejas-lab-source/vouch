@@ -1140,6 +1140,15 @@ export const createClubInvite = (client, input) =>
   client.call(ENDPOINTS.createClubInvite, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/clubs/{id}/page-uploads — Phase 26 follow-up: an upload for the club logo or cover (club admins).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').createClubPageUpload.params>, body: import('zod').input<typeof import('@vouch/contracts').createClubPageUpload.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createClubPageUpload.response.schema>>}
+ */
+export const createClubPageUpload = (client, input) =>
+  client.call(ENDPOINTS.createClubPageUpload, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/clubs/{id}/posts — Phase 15B: post an event or an update for a club I post for.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').createClubPost.params>, body: import('zod').input<typeof import('@vouch/contracts').createClubPost.body>, signal?: AbortSignal }} input
@@ -3577,6 +3586,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'createClubInvite',
     method: 'POST',
     path: '/v1/clubs/{id}/invites',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  createClubPageUpload: {
+    id: 'createClubPageUpload',
+    method: 'POST',
+    path: '/v1/clubs/{id}/page-uploads',
     auth: 'user',
     idempotency: 'header',
   },

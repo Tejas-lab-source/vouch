@@ -1004,3 +1004,9 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   load their styles; web e2e `e2e/college-hub.spec.js` with the PR screenshots; docs
   `docs/features/clubs.md` (data model, permissions, flags, admin runbook, rollback) and the
   ROADMAP entry. One PR, not merged; both flags stay off in production.
+- Phase 26 follow-up (branch `claude/clubs-cover-logo`, owner answers of 2026-12-13): generated
+  placeholder logo (initials on a category colour from the night theme) on web, mobile and the
+  admin clubs list; new upload purpose `club_cover` (5 MB, wide banner) on the `club_logo`
+  moderation path; every club admin can change the logo and cover, pending until the check
+  passes; unused images released. Docs: `docs/features/clubs.md` "Logo and cover". Both flags
+  stay off in production.

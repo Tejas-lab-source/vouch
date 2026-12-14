@@ -26,7 +26,13 @@ export async function prepareImage(file) {
   const blob = await new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', 0.9),
   );
-  return { body: blob, contentType: 'image/jpeg', sizeBytes: /** @type {Blob} */ (blob).size };
+  return {
+    body: blob,
+    contentType: 'image/jpeg',
+    sizeBytes: /** @type {Blob} */ (blob).size,
+    width,
+    height,
+  };
 }
 
 /** @type {import('@vouch/features-core').PhotoIo} */

@@ -89,6 +89,12 @@ export const ClubPage = z.strictObject({
   postCount: z.int().min(0),
   notify: z.boolean().describe('I follow it with notifications on.'),
   myRole: ClubRole.nullable().describe('My role when I am a member.'),
+  pendingImages: z
+    .strictObject({ logo: z.boolean(), cover: z.boolean() })
+    .optional()
+    .describe(
+      'Phase 26 follow-up, club admins only: a new logo or cover is waiting for the photo check.',
+    ),
   faculty: z
     .strictObject({
       name: z.string().max(120),
@@ -968,9 +974,40 @@ export const updateClubPage = defineEndpoint({
     websiteUrl: Https.nullable().optional(),
     facultyName: ShortText.min(2).nullable().optional(),
     facultyDepartment: ShortText.nullable().optional(),
+    logoUploadId: Uuidv7.nullable()
+      .optional()
+      .describe(
+        'Phase 26 follow-up: a confirmed `club_logo` upload (`POST /v1/clubs/{id}/page-uploads`). ' +
+          'Shown once the photo check passes; the old logo (or the generated placeholder) stays ' +
+          'until then. Null removes the logo.',
+      ),
+    coverUploadId: Uuidv7.nullable()
+      .optional()
+      .describe(
+        'Phase 26 follow-up: a confirmed `club_cover` upload. A wide banner (2:1 to 4:1, at least ' +
+          '900 px wide, at most 5 MB); shown once the photo check passes. Null removes the cover.',
+      ),
   }),
   response: { status: 200, schema: ClubView },
-  errors: [...CLUBS_V1_ERRORS, 'LINK_NOT_ALLOWED'],
+  errors: [...CLUBS_V1_ERRORS, 'LINK_NOT_ALLOWED', 'VALIDATION_FAILED', 'UPLOAD_NOT_UPLOADED'],
+});
+
+export const createClubPageUpload = defineEndpoint({
+  id: 'createClubPageUpload',
+  module: 'clubs',
+  method: 'POST',
+  path: '/v1/clubs/{id}/page-uploads',
+  auth: 'user',
+  summary: 'Phase 26 follow-up: an upload for the club logo or cover (club admins).',
+  description:
+    'Confirm it with `POST /v1/media/uploads/{id}/confirm`; it goes through the same photo check ' +
+    'as a club logo, then set it with `PATCH /v1/clubs/{id}/page`. A cover is at most 5 MB and ' +
+    'must be a wide banner (2:1 to 4:1, at least 900 px wide); one of another shape is refused ' +
+    'after the check.',
+  params: z.strictObject({ id: Uuidv7 }),
+  body: z.strictObject({ purpose: z.enum(['club_logo', 'club_cover']), file: ImageFile }),
+  response: { status: 201, schema: UploadTarget },
+  errors: [...CLUBS_V1_ERRORS, 'FILE_TOO_LARGE', 'PHOTO_LIMIT_REACHED', 'RATE_LIMITED'],
 });
 
 /** Phase 26 (stage E): a handover from a club admin to one of the club's editors. */
@@ -1214,6 +1251,7 @@ export const clubsEndpoints = [
   pinClubPost,
   unpinClubPost,
   updateClubPage,
+  createClubPageUpload,
   listClubMembers,
   createClubInvite,
   revokeClubInvite,

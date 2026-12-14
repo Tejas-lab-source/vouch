@@ -3178,10 +3178,36 @@ export const httpFixtures = {
         facultyName: 'Dr. Rao',
         facultyDepartment: 'CSE',
       },
+      { logoUploadId: s.ID, coverUploadId: null },
     ],
-    invalid: [{ foundedYear: 1200 }, { instagramUrl: 'http://x.example' }, { name: 'New name' }],
+    invalid: [
+      { foundedYear: 1200 },
+      { instagramUrl: 'http://x.example' },
+      { name: 'New name' },
+      { coverUploadId: 'cover.png' },
+    ],
   },
-  'updateClubPage.response': { valid: [{ ...CLUB_VIEW, page: CLUB_PAGE }], invalid: [{ ...CLUB }] },
+  'updateClubPage.response': {
+    valid: [
+      { ...CLUB_VIEW, page: CLUB_PAGE },
+      { ...CLUB_VIEW, page: { ...CLUB_PAGE, pendingImages: { logo: false, cover: true } } },
+    ],
+    invalid: [{ ...CLUB }, { ...CLUB_VIEW, page: { ...CLUB_PAGE, pendingImages: { cover: 1 } } }],
+  },
+  // Phase 26 follow-up: the club logo and cover (club admins).
+  'createClubPageUpload.params': { valid: [{ id: s.ID }], invalid: [{ id: 'robotics' }] },
+  'createClubPageUpload.body': {
+    valid: [
+      { purpose: 'club_cover', file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+      { purpose: 'club_logo', file: { contentType: 'image/png', sizeBytes: 1000 } },
+    ],
+    invalid: [
+      { purpose: 'post_image', file: { contentType: 'image/webp', sizeBytes: 1000 } },
+      { purpose: 'club_cover', file: { contentType: 'image/gif', sizeBytes: 1000 } },
+      { file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+    ],
+  },
+  'createClubPageUpload.response': { valid: [UPLOAD_TARGET], invalid: [{ uploadId: s.ID }] },
   'listClubMembers.params': { valid: [{ id: s.ID }], invalid: [{}] },
   'listClubMembers.response': {
     valid: [

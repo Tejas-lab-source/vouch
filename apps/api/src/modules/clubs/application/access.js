@@ -10,6 +10,7 @@ import { recordAudit } from '../../../platform/uow.js';
 import {
   addMonths,
   categoryInput,
+  memberRights,
   normaliseClubName,
   shownCategory,
   shownStatus,
@@ -151,6 +152,15 @@ export function makeAccess(deps, common) {
               postCount: Number(club.postCount ?? 0),
               notify: Boolean(notify),
               myRole: grant?.role ?? null,
+              // Phase 26 follow-up: only the club's admins learn that a new image is waiting.
+              ...(grant && memberRights(grant.role).editPage
+                ? {
+                    pendingImages: {
+                      logo: Boolean(club.pendingLogoUploadId),
+                      cover: Boolean(club.pendingCoverUploadId),
+                    },
+                  }
+                : {}),
               faculty: club.facultyName
                 ? {
                     name: club.facultyName,
@@ -721,6 +731,11 @@ export function makeAccess(deps, common) {
     // Phase 26
     campusName: c.campusName ?? null,
     slug: c.slug,
+    // Phase 26 follow-up: the logo, or null for the placeholder.
+    logo:
+      c.logoKey400 && c.logoKey1080
+        ? { w400: media.photoUrl(c.logoKey400), w1080: media.photoUrl(c.logoKey1080) }
+        : null,
     faculty: c.facultyName
       ? {
           name: c.facultyName,

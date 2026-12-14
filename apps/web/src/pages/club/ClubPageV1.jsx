@@ -13,10 +13,11 @@ import {
   useFollowClub,
   useMuteClub,
   usePinClubPost,
+  useClubPageUpload,
   useSetClubNotify,
   useUpdateClubPage,
 } from '@vouch/features-core';
-import { t } from '@vouch/i18n';
+import { t, tx } from '@vouch/i18n';
 import { Badge, Button, Card, EmptyState, Flag, Input, Skeleton } from '@vouch/ui-web';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -25,6 +26,7 @@ import { ReportContentModal } from '../../features/content-report/ReportContentM
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { EventDetail } from '../../features/events/EventDetail.jsx';
 import { EventForm } from '../../features/events/EventForm.jsx';
+import { ACCEPT_ATTRIBUTE } from '../../shared/lib/photo-io.js';
 import { ClubLogo, PostCard, ShownLink } from '../../widgets/club-post/PostCard.jsx';
 
 /** A busy region for a tab that is loading. @param {{ label: string }} props */
@@ -287,6 +289,125 @@ function PageForm({ club }) {
         </p>
       ) : null}
     </form>
+  );
+}
+
+/** The i18n key for a failed page image. @param {unknown} error */
+const imageError = (error) => {
+  const code = /** @type {any} */ (error)?.code;
+  if (code === 'cover_too_large' || code === 'FILE_TOO_LARGE') return 'clubs.page.images.tooLarge';
+  if (code === 'cover_shape') return 'clubs.page.images.shape';
+  return /** @type {any} */ (error)?.message?.includes?.('wide banner')
+    ? 'clubs.page.images.shape'
+    : 'clubs.page.images.failed';
+};
+
+/**
+ * Phase 26 follow-up: a new logo or cover (every club admin). It is uploaded, checked like a club
+ * logo and shown once it passes; the page keeps the old one (or the placeholder) meanwhile.
+ * @param {{ club: any }} props
+ */
+function PageImages({ club }) {
+  const upload = useClubPageUpload(club.clubId);
+  const update = useUpdateClubPage();
+  const [status, setStatus] = useState(
+    /** @type {{ key: string, alert?: boolean } | null} */ (null),
+  );
+  const pending = club.page.pendingImages ?? { logo: false, cover: false };
+  const busy = upload.isPending || update.isPending;
+
+  /** @param {'logo' | 'cover'} kind @param {File | undefined} file */
+  const choose = (kind, file) => {
+    if (!file) return;
+    setStatus({ key: 'clubs.page.images.uploading' });
+    upload.mutate(
+      { purpose: kind === 'logo' ? 'club_logo' : 'club_cover', file },
+      {
+        onSuccess: (uploadId) =>
+          update.mutate(
+            {
+              clubId: club.clubId,
+              details: kind === 'logo' ? { logoUploadId: uploadId } : { coverUploadId: uploadId },
+            },
+            {
+              onSuccess: (view) =>
+                setStatus({
+                  key: /** @type {any} */ (view)?.page?.pendingImages?.[
+                    kind === 'logo' ? 'logo' : 'cover'
+                  ]
+                    ? 'clubs.page.images.waiting'
+                    : 'clubs.page.images.saved',
+                }),
+              onError: (error) => setStatus({ key: imageError(error), alert: true }),
+            },
+          ),
+        onError: (error) => setStatus({ key: imageError(error), alert: true }),
+      },
+    );
+  };
+
+  return (
+    <section className="w-card w-stack" aria-labelledby="club-images-title">
+      <h2 id="club-images-title" className="w-subtitle">
+        {t('clubs.page.images.title')}
+      </h2>
+      <p className="w-muted">{t('clubs.page.images.help')}</p>
+      <div className="w-row">
+        <ClubLogo club={club} />
+        <label className="w-stack">
+          <span>{t('clubs.page.images.logo')}</span>
+          <input
+            type="file"
+            accept={ACCEPT_ATTRIBUTE}
+            aria-label={t('clubs.page.images.logoPick')}
+            disabled={busy}
+            onChange={(e) => choose('logo', e.target.files?.[0])}
+          />
+        </label>
+      </div>
+      {pending.logo ? <p className="w-muted">{t('clubs.page.images.waiting')}</p> : null}
+      <div className="w-stack">
+        <span>{t('clubs.page.images.cover')}</span>
+        <p className="w-muted">{t('clubs.page.images.coverHelp')}</p>
+        {club.page.cover ? (
+          <img className="w-club-cover" src={club.page.cover.w400} alt="" />
+        ) : null}
+        <input
+          type="file"
+          accept={ACCEPT_ATTRIBUTE}
+          aria-label={t('clubs.page.images.coverPick')}
+          disabled={busy}
+          onChange={(e) => choose('cover', e.target.files?.[0])}
+        />
+        {club.page.cover || pending.cover ? (
+          <Button
+            variant="secondary"
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              update.mutate(
+                { clubId: club.clubId, details: { coverUploadId: null } },
+                {
+                  onSuccess: () => setStatus({ key: 'clubs.page.images.saved' }),
+                  onError: (error) => setStatus({ key: imageError(error), alert: true }),
+                },
+              )
+            }
+          >
+            {t('clubs.page.images.coverRemove')}
+          </Button>
+        ) : null}
+        {pending.cover ? <p className="w-muted">{t('clubs.page.images.waiting')}</p> : null}
+      </div>
+      {status ? (
+        <p
+          role={status.alert ? 'alert' : 'status'}
+          className={status.alert ? undefined : 'w-muted'}
+        >
+          {tx(status.key)}
+        </p>
+      ) : null}
+    </section>
   );
 }
 
@@ -701,6 +822,7 @@ export function ClubPageV1({ club: c }) {
         {tab === 'about' ? <AboutTab club={c} /> : null}
         {tab === 'manage' && rights.manage ? (
           <div className="w-stack">
+            <PageImages club={c} />
             <PageForm club={c} />
             <MembersPanel club={c} />
             <HandoverPanel club={c} />

@@ -350,10 +350,12 @@ export function useCollegeClubs(q) {
 
 /**
  * Prepares, uploads and confirms one image for a club purpose; returns its upload id.
- * @param {{ client: any, io: import('../photos/index.js').PhotoIo, file: any, create: (file: { contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number }) => Promise<any>, onProgress?: (fraction: number) => void }} input
+ * `check` may refuse the prepared image before anything is uploaded (it throws).
+ * @param {{ client: any, io: import('../photos/index.js').PhotoIo, file: any, create: (file: { contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number }) => Promise<any>, onProgress?: (fraction: number) => void, check?: (image: import('../photos/index.js').PreparedImage) => void }} input
  */
-export async function uploadClubImage({ client, io, file, create, onProgress = () => {} }) {
+export async function uploadClubImage({ client, io, file, create, onProgress = () => {}, check }) {
   const image = await io.prepare(file);
+  check?.(image);
   const target = await create({ contentType: image.contentType, sizeBytes: image.sizeBytes });
   await io.put({ url: target.url, headers: target.headers, body: image.body, onProgress });
   await confirmUpload(client, { params: { id: target.uploadId }, body: {} });
