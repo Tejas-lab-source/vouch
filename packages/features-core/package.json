@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@vouch/api-client": "workspace:*",
+    "@vouch/domain": "workspace:*",
     "@vouch/i18n": "workspace:*"
   },
   "peerDependencies": {

@@ -114,6 +114,18 @@ body {
   flex-wrap: wrap;
   gap: var(--space-1);
 }
+/* Phase 26 follow-up: a club logo, or its generated placeholder (initials on a category colour). */
+.a-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.a-logo--placeholder {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+}
 .a-thumb {
   width: 120px;
   height: auto;

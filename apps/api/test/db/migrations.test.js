@@ -115,6 +115,8 @@ const EXPECTED_MIGRATIONS = [
   '20261229100500_clubs_member_invites',
   '20261229100600_clubs_claims_handovers',
   '20261229100700_events_club',
+  '20261230100000_media_club_cover',
+  '20261230100100_clubs_page_images',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLUB_SORTS,
+  checkClubCover,
   claimReady,
   clubPageRights,
   clubPageTabs,
@@ -77,5 +78,23 @@ describe('club pages (Phase 26D)', () => {
       { memberId: 'c', role: 'admin', me: false },
     ];
     expect(handoverCandidates(members).map((m) => m.memberId)).toEqual(['b']);
+  });
+
+  it('a cover must be a wide banner within 5 MB (checked before upload)', () => {
+    const code = (/** @type {any} */ image) => {
+      try {
+        checkClubCover(image);
+        return null;
+      } catch (e) {
+        return /** @type {any} */ (e).code;
+      }
+    };
+    expect(code({ sizeBytes: 1000, width: 1500, height: 500 })).toBeNull();
+    expect(code({ sizeBytes: 1000, width: 1080, height: 1080 })).toBe('cover_shape');
+    expect(code({ sizeBytes: 1000, width: 1600, height: 900 })).toBe('cover_shape');
+    expect(code({ sizeBytes: 1000, width: 800, height: 300 })).toBe('cover_shape');
+    expect(code({ sizeBytes: 6 * 1024 * 1024, width: 1500, height: 500 })).toBe('cover_too_large');
+    // Unknown size: the server checks the shape after processing.
+    expect(code({ sizeBytes: 1000 })).toBeNull();
   });
 });

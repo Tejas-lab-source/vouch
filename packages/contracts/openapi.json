@@ -27699,6 +27699,23 @@
                           ],
                           "description": "My role when I am a member."
                         },
+                        "pendingImages": {
+                          "description": "Phase 26 follow-up, club admins only: a new logo or cover is waiting for the photo check.",
+                          "type": "object",
+                          "properties": {
+                            "logo": {
+                              "type": "boolean"
+                            },
+                            "cover": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "logo",
+                            "cover"
+                          ],
+                          "additionalProperties": false
+                        },
                         "faculty": {
                           "anyOf": [
                             {
@@ -42266,6 +42283,7 @@
           "FEATURE_DISABLED",
           "FORBIDDEN",
           "NOT_FOUND",
+          "UPLOAD_NOT_UPLOADED",
           "LINK_NOT_ALLOWED",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
@@ -42371,6 +42389,32 @@
                       {
                         "type": "string",
                         "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "logoUploadId": {
+                    "description": "Phase 26 follow-up: a confirmed `club_logo` upload (`POST /v1/clubs/{id}/page-uploads`). Shown once the photo check passes; the old logo (or the generated placeholder) stays until then. Null removes the logo.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "coverUploadId": {
+                    "description": "Phase 26 follow-up: a confirmed `club_cover` upload. A wide banner (2:1 to 4:1, at least 900 px wide, at most 5 MB); shown once the photo check passes. Null removes the cover.",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                       },
                       {
                         "type": "null"
@@ -42560,6 +42604,23 @@
                           ],
                           "description": "My role when I am a member."
                         },
+                        "pendingImages": {
+                          "description": "Phase 26 follow-up, club admins only: a new logo or cover is waiting for the photo check.",
+                          "type": "object",
+                          "properties": {
+                            "logo": {
+                              "type": "boolean"
+                            },
+                            "cover": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "logo",
+                            "cover"
+                          ],
+                          "additionalProperties": false
+                        },
                         "faculty": {
                           "anyOf": [
                             {
@@ -42744,8 +42805,267 @@
               }
             }
           },
+          "409": {
+            "description": "Error codes: UPLOAD_NOT_UPLOADED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Error codes: LINK_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clubs/{id}/page-uploads": {
+      "post": {
+        "operationId": "createClubPageUpload",
+        "summary": "Phase 26 follow-up: an upload for the club logo or cover (club admins).",
+        "description": "Confirm it with `POST /v1/media/uploads/{id}/confirm`; it goes through the same photo check as a club logo, then set it with `PATCH /v1/clubs/{id}/page`. A cover is at most 5 MB and must be a wide banner (2:1 to 4:1, at least 900 px wide); one of another shape is refused after the check.",
+        "tags": [
+          "clubs"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "FORBIDDEN",
+          "NOT_FOUND",
+          "PHOTO_LIMIT_REACHED",
+          "FILE_TOO_LARGE",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "club_logo",
+                      "club_cover"
+                    ]
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "contentType": {
+                        "type": "string",
+                        "enum": [
+                          "image/jpeg",
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "sizeBytes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10485760
+                      }
+                    },
+                    "required": [
+                      "contentType",
+                      "sizeBytes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "purpose",
+                  "file"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Phase 26 follow-up: an upload for the club logo or cover (club admins).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploadId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "method": {
+                      "type": "string",
+                      "const": "PUT"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "uploadId",
+                    "url",
+                    "method",
+                    "headers",
+                    "expiresAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: PHOTO_LIMIT_REACHED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error codes: FILE_TOO_LARGE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -73427,6 +73747,34 @@
                             "type": "string",
                             "maxLength": 60
                           },
+                          "logo": {
+                            "description": "Phase 26 follow-up: null shows the generated placeholder (staff never upload one).",
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "w400": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "400 px variant, used in decks."
+                                  },
+                                  "w1080": {
+                                    "type": "string",
+                                    "format": "uri",
+                                    "description": "1080 px variant, used in detail views."
+                                  }
+                                },
+                                "required": [
+                                  "w400",
+                                  "w1080"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "faculty": {
                             "description": "Phase 26: the faculty coordinator (a name only).",
                             "anyOf": [
@@ -73824,6 +74172,34 @@
                     "slug": {
                       "type": "string",
                       "maxLength": 60
+                    },
+                    "logo": {
+                      "description": "Phase 26 follow-up: null shows the generated placeholder (staff never upload one).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "w400": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "400 px variant, used in decks."
+                            },
+                            "w1080": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "1080 px variant, used in detail views."
+                            }
+                          },
+                          "required": [
+                            "w400",
+                            "w1080"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "faculty": {
                       "description": "Phase 26: the faculty coordinator (a name only).",
@@ -74244,6 +74620,34 @@
                       "type": "string",
                       "maxLength": 60
                     },
+                    "logo": {
+                      "description": "Phase 26 follow-up: null shows the generated placeholder (staff never upload one).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "w400": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "400 px variant, used in decks."
+                            },
+                            "w1080": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "1080 px variant, used in detail views."
+                            }
+                          },
+                          "required": [
+                            "w400",
+                            "w1080"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "faculty": {
                       "description": "Phase 26: the faculty coordinator (a name only).",
                       "anyOf": [
@@ -74634,6 +75038,34 @@
                     "slug": {
                       "type": "string",
                       "maxLength": 60
+                    },
+                    "logo": {
+                      "description": "Phase 26 follow-up: null shows the generated placeholder (staff never upload one).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "w400": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "400 px variant, used in decks."
+                            },
+                            "w1080": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "1080 px variant, used in detail views."
+                            }
+                          },
+                          "required": [
+                            "w400",
+                            "w1080"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "faculty": {
                       "description": "Phase 26: the faculty coordinator (a name only).",
@@ -75399,6 +75831,34 @@
                       "type": "string",
                       "maxLength": 60
                     },
+                    "logo": {
+                      "description": "Phase 26 follow-up: null shows the generated placeholder (staff never upload one).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "w400": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "400 px variant, used in decks."
+                            },
+                            "w1080": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "1080 px variant, used in detail views."
+                            }
+                          },
+                          "required": [
+                            "w400",
+                            "w1080"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "faculty": {
                       "description": "Phase 26: the faculty coordinator (a name only).",
                       "anyOf": [
@@ -75780,6 +76240,34 @@
                     "slug": {
                       "type": "string",
                       "maxLength": 60
+                    },
+                    "logo": {
+                      "description": "Phase 26 follow-up: null shows the generated placeholder (staff never upload one).",
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "w400": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "400 px variant, used in decks."
+                            },
+                            "w1080": {
+                              "type": "string",
+                              "format": "uri",
+                              "description": "1080 px variant, used in detail views."
+                            }
+                          },
+                          "required": [
+                            "w400",
+                            "w1080"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "faculty": {
                       "description": "Phase 26: the faculty coordinator (a name only).",
@@ -82181,7 +82669,7 @@
                                     },
                                     "kind": {
                                       "default": "text",
-                                      "description": "`link` (Phase 26): an https URL shown as a link that opens in a new tab.",
+                                      "description": "`link` (Phase 26): an https URL shown as a link that opens in a new tab. `clubLogo` (Phase 26 follow-up): the club logo, or its generated placeholder (initials on the category colour) from the row's `name` and `category`.",
                                       "type": "string",
                                       "enum": [
                                         "text",
@@ -82190,7 +82678,8 @@
                                         "user",
                                         "image",
                                         "json",
-                                        "link"
+                                        "link",
+                                        "clubLogo"
                                       ]
                                     },
                                     "plainWhen": {
@@ -82297,7 +82786,7 @@
                                         },
                                         "kind": {
                                           "default": "text",
-                                          "description": "`link` (Phase 26): an https URL shown as a link that opens in a new tab.",
+                                          "description": "`link` (Phase 26): an https URL shown as a link that opens in a new tab. `clubLogo` (Phase 26 follow-up): the club logo, or its generated placeholder (initials on the category colour) from the row's `name` and `category`.",
                                           "type": "string",
                                           "enum": [
                                             "text",
@@ -82306,7 +82795,8 @@
                                             "user",
                                             "image",
                                             "json",
-                                            "link"
+                                            "link",
+                                            "clubLogo"
                                           ]
                                         },
                                         "plainWhen": {

@@ -173,3 +173,13 @@ export function chatSafetyTip(text) {
   if (any(TIP_APPS)) return 'safety.chatTip.offPlatform';
   return null;
 }
+
+// Phase 26 follow-up: club placeholder logos and cover limits.
+export {
+  CLUB_COVER,
+  clubCategoryColours,
+  clubInitials,
+  clubPlaceholderLogo,
+  fitsClubCover,
+  tokenCssVar,
+} from './club-images.js';

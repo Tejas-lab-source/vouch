@@ -35,6 +35,7 @@ import {
   pinClubPost,
   unpinClubPost,
   updateClubPage,
+  createClubPageUpload,
   listClubMembers,
   createClubInvite,
   revokeClubInvite,
@@ -213,6 +214,8 @@ export function clubsRoutes(handlers) {
       [pinClubPost, handlers.pinClubPost],
       [unpinClubPost, handlers.unpinClubPost],
       [updateClubPage, handlers.updateClubPage],
+      // Phase 26 follow-up: the club's logo and cover (club admins).
+      [createClubPageUpload, handlers.createClubPageUpload],
       [listClubMembers, handlers.listClubMembers],
       [createClubInvite, handlers.createClubInvite],
       [revokeClubInvite, handlers.revokeClubInvite],

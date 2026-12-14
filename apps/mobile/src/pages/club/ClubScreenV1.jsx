@@ -15,12 +15,14 @@ import {
   usePinClubPost,
   useSetClubNotify,
   useUpdateClubPage,
+  useClubPageUpload,
 } from '@vouch/features-core';
-import { t } from '@vouch/i18n';
+import { t, tx } from '@vouch/i18n';
 import { Badge, Button, Card, EmptyState, Input, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { ClaimClubForm } from '../../features/club-claim/ClaimClubForm.jsx';
 import { ReportContentSheet } from '../../features/content-report/ReportContentSheet.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
@@ -170,6 +172,104 @@ function AboutTab({ club }) {
       {club.instagram ? <ShownLink link={club.instagram} /> : null}
       {club.website ? <ShownLink link={club.website} /> : null}
     </View>
+  );
+}
+
+/** The i18n key for a failed page image. @param {unknown} error */
+const imageError = (error) => {
+  const code = /** @type {any} */ (error)?.code;
+  if (code === 'cover_too_large' || code === 'FILE_TOO_LARGE') return 'clubs.page.images.tooLarge';
+  if (code === 'cover_shape') return 'clubs.page.images.shape';
+  return /** @type {any} */ (error)?.message?.includes?.('wide banner')
+    ? 'clubs.page.images.shape'
+    : 'clubs.page.images.failed';
+};
+
+/**
+ * Phase 26 follow-up: a new logo or cover (every club admin). It is uploaded, checked like a club
+ * logo and shown once it passes; the page keeps the old one (or the placeholder) meanwhile.
+ * @param {{ club: any }} props
+ */
+function PageImages({ club }) {
+  const { space } = useTheme();
+  const upload = useClubPageUpload(club.clubId);
+  const update = useUpdateClubPage();
+  const [status, setStatus] = useState(/** @type {string | null} */ (null));
+  const pending = club.page.pendingImages ?? { logo: false, cover: false };
+  const busy = upload.isPending || update.isPending;
+
+  /** @param {'logo' | 'cover'} kind */
+  const choose = async (kind) => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      exif: false,
+      quality: 1,
+    });
+    const asset = result.canceled ? null : (result.assets[0] ?? null);
+    if (!asset) return;
+    setStatus('clubs.page.images.uploading');
+    try {
+      const uploadId = await upload.mutateAsync({
+        purpose: kind === 'logo' ? 'club_logo' : 'club_cover',
+        file: asset,
+      });
+      const view = await update.mutateAsync({
+        clubId: club.clubId,
+        details: kind === 'logo' ? { logoUploadId: uploadId } : { coverUploadId: uploadId },
+      });
+      setStatus(
+        /** @type {any} */ (view)?.page?.pendingImages?.[kind === 'logo' ? 'logo' : 'cover']
+          ? 'clubs.page.images.waiting'
+          : 'clubs.page.images.saved',
+      );
+    } catch (error) {
+      setStatus(imageError(error));
+    }
+  };
+
+  return (
+    <Card>
+      <View style={{ gap: space[2] }}>
+        <Text variant="h2">{t('clubs.page.images.title')}</Text>
+        <Text muted>{t('clubs.page.images.help')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <ClubLogo club={club} />
+          <Button
+            variant="secondary"
+            disabled={busy}
+            title={t('clubs.page.images.logoPick')}
+            onPress={() => void choose('logo')}
+          />
+        </View>
+        {pending.logo ? <Text muted>{t('clubs.page.images.waiting')}</Text> : null}
+        <Text weight={600}>{t('clubs.page.images.cover')}</Text>
+        <Text muted>{t('clubs.page.images.coverHelp')}</Text>
+        <Button
+          variant="secondary"
+          disabled={busy}
+          title={t('clubs.page.images.coverPick')}
+          onPress={() => void choose('cover')}
+        />
+        {club.page.cover || pending.cover ? (
+          <Button
+            variant="secondary"
+            disabled={busy}
+            title={t('clubs.page.images.coverRemove')}
+            onPress={() =>
+              update.mutate(
+                { clubId: club.clubId, details: { coverUploadId: null } },
+                {
+                  onSuccess: () => setStatus('clubs.page.images.saved'),
+                  onError: (error) => setStatus(imageError(error)),
+                },
+              )
+            }
+          />
+        ) : null}
+        {pending.cover ? <Text muted>{t('clubs.page.images.waiting')}</Text> : null}
+        {status ? <Text accessibilityLiveRegion="polite">{tx(status)}</Text> : null}
+      </View>
+    </Card>
   );
 }
 
@@ -556,6 +656,15 @@ export function ClubScreenV1({ club: c }) {
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }}>
         <Card>
           <View style={{ gap: space[2] }}>
+            {page.cover ? (
+              <Image
+                source={{ uri: page.cover.w1080 }}
+                accessibilityIgnoresInvertColors
+                accessible={false}
+                resizeMode="cover"
+                style={{ width: '100%', aspectRatio: 3, borderRadius: 16 }}
+              />
+            ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
               <ClubLogo club={c} />
               <View style={{ flex: 1 }}>
@@ -648,6 +757,7 @@ export function ClubScreenV1({ club: c }) {
         {tab === 'about' ? <AboutTab club={c} /> : null}
         {tab === 'manage' && rights.manage ? (
           <View style={{ gap: space[3] }}>
+            <PageImages club={c} />
             <PageForm club={c} />
             <MembersPanel club={c} />
             <HandoverPanel club={c} />

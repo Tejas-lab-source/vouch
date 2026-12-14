@@ -1,4 +1,5 @@
 // @ts-check
+import { clubPlaceholderLogo, tokenCssVar } from '@vouch/domain';
 import { eventWhen, postShareUrl, useInterest, useMuteClub } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
@@ -18,15 +19,26 @@ import { Link } from 'react-router';
 import { ReportContentModal } from '../../features/content-report/ReportContentModal.jsx';
 
 /**
- * The club's logo, or its initial.
- * @param {{ club: { name: string, logo: { w400: string } | null } }} props
+ * The club's logo or, without one, its generated placeholder (Phase 26 follow-up): up to two
+ * initials on its category's night-theme colour. The real logo replaces it once uploaded.
+ * @param {{ club: { name: string, category?: string | null, logo?: { w400: string } | null } }} props
  */
 export function ClubLogo({ club }) {
-  return club.logo ? (
-    <img className="w-club__logo" src={club.logo.w400} alt="" width={40} height={40} />
-  ) : (
-    <span className="w-club__logo w-club__logo--initial" aria-hidden="true">
-      {club.name.slice(0, 1).toUpperCase()}
+  if (club.logo) {
+    return <img className="w-club__logo" src={club.logo.w400} alt="" width={40} height={40} />;
+  }
+  const placeholder = clubPlaceholderLogo(club);
+  return (
+    <span
+      className="w-club__logo w-club__logo--initial"
+      aria-hidden="true"
+      data-placeholder={placeholder.initials}
+      style={{
+        background: tokenCssVar(placeholder.background),
+        color: tokenCssVar(placeholder.foreground),
+      }}
+    >
+      {placeholder.initials}
     </span>
   );
 }

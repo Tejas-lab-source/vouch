@@ -117,6 +117,8 @@ export function buildClubsHandlers(deps) {
       ...(await access.accessTick()),
       ...(await posts.purgeTick()),
       ...(await reconcileTick()),
+      // Phase 26 follow-up: replaced, refused or unused logos and covers.
+      ...(await pages.releaseUnusedPageImages()),
     }),
     /**
      * The lawful-request `clubs` scope (ADR 0036, 0044): what the account did as a poster —

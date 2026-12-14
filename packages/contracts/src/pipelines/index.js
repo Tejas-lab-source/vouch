@@ -143,7 +143,7 @@ export const PIPELINES = Object.freeze(
           userId: Uuidv7,
           kind: z.enum(['photo']),
           purpose: z
-            .enum(['profile_photo', 'post_image', 'club_logo'])
+            .enum(['profile_photo', 'post_image', 'club_logo', 'club_cover'])
             .optional()
             .describe('Phase 15B (ADR 0040): the same rules for every purpose; absent = profile.'),
           objectKey: z.string().min(1).max(300),

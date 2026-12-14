@@ -1008,3 +1008,9 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   shapes restored, club events through `getEventV2` / `updateEventV2`, a one-time contracts-diff
   exception for exactly five paths, and "Claim — no link" in the admin panel. Decisions:
   `docs/audits/PHASE_26_AUDIT.md`, "Contracts: v1 restored, one-time diff exception".
+- Phase 26 follow-up (branch `claude/clubs-cover-logo`, owner answers of 2026-12-13): generated
+  placeholder logo (initials on a category colour from the night theme) on web, mobile and the
+  admin clubs list; new upload purpose `club_cover` (5 MB, wide banner) on the `club_logo`
+  moderation path; every club admin can change the logo and cover, pending until the check
+  passes; unused images released. Docs: `docs/features/clubs.md` "Logo and cover". Both flags
+  stay off in production.

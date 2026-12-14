@@ -58,6 +58,9 @@ importers:
       '@vouch/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@vouch/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@vouch/features-core':
         specifier: workspace:*
         version: link:../../packages/features-core
@@ -541,6 +544,9 @@ importers:
       '@vouch/config':
         specifier: workspace:*
         version: link:../config
+      '@vouch/ui-tokens':
+        specifier: workspace:*
+        version: link:../ui-tokens
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)
@@ -553,6 +559,9 @@ importers:
       '@vouch/api-client':
         specifier: workspace:*
         version: link:../api-client
+      '@vouch/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@vouch/i18n':
         specifier: workspace:*
         version: link:../i18n

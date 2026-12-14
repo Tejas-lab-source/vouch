@@ -35,7 +35,10 @@ export function makeUploadUseCases(deps) {
    * @param {{ userId: string, contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number, purpose: UploadPurpose }} input
    */
   async function create({ userId, contentType, sizeBytes, purpose }) {
-    if (sizeBytes > settings.uploadMaxBytes) throw new ServiceError('FILE_TOO_LARGE');
+    const purposeMax = new Map(Object.entries(settings.purposeMaxBytes ?? {})).get(purpose);
+    if (sizeBytes > Math.min(settings.uploadMaxBytes, purposeMax ?? Infinity)) {
+      throw new ServiceError('FILE_TOO_LARGE');
+    }
     const now = clock.now();
     const id = newId();
     const rawKey = isPrivateDocument(purpose) ? keys.document(id, purpose) : keys.raw(id);

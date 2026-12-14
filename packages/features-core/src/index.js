@@ -124,6 +124,8 @@ export {
   useRedeemClubInvite,
   useSetClubNotify,
   useUpdateClubPage,
+  useClubPageUpload,
+  checkClubCover,
 } from './clubs/pages.js';
 export {
   BATCH_MAX,

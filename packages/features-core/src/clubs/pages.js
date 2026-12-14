@@ -2,6 +2,7 @@
 import {
   cancelClubHandover,
   createClubInvite,
+  createClubPageUpload,
   listClubEvents,
   nominateClubSuccessor,
   getClubTeam,
@@ -17,8 +18,9 @@ import {
   updateClubPage,
 } from '@vouch/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CLUB_COVER, fitsClubCover } from '@vouch/domain';
 import { useFlags, useServices } from '../react.jsx';
-import { clubKeys } from './index.js';
+import { clubKeys, uploadClubImage } from './index.js';
 
 /**
  * Phase 26 (stage D): the club directory and club pages for web and mobile. A member shows as a
@@ -154,6 +156,43 @@ export function useUpdateClubPage() {
     mutationFn: ({ clubId, details }) =>
       updateClubPage(client, { params: { id: clubId }, body: /** @type {any} */ (details) }),
     onSettled: () => refreshClubs(qc),
+  });
+}
+
+/**
+ * Phase 26 follow-up: refuses a cover before uploading it when the prepared image is too big or
+ * not a wide banner (the server checks again after the photo check). The error's `code` is
+ * `cover_too_large` or `cover_shape`. @param {import('../photos/index.js').PreparedImage} image
+ */
+export function checkClubCover(image) {
+  if (image.sizeBytes > CLUB_COVER.maxBytes) {
+    throw Object.assign(new Error('cover too large'), { code: 'cover_too_large' });
+  }
+  if (image.width && image.height && !fitsClubCover({ width: image.width, height: image.height })) {
+    throw Object.assign(new Error('cover is not a wide banner'), { code: 'cover_shape' });
+  }
+}
+
+/**
+ * Phase 26 follow-up: uploads a new logo or cover (club admins); returns the upload id to save
+ * with `useUpdateClubPage` (`logoUploadId` / `coverUploadId`). @param {string} clubId
+ */
+export function useClubPageUpload(clubId) {
+  const { client, photoIo } = useServices();
+  return useMutation({
+    /** @param {{ purpose: 'club_logo' | 'club_cover', file: any, onProgress?: (f: number) => void }} input */
+    mutationFn: ({ purpose, file, onProgress }) => {
+      if (!photoIo) throw new Error('no photo io');
+      return uploadClubImage({
+        client,
+        io: photoIo,
+        file,
+        onProgress,
+        check: purpose === 'club_cover' ? checkClubCover : undefined,
+        create: (f) =>
+          createClubPageUpload(client, { params: { id: clubId }, body: { purpose, file: f } }),
+      });
+    },
   });
 }
 

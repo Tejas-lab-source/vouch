@@ -82,6 +82,23 @@ export const enCollege = Object.freeze({
   'clubs.page.edit.save': 'Save',
   'clubs.page.edit.saved': 'Saved.',
   'clubs.page.edit.badLink': 'That link is not allowed. Use a full https link, not a shortener.',
+  'clubs.page.images.title': 'Logo and cover',
+  'clubs.page.images.help':
+    'New images are checked before anyone sees them. The page keeps the old ones until then.',
+  'clubs.page.images.logo': 'Club logo',
+  'clubs.page.images.logoPick': 'Choose a new logo',
+  'clubs.page.images.cover': 'Cover image',
+  'clubs.page.images.coverHelp':
+    'A wide banner, between 2:1 and 4:1, at least 900 pixels wide, up to 5 MB.',
+  'clubs.page.images.coverPick': 'Choose a new cover',
+  'clubs.page.images.coverRemove': 'Remove the cover',
+  'clubs.page.images.uploading': 'Uploading…',
+  'clubs.page.images.waiting': 'Waiting for the image check. The page shows it once it passes.',
+  'clubs.page.images.saved': 'Saved.',
+  'clubs.page.images.failed': 'This image could not be used. Choose another one.',
+  'clubs.page.images.tooLarge': 'This cover is too big. Choose one up to 5 MB.',
+  'clubs.page.images.shape':
+    'A cover must be a wide banner: between 2:1 and 4:1, at least 900 pixels wide.',
   'clubs.members.title': 'Members',
   'clubs.members.count': '{count} of {max} places used',
   'clubs.members.expires': 'Until {date}',

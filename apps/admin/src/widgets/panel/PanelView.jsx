@@ -17,7 +17,7 @@ import { PostAsVouch } from '../../features/post-as-vouch/PostAsVouch.jsx';
 import { PostHistory } from '../../features/post-history/PostHistory.jsx';
 
 /**
- * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'link', plainWhen?: { field: string, equals: string, text?: string }[] }} PanelField
+ * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'link' | 'clubLogo', plainWhen?: { field: string, equals: string, text?: string }[] }} PanelField
  * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string>, alert?: { field: string, label: string } }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[], forms?: import('../../features/panel-form/PanelForm.jsx').PanelFormDef[] }} Panel
  */
 
@@ -124,6 +124,7 @@ export function PanelView({ client, panel, role = 'moderator' }) {
                         kind={c.kind}
                         label={c.label}
                         {...plainFor(c, row)}
+                        row={row}
                       />
                     </td>
                   ))}
@@ -214,6 +215,7 @@ function Detail({ client, panel, id }) {
                   kind={f.kind}
                   label={f.label}
                   {...plainFor(f, query.data)}
+                  row={query.data}
                 />
               </dd>
             </div>

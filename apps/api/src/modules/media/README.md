@@ -13,7 +13,8 @@ Cloudflare R2 in production and SeaweedFS locally (ADR 0012).
 | `resolveReview(uploadId, decision)` | The moderation queue's decision (`approve` or `reject`) on a photo held for review; idempotent |
 | `photoUrl(key)`                     | `CDN_BASE_URL` + key                                                                           |
 
-Upload purposes: `profile_photo`, `post_image` (`posts/`), `club_logo` (`clubs/`), `event_cover`
+Upload purposes: `profile_photo`, `post_image` (`posts/`), `club_logo` and `club_cover` (`clubs/`; a cover is at most 5 MB and must be a wide banner, checked
+by the clubs consumer; at most 4 open uploads), `event_cover`
 (`events/`, Phase 23 follow-up; at most 6 open uploads) are processed and published as WebP variants
 after the content check. `club_proof` and `event_organiser_doc` (at most 3 open) are **private
 documents**: stored raw under `verification/club-proof/` or `verification/event-organiser/`, never

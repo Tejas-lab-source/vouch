@@ -1,9 +1,15 @@
 // @ts-check
+import { fitsClubCover } from '../domain/images.js';
+
+/** The photo purposes clubs records (Phase 26 follow-up: covers too). */
+const CLUB_IMAGE_PURPOSES = new Set(['post_image', 'club_logo', 'club_cover']);
 
 /**
  * Event consumers of the clubs module (Phase 15B, ADR 0043). Access ends at once on a ban,
  * deletion (or deferred erasure) and a lapsed graduation; approved images are recorded, and a
- * club's logo is set when it is approved. Each runs in the consumer's transaction.
+ * club's logo is set when it is approved. Phase 26 follow-up: a logo or cover a club admin chose
+ * replaces the shown one once it passes (a cover also needs its banner shape). Each runs in the
+ * consumer's transaction.
  * @param {any} deps
  * @param {ReturnType<typeof import('./access.js').makeAccess>} access
  * @param {{ onImage?: (scope: any, image: any) => Promise<void>, onUserGone?: (scope: any, userId: string) => Promise<void> }} [hooks]
@@ -53,13 +59,19 @@ export function makeClubConsumers(deps, access, hooks = {}) {
     /**
      * `photo.approved.v1` / `photo.rejected.v1` for club images: recorded by upload id (a post
      * or club may come later), and a club's pending logo is set.
-     * @param {any} payload @param {'approved' | 'rejected'} status @param {any} context
+     * @param {any} payload @param {'approved' | 'rejected'} received @param {any} context
      */
-    async onClubImage(payload, status, context) {
-      if (payload.purpose !== 'post_image' && payload.purpose !== 'club_logo') return;
+    async onClubImage(payload, received, context) {
+      if (!CLUB_IMAGE_PURPOSES.has(payload.purpose)) return;
       const scope = scopeOf(context);
-      // The same lock a new post takes on its uploads, so neither misses the other.
+      // The same lock a new post (or a page edit) takes on its uploads, so neither misses the other.
       await scope.stores.postImages.lock([payload.uploadId]);
+      // A cover that passed the photo check but is not a banner (2:1 to 4:1, 900 px wide) is
+      // refused like a rejected one: it is never shown.
+      const status =
+        received === 'approved' && payload.purpose === 'club_cover' && !fitsClubCover(payload.meta)
+          ? 'rejected'
+          : received;
       const image = {
         uploadId: payload.uploadId,
         purpose: payload.purpose,
@@ -75,6 +87,22 @@ export function makeClubConsumers(deps, access, hooks = {}) {
           key400: image.key400,
           key1080: image.key1080,
         });
+      }
+      // Phase 26 follow-up: a page image a club admin chose. Approved → shown (the replaced one
+      // is released by the daily tick); refused → the page keeps what it shows.
+      if (payload.purpose === 'club_logo' || payload.purpose === 'club_cover') {
+        const kind = payload.purpose === 'club_logo' ? 'logo' : 'cover';
+        for (const club of await scope.stores.clubs.waitingFor(kind, payload.uploadId)) {
+          if (status === 'approved') {
+            await scope.stores.clubs.setImage(club.id, kind, {
+              uploadId: payload.uploadId,
+              key400: image.key400,
+              key1080: image.key1080,
+            });
+          } else {
+            await scope.stores.clubs.setPending(club.id, kind, null);
+          }
+        }
       }
       await hooks.onImage?.(scope, image);
     },
