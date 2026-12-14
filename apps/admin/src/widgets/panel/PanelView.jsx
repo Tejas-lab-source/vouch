@@ -17,12 +17,22 @@ import { PostAsVouch } from '../../features/post-as-vouch/PostAsVouch.jsx';
 import { PostHistory } from '../../features/post-history/PostHistory.jsx';
 
 /**
- * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' }} PanelField
+ * @typedef {{ field: string, label: string, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'link', plainWhen?: { field: string, equals: string, text?: string }[] }} PanelField
  * @typedef {{ id: string, module: string, title: string, list: { endpoint: string, columns: PanelField[], query?: Record<string, string>, alert?: { field: string, label: string } }, detail: { endpoint: string, fields: PanelField[] } | null, actions: import('../../features/panel-action/ActionButton.jsx').PanelAction[], forms?: import('../../features/panel-form/PanelForm.jsx').PanelFormDef[] }} Panel
  */
 
 /** @param {string} id */
 const endpointOf = (id) => new Map(Object.entries(ENDPOINTS)).get(id);
+
+/**
+ * Phase 26: the first `plainWhen` rule this row matches, as FieldValue props.
+ * @param {PanelField} field @param {unknown} row
+ * @returns {{ plain?: boolean, plainText?: string }}
+ */
+function plainFor(field, row) {
+  const rule = field.plainWhen?.find((r) => String(getPath(row, r.field) ?? '') === r.equals);
+  return rule ? { plain: true, ...(rule.text ? { plainText: rule.text } : {}) } : {};
+}
 
 /**
  * Renders any panel from its definition: the list (paged), an optional detail view and the
@@ -109,7 +119,12 @@ export function PanelView({ client, panel, role = 'moderator' }) {
                 <tr key={id} className={alerted.includes(row) ? 'a-row--alert' : undefined}>
                   {panel.list.columns.map((c) => (
                     <td key={c.field}>
-                      <FieldValue value={getPath(row, c.field)} kind={c.kind} label={c.label} />
+                      <FieldValue
+                        value={getPath(row, c.field)}
+                        kind={c.kind}
+                        label={c.label}
+                        {...plainFor(c, row)}
+                      />
                     </td>
                   ))}
                   <td className="a-actions">
@@ -194,7 +209,12 @@ function Detail({ client, panel, id }) {
             <div key={f.field} className="a-detail__row">
               <dt>{f.label}</dt>
               <dd>
-                <FieldValue value={getPath(query.data, f.field)} kind={f.kind} label={f.label} />
+                <FieldValue
+                  value={getPath(query.data, f.field)}
+                  kind={f.kind}
+                  label={f.label}
+                  {...plainFor(f, query.data)}
+                />
               </dd>
             </div>
           ))}

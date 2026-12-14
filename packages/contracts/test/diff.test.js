@@ -1,6 +1,13 @@
 // @ts-check
+/* eslint-disable security/detect-object-injection -- walks trusted, build-time snapshots by
+   endpoint id in tests; no user input. */
 import { describe, expect, it } from 'vitest';
-import { buildSchemaSnapshot, diffSnapshots } from '../tooling/index.js';
+import {
+  applyDiffExceptions,
+  buildSchemaSnapshot,
+  DIFF_EXCEPTIONS,
+  diffSnapshots,
+} from '../tooling/index.js';
 
 /** @returns {any} */
 const snapshot = () => structuredClone(buildSchemaSnapshot());
@@ -180,5 +187,92 @@ describe('contract diff', () => {
       expect(breaking.length).toBeGreaterThan(0);
       expect(breaking.map((b) => b.path).join('\n')).toContain(expectedPath);
     });
+  });
+});
+
+describe('reviewed diff exceptions (Phase 26, one time)', () => {
+  /**
+   * `before` with a top-level response field made nullable, as PR #48 left it on main.
+   * @param {any} s @param {string} id @param {string} field
+   */
+  const nullableOn = (s, id, field) => {
+    const props = new Map(Object.entries(s.http[id].response.properties));
+    s.http[id].response.properties = Object.fromEntries(
+      props.set(field, { anyOf: [props.get(field), { type: 'null' }] }),
+    );
+  };
+  /** The snapshot main had after PR #48: the five fields nullable. */
+  const mainAfterPr48 = () => {
+    const s = snapshot();
+    for (const id of ['getEvent', 'createEvent', 'updateEvent']) nullableOn(s, id, 'host');
+    nullableOn(s, 'adminDecideClubRequest', 'clubLink');
+    const items = s.http.adminListClubRequests.response.properties.items;
+    items.items.properties.clubLink = {
+      anyOf: [items.items.properties.clubLink, { type: 'null' }],
+    };
+    return s;
+  };
+
+  it('lists exactly five entries, each an exact path with a reason linking the audit', () => {
+    expect(DIFF_EXCEPTIONS.map((e) => e.path)).toEqual([
+      'http.getEvent.response.host',
+      'http.createEvent.response.host',
+      'http.updateEvent.response.host',
+      'http.adminListClubRequests.response.items[].clubLink',
+      'http.adminDecideClubRequest.response.clubLink',
+    ]);
+    for (const entry of DIFF_EXCEPTIONS) {
+      expect(entry.path).not.toMatch(/[*?]/);
+      expect(entry.reason).toContain('docs/audits/PHASE_26_AUDIT.md');
+    }
+  });
+
+  it('excuses exactly the five narrowings from the main left by PR #48, and nothing else', () => {
+    const before = mainAfterPr48();
+    const after = snapshot();
+    const { failing, excused, unused } = applyDiffExceptions(
+      diffSnapshots(before, after),
+      before,
+      after,
+    );
+    expect(failing).toEqual([]);
+    expect(excused).toHaveLength(5);
+    expect(unused).toEqual([]);
+  });
+
+  it('still fails the same narrowing on any other path', () => {
+    const before = snapshot();
+    nullableOn(before, 'getEventV2', 'host');
+    before.http.getEventV2.response.properties.host =
+      before.http.getEventV2.response.properties.host.anyOf[0];
+    nullableOn(before, 'getClub', 'name');
+    const after = snapshot();
+    const { failing, excused } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    expect(excused).toEqual([]);
+    expect(failing.map((c) => c.path)).toContain('http.getClub.response.name');
+  });
+
+  it('still fails when anything inside an excepted field also changed (a removed host field)', () => {
+    const after = snapshot();
+    delete after.http.getEvent.response.properties.host.properties.badge;
+    const before = mainAfterPr48();
+    const { failing } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    expect(failing.map((c) => c.path)).toContain('http.getEvent.response.host');
+  });
+
+  it('still fails a widening anywhere, including on an excepted path', () => {
+    const after = snapshot();
+    nullableOn(after, 'getEvent', 'host');
+    const before = snapshot();
+    const { failing } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    expect(failing.length).toBeGreaterThan(0);
+    expect(failing.map((c) => c.path).join('\n')).toContain('http.getEvent.response.host');
+  });
+
+  it('reports entries nothing matched, so they get removed once on main', () => {
+    const s = snapshot();
+    const { failing, unused } = applyDiffExceptions(diffSnapshots(s, s), s, s);
+    expect(failing).toEqual([]);
+    expect(unused).toHaveLength(5);
   });
 });

@@ -1482,6 +1482,15 @@ export const getEventSettings = (client, input = {}) =>
   client.call(ENDPOINTS.getEventSettings, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/events/{eventId}/v2 — Phase 26: one event, including club events (`host` is null for those).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getEventV2.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getEventV2.response.schema>>}
+ */
+export const getEventV2 = (client, input) =>
+  client.call(ENDPOINTS.getEventV2, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/feed — Phase 15B: the club feed — pinned, then upcoming events, then updates.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').getFeed.query>, signal?: AbortSignal }} [input]
@@ -2632,6 +2641,15 @@ export const updateClubPost = (client, input) =>
  */
 export const updateEvent = (client, input) =>
   client.call(ENDPOINTS.updateEvent, /** @type {CallInput} */ (input));
+
+/**
+ * PATCH /v1/events/{eventId}/v2 — Phase 26: edit your event, including a club event (`host` is null for those).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateEventV2.params>, body: import('zod').input<typeof import('@vouch/contracts').updateEventV2.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateEventV2.response.schema>>}
+ */
+export const updateEventV2 = (client, input) =>
+  client.call(ENDPOINTS.updateEventV2, /** @type {CallInput} */ (input));
 
 /**
  * PATCH /v1/me/profile — Edit profile fields and preferences. Send only the fields that change.
@@ -3840,6 +3858,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getEventV2: {
+    id: 'getEventV2',
+    method: 'GET',
+    path: '/v1/events/{eventId}/v2',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getFeed: { id: 'getFeed', method: 'GET', path: '/v1/feed', auth: 'user', idempotency: 'none' },
   getFeedHighlights: {
     id: 'getFeedHighlights',
@@ -4721,6 +4746,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'updateEvent',
     method: 'PATCH',
     path: '/v1/events/{eventId}',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  updateEventV2: {
+    id: 'updateEventV2',
+    method: 'PATCH',
+    path: '/v1/events/{eventId}/v2',
     auth: 'user',
     idempotency: 'none',
   },

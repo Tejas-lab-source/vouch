@@ -4,12 +4,25 @@ import { Badge } from '@vouch/ui-web';
 /**
  * One value in a panel, rendered by the field's `kind`. Text is escaped by React; images are
  * staff-only signed URLs and get a text alternative.
- * @param {{ value: unknown, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json', label: string }} props
+ * `plain` (Phase 26): a panel rule matched this row, so show plain text (or `plainText`), never
+ * a link.
+ * @param {{ value: unknown, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'link', label: string, plain?: boolean, plainText?: string }} props
  */
-export function FieldValue({ value, kind, label }) {
+export function FieldValue({ value, kind, label, plain = false, plainText }) {
+  if (plain && plainText) return <span className="a-muted">{plainText}</span>;
   if (value === null || value === undefined || value === '')
     return <span className="a-muted">—</span>;
   switch (kind) {
+    case 'link': {
+      const url = String(value);
+      // Only https links are clickable, and never where a rule says plain.
+      if (plain || !url.startsWith('https://')) return <span>{url}</span>;
+      return (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          {url}
+        </a>
+      );
+    }
     case 'timestamp':
       return <time dateTime={String(value)}>{new Date(String(value)).toLocaleString()}</time>;
     case 'status':

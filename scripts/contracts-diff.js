@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { buildSchemaSnapshot, diffSnapshots } from '@vouch/contracts/tooling';
+import { applyDiffExceptions, buildSchemaSnapshot, diffSnapshots } from '@vouch/contracts/tooling';
 
 const SNAPSHOT_PATH = 'packages/contracts/schemas.json';
 const GIT_TIMEOUT_MS = 15_000;
@@ -35,7 +35,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (before === null) {
     process.stdout.write(`No contract snapshot on ${base}; nothing to compare (first version).\n`);
   } else {
-    const breaking = diffSnapshots(before, buildSchemaSnapshot());
+    // Reviewed one-time exceptions (exact path and message): packages/contracts/tooling/exceptions.js.
+    const after = buildSchemaSnapshot();
+    const {
+      failing: breaking,
+      excused,
+      unused,
+    } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    for (const change of excused)
+      process.stdout.write(`  ~ ${change.path}: ${change.message} (reviewed exception)\n`);
+    for (const entry of unused)
+      process.stdout.write(`  unused exception (remove it): ${entry.path}: ${entry.message}\n`);
     if (breaking.length === 0) {
       process.stdout.write(`No breaking contract changes against ${base}.\n`);
     } else {

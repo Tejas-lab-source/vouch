@@ -5,7 +5,7 @@ import { PhotoUrls, SizedPhotoUrls } from '../common/entities.js';
 import { Timestamp, Uuidv7 } from '../common/ids.js';
 import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
-import { EventCard, EventDetail, EventId, EventInput as Phase23EventInput } from './events.js';
+import { EventCard, EventDetailV2, EventId, EventInput as Phase23EventInput } from './events.js';
 import { GossipPost } from './gossip.js';
 
 /**
@@ -1167,7 +1167,7 @@ export const createClubEvent = defineEndpoint({
   idempotencyField: 'eventId',
   params: z.strictObject({ id: Uuidv7 }),
   body: z.strictObject({ eventId: EventId, event: Phase23EventInput }),
-  response: { status: 200, schema: EventDetail },
+  response: { status: 200, schema: EventDetailV2 },
   errors: [
     ...CLUBS_V1_ERRORS,
     'EVENT_HOST_REQUIRED',

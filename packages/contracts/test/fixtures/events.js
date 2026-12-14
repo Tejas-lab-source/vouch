@@ -78,6 +78,10 @@ export const DETAIL = {
 };
 const badDetail = { ...DETAIL, venueType: 'rooftop' };
 const detailOf = { valid: [DETAIL], invalid: [badDetail, { ...DETAIL, extra: 1 }] };
+const detailV2Of = {
+  valid: [DETAIL, { ...DETAIL, clubId: s.ID, host: null }],
+  invalid: [badDetail, { ...DETAIL, extra: 1 }],
+};
 export const EVENT_INPUT = {
   title: 'Chai at the corner',
   category: 'chai_meetup',
@@ -325,7 +329,7 @@ export const eventsFixtures = {
   },
   'listMyEvents.response': pageOf(CARD, { ...CARD, join: 'maybe' }),
   'getEvent.params': params,
-  'getEvent.response': detailOf,
+  'getEvent.response': { ...detailOf, invalid: [...detailOf.invalid, { ...DETAIL, host: null }] },
   'createEvent.body': {
     valid: [{ eventId: s.ID, event: EVENT_INPUT }],
     invalid: [...eventInputBad.map((event) => ({ eventId: s.ID, event })), { event: EVENT_INPUT }],
@@ -337,6 +341,15 @@ export const eventsFixtures = {
     invalid: [{ event: eventInputBad[0] }, {}],
   },
   'updateEvent.response': detailOf,
+  // Phase 26: v1 always names a host; v2 allows null for a club event.
+  'getEventV2.params': params,
+  'getEventV2.response': detailV2Of,
+  'updateEventV2.params': params,
+  'updateEventV2.body': {
+    valid: [{ event: EVENT_INPUT }],
+    invalid: [{ event: eventInputBad[0] }, {}],
+  },
+  'updateEventV2.response': detailV2Of,
   'cancelEvent.params': params,
   'cancelEvent.response': ok,
   'requestEventJoin.params': params,

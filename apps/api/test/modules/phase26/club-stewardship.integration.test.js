@@ -254,7 +254,7 @@ describe('club claims, handovers, events and staff tools (Phase 26E)', () => {
       );
       expect(row).toMatchObject({
         kind: 'claim',
-        clubLink: null,
+        clubLink: { url: 'https://vouch.invalid/claim' },
         note: 'I am the president this year.',
         hasProof: true,
       });
@@ -561,9 +561,27 @@ describe('club claims, handovers, events and staff tools (Phase 26E)', () => {
       expect(upcoming.status, JSON.stringify(upcoming.body)).toBe(200);
       expect(upcoming.body.items.map((/** @type {any} */ e) => e.eventId)).toEqual([eventId]);
       expect(upcoming.body.items[0].clubId).toBe(clubId);
-      const detail = await call('GET', `/v1/events/${eventId}`, reader);
+      // v1 always names a host, so a club event is only read and edited through v2.
+      const v1 = await call('GET', `/v1/events/${eventId}`, reader);
+      expect(v1.status).toBe(404);
+      const detail = await call('GET', `/v1/events/${eventId}/v2`, reader);
+      expect(detail.status, JSON.stringify(detail.body)).toBe(200);
       expect(detail.body.host).toBeNull();
       expect(JSON.stringify(detail.body)).not.toContain(head.id);
+      const edit = await ev.input({ title: 'Robot workshop' });
+      const v1Edit = await call('PATCH', `/v1/events/${eventId}`, head, { event: edit });
+      expect(v1Edit.status).toBe(404);
+      const v2Edit = await call('PATCH', `/v1/events/${eventId}/v2`, head, { event: edit });
+      expect(v2Edit.status, JSON.stringify(v2Edit.body)).toBe(200);
+      expect(v2Edit.body).toMatchObject({ eventId, clubId, host: null });
+      if (v2Edit.body.status !== 'live') {
+        const again = await b.call('POST', `/v1/admin/events/${eventId}/decision`, {
+          token: await ev.staffToken(),
+          headers: { 'idempotency-key': randomUUID() },
+          body: { decision: 'approve' },
+        });
+        expect(again.status, JSON.stringify(again.body)).toBe(200);
+      }
       await ev.startIn(eventId, -5);
       await b.infra.admin`UPDATE events.events SET starts_at = now() - interval '5 hours',
         ends_at = now() - interval '3 hours' WHERE id = ${eventId}`;

@@ -1,5 +1,6 @@
 // @ts-check
 import { CURRENT_CLUB_CATEGORIES } from '@vouch/contracts';
+import { CLAIM_NO_LINK } from '../../application/access.js';
 
 const CLUB_CATEGORY_OPTIONS = CURRENT_CLUB_CATEGORIES.map((value) => ({
   value,
@@ -61,7 +62,16 @@ export const clubsPanels = [
         { field: 'club.name', label: 'Club' },
         { field: 'proposed', label: 'New club', kind: 'json' },
         { field: 'roleInClub', label: 'Role' },
-        { field: 'clubLink.url', label: 'Club link' },
+        {
+          field: 'clubLink.url',
+          label: 'Club link',
+          kind: 'link',
+          // A claim's link is never clickable; one without a link shows the placeholder's meaning.
+          plainWhen: [
+            { field: 'clubLink.url', equals: CLAIM_NO_LINK, text: 'Claim — no link' },
+            { field: 'kind', equals: 'claim' },
+          ],
+        },
         { field: 'note', label: 'Note (claims)' },
         { field: 'userId', label: 'Requester', kind: 'user' },
         { field: 'hasProof', label: 'Proof', kind: 'status' },

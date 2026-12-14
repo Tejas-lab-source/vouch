@@ -18,6 +18,8 @@ import {
 
 const DAY_MS = 24 * 3600 * 1000;
 const HOUR_MS = 3600 * 1000;
+/** Shown to staff for a claim that came without a link (Phase 26). */
+export const CLAIM_NO_LINK = 'https://vouch.invalid/claim';
 
 /** AADs bind each sealed value to its request (ADR 0030). */
 export const AAD = Object.freeze({
@@ -468,7 +470,11 @@ export function makeAccess(deps, common) {
           }
         : null,
       roleInClub: r.roleInClub,
-      clubLink: r.clubLink ? (shown(r.clubLink) ?? { url: r.clubLink, host: '' }) : null,
+      // A claim may come without a link; the v1 admin shape always has one (as renewals do).
+      clubLink: shown(r.clubLink ?? CLAIM_NO_LINK) ?? {
+        url: r.clubLink ?? CLAIM_NO_LINK,
+        host: '',
+      },
       note: r.note ?? null,
       hasProof: Boolean(r.proofKey),
       hasCoordinator: Boolean(r.coordinatorEnc),

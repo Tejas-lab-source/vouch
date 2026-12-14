@@ -68,6 +68,13 @@ User endpoints (contracts in `packages/contracts/src/clubs.js`): `GET /v1/club-d
 `POST|DELETE /v1/clubs/{id}/handover`, claims through `POST /v1/club-access/requests`, campus
 through `GET|PUT /v1/me/campus` and `/v1/me/campus/change-requests`.
 
+Club events are read and edited through `GET|PATCH /v1/events/{eventId}/v2`, where `host` is
+`null` for a club event (the page names the club, never the student host). The v1 routes
+`GET|PATCH /v1/events/{eventId}` keep a host on every event, so they return `NOT_FOUND` for a
+club event; `createClubEvent` returns the v2 shape. Staff club requests always carry
+`clubLink`: a claim sent without one shows `https://vouch.invalid/claim`, which the admin panel
+shows as "Claim — no link" (a claim's link is never clickable).
+
 Notifications: claim and handover decisions (both people), and one push per new published
 post to followers with the bell on (never the author), in batches of 500. Pushes name the club
 only.
