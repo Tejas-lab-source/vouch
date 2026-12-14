@@ -1,4 +1,5 @@
 // @ts-check
+import { clubInitials } from '@vouch/domain';
 import {
   useFeedHighlights,
   useFeedV2,
@@ -43,7 +44,7 @@ export const storyTitle = (story) =>
 
 /** @param {{ story: any }} props */
 function StoryFace({ story }) {
-  if (story.club) return <Text weight={700}>{story.club.name.slice(0, 1).toUpperCase()}</Text>;
+  if (story.club) return <Text weight={700}>{clubInitials(story.club.name)}</Text>;
   const emoji = { today: '📅', weekend: '🎉', tea: '☕' }[
     /** @type {'today' | 'weekend' | 'tea'} */ (story.kind)
   ];

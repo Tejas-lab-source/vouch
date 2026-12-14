@@ -600,9 +600,13 @@ const PanelField = z.strictObject({
   field: PanelFieldPath,
   label: z.string().min(1).max(60),
   kind: z
-    .enum(['text', 'timestamp', 'status', 'user', 'image', 'json', 'link'])
+    .enum(['text', 'timestamp', 'status', 'user', 'image', 'json', 'link', 'clubLogo'])
     .default('text')
-    .describe('`link` (Phase 26): an https URL shown as a link that opens in a new tab.'),
+    .describe(
+      '`link` (Phase 26): an https URL shown as a link that opens in a new tab. ' +
+        '`clubLogo` (Phase 26 follow-up): the club logo, or its generated placeholder ' +
+        "(initials on the category colour) from the row's `name` and `category`.",
+    ),
   plainWhen: z
     .array(
       z.strictObject({
@@ -1139,6 +1143,9 @@ const AdminClub = z.strictObject({
     .optional()
     .describe('Phase 26: null for a club with no campus (college-wide).'),
   slug: z.string().max(60).optional(),
+  logo: PhotoUrls.nullable()
+    .optional()
+    .describe('Phase 26 follow-up: null shows the generated placeholder (staff never upload one).'),
   faculty: z
     .strictObject({
       name: z.string().max(80),

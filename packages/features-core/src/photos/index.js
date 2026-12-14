@@ -30,6 +30,8 @@ export function fitWithin(width, height, max = MAX_EDGE) {
  * @property {any} body  What `put` sends (a Blob on web and mobile).
  * @property {'image/jpeg' | 'image/png' | 'image/webp'} contentType
  * @property {number} sizeBytes
+ * @property {number} [width]  Pixels after resizing (Phase 26 follow-up: the club cover check).
+ * @property {number} [height]
  *
  * @typedef {object} PhotoIo  The platform parts of an upload.
  * @property {(file: any) => Promise<PreparedImage>} prepare  Resize to `MAX_EDGE` and re-encode

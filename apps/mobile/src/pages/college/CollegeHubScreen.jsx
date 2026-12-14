@@ -28,6 +28,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { CampusChoices } from '../../features/campus/CampusChoices.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { ClubDirectory } from '../../widgets/club-post/ClubDirectory.jsx';
+import { ClubLogo } from '../../widgets/club-post/PostCard.jsx';
 
 function Loading() {
   return (
@@ -83,8 +84,14 @@ function ClubsList() {
             accessibilityRole="link"
             accessibilityLabel={c.name}
             onPress={() => router.push(`/clubs/${c.clubId}`)}
-            style={{ minHeight: minTouchTarget, justifyContent: 'center' }}
+            style={{
+              minHeight: minTouchTarget,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space[2],
+            }}
           >
+            <ClubLogo club={c} />
             <Text weight={600}>{c.name}</Text>
           </Pressable>
         </Card>

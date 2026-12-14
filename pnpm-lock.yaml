@@ -58,6 +58,9 @@ importers:
       '@vouch/api-client':
         specifier: workspace:*
         version: link:../../packages/api-client
+      '@vouch/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@vouch/features-core':
         specifier: workspace:*
         version: link:../../packages/features-core
@@ -553,6 +556,9 @@ importers:
       '@vouch/api-client':
         specifier: workspace:*
         version: link:../api-client
+      '@vouch/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@vouch/i18n':
         specifier: workspace:*
         version: link:../i18n

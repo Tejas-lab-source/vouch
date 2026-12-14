@@ -18,6 +18,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { CampusPicker } from '../../features/campus/CampusPicker.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
+import { ClubLogo } from '../../widgets/club-post/PostCard.jsx';
 import { EventDetail } from '../../features/events/EventDetail.jsx';
 import { ClubDirectory } from '../../widgets/club-post/ClubDirectory.jsx';
 import { GossipCard } from '../../widgets/gossip/GossipCard.jsx';
@@ -48,7 +49,7 @@ function ClubsList() {
       {clubs.data.map((/** @type {any} */ c) => (
         <li key={c.clubId}>
           <Link className="w-card w-row" to={`/clubs/${c.clubId}`}>
-            {c.logo ? <img src={c.logo.w400} alt="" width={40} height={40} /> : null}
+            <ClubLogo club={c} />
             <span>{c.name}</span>
           </Link>
         </li>

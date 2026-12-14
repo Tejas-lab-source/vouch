@@ -1,4 +1,5 @@
 // @ts-check
+import { clubPlaceholderLogo } from '@vouch/domain';
 import { eventWhen, postShareUrl, useInterest, useMuteClub } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
@@ -19,7 +20,10 @@ import { Image, Linking, Share, View } from 'react-native';
 import { ReportContentSheet } from '../../features/content-report/ReportContentSheet.jsx';
 import { WEB_URL } from '../../shared/config/index.js';
 
-/** The club's logo or its initial. @param {{ club: any }} props */
+/**
+ * The club's logo or, without one, its generated placeholder (Phase 26 follow-up): up to two
+ * initials on its category's night-theme colour. @param {{ club: any }} props
+ */
 export function ClubLogo({ club }) {
   const { colors, radius } = useTheme();
   if (club.logo) {
@@ -32,19 +36,24 @@ export function ClubLogo({ club }) {
       />
     );
   }
+  const placeholder = clubPlaceholderLogo(club);
+  const palette = new Map(Object.entries(colors));
   return (
     <View
       accessibilityElementsHidden
+      testID="club-logo-placeholder"
       style={{
         width: 40,
         height: 40,
         borderRadius: radius.input,
-        backgroundColor: colors.secondary,
+        backgroundColor: palette.get(placeholder.background) ?? colors.secondary,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <Text weight={700}>{club.name.slice(0, 1).toUpperCase()}</Text>
+      <Text weight={700} color={palette.get(placeholder.foreground) ?? colors.onSecondary}>
+        {placeholder.initials}
+      </Text>
     </View>
   );
 }

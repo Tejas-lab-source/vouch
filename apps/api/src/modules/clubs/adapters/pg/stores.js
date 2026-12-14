@@ -196,6 +196,46 @@ export function createClubsStores(tx) {
         await tx`UPDATE clubs.clubs SET logo_upload_id = ${uploadId}, logo_key400 = ${key400},
             logo_key1080 = ${key1080} WHERE id = ${id}`;
       },
+      /**
+       * Phase 26 follow-up: the shown logo or cover (null removes it); a waiting one is cleared.
+       * @param {string} id @param {'logo' | 'cover'} kind
+       * @param {{ uploadId: string, key400: string, key1080: string } | null} image
+       */
+      setImage: async (id, kind, image) => {
+        const [uploadId, key400, key1080] = image
+          ? [image.uploadId, image.key400, image.key1080]
+          : [null, null, null];
+        if (kind === 'logo') {
+          await tx`UPDATE clubs.clubs SET logo_upload_id = ${uploadId}, logo_key400 = ${key400},
+              logo_key1080 = ${key1080}, pending_logo_upload_id = NULL WHERE id = ${id}`;
+        } else {
+          await tx`UPDATE clubs.clubs SET cover_upload_id = ${uploadId}, cover_key400 = ${key400},
+              cover_key1080 = ${key1080}, pending_cover_upload_id = NULL WHERE id = ${id}`;
+        }
+      },
+      /**
+       * Phase 26 follow-up: an image waiting for the photo check (null: none waits).
+       * @param {string} id @param {'logo' | 'cover'} kind @param {string | null} uploadId
+       */
+      setPending: async (id, kind, uploadId) => {
+        if (kind === 'logo') {
+          await tx`UPDATE clubs.clubs SET pending_logo_upload_id = ${uploadId} WHERE id = ${id}`;
+        } else {
+          await tx`UPDATE clubs.clubs SET pending_cover_upload_id = ${uploadId} WHERE id = ${id}`;
+        }
+      },
+      /**
+       * Phase 26 follow-up: the clubs (locked) waiting for this image.
+       * @param {'logo' | 'cover'} kind @param {string} uploadId
+       */
+      waitingFor: async (kind, uploadId) =>
+        /** @type {any[]} */ (
+          kind === 'logo'
+            ? await tx`SELECT * FROM clubs.clubs WHERE pending_logo_upload_id = ${uploadId}
+                ORDER BY id FOR UPDATE`
+            : await tx`SELECT * FROM clubs.clubs WHERE pending_cover_upload_id = ${uploadId}
+                ORDER BY id FOR UPDATE`
+        ),
     },
 
     requests: {
@@ -530,6 +570,32 @@ export function createClubsStores(tx) {
           await tx`DELETE FROM clubs.approved_images WHERE upload_id = ANY(${uploadIds})`;
         }
       },
+      /** Phase 26 follow-up: a club shows or waits for this image, or a request names it. */
+      pageImageInUse: async (/** @type {string} */ uploadId) =>
+        (
+          await tx`SELECT 1 FROM clubs.clubs c
+            WHERE ${uploadId}::uuid IN (c.logo_upload_id, c.cover_upload_id,
+              c.pending_logo_upload_id, c.pending_cover_upload_id)
+            UNION ALL SELECT 1 FROM clubs.access_requests r WHERE r.proposed_logo_upload_id = ${uploadId}
+            LIMIT 1`
+        ).length > 0,
+      /**
+       * Phase 26 follow-up: logos and covers recorded before `before` that no club shows or
+       * waits for and no club request names (replaced, refused or never used).
+       * @param {Date} before @param {number} limit
+       */
+      unusedPageImages: async (before, limit) =>
+        /** @type {any[]} */ (
+          await tx`SELECT i.upload_id, i.purpose, i.status, i.key400, i.key1080
+            FROM clubs.approved_images i
+            WHERE i.purpose IN ('club_logo', 'club_cover') AND i.at < ${before}
+              AND NOT EXISTS (SELECT 1 FROM clubs.clubs c
+                WHERE i.upload_id IN (c.logo_upload_id, c.cover_upload_id,
+                  c.pending_logo_upload_id, c.pending_cover_upload_id))
+              AND NOT EXISTS (SELECT 1 FROM clubs.access_requests r
+                WHERE r.proposed_logo_upload_id = i.upload_id)
+            ORDER BY i.at LIMIT ${limit}`
+        ),
     },
 
     mutes: {

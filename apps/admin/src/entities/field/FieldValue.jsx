@@ -1,15 +1,48 @@
 // @ts-check
+import { clubPlaceholderLogo, tokenCssVar } from '@vouch/domain';
 import { Badge } from '@vouch/ui-web';
+
+/**
+ * Phase 26 follow-up: a club's logo, or its generated placeholder (initials on the category's
+ * night-theme colour) when it has none. Staff never upload a logo; the claimer does.
+ * @param {{ value: unknown, row: any, label: string }} props
+ */
+function ClubLogoValue({ value, row, label }) {
+  const logo = /** @type {{ w400?: unknown } | null | undefined} */ (value);
+  if (logo && typeof logo.w400 === 'string') {
+    return (
+      <img className="a-logo" src={logo.w400} alt={label} width={40} height={40} loading="lazy" />
+    );
+  }
+  const placeholder = clubPlaceholderLogo({
+    name: String(row?.name ?? ''),
+    category: row?.category ?? null,
+  });
+  return (
+    <span
+      className="a-logo a-logo--placeholder"
+      role="img"
+      aria-label={`${label}: ${placeholder.initials}`}
+      style={{
+        background: tokenCssVar(placeholder.background),
+        color: tokenCssVar(placeholder.foreground),
+      }}
+    >
+      {placeholder.initials}
+    </span>
+  );
+}
 
 /**
  * One value in a panel, rendered by the field's `kind`. Text is escaped by React; images are
  * staff-only signed URLs and get a text alternative.
  * `plain` (Phase 26): a panel rule matched this row, so show plain text (or `plainText`), never
- * a link.
- * @param {{ value: unknown, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'link', label: string, plain?: boolean, plainText?: string }} props
+ * a link. `row` (Phase 26 follow-up): the whole row, for kinds built from several fields.
+ * @param {{ value: unknown, kind: 'text' | 'timestamp' | 'status' | 'user' | 'image' | 'json' | 'link' | 'clubLogo', label: string, plain?: boolean, plainText?: string, row?: any }} props
  */
-export function FieldValue({ value, kind, label, plain = false, plainText }) {
+export function FieldValue({ value, kind, label, plain = false, plainText, row }) {
   if (plain && plainText) return <span className="a-muted">{plainText}</span>;
+  if (kind === 'clubLogo') return <ClubLogoValue value={value} row={row} label={label} />;
   if (value === null || value === undefined || value === '')
     return <span className="a-muted">—</span>;
   switch (kind) {

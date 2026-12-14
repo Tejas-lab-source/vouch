@@ -78,7 +78,8 @@
 /**
  * @typedef {object} MediaSettings
  * @property {number} photosMax
- * @property {Partial<Record<'post_image' | 'club_logo' | 'club_proof' | 'event_cover' | 'event_organiser_doc', number>>} [purposeLimits]  Phase 15B; event purposes since the Phase 23 follow-up.
+ * @property {Partial<Record<'post_image' | 'club_logo' | 'club_cover' | 'club_proof' | 'event_cover' | 'event_organiser_doc', number>>} [purposeLimits]  Phase 15B; event purposes since the Phase 23 follow-up, `club_cover` since the Phase 26 follow-up.
+ * @property {Partial<Record<'club_cover', number>>} [purposeMaxBytes]  Phase 26 follow-up: a smaller file cap than `uploadMaxBytes` for these purposes.
  * @property {number} uploadMaxBytes
  * @property {number} uploadUrlTtlSeconds
  * @property {string} cdnBaseUrl
