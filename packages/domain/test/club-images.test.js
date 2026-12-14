@@ -1,5 +1,4 @@
 // @ts-check
-import { contrast, night } from '@vouch/ui-tokens';
 import { describe, expect, it } from 'vitest';
 import {
   CLUB_COVER,
@@ -10,7 +9,6 @@ import {
   tokenCssVar,
 } from '../src/index.js';
 
-const theme = new Map(Object.entries(night));
 const CATEGORIES = [
   'tech',
   'cultural',
@@ -22,6 +20,8 @@ const CATEGORIES = [
   'other',
 ];
 
+// Contrast against the real night tokens is checked in apps/mobile/test/club-logo-colours.test.js
+// (domain must not depend on ui-tokens: the API image ships domain without it).
 describe('club placeholder logo (Phase 26 follow-up)', () => {
   it('takes the first letters of the first two words', () => {
     expect(clubInitials('Robotics Club')).toBe('RC');
@@ -56,18 +56,6 @@ describe('club placeholder logo (Phase 26 follow-up)', () => {
     expect(clubCategoryColours('debate')).toEqual(clubCategoryColours('literary'));
     expect(clubCategoryColours('nope')).toEqual(clubCategoryColours('other'));
     expect(clubCategoryColours(null)).toEqual(clubCategoryColours('other'));
-  });
-
-  it('uses only night theme tokens, each pair readable (4.5:1), never the old red', () => {
-    for (const category of CATEGORIES) {
-      const { background, foreground } = clubCategoryColours(category);
-      const bg = theme.get(background);
-      const fg = theme.get(foreground);
-      expect(bg, background).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(fg, foreground).toMatch(/^#[0-9A-F]{6}$/i);
-      expect(contrast(String(fg), String(bg)), category).toBeGreaterThanOrEqual(4.5);
-      expect(String(bg).toUpperCase()).not.toBe('#D62828');
-    }
   });
 
   it('combines initials and colours, and names the CSS variable', () => {

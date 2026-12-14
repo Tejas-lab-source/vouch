@@ -544,9 +544,6 @@ importers:
       '@vouch/config':
         specifier: workspace:*
         version: link:../config
-      '@vouch/ui-tokens':
-        specifier: workspace:*
-        version: link:../ui-tokens
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)
