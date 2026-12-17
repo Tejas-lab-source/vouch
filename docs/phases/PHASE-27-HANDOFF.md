@@ -20,8 +20,9 @@ not merged.
 
 ## Next step
 
-Stage 2: reproduce `chat/games-decks.integration.test.js` under full load and web e2e
-`radar.spec.js` "Hide me now"; find root causes.
+Stage 3: flags and config cleanup (privacy flag single switch, `club.feed` default false,
+discovery/recs flags in the admin list, `docs/ops/config-inventory.md`, unused env removal + test,
+`docs/ops/flags.md`).
 
 ## Assumptions
 
@@ -31,7 +32,11 @@ Stage 2: reproduce `chat/games-decks.integration.test.js` under full load and we
 - A2 (Stage 1): Phase 26 is shown as "Merged (PRs #48–#51), awaiting owner approval" — merged
   code, no approval line recorded.
 
+- A3 (Stage 2): the chat-games root cause was a data bug (double-encoded `options`); fixing the
+  seed changes what players see in seeded pair/quiz cards (now real options). This is a bug fix,
+  not a feature. The repair migration is data-only plus a check constraint.
+
 ## Notes
 
-- Verify after each chunk: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm boundaries`,
+- Verify after each chunk: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm check:boundaries`,
   `pnpm contracts:check`, affected tests.

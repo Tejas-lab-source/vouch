@@ -65,6 +65,10 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
 
 - **Stage 1:** Phase 24 approval commit cherry-picked; this status table brought in line with
   main; `docs/ops/branch-cleanup.md`.
+- **Stage 2:** flaky tests fixed at the root (`docs/review/flaky-tests-phase-27.md`): the deck
+  seed double-encoded `options` (admin list 500 whenever the five-minute sweep seeded mid-run;
+  repair migration `20261231100000`); a Radar client race let a stale session read overwrite
+  start/stop ("Hide me now" missing; fixed with `cancelQueries`).
 
 ## Phase 25 run (owner, 2026-12-12)
 

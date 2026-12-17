@@ -132,7 +132,9 @@ export function createGameStores(tx) {
         for (let i = 0; i < rows.length; i += 500) {
           const chunk = rows.slice(i, i + 500).map((r) => ({
             ...r,
-            options: r.options ? JSON.stringify(r.options) : null,
+            // A jsonb array, not a JSON string: JSON.stringify here was encoded a second time and
+            // stored a string scalar, which broke the admin list (500) and pair/quiz cards (Phase 27).
+            options: r.options ? tx.json(r.options) : null,
           }));
           inserted += (
             await tx`INSERT INTO chat.game_prompts ${tx(chunk, 'id', 'seedKey', 'game', 'kind', 'intensity', 'deck', 'lang', 'text', 'options')}

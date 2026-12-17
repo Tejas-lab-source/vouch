@@ -223,7 +223,11 @@ export function useRadarSession({ enabled = true } = {}) {
 export function useRadarSessionActions() {
   const { client } = useServices();
   const queryClient = useQueryClient();
-  const set = (/** @type {unknown} */ session) => {
+  // A session read that is still in flight was answered before this start/stop, so it must not
+  // land after it: an "off" that replaced a started session was never polled again ("Start
+  // Radar" shown while Radar was on), and a stale "visible" undid "Hide me now" (Phase 27).
+  const set = async (/** @type {unknown} */ session) => {
+    await queryClient.cancelQueries({ queryKey: radarKeys.session() });
     queryClient.setQueryData(radarKeys.session(), session);
     void queryClient.invalidateQueries({ queryKey: radarKeys.nearby() });
   };
@@ -236,7 +240,7 @@ export function useRadarSessionActions() {
     mutationFn: () => stopRadarSession(client),
     onSuccess: (session) => {
       queryClient.removeQueries({ queryKey: radarKeys.nearby() });
-      set(session);
+      return set(session);
     },
   });
   return { start, stop };
