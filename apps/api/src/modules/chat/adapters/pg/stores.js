@@ -150,6 +150,17 @@ export function createChatStores(tx) {
               JOIN chat.conversations c ON c.id = m.conversation_id
               WHERE c.closed_at < ${olderThan} LIMIT ${limit})`
         ).count,
+      // Phase 27: CHAT_RETENTION_DAYS (off unless set). People under a legal hold keep theirs.
+      purgeOlderThan: async (olderThan, limit) =>
+        (
+          await tx`DELETE FROM chat.messages WHERE (conversation_id, seq) IN (
+              SELECT m.conversation_id, m.seq FROM chat.messages m
+              JOIN chat.conversations c ON c.id = m.conversation_id
+              WHERE m.created_at < ${olderThan}
+                AND NOT EXISTS (SELECT 1 FROM identity.held_users_v h
+                  WHERE h.user_id IN (c.user_low, c.user_high))
+              LIMIT ${limit})`
+        ).count,
     },
     cursors: {
       ensure: async (conversationId, userIds) => {

@@ -52,6 +52,7 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     url: config.DATABASE_URL,
     max: config.DATABASE_POOL_MAX,
     prepare: config.DATABASE_PREPARE,
+    idleInTransactionTimeoutMs: config.DATABASE_IDLE_IN_TX_TIMEOUT_MS,
     extraModules: extraDbModules,
     replicaUrl: config.DATABASE_REPLICA_URL,
   });

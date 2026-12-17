@@ -73,6 +73,10 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   page; `profile.privacy.v1` follows `PROFILE_PRIVACY_ENABLED` like every other flag; `club.feed`
   code default off (staging on); five dead env vars removed with an env-usage test;
   `docs/ops/config-inventory.md`, `docs/ops/flags.md`.
+- **Stage 4:** `idle_in_transaction_session_timeout` (30 s, `DATABASE_IDLE_IN_TX_TIMEOUT_MS`) on
+  every module transaction; pool math for the Render plans (defaults kept); hot-query review with
+  two new expand-only indexes (feed v1/v2 42→0.3 ms and 28→1 ms; games nudge sweep 667→2.7 ms);
+  `CHAT_RETENTION_DAYS` purge, off unless set (`docs/ops/database.md`).
 
 ## Phase 25 run (owner, 2026-12-12)
 

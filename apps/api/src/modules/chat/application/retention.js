@@ -7,9 +7,14 @@ const BATCH = 5000;
 /**
  * Nightly `chat.retentionTick`: deletes messages of conversations closed more than 30 days ago,
  * 5,000 per statement.
- * @param {Pick<import('../ports.js').ChatDeps, 'uow' | 'clock'>} deps
+ *
+ * Phase 27: then, only when `CHAT_RETENTION_DAYS` is set (`settings.retentionDays`), deletes
+ * messages older than that many days in any conversation, skipping conversations where either
+ * person is under a legal hold. Unset (the default) keeps messages of open conversations forever,
+ * as before; the period is the owner's and the lawyer's decision (docs/ops/database.md).
+ * @param {Pick<import('../ports.js').ChatDeps, 'uow' | 'clock'> & { settings?: { retentionDays?: number | null } }} deps
  */
-export function makeChatRetention({ uow, clock }) {
+export function makeChatRetention({ uow, clock, settings }) {
   return async function purgeClosed() {
     const olderThan = new Date(clock.now().getTime() - CLOSED_RETENTION_MS);
     let deleted = 0;
@@ -20,7 +25,16 @@ export function makeChatRetention({ uow, clock }) {
         return stores.messages.purgeClosed(olderThan, BATCH);
       });
       deleted += n;
-      if (n < BATCH) return { deleted };
+      if (n < BATCH) break;
+    }
+    const days = settings?.retentionDays ?? null;
+    if (!days) return { deleted, aged: 0 };
+    const cutoff = new Date(clock.now().getTime() - days * 24 * 3600 * 1000);
+    let aged = 0;
+    for (;;) {
+      const n = await uow.run(({ stores }) => stores.messages.purgeOlderThan(cutoff, BATCH));
+      aged += n;
+      if (n < BATCH) return { deleted, aged };
     }
   };
 }

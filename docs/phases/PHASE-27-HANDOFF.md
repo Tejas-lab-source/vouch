@@ -11,7 +11,7 @@ not merged.
 | 1 Repo & phase hygiene            | Done        | see git log |
 | 2 Flaky tests                     | Done        | d926f5a     |
 | 3 Flags & config cleanup          | Done        | see git log |
-| 4 Database safety                 | Not started |             |
+| 4 Database safety                 | Done        | see git log |
 | 5 Redis safety                    | Not started |             |
 | 6 Multi-instance readiness        | Not started |             |
 | 7 Visibility policy consolidation | Not started |             |
@@ -20,9 +20,9 @@ not merged.
 
 ## Next step
 
-Stage 4: database safety (`idle_in_transaction_session_timeout`, pool math for the Render plans,
-hot-query index review with expand-only migrations, `CHAT_RETENTION_DAYS` purge job off by
-default).
+Stage 5: Redis safety (audit every Redis write for an expiry, add TTLs, a test that flags new
+writes without one in module adapters, `REDIS_QUEUE_URL` / `REDIS_CACHE_URL` / `REDIS_SOCKET_URL`
+defaulting to `REDIS_URL`, documented split).
 
 ## Assumptions
 
@@ -45,6 +45,14 @@ default).
   default and production are off.
 - A6 (Stage 3): `GRIEVANCE_OFFICER_NAME`/`EMAIL` were removed as unused; the officer's details
   live in `NOTICE_PLACEHOLDERS` (packages/i18n). Owner item C1 is unchanged.
+
+- A7 (Stage 4): the migration runner applies all files in one transaction, so the two new
+  indexes use `CREATE INDEX IF NOT EXISTS` (not CONCURRENTLY); docs/ops/database.md gives the
+  CONCURRENTLY statements to pre-create them on a large production table.
+- A8 (Stage 4): `CHAT_RETENTION_DAYS` purges skip conversations where either person is under a
+  legal hold (safer). The existing 30-day purge of closed conversations is unchanged.
+- A9 (Stage 4): Render's exact `max_connections` for basic-1gb is not published in the repo;
+  the pool math assumes about 100 and asks the owner to confirm with `SHOW max_connections`.
 
 ## Notes
 

@@ -75,6 +75,16 @@ export const EnvSchema = z
     DATABASE_REPLICA_URL: postgresUrl.optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
     DATABASE_PREPARE: z.stringbool().default(true).describe('false behind a transaction pooler.'),
+    DATABASE_IDLE_IN_TX_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(1000)
+      .max(600_000)
+      .default(30_000)
+      .describe(
+        'Phase 27: Postgres ends a module transaction that sits idle (no statement running) this ' +
+          'long, releasing its locks and connection. See docs/ops/database.md.',
+      ),
 
     // Redis
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
@@ -553,6 +563,17 @@ export const EnvSchema = z
       .describe('Rule-based scan of sent messages (ADR 0034).'),
 
     // Grievances, takedowns and lawful requests (ADRs 0036–0037)
+    CHAT_RETENTION_DAYS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(3650)
+      .optional()
+      .describe(
+        'Phase 27: when set, the nightly chat retention job also deletes messages older than this ' +
+          'many days in open conversations (people under a legal hold excepted). Unset keeps ' +
+          'them forever. Owner and lawyer decision; see docs/ops/database.md.',
+      ),
     GRIEVANCE_ACK_HOURS: z.coerce.number().int().min(1).max(72).default(24),
     GRIEVANCE_RESOLVE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     LAWFUL_EXPORT_APPROVERS: z.coerce.number().int().min(1).max(5).default(2),

@@ -24,6 +24,12 @@ export const DB_MODULES = Object.freeze([
 ]);
 
 const DEFAULT_STATEMENT_TIMEOUT_MS = 5_000;
+/**
+ * Phase 27: a transaction left open with no statement running (a bug that awaits something slow
+ * between queries, or a crashed handler) is ended by Postgres after this long, so it cannot hold
+ * row locks and a pooled connection forever.
+ */
+const DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT_MS = 30_000;
 
 /**
  * @typedef {object} DatabaseOptions
@@ -31,6 +37,8 @@ const DEFAULT_STATEMENT_TIMEOUT_MS = 5_000;
  * @property {number} [max]
  * @property {boolean} [prepare]  false behind a transaction pooler.
  * @property {number} [statementTimeoutMs]  Applied to every module transaction.
+ * @property {number} [idleInTransactionTimeoutMs]  `idle_in_transaction_session_timeout` for every
+ *   module transaction (SET LOCAL, so it also works behind transaction poolers).
  * @property {readonly string[]} [extraModules]  Additional module roles (tests only).
  * @property {string} [replicaUrl]  A read replica; `read(..., { replica: true })` uses it.
  */
@@ -60,6 +68,7 @@ export function createDatabase({
   max = 10,
   prepare = true,
   statementTimeoutMs = DEFAULT_STATEMENT_TIMEOUT_MS,
+  idleInTransactionTimeoutMs = DEFAULT_IDLE_IN_TRANSACTION_TIMEOUT_MS,
   extraModules = [],
   replicaUrl,
 }) {
@@ -88,6 +97,7 @@ export function createDatabase({
       throw new Error(`unknown database module: ${module}`);
     }
     const timeout = Math.trunc(statementTimeoutMs);
+    const idleTimeout = Math.trunc(idleInTransactionTimeoutMs);
     return [
       readOnly
         ? snapshot
@@ -96,6 +106,7 @@ export function createDatabase({
         : null,
       `SET LOCAL ROLE vouch_${module}`,
       `SET LOCAL statement_timeout = ${timeout}`,
+      `SET LOCAL idle_in_transaction_session_timeout = ${idleTimeout}`,
     ]
       .filter(Boolean)
       .join('; ');
