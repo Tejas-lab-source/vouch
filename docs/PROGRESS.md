@@ -1014,3 +1014,6 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
   moderation path; every club admin can change the logo and cover, pending until the check
   passes; unused images released. Docs: `docs/features/clubs.md` "Logo and cover". Both flags
   stay off in production.
+- Cleanup after PR #49 and PR #50 merged: the five one-time contracts-diff exceptions are removed
+  (`packages/contracts/tooling/exceptions.js` is empty again); the exception mechanism and its
+  tests stay. Decision record: `docs/audits/PHASE_26_AUDIT.md`, "Removed (2026-12-17)".
