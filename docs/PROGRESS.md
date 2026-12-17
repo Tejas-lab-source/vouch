@@ -82,6 +82,11 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   the feed version key sets its TTL atomically; a test fails on new Redis writes without a TTL or
   a `redis-ttl:` reason; optional `REDIS_QUEUE_URL` / `REDIS_CACHE_URL` / `REDIS_SOCKET_URL`
   default to `REDIS_URL` (`docs/ops/redis.md`, ADR 0129).
+- **Stage 6:** multi-instance check found nothing to fix: Redis socket adapter (WebSocket only,
+  no sticky sessions), no per-user in-process state, job schedulers and outbox run once, shared
+  caches in Redis, graceful drain and client backoff already in place. New two-instance test
+  (`all` + `serve` + second `worker`); `docs/ops/scaling-plan.md` with render.yaml steps,
+  triggers and costs (render.yaml unchanged); ADR 0130.
 
 ## Phase 25 run (owner, 2026-12-12)
 

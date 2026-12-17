@@ -13,16 +13,16 @@ not merged.
 | 3 Flags & config cleanup          | Done        | see git log |
 | 4 Database safety                 | Done        | see git log |
 | 5 Redis safety                    | Done        | see git log |
-| 6 Multi-instance readiness        | Not started |             |
+| 6 Multi-instance readiness        | Done        | see git log |
 | 7 Visibility policy consolidation | Not started |             |
 | 8 Tests where thin                | Not started |             |
 | 9 Ops readiness + docs + PR       | Not started |             |
 
 ## Next step
 
-Stage 6: multi-instance readiness (Socket.IO adapter, in-process per-user state, scheduled jobs
-run once, cross-instance cache invalidation; graceful shutdown; client reconnect backoff;
-`docs/ops/scaling-plan.md`; render.yaml plans and counts unchanged).
+Stage 7: visibility policy consolidation (capture current behaviour in a table-driven matrix
+first, then one shared policy used by discovery, radar, search and events; same matrix must pass;
+`docs/privacy/visibility-model.md`; ADR 0131).
 
 ## Assumptions
 
@@ -57,6 +57,9 @@ run once, cross-instance cache invalidation; graceful shutdown; client reconnect
 - A10 (Stage 5): the cache Redis keeps `noeviction`; `allkeys-lru` is not recommended yet
   because OTP, rate-limit and a few permanent work keys live there. The memory gauge reads the
   cache Redis only (follow-up once a split happens).
+
+- A11 (Stage 6): cost figures in the scaling plan are Render list prices as used in
+  docs/infrastructure.md; the user-count triggers are rough estimates, metrics triggers rule.
 
 ## Notes
 
