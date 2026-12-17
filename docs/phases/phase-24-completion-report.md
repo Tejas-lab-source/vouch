@@ -1,6 +1,6 @@
 # Phase 24 — Discovery clusters, college filter split, profile status, new sign-up: completion report
 
-Status: **Approved** by the owner on 2026-12-12 ("Approved: Phase 24 complete"; PR #42 merged). All three flags are off.
+Status: **Awaiting owner approval** (Phase 27 Stage 1). An approval commit (`97bd341`, "Approved: Phase 24 complete"; PR #42 merged) exists and is kept in history; the owner asked to list this phase as awaiting approval until confirmed. All three flags are off.
 
 Plan: `docs/phases/PHASE-24.md`. Decisions: ADRs 0113–0120. Owner decisions D1–D16 were approved in
 the run request. Runbook: `docs/runbooks/discovery-clusters.md`.
