@@ -191,6 +191,20 @@ describe('contract diff', () => {
 });
 
 describe('reviewed diff exceptions (Phase 26, one time)', () => {
+  /** The five Phase 26 entries, kept here as a fixture after their removal from main. */
+  const PHASE_26 = Object.freeze(
+    [
+      'http.getEvent.response.host',
+      'http.createEvent.response.host',
+      'http.updateEvent.response.host',
+      'http.adminListClubRequests.response.items[].clubLink',
+      'http.adminDecideClubRequest.response.clubLink',
+    ].map((path) => ({
+      path,
+      message: 'union replaced by a single schema',
+      reason: 'fixture: docs/audits/PHASE_26_AUDIT.md',
+    })),
+  );
   /**
    * `before` with a top-level response field made nullable, as PR #48 left it on main.
    * @param {any} s @param {string} id @param {string} field
@@ -213,18 +227,11 @@ describe('reviewed diff exceptions (Phase 26, one time)', () => {
     return s;
   };
 
-  it('lists exactly five entries, each an exact path with a reason linking the audit', () => {
-    expect(DIFF_EXCEPTIONS.map((e) => e.path)).toEqual([
-      'http.getEvent.response.host',
-      'http.createEvent.response.host',
-      'http.updateEvent.response.host',
-      'http.adminListClubRequests.response.items[].clubLink',
-      'http.adminDecideClubRequest.response.clubLink',
-    ]);
-    for (const entry of DIFF_EXCEPTIONS) {
-      expect(entry.path).not.toMatch(/[*?]/);
-      expect(entry.reason).toContain('docs/audits/PHASE_26_AUDIT.md');
-    }
+  it('the reviewed list is empty again once the Phase 26 change is on main', () => {
+    expect(DIFF_EXCEPTIONS).toEqual([]);
+    expect(Object.isFrozen(DIFF_EXCEPTIONS)).toBe(true);
+    const s = snapshot();
+    expect(applyDiffExceptions(diffSnapshots(s, s), s, s).unused).toEqual([]);
   });
 
   it('excuses exactly the five narrowings from the main left by PR #48, and nothing else', () => {
@@ -234,6 +241,7 @@ describe('reviewed diff exceptions (Phase 26, one time)', () => {
       diffSnapshots(before, after),
       before,
       after,
+      PHASE_26,
     );
     expect(failing).toEqual([]);
     expect(excused).toHaveLength(5);
@@ -247,7 +255,12 @@ describe('reviewed diff exceptions (Phase 26, one time)', () => {
       before.http.getEventV2.response.properties.host.anyOf[0];
     nullableOn(before, 'getClub', 'name');
     const after = snapshot();
-    const { failing, excused } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    const { failing, excused } = applyDiffExceptions(
+      diffSnapshots(before, after),
+      before,
+      after,
+      PHASE_26,
+    );
     expect(excused).toEqual([]);
     expect(failing.map((c) => c.path)).toContain('http.getClub.response.name');
   });
@@ -256,7 +269,7 @@ describe('reviewed diff exceptions (Phase 26, one time)', () => {
     const after = snapshot();
     delete after.http.getEvent.response.properties.host.properties.badge;
     const before = mainAfterPr48();
-    const { failing } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    const { failing } = applyDiffExceptions(diffSnapshots(before, after), before, after, PHASE_26);
     expect(failing.map((c) => c.path)).toContain('http.getEvent.response.host');
   });
 
@@ -264,14 +277,14 @@ describe('reviewed diff exceptions (Phase 26, one time)', () => {
     const after = snapshot();
     nullableOn(after, 'getEvent', 'host');
     const before = snapshot();
-    const { failing } = applyDiffExceptions(diffSnapshots(before, after), before, after);
+    const { failing } = applyDiffExceptions(diffSnapshots(before, after), before, after, PHASE_26);
     expect(failing.length).toBeGreaterThan(0);
     expect(failing.map((c) => c.path).join('\n')).toContain('http.getEvent.response.host');
   });
 
   it('reports entries nothing matched, so they get removed once on main', () => {
     const s = snapshot();
-    const { failing, unused } = applyDiffExceptions(diffSnapshots(s, s), s, s);
+    const { failing, unused } = applyDiffExceptions(diffSnapshots(s, s), s, s, PHASE_26);
     expect(failing).toEqual([]);
     expect(unused).toHaveLength(5);
   });

@@ -262,6 +262,10 @@ How the exception is bounded (tests in `packages/contracts/test/diff.test.js`):
 - every other narrowing or widening, on any path, still fails; widening an excepted path fails;
 - the check prints entries nothing matched, so they are removed once this is on `main`.
 
+**Removed (2026-12-17).** With PR #49 on `main` the five entries matched nothing (`contracts:diff`
+listed them as unused), so `DIFF_EXCEPTIONS` is empty again. The mechanism and its tests stay;
+the tests use the five entries as a fixture.
+
 ## 6. Questions for the owner (asked before stage 26A)
 
 See the conversation of 2026-12-13; answers are recorded in `docs/PROGRESS.md`.

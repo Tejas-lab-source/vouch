@@ -14,42 +14,13 @@ import { compareSchemas } from './diff.js';
 /** @typedef {{ path: string, message: string }} BreakingChange */
 /** @typedef {BreakingChange & { reason: string }} DiffException */
 
-const PHASE_26_RESTORE_V1 =
-  'Phase 26 restores the v1 shape after PR #48 made it nullable on main; v1 always names a ' +
-  'host (club events use getEventV2/updateEventV2) and an admin club request always carries ' +
-  'a link. Owner-approved one-time exception: docs/audits/PHASE_26_AUDIT.md ' +
-  '("Contracts: v1 restored, one-time diff exception").';
-
-/** @type {readonly DiffException[]} */
-export const DIFF_EXCEPTIONS = Object.freeze([
-  // `host` on the three v1 event endpoints: nullable on main since PR #48, non-null again.
-  {
-    path: 'http.getEvent.response.host',
-    message: 'union replaced by a single schema',
-    reason: PHASE_26_RESTORE_V1,
-  },
-  {
-    path: 'http.createEvent.response.host',
-    message: 'union replaced by a single schema',
-    reason: PHASE_26_RESTORE_V1,
-  },
-  {
-    path: 'http.updateEvent.response.host',
-    message: 'union replaced by a single schema',
-    reason: PHASE_26_RESTORE_V1,
-  },
-  // `clubLink` on the two admin club-request endpoints: never null again.
-  {
-    path: 'http.adminListClubRequests.response.items[].clubLink',
-    message: 'union replaced by a single schema',
-    reason: PHASE_26_RESTORE_V1,
-  },
-  {
-    path: 'http.adminDecideClubRequest.response.clubLink',
-    message: 'union replaced by a single schema',
-    reason: PHASE_26_RESTORE_V1,
-  },
-]);
+/**
+ * Empty: the five Phase 26 entries (v1 `host` and admin `clubLink` no longer nullable) were
+ * removed once that change was on `main` (PR #49, merged 2026-12-14). See
+ * docs/audits/PHASE_26_AUDIT.md ("Contracts: v1 restored, one-time diff exception").
+ * @type {readonly DiffException[]}
+ */
+export const DIFF_EXCEPTIONS = Object.freeze([]);
 
 /**
  * The schema at a diff path such as `http.getEvent.response.host` or
