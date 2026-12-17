@@ -7,7 +7,14 @@ export const LOADED = '*loaded*';
 export const blockedKey = (userId) => `safety:blocked:${userId}`;
 
 /**
- * `BlockCache` on Redis sets (no TTL: Postgres is the source of truth, and a wiped set simply
+ * Phase 27: a loaded set lives 7 days from its last write, so sets of people who stopped using
+ * the app do not stay in Redis forever (the Key Value instance never evicts). An expired set
+ * simply reloads from Postgres, the source of truth.
+ */
+export const BLOCK_CACHE_TTL_SECONDS = 7 * 24 * 3600;
+
+/**
+ * `BlockCache` on Redis sets (Postgres is the source of truth, and a wiped or expired set simply
  * reloads). Loading only adds members, so it can never undo a concurrent block.
  * @param {{ redis: import('ioredis').Redis }} deps
  * @returns {import('../../ports.js').BlockCache}
@@ -15,7 +22,13 @@ export const blockedKey = (userId) => `safety:blocked:${userId}`;
 export function createBlockCache({ redis }) {
   return {
     add: async (a, b) => {
-      await redis.multi().sadd(blockedKey(a), b).sadd(blockedKey(b), a).exec();
+      await redis
+        .multi()
+        .sadd(blockedKey(a), b)
+        .expire(blockedKey(a), BLOCK_CACHE_TTL_SECONDS)
+        .sadd(blockedKey(b), a)
+        .expire(blockedKey(b), BLOCK_CACHE_TTL_SECONDS)
+        .exec();
     },
     forget: async (a, b) => {
       await redis.del(blockedKey(a), blockedKey(b));
@@ -30,7 +43,11 @@ export function createBlockCache({ redis }) {
       }
     },
     load: async (userId, others) => {
-      await redis.sadd(blockedKey(userId), LOADED, ...others);
+      await redis
+        .multi()
+        .sadd(blockedKey(userId), LOADED, ...others)
+        .expire(blockedKey(userId), BLOCK_CACHE_TTL_SECONDS)
+        .exec();
     },
   };
 }

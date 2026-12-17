@@ -12,7 +12,7 @@ not merged.
 | 2 Flaky tests                     | Done        | d926f5a     |
 | 3 Flags & config cleanup          | Done        | see git log |
 | 4 Database safety                 | Done        | see git log |
-| 5 Redis safety                    | Not started |             |
+| 5 Redis safety                    | Done        | see git log |
 | 6 Multi-instance readiness        | Not started |             |
 | 7 Visibility policy consolidation | Not started |             |
 | 8 Tests where thin                | Not started |             |
@@ -20,9 +20,9 @@ not merged.
 
 ## Next step
 
-Stage 5: Redis safety (audit every Redis write for an expiry, add TTLs, a test that flags new
-writes without one in module adapters, `REDIS_QUEUE_URL` / `REDIS_CACHE_URL` / `REDIS_SOCKET_URL`
-defaulting to `REDIS_URL`, documented split).
+Stage 6: multi-instance readiness (Socket.IO adapter, in-process per-user state, scheduled jobs
+run once, cross-instance cache invalidation; graceful shutdown; client reconnect backoff;
+`docs/ops/scaling-plan.md`; render.yaml plans and counts unchanged).
 
 ## Assumptions
 
@@ -53,6 +53,10 @@ defaulting to `REDIS_URL`, documented split).
   legal hold (safer). The existing 30-day purge of closed conversations is unchanged.
 - A9 (Stage 4): Render's exact `max_connections` for basic-1gb is not published in the repo;
   the pool math assumes about 100 and asks the owner to confirm with `SHOW max_connections`.
+
+- A10 (Stage 5): the cache Redis keeps `noeviction`; `allkeys-lru` is not recommended yet
+  because OTP, rate-limit and a few permanent work keys live there. The memory gauge reads the
+  cache Redis only (follow-up once a split happens).
 
 ## Notes
 

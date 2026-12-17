@@ -77,6 +77,11 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   every module transaction; pool math for the Render plans (defaults kept); hot-query review with
   two new expand-only indexes (feed v1/v2 42→0.3 ms and 28→1 ms; games nudge sweep 667→2.7 ms);
   `CHAT_RETENTION_DAYS` purge, off unless set (`docs/ops/database.md`).
+- **Stage 5:** Redis audit (whole API suite scanned for keys without TTL, plus every write read):
+  the block cache (`safety:blocked:*`, 743 keys after one suite run) now expires after 7 days and
+  the feed version key sets its TTL atomically; a test fails on new Redis writes without a TTL or
+  a `redis-ttl:` reason; optional `REDIS_QUEUE_URL` / `REDIS_CACHE_URL` / `REDIS_SOCKET_URL`
+  default to `REDIS_URL` (`docs/ops/redis.md`, ADR 0129).
 
 ## Phase 25 run (owner, 2026-12-12)
 

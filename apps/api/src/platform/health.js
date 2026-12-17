@@ -42,7 +42,7 @@ async function probe(check) {
  * recovers), so polling load balancers do not flood the logs.
  * @param {{
  *   db: import('./db.js').Database,
- *   redis: import('ioredis').Redis,
+ *   redis: { ping: () => Promise<unknown> },
  *   expectedMigrations: readonly string[],
  *   logger: import('pino').Logger,
  * }} deps

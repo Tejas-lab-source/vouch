@@ -88,6 +88,22 @@ export const EnvSchema = z
 
     // Redis
     REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    // Phase 27 (docs/ops/redis.md, ADR 0129): optional separate Redis instances per use. Each
+    // defaults to REDIS_URL, so one instance keeps working exactly as before.
+    REDIS_QUEUE_URL: z
+      .url({ protocol: /^rediss?$/ })
+      .optional()
+      .describe('BullMQ queues and the outbox relay. Needs noeviction. Default REDIS_URL.'),
+    REDIS_CACHE_URL: z
+      .url({ protocol: /^rediss?$/ })
+      .optional()
+      .describe(
+        'Caches, flags, rate limits, idempotency, decks, Radar live state. Default REDIS_URL.',
+      ),
+    REDIS_SOCKET_URL: z
+      .url({ protocol: /^rediss?$/ })
+      .optional()
+      .describe('Socket.IO adapter pub/sub and server-side socket emits. Default REDIS_URL.'),
 
     // Identity and HTTP
     EMAIL_HMAC_SECRET: secret,

@@ -56,7 +56,12 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     extraModules: extraDbModules,
     replicaUrl: config.DATABASE_REPLICA_URL,
   });
-  const redis = createRedis({ url: config.REDIS_URL });
+  const redis = createRedis({
+    url: config.REDIS_URL,
+    queueUrl: config.REDIS_QUEUE_URL,
+    cacheUrl: config.REDIS_CACHE_URL,
+    socketUrl: config.REDIS_SOCKET_URL,
+  });
   const metrics = createMetrics();
   const jobs = createJobs({
     connection: redis.bullmq,
@@ -86,7 +91,7 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     useCase,
     verifier,
     /** Server events to users' rooms, from any role (`emitToUser`). */
-    sockets: createSocketEmitter({ redis: redis.command, logger }),
+    sockets: createSocketEmitter({ redis: redis.socketCommand, logger }),
     /**
      * A unit of work for one module (its role, its stores).
      * @template S
@@ -247,7 +252,8 @@ export async function startRole({
 
   const readiness = createReadiness({
     db: platform.db,
-    redis: platform.redis.command,
+    // Phase 27: every distinct Redis in use (cache, and socket / queue when split).
+    redis: { ping: () => platform.redis.ping() },
     expectedMigrations,
     logger,
   });

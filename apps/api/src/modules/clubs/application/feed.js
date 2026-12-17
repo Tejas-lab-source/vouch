@@ -71,8 +71,8 @@ export function makeFeed(deps, common, posts) {
   async function bump(userId) {
     if (!redis) return;
     try {
-      await redis.incr(versionKey(userId));
-      await redis.expire(versionKey(userId), 86_400);
+      // Phase 27: one MULTI, so a crash between the two can never leave the key without a TTL.
+      await redis.multi().incr(versionKey(userId)).expire(versionKey(userId), 86_400).exec();
     } catch (err) {
       logger.warn({ err }, 'feed cache version not bumped');
     }
