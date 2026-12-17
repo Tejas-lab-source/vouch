@@ -87,6 +87,9 @@ export async function startBackend(env = {}, options = {}) {
       ADMIN_TOTP_KEY,
       ADMIN_ALERT_EMAIL: 'moderation@example.com',
       SHUTDOWN_DRAIN_MS: '2000',
+      // Phase 27: club.feed is off by default in code now (as in production); the suites were
+      // written with it on, so the harness turns it on. A test can still pass 'false'.
+      FEED_ENABLED: 'true',
       ...env,
     }),
   );

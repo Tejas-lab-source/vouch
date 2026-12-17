@@ -9,8 +9,8 @@ not merged.
 | Stage                             | Status      | Commit      |
 | --------------------------------- | ----------- | ----------- |
 | 1 Repo & phase hygiene            | Done        | see git log |
-| 2 Flaky tests                     | Not started |             |
-| 3 Flags & config cleanup          | Not started |             |
+| 2 Flaky tests                     | Done        | d926f5a     |
+| 3 Flags & config cleanup          | Done        | see git log |
 | 4 Database safety                 | Not started |             |
 | 5 Redis safety                    | Not started |             |
 | 6 Multi-instance readiness        | Not started |             |
@@ -20,9 +20,9 @@ not merged.
 
 ## Next step
 
-Stage 3: flags and config cleanup (privacy flag single switch, `club.feed` default false,
-discovery/recs flags in the admin list, `docs/ops/config-inventory.md`, unused env removal + test,
-`docs/ops/flags.md`).
+Stage 4: database safety (`idle_in_transaction_session_timeout`, pool math for the Render plans,
+hot-query index review with expand-only migrations, `CHAT_RETENTION_DAYS` purge job off by
+default).
 
 ## Assumptions
 
@@ -35,6 +35,16 @@ discovery/recs flags in the admin list, `docs/ops/config-inventory.md`, unused e
 - A3 (Stage 2): the chat-games root cause was a data bug (double-encoded `options`); fixing the
   seed changes what players see in seeded pair/quiz cards (now real options). This is a bug fix,
   not a feature. The repair migration is data-only plus a check constraint.
+
+- A4 (Stage 3): the admin Flags page now lists every registered flag, including the four recs
+  flags with code-only defaults (`recs.ranking.v1`, `recs.learning`, `recs.cf`,
+  `recs.experiments`), not only the three named in the request; listing changes nothing until an
+  admin saves a flag.
+- A5 (Stage 3): `.env.example` keeps `FEED_ENABLED=true` for local development, and the API test
+  harness and e2e stack set it on, because the suites were written with the feed on. The code
+  default and production are off.
+- A6 (Stage 3): `GRIEVANCE_OFFICER_NAME`/`EMAIL` were removed as unused; the officer's details
+  live in `NOTICE_PLACEHOLDERS` (packages/i18n). Owner item C1 is unchanged.
 
 ## Notes
 

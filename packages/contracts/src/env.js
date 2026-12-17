@@ -253,10 +253,9 @@ export const EnvSchema = z
       .describe('Larger images are rejected before decoding (decompression bombs).'),
 
     // Third-party providers (development adapters by default)
-    EMAIL_PROVIDER: z.enum(['console', 'resend', 'brevo']).default('console'),
+    EMAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
     EMAIL_FROM: z.email().optional(),
     RESEND_API_KEY: z.string().min(1).optional(),
-    BREVO_API_KEY: z.string().min(1).optional(),
     CAPTCHA_PROVIDER: z.enum(['dev', 'turnstile']).default('dev'),
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     PUSH_PROVIDER: z.enum(['log', 'expo']).default('log'),
@@ -556,18 +555,6 @@ export const EnvSchema = z
     // Grievances, takedowns and lawful requests (ADRs 0036–0037)
     GRIEVANCE_ACK_HOURS: z.coerce.number().int().min(1).max(72).default(24),
     GRIEVANCE_RESOLVE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
-    GRIEVANCE_OFFICER_NAME: z
-      .string()
-      .min(1)
-      .max(100)
-      .default('[Grievance officer name]')
-      .describe('Owner item C1; shown on the grievance page and the notice.'),
-    GRIEVANCE_OFFICER_EMAIL: z
-      .string()
-      .min(1)
-      .max(254)
-      .default('[grievance@vouch.example]')
-      .describe('Owner item C1.'),
     LAWFUL_EXPORT_APPROVERS: z.coerce.number().int().min(1).max(5).default(2),
     LAWFUL_EXPORT_TTL_HOURS: z.coerce.number().int().min(1).max(72).default(24),
     LEGAL_RETENTION_DAYS: z.coerce
@@ -750,13 +737,6 @@ export const EnvSchema = z
       .default('')
       .describe(
         'Comma-separated `label:number` pairs shown on event safety screens. Never hard-coded.',
-      ),
-    EVENTS_ADDRESS_SECRET: z
-      .string()
-      .min(16)
-      .optional()
-      .describe(
-        'Not used: addresses are sealed with the platform PII key. Reserved, never required.',
       ),
     // Phase 21, People Search (ADRs 0087 to 0094). Every number is tunable.
     SEARCH_ENABLED: z
@@ -975,11 +955,12 @@ export const EnvSchema = z
     CLUB_INVITE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
     FEED_ENABLED: z
       .stringbool()
-      .default(true)
+      .default(false)
       .describe(
-        'Owner decision D1: the club feed when no "club.feed" flag is stored. Production sets ' +
-          'false; admins then store the flag with a `users` rule (test accounts by public id), ' +
-          'changed at runtime with no redeploy (docs/runbooks/club-feed.md).',
+        'Owner decision D1: the club feed when no "club.feed" flag is stored. Off by default ' +
+          '(Phase 27, matching production); staging and local .env set true. Admins store the ' +
+          'flag with a `users` rule (test accounts by public id), changed at runtime with no ' +
+          'redeploy (docs/runbooks/club-feed.md).',
       ),
 
     // Phase 16: interaction tracking for recommendations (ADRs 0054–0057)
@@ -1019,7 +1000,6 @@ export const EnvSchema = z
     // Observability
     SENTRY_DSN: z.url().optional(),
     OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
-    METRICS_ENABLED: z.stringbool().default(true),
     METRICS_SCRAPE_TOKEN: secret
       .optional()
       .describe(
@@ -1051,8 +1031,6 @@ export const EnvSchema = z
       fail('RADAR_SESSION_MINUTES', 'must not exceed RADAR_SESSION_MAX_MINUTES');
     if (env.EMAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY)
       fail('RESEND_API_KEY', 'required for resend');
-    if (env.EMAIL_PROVIDER === 'brevo' && !env.BREVO_API_KEY)
-      fail('BREVO_API_KEY', 'required for brevo');
     if (env.EMAIL_PROVIDER !== 'console' && !env.EMAIL_FROM)
       fail('EMAIL_FROM', 'required for real email');
     if (env.CAPTCHA_PROVIDER === 'turnstile' && !env.TURNSTILE_SECRET_KEY) {

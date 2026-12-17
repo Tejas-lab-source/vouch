@@ -69,6 +69,10 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   seed double-encoded `options` (admin list 500 whenever the five-minute sweep seeded mid-run;
   repair migration `20261231100000`); a Radar client race let a stale session read overwrite
   start/stop ("Hide me now" missing; fixed with `cancelQueries`).
+- **Stage 3:** one flag registry (`platform/flag-registry.js`, test-enforced) feeds the admin Flags
+  page; `profile.privacy.v1` follows `PROFILE_PRIVACY_ENABLED` like every other flag; `club.feed`
+  code default off (staging on); five dead env vars removed with an env-usage test;
+  `docs/ops/config-inventory.md`, `docs/ops/flags.md`.
 
 ## Phase 25 run (owner, 2026-12-12)
 

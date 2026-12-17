@@ -6,11 +6,12 @@ below; flag changes take effect within 30 s (the flag cache).
 
 ## Defaults
 
-| Environment       | `FEED_ENABLED` (render.yaml) | With no stored `club.feed` flag |
-| ----------------- | ---------------------------- | ------------------------------- |
-| Development, test | `true` (default)             | On for everyone                 |
-| Staging           | `true`                       | On for everyone                 |
-| Production        | `false`                      | Off for everyone                |
+| Environment       | `FEED_ENABLED` (render.yaml)               | With no stored `club.feed` flag |
+| ----------------- | ------------------------------------------ | ------------------------------- |
+| Code default      | `false` (Phase 27)                         | Off for everyone                |
+| Development, test | `true` (.env.example, test and e2e stacks) | On for everyone                 |
+| Staging           | `true`                                     | On for everyone                 |
+| Production        | `false`                                    | Off for everyone                |
 
 Once a `club.feed` flag is stored, it decides, and `FEED_ENABLED` is ignored.
 

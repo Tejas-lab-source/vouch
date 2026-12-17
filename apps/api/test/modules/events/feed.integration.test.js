@@ -15,7 +15,7 @@ describe('events: feed and discovery (Phase 23)', () => {
   beforeAll(async () => {
     b = await startBackend({
       ...EVENTS_ENV,
-      CLUB_FEED_ENABLED: 'true',
+      FEED_ENABLED: 'true',
       EVENTS_FEED_PER_PAGE: '2',
       FEED_V2_ENABLED: 'true',
     });

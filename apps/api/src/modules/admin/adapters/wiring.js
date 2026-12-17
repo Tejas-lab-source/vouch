@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { importJWK, SignJWT } from 'jose';
 import { createPiiCrypto } from '../../../platform/pii-crypto.js';
+import { flagDefaults } from '../../../platform/flag-registry.js';
 import { makeAdmin } from '../application/admin.js';
 import { createAdminCrypto } from './crypto/node-crypto.js';
 import { createAdminStores } from './pg/stores.js';
@@ -84,22 +85,7 @@ export function buildAdminDeps(ctx) {
       ipAllowlist: config.ADMIN_IP_ALLOWLIST ?? [],
       // Every runtime flag the apps read, with the server default that applies while no flag is
       // stored, so the admin Flags page can show and toggle flags that were never saved.
-      flagDefaults: {
-        'club.feed': config.FEED_ENABLED ?? true,
-        'feed.v2': config.FEED_V2_ENABLED ?? false,
-        'college_hub.v1': config.COLLEGE_HUB_ENABLED ?? false,
-        'clubs.v1': config.CLUBS_ENABLED ?? false,
-        'onboarding.v2': config.ONBOARDING_V2_ENABLED ?? false,
-        'events.v1': config.EVENTS_ENABLED ?? false,
-        'events.trips': config.EVENTS_TRIPS_ENABLED ?? false,
-        'events.private_venues': config.EVENTS_PRIVATE_VENUES_ENABLED ?? false,
-        'search.v1': config.SEARCH_ENABLED ?? false,
-        'search.cross_college': config.SEARCH_CROSS_COLLEGE_ENABLED ?? false,
-        'chat.games.v1': config.CHAT_GAMES_ENABLED ?? false,
-        'chat.games.nudges': config.CHAT_GAMES_NUDGES_ENABLED ?? false,
-        'radar.v1': config.RADAR_ENABLED ?? false,
-        'gossip.v1': config.GOSSIP_ENABLED ?? false,
-      },
+      flagDefaults: flagDefaults(config),
     },
     clock,
     newId: ctx.newId,
