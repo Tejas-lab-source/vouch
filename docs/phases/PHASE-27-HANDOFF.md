@@ -15,14 +15,15 @@ not merged.
 | 5 Redis safety                    | Done        | see git log |
 | 6 Multi-instance readiness        | Done        | see git log |
 | 7 Visibility policy consolidation | Done        | see git log |
-| 8 Tests where thin                | Not started |             |
+| 8 Tests where thin                | Done        | see git log |
 | 9 Ops readiness + docs + PR       | Not started |             |
 
 ## Next step
 
-Stage 8: tests where thin (admin role matrix + audit for high-risk actions; clubs posts/access/
-feed v2 mixing; notifications prefs/quiet hours/fan-out; safety restrictions/appeals; recs-trainer
-data loading + one training step). Stage 9 part done: deploy preflight + docs/runbooks/deploy-secrets.md.
+Stage 9 remainder: Grafana `sync.js` fails clearly without a real contact point (+ email and
+Telegram setup docs), `docs/runbooks/restore-drill.md`, launch checklist update; then the
+completion report, PROGRESS "Report sent", full API suite, PR and CI. Stage 9 part done: deploy
+preflight + docs/runbooks/deploy-secrets.md.
 
 ## Assumptions
 
@@ -65,6 +66,11 @@ data loading + one training step). Stage 9 part done: deploy preflight + docs/ru
   already decide in JS, and equivalence with the SQL is proven by the Postgres matrix. Known
   differences between surfaces (read check and cold deck skip dealbreakers; events use their own
   audience rule) are documented, not changed.
+
+- A13 (Stage 8): clubs already had wide integration coverage (phase15b, phase25, phase26), so
+  Stage 8 adds seeded random invariants for the feed v2 mix rather than more fixtures. Finding
+  F-S8-1 (trailing gossip shown only when it fits on the last page) is recorded, not changed:
+  no behaviour changes in this phase.
 
 ## Notes
 

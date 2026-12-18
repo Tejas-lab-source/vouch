@@ -92,6 +92,14 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   matrix (hash per surface) and a real-Postgres equivalence matrix (24 changed students × 3 viewer
   settings × 4 surfaces); both pass unchanged after the refactor. `docs/privacy/visibility-model.md`,
   ADR 0131.
+- **Stage 8:** tests where thin: admin role matrix (every admin action declares a role;
+  high-risk actions admin-only) plus a real-API test (moderator 403 with nothing audited, admin
+  succeeds and is audited, students never reach admin routes, upheld appeal keeps the ban and
+  cannot be decided twice); safety restriction lifecycle unit test; notifications decision and
+  fan-out unit test (preference, quiet hours, batching, security notices, every device, dead
+  tokens, block cancel, digest batching); feed v2 mixing invariants over 600 seeded random inputs;
+  recs-trainer fixture load + one training step. Finding F-S8-1: a trailing gossip item after the
+  last club item shows only if it fits on that page (unchanged).
 
 ## Phase 25 run (owner, 2026-12-12)
 
