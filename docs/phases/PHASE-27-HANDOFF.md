@@ -16,14 +16,14 @@ not merged.
 | 6 Multi-instance readiness        | Done        | see git log |
 | 7 Visibility policy consolidation | Done        | see git log |
 | 8 Tests where thin                | Done        | see git log |
-| 9 Ops readiness + docs + PR       | Not started |             |
+| 9 Ops readiness + docs + PR       | In progress | see git log |
 
 ## Next step
 
-Stage 9 remainder: Grafana `sync.js` fails clearly without a real contact point (+ email and
-Telegram setup docs), `docs/runbooks/restore-drill.md`, launch checklist update; then the
-completion report, PROGRESS "Report sent", full API suite, PR and CI. Stage 9 part done: deploy
-preflight + docs/runbooks/deploy-secrets.md.
+Stage 9 ops done (deploy preflight, deploy-secrets.md, Grafana contact point check +
+alerts-setup.md, restore-drill.md, launch checklist). Remaining: completion report
+`docs/phases/phase-27-stabilisation-completion-report.md`, PROGRESS "Report sent", full API
+suite, PR "Phase 27: Stabilisation & scaling prep" (not merged), CI green, final message.
 
 ## Assumptions
 
@@ -71,6 +71,11 @@ preflight + docs/runbooks/deploy-secrets.md.
   Stage 8 adds seeded random invariants for the feed v2 mix rather than more fixtures. Finding
   F-S8-1 (trailing gossip shown only when it fits on the last page) is recorded, not changed:
   no behaviour changes in this phase.
+
+- A14 (Stage 9): the Grafana sync treats a contact point as able to deliver when at least one
+  of its integrations is a real email (no `example.*` or `<…>` placeholder) or a Telegram one
+  with a bot token and chat id; other integration types are accepted as-is (safer to allow
+  than to block a working Slack/webhook point).
 
 ## Notes
 

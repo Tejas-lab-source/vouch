@@ -1,8 +1,8 @@
 # Runbook: restore
 
 Beta targets (ARCHITECTURE §12.5): lose at most **24 hours** of data and be back within
-**4 hours**. Run a restore drill every month into a scratch database, and record the time in
-the table at the end.
+**4 hours**. Run a restore drill every month into a scratch database (step by step:
+`restore-drill.md`), and record the result in the table at the end.
 
 ## What is backed up
 

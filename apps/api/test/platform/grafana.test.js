@@ -2,7 +2,11 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { ALERTS, alertRuleGroup, allDashboards } from '../../../../infra/grafana/build.js';
-import { createGrafanaSync } from '../../../../infra/grafana/sync.js';
+import {
+  contactPointProblem,
+  createGrafanaSync,
+  isPlaceholderContactPoint,
+} from '../../../../infra/grafana/sync.js';
 import { createMetrics, createOpsGauges } from '../../src/platform/metrics.js';
 
 const GRAFANA = new URL('../../../../infra/grafana/', import.meta.url);
@@ -242,6 +246,11 @@ describe('Grafana as code (Phase 15)', () => {
         auth: headers.authorization,
       });
       if (String(input).endsWith('/api/folders/vouch')) return new Response('{}', { status: 404 });
+      if (String(input).endsWith('/api/v1/provisioning/contact-points')) {
+        return Response.json([
+          { name: 'Owner', type: 'email', settings: { addresses: 'ops@vouch.test' } },
+        ]);
+      }
       return new Response('{}', { status: 200 });
     };
     const sync = createGrafanaSync({
@@ -260,5 +269,79 @@ describe('Grafana as code (Phase 15)', () => {
     );
     expect(rules?.body.rules[0].data[0].datasourceUid).toBe('prom');
     expect(calls.every((c) => c.auth === 'Bearer glsa_x' && !c.url.includes('glsa_x'))).toBe(true);
+  });
+
+  describe('sync refuses a contact point that cannot deliver (Phase 27)', () => {
+    /** @param {any[]} points */
+    const syncWith = (points, contactPoint = 'Owner') => {
+      /** @type {string[]} */
+      const writes = [];
+      /** @type {typeof fetch} */
+      const fakeFetch = async (input, init = {}) => {
+        if ((init.method ?? 'GET') !== 'GET') writes.push(String(input));
+        if (String(input).endsWith('/contact-points')) return Response.json(points);
+        return new Response('{}', { status: 200 });
+      };
+      const sync = createGrafanaSync({
+        url: 'https://stack.grafana.net',
+        token: 'glsa_x',
+        datasourceUid: 'prom',
+        contactPoint,
+        fetch: fakeFetch,
+      });
+      return { sync, writes };
+    };
+    const defaultEmail = {
+      name: 'grafana-default-email',
+      type: 'email',
+      settings: { addresses: '<example@email.com>' },
+    };
+
+    it('a placeholder name is refused before calling Grafana', async () => {
+      for (const name of ['${CONTACT_POINT}', '<contact point name>', 'changeme', '']) {
+        expect(isPlaceholderContactPoint(name)).toBe(true);
+        const { sync, writes } = syncWith([], name);
+        await expect(sync.syncAll()).rejects.toThrow(/placeholder.*alerts-setup\.md/);
+        expect(writes).toEqual([]);
+      }
+      expect(isPlaceholderContactPoint('Owner email')).toBe(false);
+    });
+
+    it('a missing contact point is named, with the ones that exist, and nothing is uploaded', async () => {
+      const { sync, writes } = syncWith([defaultEmail]);
+      await expect(sync.syncAll()).rejects.toThrow(
+        /"Owner" does not exist in Grafana \(found: grafana-default-email\)/,
+      );
+      await expect(sync.testAlert()).rejects.toThrow(/does not exist/);
+      expect(writes).toEqual([]);
+    });
+
+    it('the default example address or an incomplete Telegram point is refused', async () => {
+      const { sync } = syncWith([{ ...defaultEmail, name: 'Owner' }]);
+      await expect(sync.syncAll()).rejects.toThrow(/placeholder address/);
+      expect(contactPointProblem({ type: 'email', settings: { addresses: '' } })).toMatch(
+        /no addresses/,
+      );
+      expect(contactPointProblem({ type: 'telegram', settings: { chatid: '-100' } })).toMatch(
+        /bot token/,
+      );
+      expect(
+        contactPointProblem({ type: 'telegram', settings: {}, secureFields: { bottoken: true } }),
+      ).toMatch(/chat id/);
+    });
+
+    it('a real email or Telegram contact point passes', async () => {
+      const telegram = {
+        name: 'Owner',
+        type: 'telegram',
+        settings: { chatid: '-1001234', bottoken: '[REDACTED]' },
+      };
+      const { sync, writes } = syncWith([defaultEmail, telegram]);
+      await sync.syncAll();
+      expect(writes.length).toBeGreaterThan(0);
+      expect(
+        contactPointProblem({ type: 'email', settings: { addresses: 'a@vouch.in;b@vouch.in' } }),
+      ).toBeNull();
+    });
   });
 });

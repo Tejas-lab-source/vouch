@@ -100,6 +100,11 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   tokens, block cancel, digest batching); feed v2 mixing invariants over 600 seeded random inputs;
   recs-trainer fixture load + one training step. Finding F-S8-1: a trailing gossip item after the
   last club item shows only if it fits on that page (unchanged).
+- **Stage 9:** the deploy workflow names missing GitHub secrets and variables before deploying
+  (`scripts/deploy-preflight.js`, `docs/runbooks/deploy-secrets.md`, incl. the Render
+  auto-deploy alternative); `infra/grafana/sync.js` stops with a clear message unless the contact
+  point exists and has a real recipient (`docs/runbooks/alerts-setup.md`: email and Telegram);
+  `docs/runbooks/restore-drill.md` with how to log results; launch checklist updated.
 
 ## Phase 25 run (owner, 2026-12-12)
 
