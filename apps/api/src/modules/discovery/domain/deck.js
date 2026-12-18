@@ -33,21 +33,11 @@ export function ageOn(birthDate, today) {
 }
 
 /**
- * Whether two people want each other: each one's gender is in the other's interests, and each
- * one's age is in the other's range.
- *
- * @typedef {{ gender: number, interestedIn: readonly number[], age: number, minAge: number, maxAge: number }} Preferences
+ * Whether two people want each other (gender and age, both directions). Shared visibility policy
+ * since Phase 27 (ADR 0131).
+ * @typedef {import('@vouch/domain/visibility').Preferences} Preferences
  */
-
-/**
- * @param {Preferences} a
- * @param {Preferences} b
- */
-export function mutuallyInterested(a, b) {
-  const wants = (/** @type {Preferences} */ x, /** @type {Preferences} */ y) =>
-    x.interestedIn.includes(y.gender) && y.age >= x.minAge && y.age <= x.maxAge;
-  return wants(a, b) && wants(b, a);
-}
+export { mutuallyInterested } from '@vouch/domain/visibility';
 
 /**
  * A deck's lifetime: 24 h plus or minus 2 h (Phase 17, ADR 0058).

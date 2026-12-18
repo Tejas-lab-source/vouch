@@ -69,7 +69,7 @@ export function createSearchStores(tx) {
       return rowsOf(
         await tx`
           SELECT * FROM (
-            SELECT s.user_id, u.public_id, u.grad_year, s.is_public, d.discoverability,
+            SELECT s.user_id, u.public_id, u.grad_year, s.is_public, d.discoverability, s.college_id,
               (${hasName}::boolean AND (
                 s.name_norm LIKE ${name} || '%'
                 OR (${nameLen}::int >= 4

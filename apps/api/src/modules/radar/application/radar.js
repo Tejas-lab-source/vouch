@@ -1,4 +1,5 @@
 // @ts-check
+import { radarAllows } from '../domain/visibility.js';
 import { radarAnomaly, ServiceError } from '@vouch/contracts';
 import {
   BAND_EDGES_M,
@@ -269,9 +270,8 @@ export function makeRadar(deps) {
 
   // --- Nearby -------------------------------------------------------------------------------
 
-  /** Whether a person with this visibility lets the other see them (ADR 0067). @param {string | null | undefined} visibility @param {boolean} matched */
-  const allows = (visibility, matched) =>
-    visibility === 'all_students' || (visibility === 'matches_only' && matched);
+  /** Whether a person with this visibility lets the other see them (ADR 0067, shared policy). */
+  const allows = radarAllows;
 
   /**
    * Who is around the viewer at their last accepted position: ids and raw bands, nothing else.

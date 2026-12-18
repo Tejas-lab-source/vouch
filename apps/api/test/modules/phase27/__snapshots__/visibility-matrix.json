@@ -1,0 +1,42 @@
+{
+  "deck": {
+    "rows": 32768,
+    "visible": 19,
+    "sha256": "39fd9a4fba36e77230eda92b0cde39497aeb57da634f77867f55197891fbd1f6"
+  },
+  "deck_read": {
+    "rows": 32768,
+    "visible": 152,
+    "sha256": "de930c0ecfd9b64b09ffd7c22b588a0fc458d579e776e6ce94d2d63ee874537b"
+  },
+  "cold_deck": {
+    "rows": 32768,
+    "visible": 38,
+    "sha256": "4c488fc972835e4356f1b956d7bdcd87b22312a2fe3baa1b3a5ea9a8d52e211c"
+  },
+  "eligible": {
+    "rows": 32768,
+    "visible": 18,
+    "sha256": "4808b6bf77851666eb2494c30445c2e3e1d39b14e9809e1868fe8e16d8e5ad4a"
+  },
+  "radar": {
+    "rows": 73728,
+    "visible": 306,
+    "sha256": "dd1a405e7d32c01bc79803fec0691abaaecf9b4d99a9adcd207e19241e3c8c0d"
+  },
+  "search": {
+    "rows": 65536,
+    "visible": 264,
+    "sha256": "0d7cbdaf9fefa11d30e0463440e5ea1b9c5d6c84bd51c5d448c0c82e7c167d7a"
+  },
+  "profile": {
+    "rows": 96,
+    "visible": 54,
+    "sha256": "55f4eb1f55f6f94082b9957400524c66bc7682c01719c547b01136cb2c8a9324"
+  },
+  "event": {
+    "rows": 3072,
+    "visible": 1764,
+    "sha256": "0a6497bdee1e2e401f59a0df2622d44f0c17fcee666b7734491e79c8516f71db"
+  }
+}

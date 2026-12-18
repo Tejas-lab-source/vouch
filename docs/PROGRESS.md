@@ -87,6 +87,11 @@ scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/ma
   caches in Redis, graceful drain and client backoff already in place. New two-instance test
   (`all` + `serve` + second `worker`); `docs/ops/scaling-plan.md` with render.yaml steps,
   triggers and costs (render.yaml unchanged); ADR 0130.
+- **Stage 7:** one visibility policy (`packages/domain/src/visibility.js`) used by discovery,
+  profiles, Radar, Search and events; behaviour captured first in a 273,504-row table-driven
+  matrix (hash per surface) and a real-Postgres equivalence matrix (24 changed students × 3 viewer
+  settings × 4 surfaces); both pass unchanged after the refactor. `docs/privacy/visibility-model.md`,
+  ADR 0131.
 
 ## Phase 25 run (owner, 2026-12-12)
 

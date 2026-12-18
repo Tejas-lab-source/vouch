@@ -14,15 +14,15 @@ not merged.
 | 4 Database safety                 | Done        | see git log |
 | 5 Redis safety                    | Done        | see git log |
 | 6 Multi-instance readiness        | Done        | see git log |
-| 7 Visibility policy consolidation | Not started |             |
+| 7 Visibility policy consolidation | Done        | see git log |
 | 8 Tests where thin                | Not started |             |
 | 9 Ops readiness + docs + PR       | Not started |             |
 
 ## Next step
 
-Stage 7: visibility policy consolidation (capture current behaviour in a table-driven matrix
-first, then one shared policy used by discovery, radar, search and events; same matrix must pass;
-`docs/privacy/visibility-model.md`; ADR 0131).
+Stage 8: tests where thin (admin role matrix + audit for high-risk actions; clubs posts/access/
+feed v2 mixing; notifications prefs/quiet hours/fan-out; safety restrictions/appeals; recs-trainer
+data loading + one training step). Stage 9 part done: deploy preflight + docs/runbooks/deploy-secrets.md.
 
 ## Assumptions
 
@@ -60,6 +60,11 @@ first, then one shared policy used by discovery, radar, search and events; same 
 
 - A11 (Stage 6): cost figures in the scaling plan are Render list prices as used in
   docs/infrastructure.md; the user-count triggers are rough estimates, metrics triggers rule.
+
+- A12 (Stage 7): SQL pre-filters stay (speed); the policy is enforced in JS where the modules
+  already decide in JS, and equivalence with the SQL is proven by the Postgres matrix. Known
+  differences between surfaces (read check and cold deck skip dealbreakers; events use their own
+  audience rule) are documented, not changed.
 
 ## Notes
 
