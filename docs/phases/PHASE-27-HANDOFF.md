@@ -16,14 +16,13 @@ not merged.
 | 6 Multi-instance readiness        | Done        | see git log |
 | 7 Visibility policy consolidation | Done        | see git log |
 | 8 Tests where thin                | Done        | see git log |
-| 9 Ops readiness + docs + PR       | In progress | see git log |
+| 9 Ops readiness + docs + PR       | Done        | see git log |
 
 ## Next step
 
-Stage 9 ops done (deploy preflight, deploy-secrets.md, Grafana contact point check +
-alerts-setup.md, restore-drill.md, launch checklist). Remaining: completion report
-`docs/phases/phase-27-stabilisation-completion-report.md`, PROGRESS "Report sent", full API
-suite, PR "Phase 27: Stabilisation & scaling prep" (not merged), CI green, final message.
+All stages done; completion report written (`phase-27-stabilisation-completion-report.md`),
+PROGRESS "Report sent". Remaining: full API suite result, PR "Phase 27: Stabilisation & scaling
+prep" (not merged), CI green, final message to the owner.
 
 ## Assumptions
 
