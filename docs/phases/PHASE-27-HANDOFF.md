@@ -6,17 +6,17 @@ not merged.
 
 ## Stage status
 
-| Stage                             | Status      | Commit      |
-| --------------------------------- | ----------- | ----------- |
-| 1 Repo & phase hygiene            | Done        | see git log |
-| 2 Flaky tests                     | Done        | d926f5a     |
-| 3 Flags & config cleanup          | Done        | see git log |
-| 4 Database safety                 | Done        | see git log |
-| 5 Redis safety                    | Done        | see git log |
-| 6 Multi-instance readiness        | Done        | see git log |
-| 7 Visibility policy consolidation | Done        | see git log |
-| 8 Tests where thin                | Done        | see git log |
-| 9 Ops readiness + docs + PR       | Done        | see git log |
+| Stage                             | Status | Commit      |
+| --------------------------------- | ------ | ----------- |
+| 1 Repo & phase hygiene            | Done   | see git log |
+| 2 Flaky tests                     | Done   | d926f5a     |
+| 3 Flags & config cleanup          | Done   | see git log |
+| 4 Database safety                 | Done   | see git log |
+| 5 Redis safety                    | Done   | see git log |
+| 6 Multi-instance readiness        | Done   | see git log |
+| 7 Visibility policy consolidation | Done   | see git log |
+| 8 Tests where thin                | Done   | see git log |
+| 9 Ops readiness + docs + PR       | Done   | see git log |
 
 ## Next step
 
