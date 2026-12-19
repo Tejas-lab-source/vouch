@@ -14,7 +14,7 @@ The components are accessible by default:
 - `prefers-reduced-motion` respected
 - light and dark themes, through `data-theme` or the system setting
 
-Import `@vouch/ui-web/fonts.css` (self-hosted Poppins and Inter) and
+Import `@vouch/ui-web/fonts.css` (self-hosted EB Garamond and Inter) and
 `@vouch/ui-web/styles.css` once. `styles.css` is generated (`node scripts/build-css.js`) from
 `@vouch/ui-tokens` plus `src/components.css`, and a test fails when the committed file is
 stale. The web app's `/ui-kit` route shows every component.

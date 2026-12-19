@@ -37,7 +37,7 @@ export const radius = Object.freeze({
 });
 
 /** The two font families (self-hosted; see `fontFiles`). */
-export const fonts = Object.freeze({ heading: 'Poppins', body: 'Inter' });
+export const fonts = Object.freeze({ heading: 'EB Garamond', body: 'Inter' });
 
 /**
  * Type scale: family, size and line height in px, weight. The heading family (EB Garamond) is
@@ -59,17 +59,18 @@ export const type = Object.freeze({
  * `fontWeight`): the names `@expo-google-fonts/*` registers.
  */
 export const nativeFontFamily = Object.freeze({
-  heading: Object.freeze({ 600: 'Poppins_600SemiBold', 700: 'Poppins_700Bold' }),
+  heading: Object.freeze({ 400: 'EBGaramond_400Regular', 600: 'EBGaramond_600SemiBold' }),
   body: Object.freeze({
     400: 'Inter_400Regular',
     500: 'Inter_500Medium',
     600: 'Inter_600SemiBold',
+    700: 'Inter_700Bold',
   }),
 });
 
 /** The font stacks for CSS (system fonts while the web fonts load). */
 export const fontStack = Object.freeze({
-  heading: "'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  heading: "'EB Garamond', Georgia, 'Times New Roman', serif",
   body: "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif",
 });
 

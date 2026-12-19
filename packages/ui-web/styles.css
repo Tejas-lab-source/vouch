@@ -100,7 +100,7 @@
   --shadow-card: 0 1px 2px rgba(29,23,21,0.05), 0 8px 24px rgba(29,23,21,0.07);
   --shadow-button: none;
   --shadow-modal: 0 2px 6px rgba(29,23,21,0.06), 0 20px 48px rgba(29,23,21,0.14);
-  --font-heading: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'EB Garamond', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   --icon-stroke: 1.5;
   --icon-xs: 16px;

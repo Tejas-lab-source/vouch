@@ -2,8 +2,13 @@
 // Every feature's strings at start: the mobile bundle has no first-download budget.
 import '@vouch/i18n/all';
 import { compareVersions } from '@vouch/domain';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
-import { Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
+import { EBGaramond_400Regular, EBGaramond_600SemiBold } from '@expo-google-fonts/eb-garamond';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
 import { AppServicesProvider, useConfig } from '@vouch/features-core';
 import { useFonts } from 'expo-font';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -29,13 +34,14 @@ startMonitoring();
 export function AppRoot({ children }) {
   const [services] = useState(createServices);
   const [restored, setRestored] = useState(false);
-  // The design's fonts, bundled with the app (no network): Poppins for headings, Inter for text.
+  // The design's fonts, bundled with the app (no network): EB Garamond for headings, Inter for text.
   const [fontsLoaded, fontsFailed] = useFonts({
-    Poppins_600SemiBold,
-    Poppins_700Bold,
+    EBGaramond_400Regular,
+    EBGaramond_600SemiBold,
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    Inter_700Bold,
   });
   const fontsReady = fontsLoaded || Boolean(fontsFailed);
   useEffect(() => {

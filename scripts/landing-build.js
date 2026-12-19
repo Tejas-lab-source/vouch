@@ -3,7 +3,7 @@
  * Builds the landing page for one environment (Phase 15; design update): fills in the deployed
  * URLs and the grievance address, refuses to leave a placeholder behind, and takes the brand
  * from @vouch/ui-tokens (colours, the wordmark) so it changes in one place. The fonts
- * (Poppins and Inter, WOFF2) and the illustrations are copied next to the page: no request
+ * (EB Garamond and Inter, WOFF2) and the illustrations are copied next to the page: no request
  * leaves the site.
  *
  *   SITE_URL=https://example.app WEB_URL=https://app.example.app \
@@ -17,11 +17,12 @@ import { cssVariables, wordmark } from '../packages/ui-tokens/src/index.js';
 
 /** The self-hosted font files the page uses (from @fontsource, via @vouch/ui-web). */
 export const FONT_FILES = Object.freeze([
-  'poppins/files/poppins-latin-600-normal.woff2',
-  'poppins/files/poppins-latin-700-normal.woff2',
+  'eb-garamond/files/eb-garamond-latin-400-normal.woff2',
+  'eb-garamond/files/eb-garamond-latin-600-normal.woff2',
   'inter/files/inter-latin-400-normal.woff2',
   'inter/files/inter-latin-500-normal.woff2',
   'inter/files/inter-latin-600-normal.woff2',
+  'inter/files/inter-latin-700-normal.woff2',
 ]);
 
 /** The illustrations (apps/landing/art, WebP): the hero for wide and tall screens and the sections. */
@@ -80,8 +81,9 @@ export function crawlerFiles(siteUrl) {
 function fontFaces() {
   return FONT_FILES.map((file) => {
     const name = file.slice(file.lastIndexOf('/') + 1);
-    const [family, , weight] = name.split('-');
-    const familyName = family === 'poppins' ? 'Poppins' : 'Inter';
+    const garamond = name.startsWith('eb-garamond-');
+    const weight = name.split('-').at(garamond ? 3 : 2);
+    const familyName = garamond ? 'EB Garamond' : 'Inter';
     return `@font-face { font-family: '${familyName}'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(/fonts/${name}) format('woff2'); }`;
   }).join('\n');
 }

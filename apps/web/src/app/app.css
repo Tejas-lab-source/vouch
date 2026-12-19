@@ -1596,7 +1596,7 @@ h2.w-title {
   text-decoration: none;
 }
 .w-club-card__name {
-  font-family: Poppins, var(--font-heading, sans-serif);
+  font-family: var(--font-heading);
   font-weight: 600;
 }
 .w-club-card__tick,
