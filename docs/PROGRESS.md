@@ -103,6 +103,11 @@ Settings, sign-in) and wait for "Continue Phase 28".
   Flat chat bubbles (theirs surfaceMuted, tail corner 4 px, 11 px meta), a plain match moment
   (surfaceRaised, burgundy title, primary + secondary buttons), raised swipe cards with a hairline,
   and the old purple/gold rgba values removed from the composer, game bar and card.
+- 28G Admin (C6, spec section 8): always light (`data-theme="light"`, no setting, now tested). A
+  210 px sidebar grouped by section with 11/600 uppercase labels and a 16 px icon per entry from
+  the admin set; page titles in EB Garamond 22/600; dense tables (13 px text, 44 px rows,
+  surfaceMuted 12/600 headers, hairline dividers, 12 px monospace IDs); 28 px row actions with a
+  44 px hit area, destructive ones on a dangerSoft fill (confirm dialogs keep the danger button).
 
 ## Phase 27 run (owner, 2026-12-17)
 

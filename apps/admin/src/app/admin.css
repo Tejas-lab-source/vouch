@@ -1,6 +1,14 @@
-/* The staff console (design update): the same tokens as the apps, kept simple and dense. */
+/* The staff console (Phase 28, spec section 8): the same tokens, always light, dense. */
 body {
   font-size: 14px;
+}
+/* Page titles in EB Garamond 22/600; everything else Inter. */
+.a-main h1 {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
 }
 .a-page {
   display: grid;
@@ -24,7 +32,7 @@ body {
 }
 .a-shell {
   display: grid;
-  grid-template-columns: 15rem 1fr;
+  grid-template-columns: 210px 1fr;
   grid-template-rows: auto 1fr;
   min-height: 100vh;
 }
@@ -55,10 +63,28 @@ body {
   border-right: 1px solid var(--color-border-subtle);
   background: var(--color-surface);
 }
+.a-nav__group {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--space-3);
+}
+.a-nav__label {
+  margin: var(--space-2) var(--space-3) var(--space-1);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-subtle);
+}
 .a-nav .v-list-item {
   min-height: var(--touch-target);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.a-nav .v-list-item__leading {
+  color: var(--color-text-muted);
 }
 .a-main {
   min-width: 0;
@@ -86,28 +112,49 @@ body {
   border-radius: var(--radius-sm);
   background: var(--color-surface);
 }
+.a-table {
+  font-size: 13px;
+}
 .a-table th {
   background: var(--color-surface-muted);
-  font-size: var(--type-caption-size);
+  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--color-text);
+  color: var(--color-text-muted);
 }
 .a-table th,
 .a-table td {
+  height: 44px;
   text-align: left;
-  vertical-align: top;
-  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+  padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle);
+}
+.a-table code {
+  font-size: 12px;
 }
 .a-table tr:last-child td {
   border-bottom: 0;
 }
+/* Small (28 high) row actions; Ban-like ones are a soft danger fill. A 44 px hit area stays
+   around each through its padding box. */
 .a-table .v-button {
-  min-height: 36px;
-  padding: 0 var(--space-3);
+  position: relative;
+  min-height: 28px;
+  padding: 0 var(--space-2);
   font-size: 13px;
+}
+.a-table .v-button::after {
+  content: '';
+  position: absolute;
+  inset: -8px -2px;
+}
+.a-table .v-button--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
+}
+.a-table .v-button--danger:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+  box-shadow: inset 0 0 0 1px var(--color-danger);
 }
 .a-actions {
   display: flex;
