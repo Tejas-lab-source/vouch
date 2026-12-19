@@ -10,7 +10,7 @@ import {
   Lock,
   Palette,
   ShieldCheck,
-  UserRound,
+  CircleUserRound,
 } from '@vouch/ui-web';
 import { Link } from 'react-router';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
@@ -96,7 +96,7 @@ export function SettingsPage() {
       <Slot name="settings.rows" render={(item) => <item.component />} />
       <Card as="section" aria-labelledby="s-account">
         <h2 id="s-account" className="w-subtitle w-subtitle--icon">
-          <Icon icon={UserRound} />
+          <Icon icon={CircleUserRound} />
           {t('settings.account.title')}
         </h2>
         <AccountActions />

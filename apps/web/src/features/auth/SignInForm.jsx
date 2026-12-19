@@ -335,7 +335,7 @@ export function SignInForm() {
 function StepIcon({ icon }) {
   return (
     <span className="w-step-icon" aria-hidden="true">
-      <Icon icon={icon} size={26} />
+      <Icon icon={icon} size={24} />
     </span>
   );
 }

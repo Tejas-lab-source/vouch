@@ -80,6 +80,11 @@ Settings, sign-in) and wait for "Continue Phase 28".
 - 28C Theme switching: web `public/theme-init.js` sets `data-theme` before first paint (CSP allows
   same-site scripts only); admin is always light; mobile `useTheme()` follows the device plus the
   saved choice (AsyncStorage); Settings → Appearance (System / Light / Dark) on web and mobile.
+- 28D Icons: `iconNames` in ui-tokens (one Lucide icon per meaning from ICONS.md, plus
+  `appearance: Palette`); each kit exports an `icons` map; 1.5 px absolute stroke, sizes 16/20/24/28;
+  tabs, back, more, verified, send and chats use the spec icons; emoji removed from titles, headers,
+  buttons, badges and the locked-photos line (en + hi) and replaced with icons (C1). Reaction emoji
+  and the short double-tap burst symbols stay (feedback, not chrome).
 
 ## Phase 27 run (owner, 2026-12-17)
 

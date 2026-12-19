@@ -1,7 +1,7 @@
 // @ts-check
 import { t } from '@vouch/i18n';
 import { icon as iconToken, wordmark } from '@vouch/ui-tokens';
-import { CircleAlert, CircleCheck, Clock, ShieldCheck, X as XIcon, XCircle } from 'lucide-react';
+import { BadgeCheck, CircleCheck, CircleX, Clock, X as XIcon } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 
 /** @param {...(string | false | null | undefined)} names */
@@ -208,7 +208,7 @@ export function Toast({ message, tone = 'info', onDismiss }) {
     <div className={cx('v-toast', `v-toast--${tone}`)} role={tone === 'error' ? 'alert' : 'status'}>
       {tone === 'info' ? null : (
         <span className="v-toast__icon">
-          <Icon icon={tone === 'error' ? CircleAlert : CircleCheck} size={22} />
+          <Icon icon={tone === 'error' ? CircleX : CircleCheck} size={iconToken.sizes.sm} />
         </span>
       )}
       <span className="v-toast__message">{message}</span>
@@ -284,10 +284,10 @@ export function Badge({ children, tone = 'neutral', label }) {
 
 /** @type {Map<string, import('react').ComponentType<any>>} */
 const STATUS_ICONS = new Map([
-  ['verified', ShieldCheck],
-  ['approved', CircleCheck],
+  ['verified', BadgeCheck],
+  ['approved', BadgeCheck],
   ['pending', Clock],
-  ['rejected', XCircle],
+  ['rejected', CircleX],
 ]);
 
 /**
@@ -313,7 +313,8 @@ export function Chip({ children }) {
 }
 
 /**
- * A Lucide icon at the design stroke (1.8), hidden from screen readers unless it has a label.
+ * A Lucide icon: 1.5 px absolute stroke, sizes 16 / 20 / 24 / 28 (`icon.sizes`), `currentColor`;
+ * hidden from screen readers unless it has a label.
  * @param {{ icon: import('react').ComponentType<any>, size?: number, label?: string, className?: string }} props
  */
 export function Icon({ icon: Glyph, size = iconToken.sizes.sm, label, className }) {
@@ -353,7 +354,7 @@ export function IconButton({
       title={label}
       {...rest}
     >
-      <Icon icon={icon} size={size === 'lg' ? 30 : 22} />
+      <Icon icon={icon} size={size === 'lg' ? iconToken.sizes.lg : iconToken.sizes.md} />
     </button>
   );
 }

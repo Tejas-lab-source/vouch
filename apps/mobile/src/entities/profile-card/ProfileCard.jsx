@@ -1,7 +1,16 @@
 // @ts-check
 import { collegeChip, lockTeaser, useCardSignals, verificationKey } from '@vouch/features-core';
 import { enumLabel, t, whyTexts } from '@vouch/i18n';
-import { Button, Chip, GraduationCap, StatusBadge, Text, useTheme } from '@vouch/ui-native';
+import {
+  Button,
+  Chip,
+  GraduationCap,
+  Icon,
+  Lock,
+  StatusBadge,
+  Text,
+  useTheme,
+} from '@vouch/ui-native';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -103,9 +112,12 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
           {badges}
         </View>
         {teaser ? (
-          <Text accessibilityRole="text" variant="caption" muted>
-            {t(teaser.key, { count: teaser.count })}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon icon={Lock} size={16} />
+            <Text accessibilityRole="text" variant="caption" muted>
+              {t(teaser.key, { count: teaser.count })}
+            </Text>
+          </View>
         ) : null}
         {card.bio && !open ? <Text numberOfLines={2}>{card.bio}</Text> : null}
         {!open && card.lookingFor ? (

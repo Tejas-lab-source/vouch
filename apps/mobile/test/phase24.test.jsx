@@ -58,6 +58,8 @@ vi.mock('@vouch/ui-native', async () => {
     Chip: text,
     StatusBadge: text,
     GraduationCap: () => null,
+    Icon: () => null,
+    icons: new Proxy({}, { get: () => () => null }),
     Skeleton: () => React.createElement('i', null, 'skeleton'),
     Card: text,
     Sheet: (/** @type {any} */ { open, children }) =>

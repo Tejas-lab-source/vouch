@@ -15,6 +15,8 @@ import {
 import { t, tx } from '@vouch/i18n';
 import {
   EmptyState,
+  Icon,
+  icons,
   Illustration,
   InfiniteScrollSentinel,
   NewPostsPill,
@@ -61,14 +63,21 @@ function writeSeen(seen) {
   }
 }
 
-/** The story ring's picture: a club logo, or an emoji for the built-in stories. @param {{ story: any }} props */
+/** The story ring's picture: a club logo, or an icon for the built-in stories. @param {{ story: any }} props */
 function StoryFace({ story }) {
   if (story.club?.logo) return <img src={story.club.logo.w400} alt="" />;
   if (story.club) return <span aria-hidden="true">{clubInitials(story.club.name)}</span>;
-  const emoji = { today: '📅', weekend: '🎉', tea: '☕' }[
-    /** @type {'today' | 'weekend' | 'tea'} */ (story.kind)
-  ];
-  return <span aria-hidden="true">{emoji ?? '✨'}</span>;
+  const glyph =
+    story.kind === 'today' || story.kind === 'weekend'
+      ? icons.events
+      : story.kind === 'tea'
+        ? icons.gossip
+        : icons.prompts;
+  return (
+    <span aria-hidden="true">
+      <Icon icon={glyph} size={24} />
+    </span>
+  );
 }
 
 /** @param {any} story */

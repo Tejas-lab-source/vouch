@@ -19,6 +19,7 @@ import {
   StatusBadge,
   Text,
   Toast,
+  icons,
   useTheme,
 } from '@vouch/ui-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -251,7 +252,8 @@ function RequestForm({ guidelinesVersion }) {
             />
             <Button
               variant="secondary"
-              title={logo ? '✓ ' + t('clubAccess.form.logo') : t('clubAccess.form.logo')}
+              title={t('clubAccess.form.logo')}
+              icon={logo ? icons.confirm : undefined}
               onPress={() => void pickImage().then(setLogo)}
             />
           </>
@@ -285,7 +287,8 @@ function RequestForm({ guidelinesVersion }) {
         />
         <Button
           variant="secondary"
-          title={proof ? '✓ ' + t('clubAccess.form.proof') : t('clubAccess.form.proof')}
+          title={t('clubAccess.form.proof')}
+          icon={proof ? icons.confirm : undefined}
           onPress={() => void pickImage().then(setProof)}
         />
         <Text variant="caption" muted>

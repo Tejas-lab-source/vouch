@@ -1,6 +1,6 @@
 // @ts-check
 import { t } from '@vouch/i18n';
-import { IconButton, Send, useTheme } from '@vouch/ui-native';
+import { IconButton, SendHorizontal, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
@@ -48,7 +48,7 @@ export function Composer({ onSend }) {
         }}
       />
       <IconButton
-        icon={Send}
+        icon={SendHorizontal}
         label={t('chat.send')}
         variant="primary"
         disabled={!text.trim()}

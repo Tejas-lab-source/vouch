@@ -5,7 +5,7 @@
  * (`@vouch/i18n/gossip`), so they stay out of the first web download.
  */
 export const enGossip = Object.freeze({
-  'gossip.title': '{name} ☕',
+  'gossip.title': '{name}',
   'gossip.intro': 'Short anonymous posts from verified students at your college.',
   'gossip.empty.title': 'Nothing here yet',
   'gossip.empty.body': 'Be the first to share something. Keep it kind, and keep names out of it.',
@@ -91,7 +91,7 @@ export const enGossip = Object.freeze({
   'gossip.report.other': 'Something else',
   'gossip.report.thanks': 'Thanks. We will look at it.',
   'gossip.report.cancel': 'Cancel',
-  'gossip.feed.label': '☕ Gossip',
+  'gossip.feed.label': 'Gossip',
   'gossip.feed.open': 'Open {name}',
   'gossip.settings.title': 'Gossip',
   'gossip.settings.hideFeed': 'Hide Gossip in my feed',

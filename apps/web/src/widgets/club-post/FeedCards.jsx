@@ -27,9 +27,10 @@ import {
   Heart,
   Icon,
   Modal,
-  MoreHorizontal,
+  EllipsisVertical,
   Share2,
   Toast,
+  icons,
   useDoubleTap,
 } from '@vouch/ui-web';
 import { useCallback, useState } from 'react';
@@ -245,7 +246,7 @@ export function FeedPostCard({ post, type, pending }) {
           aria-label={t('feed.more.actions')}
           onClick={() => setMenu(true)}
         >
-          <Icon icon={MoreHorizontal} size={22} />
+          <Icon icon={EllipsisVertical} size={24} />
         </button>
       </header>
 
@@ -379,7 +380,7 @@ export function FeedPostCard({ post, type, pending }) {
                 setReport('post');
               }}
             >
-              <Icon icon={Flag} size={18} /> {t('feed.reportPost')}
+              <Icon icon={Flag} size={20} /> {t('feed.reportPost')}
             </button>
           </li>
           {club.official ? null : (
@@ -391,7 +392,7 @@ export function FeedPostCard({ post, type, pending }) {
                   setReport('club');
                 }}
               >
-                <Icon icon={Flag} size={18} /> {t('feed.reportClub')}
+                <Icon icon={Flag} size={20} /> {t('feed.reportClub')}
               </button>
             </li>
           )}
@@ -482,7 +483,7 @@ export function FeedEventCard({ event, onOpen }) {
 }
 
 /**
- * Gossip in the feed: "☕ Campus Tea", the nickname as a chip, the text on a tinted card, the
+ * Gossip in the feed: "Campus Tea", the nickname as a chip, the text on a tinted card, the
  * reactions. No author, ever. Double-tap gives ☕ (the bar does the same).
  * @param {{ post: any, pending: boolean }} props
  */
@@ -510,7 +511,7 @@ export function FeedGossipCard({ post, pending }) {
     <article className="w-f2-card w-f2-card--gossip" aria-labelledby={titleId}>
       <header className="w-f2-head">
         <span className="w-club__logo w-club__logo--initial" aria-hidden="true">
-          ☕
+          <Icon icon={icons.gossip} />
         </span>
         <div className="w-f2-head__text">
           <p id={titleId} className="w-f2-head__name">

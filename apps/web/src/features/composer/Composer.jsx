@@ -1,7 +1,7 @@
 // @ts-check
 import { Slot } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { IconButton, Send } from '@vouch/ui-web';
+import { IconButton, SendHorizontal } from '@vouch/ui-web';
 import { useId, useState } from 'react';
 
 const MAX = 2000;
@@ -52,7 +52,7 @@ export function Composer({ onSend, disabled = false, conversationId }) {
       />
       <IconButton
         type="submit"
-        icon={Send}
+        icon={SendHorizontal}
         label={t('chat.send')}
         variant="primary"
         disabled={disabled || !text.trim()}

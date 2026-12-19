@@ -15,6 +15,7 @@ import {
   Button,
   EmptyState,
   FeedTabs,
+  Icon,
   IconButton,
   NewPostsPill,
   Sheet,
@@ -22,6 +23,7 @@ import {
   StoriesRow,
   StoryRing,
   Text,
+  icons,
   useTheme,
   X,
 } from '@vouch/ui-native';
@@ -45,10 +47,13 @@ export const storyTitle = (story) =>
 /** @param {{ story: any }} props */
 function StoryFace({ story }) {
   if (story.club) return <Text weight={700}>{clubInitials(story.club.name)}</Text>;
-  const emoji = { today: '📅', weekend: '🎉', tea: '☕' }[
-    /** @type {'today' | 'weekend' | 'tea'} */ (story.kind)
-  ];
-  return <Text>{emoji ?? '✨'}</Text>;
+  const glyph =
+    story.kind === 'today' || story.kind === 'weekend'
+      ? icons.events
+      : story.kind === 'tea'
+        ? icons.gossip
+        : icons.prompts;
+  return <Icon icon={glyph} size={24} />;
 }
 
 /**

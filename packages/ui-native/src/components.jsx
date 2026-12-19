@@ -1,14 +1,7 @@
 // @ts-check
 import { t } from '@vouch/i18n';
 import { wordmark } from '@vouch/ui-tokens';
-import {
-  CircleAlert,
-  CircleCheck,
-  Clock,
-  ShieldCheck,
-  X as XIcon,
-  XCircle,
-} from 'lucide-react-native';
+import { BadgeCheck, CircleCheck, CircleX, Clock, X as XIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -50,7 +43,8 @@ export function Text({ variant = 'body', color, muted = false, weight, style, ..
 }
 
 /**
- * A Lucide icon at the design stroke (1.8), hidden from screen readers.
+ * A Lucide icon: 1.5 px absolute stroke, sizes 16 / 20 / 24 / 28 (`icon.sizes`), default colour
+ * `textMuted`; hidden from screen readers.
  * @param {{ icon: import('react').ComponentType<any>, size?: number, color?: string }} props
  */
 export function Icon({ icon: Glyph, size, color }) {
@@ -59,8 +53,9 @@ export function Icon({ icon: Glyph, size, color }) {
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Glyph
         size={size ?? icon.sizes.sm}
-        color={color ?? colors.text}
+        color={color ?? colors.textMuted}
         strokeWidth={icon.strokeWidth}
+        absoluteStrokeWidth={icon.absolute}
       />
     </View>
   );
@@ -179,7 +174,8 @@ export function Button({
  */
 export function IconButton({ icon, label, onPress, variant = 'ghost', size = 'md', disabled }) {
   const { colors, shadow } = useTheme();
-  const box = size === 'lg' ? 68 : variant === 'ghost' ? 44 : 56;
+  // Like / Pass 64; other round buttons 48; ghost icon buttons 44 (the touch target).
+  const box = size === 'lg' ? 64 : variant === 'ghost' ? 44 : 48;
   const fg = variant === 'primary' ? colors.onPrimary : colors.text;
   return (
     <Pressable
@@ -212,7 +208,7 @@ export function IconButton({ icon, label, onPress, variant = 'ghost', size = 'md
         ...(variant === 'primary' ? shadow.button : {}),
       })}
     >
-      <Icon icon={icon} size={size === 'lg' ? 30 : 24} color={fg} />
+      <Icon icon={icon} size={size === 'lg' ? 28 : 24} color={fg} />
     </Pressable>
   );
 }
@@ -441,7 +437,7 @@ export function Sheet({ open, onClose, title, children }) {
 /** @param {{ message: string, tone?: 'info' | 'success' | 'error', onDismiss?: () => void }} props */
 export function Toast({ message, tone = 'info', onDismiss }) {
   const { colors, radius: r, space: sp, shadow } = useTheme();
-  const glyph = tone === 'error' ? CircleAlert : tone === 'success' ? CircleCheck : null;
+  const glyph = tone === 'error' ? CircleX : tone === 'success' ? CircleCheck : null;
   return (
     <View
       accessibilityRole={tone === 'error' ? 'alert' : 'text'}
@@ -576,10 +572,10 @@ export function Badge({ children, tone = 'neutral', label }) {
 
 /** @type {Map<string, import('react').ComponentType<any>>} */
 const STATUS_ICONS = new Map([
-  ['verified', ShieldCheck],
-  ['approved', CircleCheck],
+  ['verified', BadgeCheck],
+  ['approved', BadgeCheck],
   ['pending', Clock],
-  ['rejected', XCircle],
+  ['rejected', CircleX],
 ]);
 
 /**
@@ -610,7 +606,7 @@ export function StatusBadge({ status, children }) {
         backgroundColor: bg,
       }}
     >
-      <Icon icon={/** @type {any} */ (STATUS_ICONS.get(status))} size={14} color={fg} />
+      <Icon icon={/** @type {any} */ (STATUS_ICONS.get(status))} size={16} color={fg} />
       <RNText style={{ ...font('caption', 600), color: fg }}>{children}</RNText>
     </View>
   );
@@ -634,7 +630,7 @@ export function Chip({ children, icon }) {
         backgroundColor: colors.glass,
       }}
     >
-      {icon ? <Icon icon={icon} size={14} color={colors.text} /> : null}
+      {icon ? <Icon icon={icon} size={16} color={colors.text} /> : null}
       <RNText style={{ ...font('caption', 600), color: colors.text }}>{children}</RNText>
     </View>
   );

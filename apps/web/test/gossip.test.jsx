@@ -42,7 +42,7 @@ describe('Gossip (Phase 19)', () => {
 
   it('the feed version carries the distinct label', () => {
     wrap(<GossipCard post={post} compact />);
-    expect(screen.getByText('☕ Gossip')).toBeTruthy();
+    expect(screen.getByText('Gossip')).toBeTruthy();
   });
 
   it('your own post has no Report button', () => {

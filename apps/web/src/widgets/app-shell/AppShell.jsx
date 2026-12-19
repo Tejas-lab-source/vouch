@@ -1,22 +1,7 @@
 // @ts-check
 import { useGossipName, useServices, useSession, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import {
-  CalendarDays,
-  Heart,
-  Icon,
-  LogOut,
-  MessageCircle,
-  MessagesSquare,
-  Newspaper,
-  Radar,
-  Search,
-  Settings,
-  Toast,
-  UserRound,
-  Users,
-  Wordmark,
-} from '@vouch/ui-web';
+import { Icon, icons, LogOut, Settings, Toast, Wordmark } from '@vouch/ui-web';
 import { useSyncExternalStore } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { CampusGate } from '../../features/campus/CampusGate.jsx';
@@ -25,17 +10,17 @@ import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx
 import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 
-/** Tab icons by tab id (the tabs themselves come from the `home.tabs` slot). */
+/** Tab icons by tab id, by meaning (ICONS.md): Discover is the compass, the heart is only Like. */
 export const TAB_ICONS = new Map([
-  ['discover', Heart],
-  ['feed', Newspaper],
-  ['search', Search],
-  ['radar', Radar],
-  ['gossip', MessagesSquare],
-  ['events', CalendarDays],
-  ['matches', Users],
-  ['chats', MessageCircle],
-  ['profile', UserRound],
+  ['discover', icons.discover],
+  ['feed', icons.feed],
+  ['search', icons.search],
+  ['radar', icons.radar],
+  ['gossip', icons.gossip],
+  ['events', icons.events],
+  ['matches', icons.matches],
+  ['chats', icons.chats],
+  ['profile', icons.profile],
 ]);
 
 /**

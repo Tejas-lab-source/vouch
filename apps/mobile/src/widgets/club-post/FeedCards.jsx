@@ -26,7 +26,7 @@ import {
   GradientTextCard,
   Heart,
   Icon,
-  MoreHorizontal,
+  EllipsisVertical,
   Share2,
   Sheet,
   Text,
@@ -243,7 +243,7 @@ export function FeedPostCard({ post, type, pending }) {
           onNotice={setNotice}
         />
         <Action
-          icon={MoreHorizontal}
+          icon={EllipsisVertical}
           label={t('feed.more.actions')}
           onPress={() => setMenu(true)}
         />

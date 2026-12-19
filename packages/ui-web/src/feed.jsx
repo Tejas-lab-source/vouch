@@ -329,7 +329,7 @@ export function Carousel({ images, label, onDoubleTap }) {
             disabled={index === 0}
             onClick={() => go(index - 1)}
           >
-            <Icon icon={ChevronLeft} size={18} />
+            <Icon icon={ChevronLeft} size={20} />
           </button>
           <button
             type="button"
@@ -338,7 +338,7 @@ export function Carousel({ images, label, onDoubleTap }) {
             disabled={index === images.length - 1}
             onClick={() => go(index + 1)}
           >
-            <Icon icon={ChevronRight} size={18} />
+            <Icon icon={ChevronRight} size={20} />
           </button>
           <ol className="v-carousel__dots" aria-hidden="true">
             {images.map((image, i) => (

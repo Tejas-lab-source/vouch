@@ -11,7 +11,7 @@ import {
   Palette,
   ShieldCheck,
   Text,
-  UserRound,
+  CircleUserRound,
   useTheme,
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
@@ -117,7 +117,7 @@ export function SettingsScreen() {
       </Card>
       <Slot name="settings.rows" render={(item) => <item.component />} />
       <Card>
-        <Heading icon={UserRound} text={t('settings.account.title')} />
+        <Heading icon={CircleUserRound} text={t('settings.account.title')} />
         <AccountActions />
       </Card>
     </ScrollView>

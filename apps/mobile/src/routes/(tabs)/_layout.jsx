@@ -8,20 +8,7 @@ import {
   useSlotItems,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import {
-  CalendarDays,
-  Coffee,
-  font,
-  Heart,
-  MessageCircle,
-  Newspaper,
-  Search,
-  ShieldCheck,
-  Skeleton,
-  UserRound,
-  Users,
-  useTheme,
-} from '@vouch/ui-native';
+import { font, Heart, icons, Skeleton, useTheme } from '@vouch/ui-native';
 import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
@@ -38,17 +25,17 @@ export default function TabsLayout() {
   return <OnboardedTabs />;
 }
 
-/** Tab icons (Lucide, 1.8 stroke): Discover, Feed (Phase 15B), Matches, Chats, Profile. */
+/** Tab icons by tab id, by meaning (ICONS.md): Discover is the compass, the heart is only Like. */
 const TAB_ICONS = new Map([
-  ['index', Heart],
-  ['feed', Newspaper],
-  ['radar', ShieldCheck],
-  ['search', Search],
-  ['events', CalendarDays],
-  ['gossip', Coffee],
-  ['matches', Users],
-  ['chats', MessageCircle],
-  ['profile', UserRound],
+  ['index', icons.discover],
+  ['feed', icons.feed],
+  ['search', icons.search],
+  ['radar', icons.radar],
+  ['gossip', icons.gossip],
+  ['events', icons.events],
+  ['matches', icons.matches],
+  ['chats', icons.chats],
+  ['profile', icons.profile],
 ]);
 
 function OnboardedTabs() {
@@ -121,7 +108,12 @@ function OnboardedTabs() {
                   : name,
                 href: visible.has(name) ? undefined : null,
                 tabBarIcon: ({ color }) => (
-                  <Glyph size={24} color={color} strokeWidth={icon.strokeWidth} />
+                  <Glyph
+                    size={icon.sizes.md}
+                    color={color}
+                    strokeWidth={icon.strokeWidth}
+                    absoluteStrokeWidth={icon.absolute}
+                  />
                 ),
               }}
             />

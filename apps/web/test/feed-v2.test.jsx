@@ -177,7 +177,7 @@ describe('feed v2 event and gossip cards (Phase 25)', () => {
     expect(onOpen).toHaveBeenCalledWith(ID(301));
   });
 
-  it('gossip: Campus Tea header, nickname chip, no author; double-tap reacts ☕; pending gets a hint', async () => {
+  it('gossip: Campus Tea header, nickname chip, no author; double-tap reacts coffee; pending gets a hint', async () => {
     const gossip = {
       id: ID(201),
       nickname: 'Night Owl',
@@ -191,7 +191,7 @@ describe('feed v2 event and gossip cards (Phase 25)', () => {
       'PUT /v1/gossip/posts/:id/reaction': [200, { ...gossip, myReaction: 'coffee' }],
     });
     wrap(<FeedGossipCard post={gossip} pending={false} />, api.client);
-    expect(screen.getByText('☕ Campus Tea')).toBeTruthy();
+    expect(screen.getByText('Campus Tea')).toBeTruthy();
     expect(screen.getByText('Night Owl')).toBeTruthy();
     expect(document.body.innerHTML).not.toMatch(/author/i);
     fireEvent.doubleClick(/** @type {HTMLElement} */ (document.querySelector('.v-gradient-card')));

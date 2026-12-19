@@ -205,7 +205,7 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
             backgroundColor: colors.warningSoft,
           }}
         >
-          <Icon icon={Lock} size={18} color={colors.warningText} />
+          <Icon icon={Lock} size={20} color={colors.warningText} />
           <Text variant="label" color={colors.warningText} style={{ flexShrink: 1 }}>
             {t(ended === 'deleted' ? 'chat.closed.deleted' : 'chat.closed.unmatched')}
           </Text>

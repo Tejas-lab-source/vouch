@@ -62,7 +62,8 @@ vi.mock('@vouch/ui-native', async () => {
     Bell: () => null,
     Bookmark: () => null,
     Heart: () => null,
-    MoreHorizontal: () => null,
+    EllipsisVertical: () => null,
+    icons: new Proxy({}, { get: () => () => null }),
     Share2: () => null,
     ActionBar: (/** @type {any} */ { children, end }) =>
       React.createElement('div', null, children, end),
@@ -205,7 +206,7 @@ describe('mobile feed v2 (Phase 25)', () => {
       mine: false,
     };
     const html = inApp(<FeedGossipCard post={gossip} pending />);
-    expect(html).toContain('☕ Campus Tea');
+    expect(html).toContain('Campus Tea');
     expect(html).toContain('Night Owl');
     expect(html).toMatch(/aria-label="Coffee: 2"[^>]*aria-pressed="true"[^>]*aria-disabled="true"/);
     expect(html).not.toMatch(/author/i);

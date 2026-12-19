@@ -11,7 +11,7 @@ import {
   Icon,
   ImageGrid,
   Modal,
-  Send,
+  SendHorizontal,
   Toast,
 } from '@vouch/ui-web';
 import { useState } from 'react';
@@ -162,7 +162,7 @@ export function PostCard({ post, showClub = true }) {
             {t('feed.interestedCount', { count: post.interestCount })}
           </span>
         ) : null}
-        <Button variant="ghost" icon={Send} onClick={() => void share()}>
+        <Button variant="ghost" icon={SendHorizontal} onClick={() => void share()}>
           {t('feed.share')}
         </Button>
         <Button variant="ghost" aria-label={t('feed.more.actions')} onClick={() => setMenu(true)}>
@@ -198,7 +198,7 @@ export function PostCard({ post, showClub = true }) {
                 setReport('post');
               }}
             >
-              <Icon icon={Flag} size={18} /> {t('feed.reportPost')}
+              <Icon icon={Flag} size={20} /> {t('feed.reportPost')}
             </button>
           </li>
           {club.official ? null : (
@@ -210,7 +210,7 @@ export function PostCard({ post, showClub = true }) {
                   setReport('club');
                 }}
               >
-                <Icon icon={Flag} size={18} /> {t('feed.reportClub')}
+                <Icon icon={Flag} size={20} /> {t('feed.reportClub')}
               </button>
             </li>
           )}
