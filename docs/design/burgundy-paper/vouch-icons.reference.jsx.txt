@@ -1,0 +1,281 @@
+// REFERENCE ONLY (Burgundy & Paper icon system). In this repo, put these rules into the
+// existing Icon / IconButton in @vouch/ui-web and @vouch/ui-native, and use the repo's
+// --color-* CSS variables from cssVariables() instead of the --text style names below.
+//
+// vouch-icons.jsx: the Vouch icon system (Burgundy & Paper)
+// --------------------------------------------------------------------------
+// One library (lucide-react 1.94, ISC licence), outline only, 1.5 px stroke at
+// every size, coloured with currentColor. Use <Icon name="..."> everywhere;
+// never import Lucide icons directly in screens, so the set stays consistent.
+//
+//   npm install lucide-react@^1.94.0
+//   (React Native: npm install lucide-react-native and change the import below;
+//    the names and props are the same.)
+//
+// Colours come from CSS variables named after the design-token keys
+// (--text, --textMuted, --primaryText, --primarySoft, ...). Call
+// applyTokens(tokens.light) or applyTokens(tokens.dark) once at start-up with
+// the object from vouch-tokens-burgundy-paper.json.
+// --------------------------------------------------------------------------
+
+import {
+  // navigation
+  Compass, Newspaper, HeartHandshake, MessageCircle, CircleUserRound, Radar,
+  MessagesSquare, CalendarDays, Search, Landmark, UsersRound, Bell,
+  // core actions
+  Heart, X, Undo2, SendHorizontal, Dices, ImagePlus, Camera, Pencil, Trash2,
+  GripVertical, Bookmark, Plus, ChevronLeft, ChevronRight, EllipsisVertical,
+  SlidersHorizontal, Settings, LogOut, UserPlus, CalendarPlus, Ticket,
+  Download, Check, CheckCheck,
+  // profile, privacy, safety, status
+  BadgeCheck, Clock, CircleX, Info, TriangleAlert, ShieldCheck, Lock, Eye,
+  EyeOff, Flag, Ban, UserX, Contact, Moon, GraduationCap, MapPin, IdCard,
+  Sparkles,
+  // admin
+  Siren, ImageIcon, FlaskConical, ChartLine, Scale, CalendarCheck, ScrollText,
+  ToggleRight, Inbox, UserSearch, CalendarX,
+} from 'lucide-react';
+
+// One meaning per icon. Screens ask for the meaning, never the drawing.
+export const ICONS = {
+  // Navigation
+  discover: Compass,          // NOT a heart: heart means Like
+  feed: Newspaper,
+  matches: HeartHandshake,
+  chats: MessageCircle,
+  profile: CircleUserRound,
+  radar: Radar,
+  gossip: MessagesSquare,
+  events: CalendarDays,
+  search: Search,
+  college: Landmark,
+  clubs: UsersRound,
+  notifications: Bell,
+
+  // Core actions
+  like: Heart,
+  pass: X,
+  close: X,
+  undo: Undo2,
+  send: SendHorizontal,
+  game: Dices,
+  addPhoto: ImagePlus,
+  camera: Camera,
+  edit: Pencil,
+  delete: Trash2,
+  reorder: GripVertical,
+  save: Bookmark,
+  create: Plus,
+  back: ChevronLeft,
+  next: ChevronRight,
+  more: EllipsisVertical,
+  filters: SlidersHorizontal,
+  settings: Settings,
+  logout: LogOut,
+  joinClub: UserPlus,
+  hostEvent: CalendarPlus,
+  inviteCode: Ticket,
+  download: Download,
+  confirm: Check,
+  read: CheckCheck,
+
+  // Profile, privacy, safety and status
+  verified: BadgeCheck,
+  pending: Clock,
+  rejected: CircleX,
+  info: Info,
+  warning: TriangleAlert,
+  safety: ShieldCheck,
+  private: Lock,
+  visible: Eye,
+  hide: EyeOff,
+  report: Flag,
+  block: Ban,
+  unmatch: UserX,
+  trustedContact: Contact,
+  quietHours: Moon,
+  course: GraduationCap,
+  area: MapPin,
+  studentId: IdCard,
+  prompts: Sparkles,
+
+  // Admin console
+  priority: Siren,
+  reports: Flag,
+  photoReview: ImageIcon,
+  idVerification: IdCard,
+  bans: Ban,
+  restrictions: Lock,
+  rankingTests: FlaskConical,
+  metrics: ChartLine,
+  fairness: Scale,
+  eventApprovals: CalendarCheck,
+  auditLog: ScrollText,
+  featureFlags: ToggleRight,
+  grievances: Inbox,
+  userLookup: UserSearch,
+  overdueDeletions: CalendarX,
+  lawfulRequests: Landmark,
+};
+
+// Four sizes only.
+// xs 16: captions, badges, admin tables
+// sm 20: buttons, inputs, list rows, chips
+// md 24: tab bar, top bar, sidebar
+// lg 28: Like and Pass only
+export const ICON_SIZES = { xs: 16, sm: 20, md: 24, lg: 28 };
+
+// Writes the token object onto :root as CSS variables (--background, --text, ...).
+export function applyTokens(modeTokens, root = document.documentElement) {
+  Object.entries(modeTokens).forEach(([key, value]) => {
+    root.style.setProperty(`--${key}`, value);
+  });
+}
+
+/**
+ * <Icon name="verified" size="xs" />
+ * Decorative by default (hidden from screen readers). Pass `label` only when the
+ * icon carries meaning on its own, e.g. a verified tick with no text beside it.
+ */
+export function Icon({ name, size = 'md', color = 'currentColor', label, style, ...rest }) {
+  const Glyph = ICONS[name];
+  if (!Glyph) {
+    if (process.env.NODE_ENV !== 'production') console.warn(`Unknown icon: ${name}`);
+    return null;
+  }
+  const px = ICON_SIZES[size] ?? size;
+  return (
+    <Glyph
+      size={px}
+      color={color}
+      strokeWidth={1.5}
+      absoluteStrokeWidth // keeps the line exactly 1.5 px at 16, 20, 24 and 28
+      aria-hidden={label ? undefined : true}
+      aria-label={label}
+      role={label ? 'img' : undefined}
+      focusable="false"
+      style={{ flex: 'none', display: 'block', ...style }}
+      {...rest}
+    />
+  );
+}
+
+/**
+ * <IconButton icon="more" label="Report or block" onClick={...} />
+ * Always a 44 × 44 px tap target. `label` is required: it becomes aria-label and
+ * the desktop tooltip.
+ * variant: 'ghost' (default) | 'outline' | 'primary' | 'danger'
+ */
+export function IconButton({
+  icon, label, variant = 'ghost', size = 'md', disabled = false, style, ...rest
+}) {
+  if (!label && process.env.NODE_ENV !== 'production') {
+    console.warn(`IconButton "${icon}" needs a label`);
+  }
+  const box = size === 'lg' ? 64 : 44; // lg = Like / Pass
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      className={`vouch-icon-button vouch-icon-button--${variant}`}
+      style={{ width: box, height: box, ...style }}
+      {...rest}
+    >
+      <Icon name={icon} size={size} />
+    </button>
+  );
+}
+
+/**
+ * Bottom tab item (mobile). Active state = soft burgundy pill behind the icon,
+ * icon in primary text, label at weight 600. Never a filled glyph.
+ */
+export function TabItem({ icon, label, active = false, badge, ...rest }) {
+  return (
+    <a
+      aria-current={active ? 'page' : undefined}
+      style={{
+        flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
+        gap: 4, paddingTop: 8, textDecoration: 'none', minHeight: 64,
+      }}
+      {...rest}
+    >
+      <span
+        style={{
+          position: 'relative', width: 64, height: 32, borderRadius: 999,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: active ? 'var(--primarySoft)' : 'transparent',
+          color: active ? 'var(--primaryText)' : 'var(--textMuted)',
+        }}
+      >
+        <Icon name={icon} size="md" />
+        {badge ? (
+          <span
+            aria-label={`${badge} unread`}
+            style={{
+              position: 'absolute', top: 0, right: 12, minWidth: 16, height: 16,
+              padding: '0 4px', boxSizing: 'border-box', borderRadius: 999,
+              background: 'var(--primary)', color: 'var(--onPrimary)',
+              border: '2px solid var(--surface)', font: '700 10px/12px Inter, sans-serif',
+              textAlign: 'center',
+            }}
+          >
+            {badge > 99 ? '99+' : badge}
+          </span>
+        ) : null}
+      </span>
+      <span
+        style={{
+          font: `${active ? 600 : 500} 12px/16px Inter, sans-serif`,
+          color: active ? 'var(--text)' : 'var(--textMuted)',
+        }}
+      >
+        {label}
+      </span>
+    </a>
+  );
+}
+
+// The five mobile tabs. Radar, Gossip, Events and Search live inside Feed.
+export const MOBILE_TABS = [
+  { icon: 'discover', label: 'Discover', path: '/discover' },
+  { icon: 'feed', label: 'Feed', path: '/feed' },
+  { icon: 'matches', label: 'Matches', path: '/matches' },
+  { icon: 'chats', label: 'Chats', path: '/chats' },
+  { icon: 'profile', label: 'Profile', path: '/profile' },
+];
+
+// The nine desktop sidebar items, in order.
+export const SIDEBAR_ITEMS = [
+  { icon: 'discover', label: 'Discover', path: '/discover' },
+  { icon: 'feed', label: 'Feed', path: '/feed' },
+  { icon: 'radar', label: 'Radar', path: '/radar' },
+  { icon: 'gossip', label: 'Gossip', path: '/gossip' },
+  { icon: 'search', label: 'Search', path: '/search' },
+  { icon: 'matches', label: 'Matches', path: '/matches' },
+  { icon: 'events', label: 'Events', path: '/events' },
+  { icon: 'chats', label: 'Chats', path: '/chats' },
+  { icon: 'profile', label: 'Profile', path: '/profile' },
+];
+
+/* Add once to your global CSS (variant colours live here so hover/pressed work):
+
+.vouch-icon-button {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: transparent; color: var(--text);
+}
+.vouch-icon-button--ghost:hover:not(:disabled)    { background: var(--surfaceMuted); }
+.vouch-icon-button--ghost:active:not(:disabled)   { background: var(--borderSubtle); }
+.vouch-icon-button--outline        { background: var(--surface); border: 1.5px solid var(--border); }
+.vouch-icon-button--outline:active:not(:disabled) { background: var(--surfaceMuted); }
+.vouch-icon-button--primary        { background: var(--primary); color: var(--onPrimary); }
+.vouch-icon-button--primary:hover:not(:disabled)  { background: var(--primaryHover); }
+.vouch-icon-button--primary:active:not(:disabled) { background: var(--primaryPressed); transform: scale(0.96); }
+.vouch-icon-button--danger         { background: var(--danger); color: var(--onDanger); }
+.vouch-icon-button:focus-visible   { outline: 2px solid var(--focus); outline-offset: 2px; }
+.vouch-icon-button:disabled        { background: transparent; border: 0; color: var(--border); cursor: default; }
+@media (prefers-reduced-motion: reduce) { .vouch-icon-button { transform: none !important; } }
+*/
