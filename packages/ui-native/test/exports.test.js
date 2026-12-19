@@ -47,6 +47,6 @@ describe('ui-native', () => {
     expect(source.match(/<Pressable/g)?.length).toBe(4);
     expect(source.match(/accessibilityRole=/g)?.length).toBeGreaterThanOrEqual(9);
     expect(source).toContain('minWidth: minTouchTarget');
-    expect(source).toContain('Math.max(minTouchTarget, 64)');
+    expect(source).toContain('Math.max(minTouchTarget, 52)');
   });
 });

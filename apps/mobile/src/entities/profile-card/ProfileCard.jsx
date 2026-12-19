@@ -1,7 +1,16 @@
 // @ts-check
 import { collegeChip, lockTeaser, useCardSignals, verificationKey } from '@vouch/features-core';
 import { enumLabel, t, whyTexts } from '@vouch/i18n';
-import { Button, Chip, GraduationCap, StatusBadge, Text, useTheme } from '@vouch/ui-native';
+import {
+  Button,
+  Chip,
+  GraduationCap,
+  Icon,
+  Lock,
+  StatusBadge,
+  Text,
+  useTheme,
+} from '@vouch/ui-native';
 import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -43,11 +52,11 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
     <View
       accessibilityLabel={label}
       style={{
-        // A lantern-lit card: a thin gold edge on the night purple, as in the landing design.
+        // Phase 28: a raised paper card with a hairline edge and the card shadow.
         borderRadius: radius.modal,
         borderWidth: 1,
-        borderColor: 'rgba(255, 196, 71, 0.28)',
-        backgroundColor: colors.surface,
+        borderColor: colors.borderSubtle,
+        backgroundColor: colors.surfaceRaised,
         ...shadow.card,
       }}
     >
@@ -91,7 +100,9 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
         ) : null}
       </View>
       <View style={{ padding: space[4], gap: space[2] }}>
-        <Text variant="h2">{label}</Text>
+        <Text variant="h2" style={{ fontSize: 24, lineHeight: 28 }}>
+          {label}
+        </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
           <Chip icon={GraduationCap}>{collegeChip(card)}</Chip>
           {/* Phase 24 (ADR 0113, D1): someone from another campus in the cluster. */}
@@ -103,9 +114,12 @@ export function ProfileCard({ card, badges = null, actions = null, track = false
           {badges}
         </View>
         {teaser ? (
-          <Text accessibilityRole="text" variant="caption" muted>
-            {t(teaser.key, { count: teaser.count })}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Icon icon={Lock} size={16} />
+            <Text accessibilityRole="text" variant="caption" muted>
+              {t(teaser.key, { count: teaser.count })}
+            </Text>
+          </View>
         ) : null}
         {card.bio && !open ? <Text numberOfLines={2}>{card.bio}</Text> : null}
         {!open && card.lookingFor ? (

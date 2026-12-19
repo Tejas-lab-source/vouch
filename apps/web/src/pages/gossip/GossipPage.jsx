@@ -9,7 +9,7 @@ import {
   useMyGossipPosts,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Card, EmptyState, Illustration, Skeleton, Toast } from '@vouch/ui-web';
+import { Button, Card, EmptyState, icons, Skeleton, Toast } from '@vouch/ui-web';
 import { useState } from 'react';
 import { GossipComposer } from '../../features/gossip/GossipComposer.jsx';
 import { GossipConsent } from '../../features/gossip/GossipConsent.jsx';
@@ -128,7 +128,7 @@ export function GossipPage() {
           ) : null}
           {posts.isSuccess && visible.length === 0 ? (
             <EmptyState
-              art={<Illustration name="campus" className="w-empty-art" />}
+              icon={icons.gossip}
               title={t('gossip.empty.title')}
               body={t('gossip.empty.body')}
             />

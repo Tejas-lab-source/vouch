@@ -18,7 +18,18 @@ import {
   useClubPageUpload,
 } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
-import { Badge, Button, Card, EmptyState, Input, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Input,
+  Skeleton,
+  Text,
+  icons,
+  useTheme,
+} from '@vouch/ui-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -128,7 +139,7 @@ function TeamTab({ club }) {
           <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
             <Text weight={600}>{m.firstName}</Text>
             {m.title ? <Text muted>{m.title}</Text> : null}
-            <Badge tone="accent">{`✓ ${t('clubs.page.team.verified')}`}</Badge>
+            <Badge tone="accent">{t('clubs.page.team.verified')}</Badge>
           </View>
         ))}
       </View>
@@ -640,7 +651,7 @@ function HandoverPanel({ club }) {
  */
 export function ClubScreenV1({ club: c }) {
   const router = useRouter();
-  const { space } = useTheme();
+  const { space, colors } = useTheme();
   const page = c.page;
   const rights = clubPageRights(page);
   const tabs = clubPageTabs(page);
@@ -668,10 +679,14 @@ export function ClubScreenV1({ club: c }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
               <ClubLogo club={c} />
               <View style={{ flex: 1 }}>
-                <Text variant="h1">
-                  {c.name}
-                  {page.verified ? ' ✓' : ''}
-                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+                  <Text variant="h1">{c.name}</Text>
+                  {page.verified ? (
+                    <View accessible accessibilityLabel={t('clubs.dir.verified')}>
+                      <Icon icon={icons.verified} size={24} color={colors.primary} />
+                    </View>
+                  ) : null}
+                </View>
                 <Text muted>
                   {t(clubCategoryKey(c.category))} · {c.collegeName ?? 'Vouch'}
                 </Text>
@@ -706,11 +721,8 @@ export function ClubScreenV1({ club: c }) {
                 <Button
                   compact
                   variant="ghost"
-                  title={
-                    page.notify
-                      ? `🔔 ${t('clubs.page.notifyOff')}`
-                      : `🔕 ${t('clubs.page.notifyOn')}`
-                  }
+                  icon={icons.notifications}
+                  title={page.notify ? t('clubs.page.notifyOff') : t('clubs.page.notifyOn')}
                   loading={notify.isPending}
                   onPress={() => notify.mutate({ clubId: c.clubId, notify: !page.notify })}
                 />

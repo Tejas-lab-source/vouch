@@ -8,7 +8,7 @@ import {
   Button,
   Card,
   ImageGrid,
-  Send,
+  SendHorizontal,
   Sheet,
   Text,
   Toast,
@@ -163,7 +163,7 @@ export function PostCard({ post, showClub = true }) {
           ) : null}
           <Button
             compact
-            icon={Send}
+            icon={SendHorizontal}
             variant="ghost"
             title={t('feed.share')}
             onPress={() =>

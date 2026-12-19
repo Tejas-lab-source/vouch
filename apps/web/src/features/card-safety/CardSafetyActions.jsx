@@ -2,8 +2,8 @@
 import { REPORT_CATEGORIES, reportCategory } from '@vouch/domain';
 import { useBlock, useReport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Ban, Button, Flag, Modal } from '@vouch/ui-web';
-import { useEffect, useId, useState } from 'react';
+import { Ban, Button, Flag, Icon, icons, Modal } from '@vouch/ui-web';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { DownloadChat } from '../../entities/conversation-export/DownloadChat.jsx';
 
@@ -17,7 +17,8 @@ import { DownloadChat } from '../../entities/conversation-export/DownloadChat.js
  * impersonation are hidden at once; the worst categories then offer the victim help screen.
  * In a chat, "Download this chat" (evidence) is in the menu before any report, and in the
  * report dialog (decision 30).
- * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat' | 'radar', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void, openRequest?: { seq: number } | null }} props
+ * @param {{ user: { userId: string, name: string }, context?: 'profile' | 'chat' | 'radar', conversationId?: string, photoCount?: number, recentSeqs?: number[], onBlocked?: () => void, openRequest?: { seq: number } | null, menu?: boolean }} props
+ *   `menu` (Phase 28, C3): the actions sit behind one ⋮ button (the chat header).
  *   `openRequest` (Phase 22): opens the report dialog from outside, e.g. from a game card.
  */
 export function CardSafetyActions({
@@ -28,7 +29,28 @@ export function CardSafetyActions({
   recentSeqs = [],
   onBlocked,
   openRequest = null,
+  menu = false,
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const menuId = useId();
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    /** @param {MouseEvent} event */
+    const outside = (event) => {
+      if (!menuRef.current?.contains(/** @type {Node} */ (event.target))) setMenuOpen(false);
+    };
+    /** @param {KeyboardEvent} event */
+    const escape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('mousedown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [menuOpen]);
   const [dialog, setDialog] = useState(/** @type {null | 'report' | 'block'} */ (null));
   const [reason, setReason] = useState(/** @type {string | null} */ (null));
   const [note, setNote] = useState('');
@@ -60,14 +82,44 @@ export function CardSafetyActions({
     );
   const helpHref = conversationId ? `/safety/help?c=${conversationId}` : '/safety/help';
   return (
-    <div className="w-row">
-      <Button variant="ghost" icon={Flag} onClick={() => setDialog('report')}>
-        {t('safety.report')}
-      </Button>
-      <Button variant="ghost" icon={Ban} onClick={() => setDialog('block')}>
-        {t('safety.block')}
-      </Button>
-      {conversationId ? <DownloadChat conversationId={conversationId} variant="ghost" /> : null}
+    <div className={menu ? 'w-more' : 'w-row'} ref={menu ? menuRef : undefined}>
+      {menu ? (
+        <button
+          type="button"
+          className="v-round v-round--ghost"
+          aria-label={t('safety.more')}
+          aria-expanded={menuOpen}
+          aria-controls={menuId}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          <Icon icon={icons.more} />
+        </button>
+      ) : null}
+      {!menu || menuOpen ? (
+        <div className={menu ? 'w-more__panel' : 'w-row'} id={menu ? menuId : undefined}>
+          <Button
+            variant="ghost"
+            icon={Flag}
+            onClick={() => {
+              setMenuOpen(false);
+              setDialog('report');
+            }}
+          >
+            {t('safety.report')}
+          </Button>
+          <Button
+            variant="ghost"
+            icon={Ban}
+            onClick={() => {
+              setMenuOpen(false);
+              setDialog('block');
+            }}
+          >
+            {t('safety.block')}
+          </Button>
+          {conversationId ? <DownloadChat conversationId={conversationId} variant="ghost" /> : null}
+        </div>
+      ) : null}
       <Modal
         open={dialog === 'report'}
         onClose={close}

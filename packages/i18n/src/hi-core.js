@@ -22,4 +22,12 @@ export const hiCore = {
   'help.downloaded': 'चैट डाउनलोड हो गई है।',
   'help.hindi': 'हिन्दी में पढ़ें',
   'help.english': 'Read in English',
+  'settings.appearance.title': 'रूप-रंग',
+  'nav.campus': 'कैंपस',
+  'safety.more': 'और विकल्प',
+  'settings.appearance.theme': 'थीम',
+  'settings.appearance.system': 'सिस्टम',
+  'settings.appearance.light': 'लाइट',
+  'settings.appearance.dark': 'डार्क',
+  'settings.appearance.hint': 'इसी डिवाइस पर सेव होता है। सिस्टम आपके डिवाइस की सेटिंग मानता है।',
 };

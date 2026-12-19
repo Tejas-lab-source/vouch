@@ -6,7 +6,7 @@ import {
   useMyProfile,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, CircleCheck, Icon, Illustration, Modal } from '@vouch/ui-web';
+import { Button, BadgeCheck, Icon, Illustration, Modal } from '@vouch/ui-web';
 import { useNavigate } from 'react-router';
 
 /**
@@ -67,7 +67,7 @@ export function ProfileStatusCard() {
         <ul className="w-status-card__items">
           {completionRows(state).map((row) => (
             <li key={row.key} className={`w-status-item w-status-item--${row.state}`}>
-              {row.state === 'done' ? <Icon icon={CircleCheck} size={16} /> : null}
+              {row.state === 'done' ? <Icon icon={BadgeCheck} size={16} /> : null}
               <span>{t(/** @type {any} */ (row.labelKey))}</span>
               {row.state === 'done' ? null : (
                 <Button variant="ghost" onClick={() => navigate(actionPath(row.action))}>

@@ -173,6 +173,7 @@ test('design screenshots: web, admin and every mobile screen', async ({ browser 
   await rohan.page.getByRole('button', { name: 'Like', exact: true }).click();
 
   // A synthetic report for the admin panel shot.
+  await ananya.page.getByRole('button', { name: 'More options' }).click();
   await ananya.page.getByRole('button', { name: 'Report', exact: true }).click();
   const report = ananya.page.getByRole('dialog', { name: 'Report Arjun' });
   await report.getByRole('radio', { name: 'Spam or scam' }).check();

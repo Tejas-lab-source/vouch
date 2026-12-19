@@ -1,14 +1,7 @@
 // @ts-check
 import { t } from '@vouch/i18n';
 import { wordmark } from '@vouch/ui-tokens';
-import {
-  CircleAlert,
-  CircleCheck,
-  Clock,
-  ShieldCheck,
-  X as XIcon,
-  XCircle,
-} from 'lucide-react-native';
+import { BadgeCheck, CircleCheck, CircleX, Clock, X as XIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
+import { Path, Svg } from 'react-native-svg';
 import { useTheme } from './theme.js';
 
 /**
@@ -29,13 +22,13 @@ import { useTheme } from './theme.js';
  */
 
 /**
- * Text in a type style (`h1`, `h2`, `body`, `label`, `caption`), in the theme's text colour
- * unless `color` is given. Headings are announced as headers.
- * @param {import('react-native').TextProps & { variant?: 'h1' | 'h2' | 'body' | 'label' | 'caption', color?: string, muted?: boolean, weight?: 400 | 500 | 600 | 700 }} props
+ * Text in a type style (`h1`, `h2`, `h3`, `body`, `small`, `label`, `caption`), in the theme's
+ * text colour unless `color` is given. Headings are announced as headers.
+ * @param {import('react-native').TextProps & { variant?: 'h1' | 'h2' | 'h3' | 'body' | 'small' | 'label' | 'caption', color?: string, muted?: boolean, weight?: 400 | 500 | 600 | 700 }} props
  */
 export function Text({ variant = 'body', color, muted = false, weight, style, ...rest }) {
   const { colors, font } = useTheme();
-  const heading = variant === 'h1' || variant === 'h2';
+  const heading = variant === 'h1' || variant === 'h2' || variant === 'h3';
   return (
     <RNText
       accessibilityRole={heading ? 'header' : rest.accessibilityRole}
@@ -50,14 +43,20 @@ export function Text({ variant = 'body', color, muted = false, weight, style, ..
 }
 
 /**
- * A Lucide icon at the design stroke (1.8), hidden from screen readers.
+ * A Lucide icon: 1.5 px absolute stroke, sizes 16 / 20 / 24 / 28 (`icon.sizes`), default colour
+ * `textMuted`; hidden from screen readers.
  * @param {{ icon: import('react').ComponentType<any>, size?: number, color?: string }} props
  */
 export function Icon({ icon: Glyph, size, color }) {
   const { colors, icon } = useTheme();
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Glyph size={size ?? icon.size} color={color ?? colors.text} strokeWidth={icon.strokeWidth} />
+      <Glyph
+        size={size ?? icon.sizes.sm}
+        color={color ?? colors.textMuted}
+        strokeWidth={icon.strokeWidth}
+        absoluteStrokeWidth={icon.absolute}
+      />
     </View>
   );
 }
@@ -81,18 +80,10 @@ function buttonColours(c, variant, pressed, disabled) {
     return { bg: pressed ? c.dangerPressed : c.danger, fg: c.onDanger, border: 'transparent' };
   }
   if (variant === 'secondary') {
-    // The landing page's ghost button: white text and a light outline over the night.
-    return {
-      bg: pressed ? c.glass : 'rgba(26, 15, 53, 0.35)',
-      fg: c.text,
-      border: 'rgba(255, 255, 255, 0.55)',
-    };
+    // An outline button on the surface.
+    return { bg: pressed ? c.surfaceMuted : c.surface, fg: c.text, border: c.border };
   }
-  return {
-    bg: pressed ? c.glass : 'transparent',
-    fg: pressed ? c.primaryOnSecondary : c.primaryText,
-    border: 'transparent',
-  };
+  return { bg: pressed ? c.primarySoft : 'transparent', fg: c.primaryText, border: 'transparent' };
 }
 
 /**
@@ -116,7 +107,7 @@ export function Button({
   selected,
   locked = false,
 }) {
-  const { colors, radius: r, minTouchTarget, space: sp, font, shadow } = useTheme();
+  const { colors, radius: r, minTouchTarget, space: sp, font } = useTheme();
   const inactive = disabled || loading;
   return (
     <Pressable
@@ -132,14 +123,14 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => {
         const c = buttonColours(colors, variant, pressed, inactive);
-        const filled = variant === 'primary' || variant === 'danger';
         return {
-          minHeight: compact ? minTouchTarget : 48,
+          minHeight: minTouchTarget,
           minWidth: minTouchTarget,
-          paddingHorizontal: compact ? sp[3] : sp[5],
-          borderRadius: r.pill,
+          paddingHorizontal: compact ? sp[3] : 18,
+          ...(icon && !compact ? { paddingLeft: 14 } : {}),
+          borderRadius: r.button,
           backgroundColor: c.bg,
-          borderWidth: variant === 'secondary' ? 1.5 : 0,
+          borderWidth: variant === 'secondary' ? 1 : 0,
           borderColor: c.border,
           alignItems: 'center',
           justifyContent: 'center',
@@ -147,8 +138,6 @@ export function Button({
           gap: sp[2],
           alignSelf: block ? 'stretch' : undefined,
           opacity: locked || (inactive && variant !== 'primary') ? 0.5 : 1,
-          transform: [{ scale: pressed && !inactive ? 0.98 : 1 }],
-          ...(filled && !inactive ? shadow.button : {}),
         };
       }}
     >
@@ -161,7 +150,15 @@ export function Button({
             ) : icon ? (
               <Icon icon={icon} size={20} color={c.fg} />
             ) : null}
-            <RNText style={{ ...font('label'), color: c.fg }}>{title}</RNText>
+            <RNText
+              style={{
+                ...font('label'),
+                color: c.fg,
+                opacity: inactive && variant === 'primary' ? 0.7 : 1,
+              }}
+            >
+              {title}
+            </RNText>
           </>
         );
       }}
@@ -174,8 +171,9 @@ export function Button({
  * @param {{ icon: import('react').ComponentType<any>, label: string, onPress?: () => void, variant?: 'primary' | 'secondary' | 'ghost', size?: 'md' | 'lg', disabled?: boolean }} props
  */
 export function IconButton({ icon, label, onPress, variant = 'ghost', size = 'md', disabled }) {
-  const { colors, shadow } = useTheme();
-  const box = size === 'lg' ? 68 : variant === 'ghost' ? 44 : 56;
+  const { colors } = useTheme();
+  // Like / Pass 64; other round buttons 48; ghost icon buttons 44 (the touch target).
+  const box = size === 'lg' ? 64 : variant === 'ghost' ? 44 : 48;
   const fg = variant === 'primary' ? colors.onPrimary : colors.text;
   return (
     <Pressable
@@ -197,18 +195,18 @@ export function IconButton({ icon, label, onPress, variant = 'ghost', size = 'md
               ? colors.primaryPressed
               : colors.primary
             : variant === 'secondary'
-              ? colors.glass
+              ? pressed
+                ? colors.surfaceMuted
+                : colors.surface
               : pressed
-                ? colors.glass
+                ? colors.surfaceMuted
                 : 'transparent',
         borderWidth: variant === 'secondary' ? 1.5 : 0,
-        borderColor: 'rgba(255, 255, 255, 0.4)',
+        borderColor: colors.border,
         opacity: disabled ? 0.5 : 1,
-        transform: [{ scale: pressed ? 0.94 : 1 }],
-        ...(variant === 'primary' ? shadow.button : {}),
       })}
     >
-      <Icon icon={icon} size={size === 'lg' ? 30 : 24} color={fg} />
+      <Icon icon={icon} size={size === 'lg' ? 28 : 24} color={fg} />
     </Pressable>
   );
 }
@@ -219,24 +217,26 @@ export function Input({ label, error, hint, style, ...rest }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginBottom: sp[4] }}>
-      <RNText style={{ ...font('label'), color: colors.text, marginBottom: sp[2] }}>{label}</RNText>
+      <RNText style={{ ...font('label'), fontSize: 13, color: colors.text, marginBottom: sp[2] }}>
+        {label}
+      </RNText>
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={hint}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={colors.textSubtle}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[
           {
             ...font('body'),
-            minHeight: 48,
-            paddingHorizontal: sp[4],
-            paddingVertical: sp[3],
+            minHeight: 44,
+            paddingHorizontal: sp[3],
+            paddingVertical: sp[2],
             borderWidth: focused ? 2 : 1,
             borderRadius: r.input,
-            borderColor: error ? colors.dangerText : focused ? colors.focus : colors.border,
+            borderColor: error ? colors.dangerText : focused ? colors.primaryStrong : colors.border,
             color: colors.text,
-            backgroundColor: colors.glass,
+            backgroundColor: colors.surface,
           },
           style,
         ]}
@@ -248,13 +248,16 @@ export function Input({ label, error, hint, style, ...rest }) {
         </RNText>
       ) : null}
       {error ? (
-        <RNText
-          accessibilityRole="alert"
-          accessibilityLiveRegion="polite"
-          style={{ ...font('caption', 600), color: colors.dangerText, marginTop: sp[1] }}
-        >
-          {error}
-        </RNText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: sp[1], marginTop: sp[1] }}>
+          <Icon icon={CircleX} size={16} color={colors.dangerText} />
+          <RNText
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            style={{ ...font('caption', 600), color: colors.dangerText, flex: 1 }}
+          >
+            {error}
+          </RNText>
+        </View>
       ) : null}
     </View>
   );
@@ -270,9 +273,11 @@ export function OtpInput({ label, value, onChange, length = 6, error }) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginBottom: sp[4] }}>
-      <RNText style={{ ...font('label'), color: colors.text, marginBottom: sp[2] }}>{label}</RNText>
+      <RNText style={{ ...font('label'), fontSize: 13, color: colors.text, marginBottom: sp[2] }}>
+        {label}
+      </RNText>
       {/* The real field lies over the boxes, so a tap anywhere on them focuses it. */}
-      <View style={{ flexDirection: 'row', gap: sp[2] }}>
+      <View style={{ flexDirection: 'row', gap: sp[2], justifyContent: 'center' }}>
         {Array.from({ length }, (_, i) => {
           const active = focused && i === Math.min(value.length, length - 1);
           return (
@@ -280,16 +285,23 @@ export function OtpInput({ label, value, onChange, length = 6, error }) {
               key={i}
               style={{
                 flex: 1,
+                maxWidth: 48,
                 height: 56,
                 borderRadius: r.input,
                 borderWidth: active ? 2 : 1,
-                borderColor: error ? colors.dangerText : active ? colors.focus : colors.border,
+                borderColor: error
+                  ? colors.dangerText
+                  : active
+                    ? colors.primaryStrong
+                    : colors.border,
                 backgroundColor: colors.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <RNText style={{ ...font('h2'), color: colors.text }}>{value.charAt(i)}</RNText>
+              <RNText style={{ ...font('h2', 600), fontSize: 22, color: colors.text }}>
+                {value.charAt(i)}
+              </RNText>
             </View>
           );
         })}
@@ -351,13 +363,13 @@ export function Avatar({ uri, alt, name = '', size = 48, ring = false }) {
       accessibilityLabel={alt}
       style={{
         ...frame,
-        backgroundColor: colors.secondary,
+        backgroundColor: colors.surfaceMuted,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       <RNText
-        style={{ ...font('label'), fontSize: Math.max(13, size / 3), color: colors.onSecondary }}
+        style={{ ...font('label'), fontSize: Math.max(13, size / 3), color: colors.textMuted }}
       >
         {initials}
       </RNText>
@@ -373,9 +385,9 @@ export function Card({ children, padded = true }) {
       style={{
         padding: padded ? sp[4] : 0,
         borderWidth: 1,
-        borderColor: colors.line,
+        borderColor: colors.borderSubtle,
         borderRadius: r.card,
-        backgroundColor: colors.glass,
+        backgroundColor: colors.surface,
       }}
     >
       {children}
@@ -401,10 +413,10 @@ export function Sheet({ open, onClose, title, children }) {
         <View
           accessibilityViewIsModal
           style={{
-            backgroundColor: colors.surface,
+            backgroundColor: colors.surfaceRaised,
             borderTopLeftRadius: r.modal,
             borderTopRightRadius: r.modal,
-            padding: sp[5],
+            padding: sp[6],
             paddingTop: sp[3],
             gap: sp[3],
             ...shadow.modal,
@@ -422,7 +434,7 @@ export function Sheet({ open, onClose, title, children }) {
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <Text variant="h2" style={{ flex: 1 }}>
+            <Text variant="h2" style={{ flex: 1, fontSize: 20, lineHeight: 26 }}>
               {title}
             </Text>
             <IconButton icon={XIcon} label={t('ui.modal.close')} onPress={onClose} />
@@ -437,7 +449,7 @@ export function Sheet({ open, onClose, title, children }) {
 /** @param {{ message: string, tone?: 'info' | 'success' | 'error', onDismiss?: () => void }} props */
 export function Toast({ message, tone = 'info', onDismiss }) {
   const { colors, radius: r, space: sp, shadow } = useTheme();
-  const glyph = tone === 'error' ? CircleAlert : tone === 'success' ? CircleCheck : null;
+  const glyph = tone === 'error' ? CircleX : tone === 'success' ? CircleCheck : null;
   return (
     <View
       accessibilityRole={tone === 'error' ? 'alert' : 'text'}
@@ -452,9 +464,9 @@ export function Toast({ message, tone = 'info', onDismiss }) {
         minHeight: 52,
         borderRadius: r.card,
         borderWidth: 1,
-        borderColor: tone === 'error' ? colors.dangerText : colors.borderSubtle,
-        backgroundColor: colors.surface,
-        ...shadow.card,
+        borderColor: colors.borderSubtle,
+        backgroundColor: colors.surfaceRaised,
+        ...shadow.modal,
       }}
     >
       {glyph ? (
@@ -470,17 +482,34 @@ export function Toast({ message, tone = 'info', onDismiss }) {
   );
 }
 
-/** @param {{ title: string, body?: string, action?: import('react').ReactNode, art?: import('react').ReactNode }} props */
-export function EmptyState({ title, body, action, art }) {
-  const { space: sp } = useTheme();
+/**
+ * An empty state: an icon in a muted circle (or custom `art`), a title, a line and an action.
+ * @param {{ title: string, body?: string, action?: import('react').ReactNode, art?: import('react').ReactNode, icon?: import('react').ComponentType<any> }} props
+ */
+export function EmptyState({ title, body, action, art, icon }) {
+  const { colors, space: sp } = useTheme();
   return (
-    <View style={{ alignItems: 'center', padding: sp[6], gap: sp[3] }}>
-      {art ?? null}
-      <Text variant="h2" style={{ textAlign: 'center' }}>
+    <View style={{ alignItems: 'center', padding: sp[7], gap: sp[3] }}>
+      {art ??
+        (icon ? (
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 24,
+              backgroundColor: colors.surfaceMuted,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon icon={icon} size={24} color={colors.textMuted} />
+          </View>
+        ) : null)}
+      <Text variant="h3" style={{ textAlign: 'center' }}>
         {title}
       </Text>
       {body ? (
-        <Text muted style={{ textAlign: 'center' }}>
+        <Text variant="small" muted style={{ textAlign: 'center' }}>
           {body}
         </Text>
       ) : null}
@@ -520,11 +549,11 @@ export function ListItem({ title, subtitle, leading, trailing, onPress, accessib
         flexDirection: 'row',
         alignItems: 'center',
         gap: sp[3],
-        minHeight: Math.max(minTouchTarget, 64),
+        minHeight: Math.max(minTouchTarget, 52),
         paddingHorizontal: sp[3],
         paddingVertical: sp[2],
-        borderRadius: r.card,
-        backgroundColor: pressed ? colors.secondary : 'transparent',
+        borderRadius: r.md,
+        backgroundColor: pressed ? colors.surfaceMuted : 'transparent',
       })}
     >
       {leading ?? null}
@@ -533,7 +562,7 @@ export function ListItem({ title, subtitle, leading, trailing, onPress, accessib
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" muted numberOfLines={1}>
+          <Text variant="small" muted numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
@@ -551,7 +580,7 @@ export function Badge({ children, tone = 'neutral', label }) {
       ? [colors.primary, colors.onPrimary]
       : tone === 'danger'
         ? [colors.danger, colors.onDanger]
-        : [colors.secondary, colors.onSecondary];
+        : [colors.surfaceMuted, colors.text];
   return (
     <View
       accessibilityLabel={label}
@@ -572,15 +601,15 @@ export function Badge({ children, tone = 'neutral', label }) {
 
 /** @type {Map<string, import('react').ComponentType<any>>} */
 const STATUS_ICONS = new Map([
-  ['verified', ShieldCheck],
-  ['approved', CircleCheck],
+  ['verified', BadgeCheck],
+  ['approved', BadgeCheck],
   ['pending', Clock],
-  ['rejected', XCircle],
+  ['rejected', CircleX],
 ]);
 
 /**
- * A status pill: verified gold (the landing page's lights), approved green, pending review
- * amber, rejected red.
+ * A status pill: soft fill, matching text, a 16 px icon and a word (verified and approved green,
+ * pending amber, rejected red).
  * @param {{ status: 'verified' | 'approved' | 'pending' | 'rejected', children: string }} props
  */
 export function StatusBadge({ status, children }) {
@@ -590,9 +619,7 @@ export function StatusBadge({ status, children }) {
       ? [colors.warningSoft, colors.warningText]
       : status === 'rejected'
         ? [colors.dangerSoft, colors.dangerText]
-        : status === 'verified'
-          ? [colors.accentSoft, colors.accent]
-          : [colors.successSoft, colors.successText];
+        : [colors.successSoft, colors.successText];
   return (
     <View
       style={{
@@ -600,19 +627,20 @@ export function StatusBadge({ status, children }) {
         alignItems: 'center',
         alignSelf: 'flex-start',
         gap: sp[1],
+        minHeight: 22,
         paddingVertical: 2,
         paddingHorizontal: sp[2],
         borderRadius: r.pill,
         backgroundColor: bg,
       }}
     >
-      <Icon icon={/** @type {any} */ (STATUS_ICONS.get(status))} size={14} color={fg} />
+      <Icon icon={/** @type {any} */ (STATUS_ICONS.get(status))} size={16} color={fg} />
       <RNText style={{ ...font('caption', 600), color: fg }}>{children}</RNText>
     </View>
   );
 }
 
-/** A see-through rounded chip with a hairline border. @param {{ children: string, icon?: import('react').ComponentType<any> }} props */
+/** A pill chip with a 1 px outline. @param {{ children: string, icon?: import('react').ComponentType<any> }} props */
 export function Chip({ children, icon }) {
   const { colors, radius: r, space: sp, font } = useTheme();
   return (
@@ -626,43 +654,29 @@ export function Chip({ children, icon }) {
         paddingHorizontal: sp[3],
         borderRadius: r.chip,
         borderWidth: 1,
-        borderColor: colors.line,
-        backgroundColor: colors.glass,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
       }}
     >
-      {icon ? <Icon icon={icon} size={14} color={colors.text} /> : null}
-      <RNText style={{ ...font('caption', 600), color: colors.text }}>{children}</RNText>
+      {icon ? <Icon icon={icon} size={16} color={colors.textMuted} /> : null}
+      <RNText style={{ ...font('small', 500), color: colors.text }}>{children}</RNText>
     </View>
   );
 }
 
 /**
  * The "Vouch" logo (SVG paths from the tokens). The letters use the theme's text colour; the
- * loop is always the blue-to-teal gradient.
+ * loop is solid burgundy (the theme's primary).
  * @param {{ height?: number }} props
  */
 export function Wordmark({ height = 32 }) {
   const { colors } = useTheme();
   const [, , w, h] = wordmark.viewBox.split(' ').map(Number);
-  const { x1, x2, from, to } = wordmark.gradient;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t('app.name')}>
       <Svg viewBox={wordmark.viewBox} height={height} width={(height * (w ?? 1)) / (h ?? 1)}>
-        <Defs>
-          <LinearGradient
-            id="vouchLoop"
-            x1={x1}
-            x2={x2}
-            y1="0"
-            y2="0"
-            gradientUnits="userSpaceOnUse"
-          >
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="1" stopColor={to} />
-          </LinearGradient>
-        </Defs>
         <Path d={wordmark.letters} fill={colors.text} fillRule="evenodd" />
-        <Path d={wordmark.loop} fill="url(#vouchLoop)" fillRule="evenodd" />
+        <Path d={wordmark.loop} fill={colors.primary} fillRule="evenodd" />
       </Svg>
     </View>
   );

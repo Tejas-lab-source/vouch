@@ -216,7 +216,7 @@ export function CollegeHubScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ padding: space[4] }}>
-        <Text variant="h2">🎓 {context.label}</Text>
+        <Text variant="h2">{context.label}</Text>
       </View>
       <FeedTabs
         label={t('college.hub.tabs.label')}

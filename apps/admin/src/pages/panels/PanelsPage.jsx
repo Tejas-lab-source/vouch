@@ -1,17 +1,45 @@
 // @ts-check
 import { adminListPanels } from '@vouch/api-client';
 import { t } from '@vouch/i18n';
-import { Button, EmptyState, ListItem, LogOut, Skeleton, Wordmark } from '@vouch/ui-web';
+import { Button, EmptyState, Icon, ListItem, LogOut, Skeleton, Wordmark } from '@vouch/ui-web';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ExperimentStart } from '../../features/experiment-start/ExperimentStart.jsx';
 import { LawfulRequest } from '../../features/lawful-request/LawfulRequest.jsx';
 import { UserLookup } from '../../features/user-lookup/UserLookup.jsx';
 import { PanelView } from '../../widgets/panel/PanelView.jsx';
+import { panelIcon } from '../../widgets/panel-nav/panelIcons.js';
 
 const LOOKUP = 'users.lookup';
 const LAWFUL = 'lawful.record';
 const EXPERIMENT = 'experiment.start';
+/** The sidebar's section order (the existing section tags). */
+const GROUPS = [
+  'identity',
+  'safety',
+  'discovery',
+  'chat',
+  'gossip',
+  'events',
+  'clubs',
+  'search',
+  'admin',
+];
+
+/**
+ * @template {{ module: string }} T
+ * @param {T[]} entries
+ * @returns {[string, T[]][]}
+ */
+function groupEntries(entries) {
+  /** @type {Map<string, T[]>} */
+  const groups = new Map();
+  for (const entry of entries)
+    groups.set(entry.module, [...(groups.get(entry.module) ?? []), entry]);
+  const rank = (/** @type {string} */ g) =>
+    GROUPS.includes(g) ? GROUPS.indexOf(g) : GROUPS.length;
+  return [...groups.entries()].sort(([a], [b]) => rank(a) - rank(b));
+}
 
 /**
  * The console: the panels this staff member may use (`GET /v1/admin/panels`, filtered by role
@@ -28,6 +56,16 @@ export function PanelsPage({ client, staff, onSignOut }) {
     panels.data?.items ?? []
   );
   const panel = items.find((p) => p.id === selected) ?? null;
+  const entries = [
+    ...items.map((p) => ({ id: p.id, title: p.title, module: p.module })),
+    { id: LOOKUP, title: t('admin.users.title'), module: 'identity' },
+    ...(staff.role === 'admin'
+      ? [
+          { id: LAWFUL, title: t('admin.lawful.title'), module: 'admin' },
+          { id: EXPERIMENT, title: t('admin.experiment.title'), module: 'discovery' },
+        ]
+      : []),
+  ];
   return (
     <div className="a-shell">
       <header className="a-header">
@@ -45,33 +83,22 @@ export function PanelsPage({ client, staff, onSignOut }) {
       <nav className="a-nav" aria-label={t('admin.panels.title')}>
         {panels.isPending ? <Skeleton height={44} /> : null}
         {panels.isSuccess && items.length === 0 ? <p>{t('admin.panels.empty')}</p> : null}
-        {items.map((p) => (
-          <ListItem
-            key={p.id}
-            title={p.title}
-            subtitle={p.module}
-            onClick={() => setSelected(p.id)}
-          />
+        {/* Phase 28 (spec section 8): grouped by section, each entry with its 16 px icon. */}
+        {groupEntries(entries).map(([group, list]) => (
+          <div key={group} className="a-nav__group" role="group" aria-labelledby={`nav-${group}`}>
+            <p id={`nav-${group}`} className="a-nav__label">
+              {group}
+            </p>
+            {list.map((entry) => (
+              <ListItem
+                key={entry.id}
+                title={entry.title}
+                leading={<Icon icon={panelIcon(entry.id, entry.module)} size={16} />}
+                onClick={() => setSelected(entry.id)}
+              />
+            ))}
+          </div>
         ))}
-        <ListItem
-          title={t('admin.users.title')}
-          subtitle="identity"
-          onClick={() => setSelected(LOOKUP)}
-        />
-        {staff.role === 'admin' ? (
-          <ListItem
-            title={t('admin.lawful.title')}
-            subtitle="admin"
-            onClick={() => setSelected(LAWFUL)}
-          />
-        ) : null}
-        {staff.role === 'admin' ? (
-          <ListItem
-            title={t('admin.experiment.title')}
-            subtitle="discovery"
-            onClick={() => setSelected(EXPERIMENT)}
-          />
-        ) : null}
       </nav>
       <main className="a-main">
         {selected === LOOKUP ? <UserLookup client={client} role={staff.role} /> : null}

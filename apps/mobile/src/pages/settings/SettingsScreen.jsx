@@ -8,14 +8,16 @@ import {
   ChevronRight,
   Icon,
   Lock,
+  Palette,
   ShieldCheck,
   Text,
-  UserRound,
+  CircleUserRound,
   useTheme,
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
+import { AppearanceSetting } from '../../features/appearance/AppearanceSetting.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { CampusSetting } from '../../features/campus/CampusSetting.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
@@ -79,6 +81,10 @@ export function SettingsScreen() {
         <NotificationSettings />
       </Card>
       <Card>
+        <Heading icon={Palette} text={t('settings.appearance.title')} />
+        <AppearanceSetting />
+      </Card>
+      <Card>
         <Heading icon={Lock} text={t('privacy.title')} />
         <ProfilePrivacySettings />
       </Card>
@@ -111,7 +117,7 @@ export function SettingsScreen() {
       </Card>
       <Slot name="settings.rows" render={(item) => <item.component />} />
       <Card>
-        <Heading icon={UserRound} text={t('settings.account.title')} />
+        <Heading icon={CircleUserRound} text={t('settings.account.title')} />
         <AccountActions />
       </Card>
     </ScrollView>

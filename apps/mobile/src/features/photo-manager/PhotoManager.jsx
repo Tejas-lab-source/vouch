@@ -39,7 +39,7 @@ export function PhotoManager({ profile }) {
   const { colors, space, radius } = useTheme();
   // Two tiles per row on a phone (each wide enough for its three controls).
   const { width: screen } = useWindowDimensions();
-  const tile = Math.max(140, Math.floor((Math.min(screen, 520) - space[5] * 2 - space[3]) / 2));
+  const tile = Math.max(140, Math.floor((Math.min(screen, 520) - space[6] * 2 - space[3]) / 2));
   const tileHeight = Math.round((tile * 5) / 4);
   const { uploads, add, retry, dismiss } = usePhotoUploads();
   const remove = useDeletePhoto();
@@ -61,7 +61,7 @@ export function PhotoManager({ profile }) {
   }
 
   return (
-    <View style={{ marginBottom: space[5] }}>
+    <View style={{ marginBottom: space[6] }}>
       <Text variant="h2">{t('photos.title')}</Text>
       <Text muted style={{ marginTop: space[1] }}>
         {t('photos.hint')}

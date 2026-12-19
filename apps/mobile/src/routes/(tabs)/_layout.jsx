@@ -8,24 +8,12 @@ import {
   useSlotItems,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import {
-  CalendarDays,
-  Coffee,
-  font,
-  Heart,
-  MessageCircle,
-  Newspaper,
-  Search,
-  ShieldCheck,
-  Skeleton,
-  UserRound,
-  Users,
-  useTheme,
-} from '@vouch/ui-native';
+import { font, Heart, icons, Skeleton, useTheme } from '@vouch/ui-native';
 import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
 import { CampusGate } from '../../features/campus/CampusGate.jsx';
+import { CAMPUS_TABS } from '../../widgets/campus-row/CampusRow.jsx';
 import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 
 /**
@@ -38,17 +26,17 @@ export default function TabsLayout() {
   return <OnboardedTabs />;
 }
 
-/** Tab icons (Lucide, 1.8 stroke): Discover, Feed (Phase 15B), Matches, Chats, Profile. */
+/** Tab icons by tab id, by meaning (ICONS.md): Discover is the compass, the heart is only Like. */
 const TAB_ICONS = new Map([
-  ['index', Heart],
-  ['feed', Newspaper],
-  ['radar', ShieldCheck],
-  ['search', Search],
-  ['events', CalendarDays],
-  ['gossip', Coffee],
-  ['matches', Users],
-  ['chats', MessageCircle],
-  ['profile', UserRound],
+  ['index', icons.discover],
+  ['feed', icons.feed],
+  ['search', icons.search],
+  ['radar', icons.radar],
+  ['gossip', icons.gossip],
+  ['events', icons.events],
+  ['matches', icons.matches],
+  ['chats', icons.chats],
+  ['profile', icons.profile],
 ]);
 
 function OnboardedTabs() {
@@ -57,7 +45,7 @@ function OnboardedTabs() {
   const flags = useFlags();
   const tabs = useSlotItems('home.tabs');
   const gossipName = useGossipName();
-  const { colors, icon, shadow } = useTheme();
+  const { colors, icon } = useTheme();
   if (
     onboarding.isLoading ||
     (!onboarding.step && !onboarding.isError) ||
@@ -82,15 +70,15 @@ function OnboardedTabs() {
       <CampusGate />
       <Tabs
         screenOptions={{
-          // The landing page's lights: the active tab is gold on a dark glass bar.
-          tabBarActiveTintColor: colors.accent,
+          // Phase 28 (D2): five tabs on a quiet surface bar; the active tab is burgundy.
+          tabBarActiveTintColor: colors.primaryText,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarStyle: {
-            backgroundColor: 'rgba(26, 15, 53, 0.94)',
-            borderTopColor: colors.line,
+            backgroundColor: colors.surface,
+            borderTopColor: colors.borderSubtle,
+            borderTopWidth: 1,
             height: 64,
             paddingTop: 6,
-            ...shadow.card,
           },
           tabBarLabelStyle: { fontFamily: font('caption').fontFamily, fontSize: 12 },
           headerShown: false,
@@ -119,9 +107,15 @@ function OnboardedTabs() {
                     ? gossipName
                     : t(/** @type {any} */ (tab.props?.labelKey))
                   : name,
-                href: visible.has(name) ? undefined : null,
+                // Campus tabs (Radar, Gossip, Events, Search) open from the Feed's Campus row.
+                href: visible.has(name) && !CAMPUS_TABS.has(name) ? undefined : null,
                 tabBarIcon: ({ color }) => (
-                  <Glyph size={24} color={color} strokeWidth={icon.strokeWidth} />
+                  <Glyph
+                    size={icon.sizes.md}
+                    color={color}
+                    strokeWidth={icon.strokeWidth}
+                    absoluteStrokeWidth={icon.absolute}
+                  />
                 ),
               }}
             />

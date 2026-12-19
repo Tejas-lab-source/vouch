@@ -1,7 +1,7 @@
 // @ts-check
 import { collegeChip, lockTeaser, useCardSignals, verificationKey } from '@vouch/features-core';
 import { enumLabel, t, whyTexts } from '@vouch/i18n';
-import { Button, Chip, GraduationCap, Icon, StatusBadge } from '@vouch/ui-web';
+import { Button, Chip, GraduationCap, Icon, Lock, StatusBadge } from '@vouch/ui-web';
 import { useEffect, useRef, useState } from 'react';
 import { CardDetails } from './CardDetails.jsx';
 
@@ -74,7 +74,7 @@ export function ProfileCard({
         <Heading className="w-card__title">{label}</Heading>
         <div className="w-row">
           <Chip>
-            <Icon icon={GraduationCap} size={14} />
+            <Icon icon={GraduationCap} size={16} />
             <span title={card.collegeName}>{collegeChip(card)}</span>
           </Chip>
           {/* Phase 24 (ADR 0113, D1): someone from another campus in the cluster. */}
@@ -87,6 +87,7 @@ export function ProfileCard({
         </div>
         {teaser ? (
           <p className="w-card__lock" role="note">
+            <Icon icon={Lock} size={16} />
             {t(teaser.key, { count: teaser.count })}
           </p>
         ) : null}

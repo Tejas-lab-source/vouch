@@ -18,7 +18,7 @@ import {
   useUpdateClubPage,
 } from '@vouch/features-core';
 import { t, tx } from '@vouch/i18n';
-import { Badge, Button, Card, EmptyState, Flag, Input, Skeleton } from '@vouch/ui-web';
+import { Badge, Button, Card, EmptyState, Flag, Icon, Input, Skeleton, icons } from '@vouch/ui-web';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ClaimClubForm } from '../../features/club-claim/ClaimClubForm.jsx';
@@ -105,7 +105,7 @@ function TeamMember({ member }) {
       <strong>{member.firstName}</strong>
       {member.title ? <span className="w-muted">{member.title}</span> : null}
       <Badge tone="accent" label={t('clubs.page.team.verified')}>
-        ✓
+        <Icon icon={icons.verified} size={16} />
       </Badge>
     </li>
   );
@@ -717,7 +717,7 @@ export function ClubPageV1({ club: c }) {
               {c.name}
               {page.verified ? (
                 <span className="w-club-head__tick" role="img" aria-label={t('clubs.dir.verified')}>
-                  ✓
+                  <Icon icon={icons.verified} size={20} />
                 </span>
               ) : null}
             </h1>
@@ -755,11 +755,12 @@ export function ClubPageV1({ club: c }) {
           {c.following ? (
             <Button
               variant="ghost"
+              icon={icons.notifications}
               aria-pressed={page.notify}
               loading={notify.isPending}
               onClick={() => notify.mutate({ clubId: c.clubId, notify: !page.notify })}
             >
-              {page.notify ? `🔔 ${t('clubs.page.notifyOff')}` : `🔕 ${t('clubs.page.notifyOn')}`}
+              {page.notify ? t('clubs.page.notifyOff') : t('clubs.page.notifyOn')}
             </Button>
           ) : null}
           {rights.post ? (

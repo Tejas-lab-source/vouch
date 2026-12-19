@@ -7,7 +7,7 @@ import {
   useVerification,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Input, OtpInput, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { Button, Input, OtpInput, Skeleton, Text, icons, useTheme } from '@vouch/ui-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -145,12 +145,14 @@ function IdStep({ v }) {
       <Text variant="h2">{t('verify.id.title')}</Text>
       <Text muted>{t('verify.id.hint')}</Text>
       <Button
-        title={`${t('verify.id.front')}${front ? ' ✓' : ''}`}
+        title={t('verify.id.front')}
+        icon={front ? icons.confirm : undefined}
         variant="secondary"
         onPress={() => void pickImage().then((f) => f && setFront(f))}
       />
       <Button
-        title={`${t('verify.id.back')}${back ? ' ✓' : ''}`}
+        title={t('verify.id.back')}
+        icon={back ? icons.confirm : undefined}
         variant="secondary"
         onPress={() => void pickImage().then((f) => f && setBack(f))}
       />

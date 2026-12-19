@@ -1,73 +1,96 @@
 // @ts-check
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+/** The values the redesign retired, one per line (comments start with "# "). */
+const retired = () =>
+  readFileSync(join(process.cwd(), '../../docs/design/burgundy-paper/retired-styles.txt'), 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('# '));
 import {
   contrast,
   CONTRAST_PAIRS,
   cssVariables,
   dark,
+  icon,
   light,
   night,
+  wordmark,
   radius,
+  shadowDark,
   space,
   THEME_PAIRS,
   themes,
   type,
 } from '../src/index.js';
 
-describe('design tokens', () => {
+const themeMap = JSON.parse(
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed repo file
+  readFileSync(
+    new URL('../../../docs/design/burgundy-paper/theme-map.json', import.meta.url),
+    'utf8',
+  ),
+);
+
+describe('design tokens (Burgundy & Paper)', () => {
+  it('has exactly two themes, light and dark', () => {
+    expect(Object.keys(themes)).toEqual(['light', 'dark']);
+  });
+
   it.each(Object.entries(themes))(
     'every required pair meets WCAG AA in the %s theme',
-    (_name, theme) => {
+    (name, theme) => {
       const colours = new Map(Object.entries(theme));
       const ratio = (/** @type {string} */ fg, /** @type {string} */ bg) =>
         contrast(String(colours.get(fg)), String(colours.get(bg)));
-      const pairs = [...CONTRAST_PAIRS, ...THEME_PAIRS.night];
-      const failures = pairs
+      const extra = name === 'dark' ? THEME_PAIRS.dark : THEME_PAIRS.light;
+      const failures = [...CONTRAST_PAIRS, ...extra]
         .filter(([fg, bg, min]) => ratio(fg, bg) < min)
         .map(([fg, bg, min]) => `${fg}/${bg} ${ratio(fg, bg).toFixed(2)} < ${min}`);
       expect(failures).toEqual([]);
     },
   );
 
-  it('keeps the evening campus colours of docs/design/design-system.md', () => {
-    const spec = (/** @type {import('../src/index.js').Theme} */ t) => [
-      t.primary,
-      t.primaryTo,
-      t.accent,
-      t.background,
-      t.surface,
-      t.text,
-      t.textMuted,
-      t.success,
-      t.danger,
-    ];
-    expect(spec(night)).toEqual([
-      '#DB2777',
-      '#C81E68',
-      '#FFC447',
-      '#1A0F35',
-      '#241446',
-      '#FFFFFF',
-      '#B9AEDB',
-      '#22C55E',
-      '#DC2626',
-    ]);
+  it('uses the colours of docs/design/burgundy-paper/theme-map.json, key for key', () => {
+    expect({ ...light }).toEqual(themeMap.light);
+    expect({ ...dark }).toEqual(themeMap.dark);
+    expect(Object.keys(dark)).toEqual(Object.keys(light));
   });
 
-  it('has one look: the old theme names are the night theme', () => {
-    expect(light).toBe(night);
-    expect(dark).toBe(night);
+  it('keeps `night` only as a deprecated alias of dark', () => {
+    expect(night).toBe(dark);
   });
 
-  it('keeps the spec type, spacing and radii', () => {
-    expect([type.h1.size, type.h1.weight, type.h2.size, type.h2.weight]).toEqual([
-      30, 700, 20, 600,
+  it('keeps the spec type, spacing, radii and icon sizes', () => {
+    expect([type.h1.size, type.h1.lineHeight, type.h1.weight, type.h1.family]).toEqual([
+      34,
+      41,
+      600,
+      'heading',
     ]);
-    expect([type.body.size, type.caption.size, type.caption.weight]).toEqual([15, 12, 500]);
-    expect(Object.values(space).slice(1)).toEqual([4, 8, 12, 16, 24, 32, 40, 48]);
-    expect([radius.card, radius.button, radius.input, radius.chip, radius.modal]).toEqual([
-      16, 24, 16, 20, 24,
+    expect([type.h2.size, type.h3.size, type.h3.family]).toEqual([26, 18, 'body']);
+    expect([type.body.size, type.small.size, type.label.size, type.caption.size]).toEqual([
+      16, 14, 15, 12,
     ]);
+    expect(Object.values(space)).toEqual([0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64]);
+    expect(radius).toEqual({
+      sm: 4,
+      md: 8,
+      card: 12,
+      input: 8,
+      chip: 999,
+      bubble: 14,
+      button: 8,
+      modal: 12,
+      pill: 999,
+    });
+    expect(icon).toEqual({
+      strokeWidth: 1.5,
+      absolute: true,
+      sizes: { xs: 16, sm: 20, md: 24, lg: 28 },
+    });
   });
 
   it('contrast is computed per WCAG (black on white is 21:1)', () => {
@@ -75,16 +98,26 @@ describe('design tokens', () => {
     expect(contrast('#777777', '#777777')).toBe(1);
   });
 
-  it('emits CSS variables for the night theme, fonts, shadows and reduced motion', () => {
+  it('emits light on :root, dark for the system setting and data-theme, and no effects', () => {
     const css = cssVariables();
-    expect(css).toContain('--color-primary: #DB2777;');
-    expect(css).toContain('--color-background: #1A0F35;');
-    expect(css).toContain('--color-accent: #FFC447;');
-    expect(css).toContain('color-scheme: dark;');
-    expect(css).not.toContain('prefers-color-scheme');
+    expect(css).toContain('color-scheme: light dark;');
+    expect(css).toMatch(/:root \{[^}]*--color-primary: #7B2433;/);
+    expect(css).toMatch(
+      /@media \(prefers-color-scheme: dark\) \{\s*:root:not\(\[data-theme='light'\]\) \{[^}]*--color-primary: #E39AA5;/,
+    );
+    expect(css).toMatch(/:root\[data-theme='dark'\] \{[^}]*--color-background: #141011;/);
+    expect(css).toMatch(/:root\[data-theme='light'\] \{[^}]*--color-background: #FAF7F2;/);
+    expect(css).toContain(`--shadow-card: ${shadowDark.card};`);
+    expect(css).toContain('--shadow-button: none;');
+    expect(css).toContain('--icon-stroke: 1.5;');
+    expect(css).toContain('--icon-md: 24px;');
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain('--touch-target: 44px;');
-    expect(css).toContain("--font-heading: 'Poppins'");
-    expect(css).toContain('--shadow-card: 0 20px 50px rgba(0,0,0,0.45);');
+    // Phase 28: none of the retired values (docs/design/burgundy-paper/retired-styles.txt).
+    for (const value of retired()) {
+      expect(css.toLowerCase()).not.toContain(value.toLowerCase());
+      expect(JSON.stringify(wordmark).toLowerCase()).not.toContain(value.toLowerCase());
+    }
+    expect(wordmark).not.toHaveProperty('gradient');
   });
 });

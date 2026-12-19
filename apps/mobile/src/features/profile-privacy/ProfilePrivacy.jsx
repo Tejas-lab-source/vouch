@@ -9,7 +9,7 @@ import {
   verifyHref,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { Button, Icon, Lock, Skeleton, Text, icons, useTheme } from '@vouch/ui-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -58,10 +58,12 @@ export function ModeChoice({ value, onChoose, privateAvailable, unavailableReaso
           >
             <Text variant="label">{t(`privacy.${mode}.title`)}</Text>
             <Text muted>{t(`privacy.${mode}.body`)}</Text>
-            <Text variant="caption" muted>
-              {mode === 'private' ? '🔒 ' : ''}
-              {t(`privacy.example.${mode}`)}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+              {mode === 'private' ? <Icon icon={Lock} size={16} /> : null}
+              <Text variant="caption" muted>
+                {t(`privacy.example.${mode}`)}
+              </Text>
+            </View>
           </Pressable>
         );
       })}
@@ -150,10 +152,25 @@ export function ProfilePrivacySettings() {
               }}
               style={{ minHeight: minTouchTarget, justifyContent: 'center' }}
             >
-              <Text>
-                {visible.has(field) ? '☑ ' : '☐ '}
-                {t(`privacy.field.${field}`)}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                <View
+                  style={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 4,
+                    borderWidth: 1.5,
+                    borderColor: visible.has(field) ? colors.primary : colors.border,
+                    backgroundColor: visible.has(field) ? colors.primary : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {visible.has(field) ? (
+                    <Icon icon={icons.confirm} size={16} color={colors.onPrimary} />
+                  ) : null}
+                </View>
+                <Text>{t(`privacy.field.${field}`)}</Text>
+              </View>
             </Pressable>
           ))}
           <Text variant="caption" muted>
