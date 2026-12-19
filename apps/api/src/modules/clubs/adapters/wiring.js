@@ -64,7 +64,7 @@ export function buildClubsDeps(ctx) {
       maxPins: config.FEED_MAX_PINS ?? 3,
       shorteners: csv(config.FEED_SHORTENER_HOSTS),
       blockedTerms: csv(config.FEED_BLOCKED_TERMS),
-      feedEnabled: config.FEED_ENABLED ?? true,
+      feedEnabled: config.FEED_ENABLED ?? false,
       legalRetentionDays: config.LEGAL_RETENTION_DAYS ?? 180,
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
       // Phase 25 (ADRs 0122–0125)

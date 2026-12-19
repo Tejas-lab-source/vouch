@@ -9,7 +9,8 @@
   },
   "exports": {
     ".": "./src/index.js",
-    "./text-safety": "./src/text-safety.js"
+    "./text-safety": "./src/text-safety.js",
+    "./visibility": "./src/visibility.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

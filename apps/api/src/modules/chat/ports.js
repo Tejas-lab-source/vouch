@@ -47,6 +47,7 @@
  *   sentBy(userId: string): Promise<MessageRecord[]>,
  *   removeBySender(userId: string): Promise<number>,
  *   purgeClosed(olderThan: Date, limit: number): Promise<number>,
+ *   purgeOlderThan(olderThan: Date, limit: number): Promise<number>,
  * }} messages
  * @property {{
  *   ensure(conversationId: string, userIds: readonly string[]): Promise<void>,
@@ -88,7 +89,7 @@
  * @property {{ getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]> }} profiles
  * @property {{ blockPolicy: { isBlocked: (a: string, b: string) => Promise<boolean> }, bannedAmong: (ids: readonly string[]) => Promise<Set<string>>, blockersBetween: (a: string, b: string) => Promise<string[]> }} safety
  * @property {{ getMatch: (id: string) => Promise<{ id: string, userLow: string, userHigh: string, unmatchedAt: Date | null, anonymisedAt: Date | null } | null> }} matching
- * @property {{ messagesPerMinute: number, maxLinksPerMessage: number, linksAfterMessages: number, chatScan?: boolean }} settings
+ * @property {{ messagesPerMinute: number, maxLinksPerMessage: number, linksAfterMessages: number, chatScan?: boolean, retentionDays?: number | null }} settings
  * @property {{ now: () => Date }} clock
  * @property {{ count: (name: string, help: string, labels: Record<string, string>, n: number) => void, setGauge: (name: string, help: string, labels: Record<string, string>, n: number) => void }} metrics
  * @property {() => string} newId  Tombstone ids for deleted members (Phase 14).

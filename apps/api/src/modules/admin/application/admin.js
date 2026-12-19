@@ -963,15 +963,11 @@ export function makeAdmin(deps) {
   /**
    * Flags the apps know about that may have no stored row yet. They are listed with the server
    * default that applies until an admin saves one (no rules), so staff can find and turn them
-   * on, for example `club.feed`. Phase 18: `radar.v1` stays off until the owner says.
+   * on, for example `club.feed`. Phase 27: the list and its defaults come from the one flag
+   * registry (platform/flag-registry.js), so each default follows its env var.
    */
   /** @type {Record<string, boolean>} */
-  const KNOWN_FLAGS = {
-    'radar.v1': false,
-    'gossip.v1': false,
-    'profile.privacy.v1': false,
-    ...settings.flagDefaults,
-  };
+  const KNOWN_FLAGS = { ...settings.flagDefaults };
   const listFlags = reader('listFlags', 'admin', async () => {
     const stored = (await read((stores) => stores.flags.list())).map(flagView);
     const have = new Set(stored.map((/** @type {{ key: string }} */ f) => f.key));

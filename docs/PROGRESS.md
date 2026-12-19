@@ -3,37 +3,108 @@
 Status values: `Not started`, `Plan sent`, `In progress`, `Report sent`, `Approved`.
 See `docs/ROADMAP.md` Part A for the approval protocol.
 
-| #   | Phase                                                                             | Status      | Start approved           | Completed approved         | Report                                               |
-| --- | --------------------------------------------------------------------------------- | ----------- | ------------------------ | -------------------------- | ---------------------------------------------------- |
-| 1   | Repository foundation and tooling                                                 | Approved    | 2026-11-21               | 2026-11-21                 | phases/PHASE-01.md                                   |
-| 2   | Database architecture and migrations                                              | Approved    | 2026-11-21               | 2026-11-21                 | phases/PHASE-02.md                                   |
-| 3   | API, event and socket contracts                                                   | Approved    | 2026-11-21               | 2026-11-21                 | phases/PHASE-03.md                                   |
-| 4   | Backend platform kernel                                                           | Approved    | 2026-11-21               | 2026-11-21                 | phases/PHASE-04.md                                   |
-| 5   | Identity and authentication                                                       | Approved    | 2026-11-21               | 2026-11-22                 | phases/PHASE-05.md                                   |
-| 6   | Profiles, media and photo pipeline                                                | Approved    | 2026-11-22               | 2026-11-22                 | phases/PHASE-06.md                                   |
-| 7   | Safety core and discovery engine                                                  | Approved    | 2026-11-22               | 2026-11-22                 | phases/PHASE-07.md                                   |
-| 8   | Matching                                                                          | Approved    | 2026-11-22               | 2026-11-22                 | phases/PHASE-08.md                                   |
-| 9   | Realtime chat                                                                     | Approved    | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-09.md                                   |
-| 10  | Notifications, moderation and admin backend                                       | Approved    | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-10.md                                   |
-| 11  | Frontend foundation                                                               | Approved    | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-11.md                                   |
-| 12  | Frontend features I (onboarding, profile, discovery, matching)                    | Approved    | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-12.md                                   |
-| 13  | Frontend features II (chat, notifications, safety, settings, admin app)           | Approved    | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-13.md                                   |
-| 14  | End-to-end testing, security, privacy and performance                             | Approved    | 2026-11-23 (batch rules) | 2026-11-23                 | phases/PHASE-14.md                                   |
-| 15  | Deployment, observability and closed beta launch                                  | In progress | 2026-11-23               | —                          | phases/PHASE-15.md                                   |
-| D   | Design update (Direction E), outside the phase plan                               | Approved    | 2026-11-26               | 2026-11-28                 | design/DESIGN-UPDATE.md                              |
-| 15A | Trust & Verification (inserted before launch)                                     | Approved    | 2026-11-28               | 2026-11-30                 | phases/PHASE-15A-REPORT.md                           |
-| 15B | Club Feed (inserted before launch)                                                | Approved    | 2026-11-30               | 2026-12-01                 | phases/PHASE-15B-REPORT.md                           |
-| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)                     | Approved    | 2026-12-05               | 2026-12-05                 | phases/PHASE-16-REPORT.md                            |
-| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)                      | Approved    | 2026-12-05 (no gate)     | 2026-12-06                 | phases/PHASE-17-REPORT.md                            |
-| 18  | Vouch Radar (v1): opt-in location bands, wave to match                            | Approved    | 2026-12-06               | 2026-12-07                 | phases/phase-18-radar-completion-report.md           |
-| 19  | Gossip: anonymous campus posts (flag off)                                         | Report sent | 2026-12-06 (single run)  | —                          | phases/phase-19-gossip-completion-report.md          |
-| 20  | Private / Public Profiles (flag off)                                              | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
-| 21  | People Search (flags off) + Phase 20 follow-ups                                   | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
-| 22  | Chat Games (flags off)                                                            | Approved    | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
-| 23  | Events (flags off)                                                                | Report sent | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
-| 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Report sent | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
-| 25  | Feed redesign, Instagram-style (flag off)                                         | Approved    | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
-| 26  | College Hub + College Clubs (flags off)                                           | In progress | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
+| #   | Phase                                                                             | Status                                        | Start approved           | Completed approved         | Report                                               |
+| --- | --------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------ | -------------------------- | ---------------------------------------------------- |
+| 1   | Repository foundation and tooling                                                 | Approved                                      | 2026-11-21               | 2026-11-21                 | phases/PHASE-01.md                                   |
+| 2   | Database architecture and migrations                                              | Approved                                      | 2026-11-21               | 2026-11-21                 | phases/PHASE-02.md                                   |
+| 3   | API, event and socket contracts                                                   | Approved                                      | 2026-11-21               | 2026-11-21                 | phases/PHASE-03.md                                   |
+| 4   | Backend platform kernel                                                           | Approved                                      | 2026-11-21               | 2026-11-21                 | phases/PHASE-04.md                                   |
+| 5   | Identity and authentication                                                       | Approved                                      | 2026-11-21               | 2026-11-22                 | phases/PHASE-05.md                                   |
+| 6   | Profiles, media and photo pipeline                                                | Approved                                      | 2026-11-22               | 2026-11-22                 | phases/PHASE-06.md                                   |
+| 7   | Safety core and discovery engine                                                  | Approved                                      | 2026-11-22               | 2026-11-22                 | phases/PHASE-07.md                                   |
+| 8   | Matching                                                                          | Approved                                      | 2026-11-22               | 2026-11-22                 | phases/PHASE-08.md                                   |
+| 9   | Realtime chat                                                                     | Approved                                      | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-09.md                                   |
+| 10  | Notifications, moderation and admin backend                                       | Approved                                      | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-10.md                                   |
+| 11  | Frontend foundation                                                               | Approved                                      | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-11.md                                   |
+| 12  | Frontend features I (onboarding, profile, discovery, matching)                    | Approved                                      | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-12.md                                   |
+| 13  | Frontend features II (chat, notifications, safety, settings, admin app)           | Approved                                      | 2026-11-22 (batch)       | 2026-11-23                 | phases/PHASE-13.md                                   |
+| 14  | End-to-end testing, security, privacy and performance                             | Approved                                      | 2026-11-23 (batch rules) | 2026-11-23                 | phases/PHASE-14.md                                   |
+| 15  | Deployment, observability and closed beta launch                                  | In progress                                   | 2026-11-23               | —                          | phases/PHASE-15.md                                   |
+| D   | Design update (Direction E), outside the phase plan                               | Approved                                      | 2026-11-26               | 2026-11-28                 | design/DESIGN-UPDATE.md                              |
+| 15A | Trust & Verification (inserted before launch)                                     | Approved                                      | 2026-11-28               | 2026-11-30                 | phases/PHASE-15A-REPORT.md                           |
+| 15B | Club Feed (inserted before launch)                                                | Approved                                      | 2026-11-30               | 2026-12-01                 | phases/PHASE-15B-REPORT.md                           |
+| 16  | Profile v2 and interaction tracking (recommendations R1 + R2)                     | Approved                                      | 2026-12-05               | 2026-12-05                 | phases/PHASE-16-REPORT.md                            |
+| 17  | Recommendation system: ranking, learning, CF, tuning (R3–R6)                      | Approved                                      | 2026-12-05 (no gate)     | 2026-12-06                 | phases/PHASE-17-REPORT.md                            |
+| 18  | Vouch Radar (v1): opt-in location bands, wave to match                            | Approved                                      | 2026-12-06               | 2026-12-07                 | phases/phase-18-radar-completion-report.md           |
+| 19  | Gossip: anonymous campus posts (flag off)                                         | Awaiting owner approval                       | 2026-12-06 (single run)  | —                          | phases/phase-19-gossip-completion-report.md          |
+| 20  | Private / Public Profiles (flag off)                                              | Approved                                      | 2026-12-07 (single run)  | 2026-12-07 (PR #21 merged) | phases/phase-20-profile-privacy-completion-report.md |
+| 21  | People Search (flags off) + Phase 20 follow-ups                                   | Approved                                      | 2026-12-07 (single run)  | 2026-12-07 (PR #22 merged) | phases/phase-21-search-completion-report.md          |
+| 22  | Chat Games (flags off)                                                            | Approved                                      | 2026-12-07 (single run)  | 2026-12-07 (PR #23 merged) | phases/phase-22-chat-games-completion-report.md      |
+| 23  | Events (flags off)                                                                | Awaiting owner approval                       | 2026-12-07 (single run)  | —                          | phases/phase-23-events-completion-report.md          |
+| 24  | Discovery clusters, college filter split, profile status, new sign-up (flags off) | Awaiting owner approval                       | 2026-12-12 (single run)  | —                          | phases/phase-24-completion-report.md                 |
+| 25  | Feed redesign, Instagram-style (flag off)                                         | Approved                                      | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
+| 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
+| 27  | Stabilisation & scaling prep (no new features)                                    | Report sent                                   | 2026-12-17 (single run)  | —                          | phases/phase-27-stabilisation-completion-report.md   |
+
+## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
+
+These phases are merged to main with their flags off, but the owner has not yet written
+"Approved: Phase N complete" for them in a session that recorded it on main. Claude does not mark them approved.
+
+- **Phase 19 — Gossip:** anonymous campus posts with a moderation pipeline (normaliser, identity
+  filter, blocklist, provider adapters), staff review queues and retention; flag `gossip.v1` off.
+- **Phase 23 — Events:** campus events with club hosting, trips and private venues (address shown
+  only to approved guests inside the window), ratings and sealed organiser documents; flags
+  `events.v1`, `events.trips`, `events.private_venues` off.
+- **Phase 24 — Discovery clusters, college filter split, profile status, new sign-up:** an approval
+  commit (`97bd341`, "Approved: Phase 24 complete") was on an unmerged branch and is now
+  cherry-picked so history is kept, but the owner asked in Phase 27 to list Phase 24 as awaiting
+  approval; please confirm. Flags `onboarding.v2`, discovery clusters and college filter off.
+- **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
+  #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
+  `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 27 run (owner, 2026-12-17)
+
+**Instruction:** "PHASE 27 — STABILISATION & SCALING PREP (no new features)", one continuous run,
+stages 1–9, the owner approves everything in the request; safer option on ambiguity, recorded under
+"Assumptions" in `phases/PHASE-27-HANDOFF.md`; never force-push; one PR "Phase 27: Stabilisation &
+scaling prep", not merged. Branch `claude/phase-27-stabilisation` from origin/main (`cc051a6`).
+
+### Phase 27 stage log
+
+- **Stage 1:** Phase 24 approval commit cherry-picked; this status table brought in line with
+  main; `docs/ops/branch-cleanup.md`.
+- **Stage 2:** flaky tests fixed at the root (`docs/review/flaky-tests-phase-27.md`): the deck
+  seed double-encoded `options` (admin list 500 whenever the five-minute sweep seeded mid-run;
+  repair migration `20261231100000`); a Radar client race let a stale session read overwrite
+  start/stop ("Hide me now" missing; fixed with `cancelQueries`).
+- **Stage 3:** one flag registry (`platform/flag-registry.js`, test-enforced) feeds the admin Flags
+  page; `profile.privacy.v1` follows `PROFILE_PRIVACY_ENABLED` like every other flag; `club.feed`
+  code default off (staging on); five dead env vars removed with an env-usage test;
+  `docs/ops/config-inventory.md`, `docs/ops/flags.md`.
+- **Stage 4:** `idle_in_transaction_session_timeout` (30 s, `DATABASE_IDLE_IN_TX_TIMEOUT_MS`) on
+  every module transaction; pool math for the Render plans (defaults kept); hot-query review with
+  two new expand-only indexes (feed v1/v2 42→0.3 ms and 28→1 ms; games nudge sweep 667→2.7 ms);
+  `CHAT_RETENTION_DAYS` purge, off unless set (`docs/ops/database.md`).
+- **Stage 5:** Redis audit (whole API suite scanned for keys without TTL, plus every write read):
+  the block cache (`safety:blocked:*`, 743 keys after one suite run) now expires after 7 days and
+  the feed version key sets its TTL atomically; a test fails on new Redis writes without a TTL or
+  a `redis-ttl:` reason; optional `REDIS_QUEUE_URL` / `REDIS_CACHE_URL` / `REDIS_SOCKET_URL`
+  default to `REDIS_URL` (`docs/ops/redis.md`, ADR 0129).
+- **Stage 6:** multi-instance check found nothing to fix: Redis socket adapter (WebSocket only,
+  no sticky sessions), no per-user in-process state, job schedulers and outbox run once, shared
+  caches in Redis, graceful drain and client backoff already in place. New two-instance test
+  (`all` + `serve` + second `worker`); `docs/ops/scaling-plan.md` with render.yaml steps,
+  triggers and costs (render.yaml unchanged); ADR 0130.
+- **Stage 7:** one visibility policy (`packages/domain/src/visibility.js`) used by discovery,
+  profiles, Radar, Search and events; behaviour captured first in a 273,504-row table-driven
+  matrix (hash per surface) and a real-Postgres equivalence matrix (24 changed students × 3 viewer
+  settings × 4 surfaces); both pass unchanged after the refactor. `docs/privacy/visibility-model.md`,
+  ADR 0131.
+- **Stage 8:** tests where thin: admin role matrix (every admin action declares a role;
+  high-risk actions admin-only) plus a real-API test (moderator 403 with nothing audited, admin
+  succeeds and is audited, students never reach admin routes, upheld appeal keeps the ban and
+  cannot be decided twice); safety restriction lifecycle unit test; notifications decision and
+  fan-out unit test (preference, quiet hours, batching, security notices, every device, dead
+  tokens, block cancel, digest batching); feed v2 mixing invariants over 600 seeded random inputs;
+  recs-trainer fixture load + one training step. Finding F-S8-1: a trailing gossip item after the
+  last club item shows only if it fits on that page (unchanged).
+- **Stage 9:** the deploy workflow names missing GitHub secrets and variables before deploying
+  (`scripts/deploy-preflight.js`, `docs/runbooks/deploy-secrets.md`, incl. the Render
+  auto-deploy alternative); `infra/grafana/sync.js` stops with a clear message unless the contact
+  point exists and has a real recipient (`docs/runbooks/alerts-setup.md`: email and Telegram);
+  `docs/runbooks/restore-drill.md` with how to log results; launch checklist updated.
 
 ## Phase 25 run (owner, 2026-12-12)
 

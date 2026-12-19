@@ -60,7 +60,7 @@ export function configRoute({ config, db, flags, apis, sections }) {
     // face service is not set up, so the clients hide the option instead of failing at its end.
     'auth.id_card': config.ID_CARD_FALLBACK ?? true,
     'club.feed': flags.isEnabledOr
-      ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? true)
+      ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? false)
       : false,
     // Phase 18 (ADR 0067): Radar is off unless a stored flag (allowlist rollout) or RADAR_ENABLED
     // turns it on; the kill switch is the same flag.

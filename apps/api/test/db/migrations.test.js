@@ -117,6 +117,9 @@ const EXPECTED_MIGRATIONS = [
   '20261229100700_events_club',
   '20261230100000_media_club_cover',
   '20261230100100_clubs_page_images',
+  '20261231100000_chat_game_prompt_options_repair',
+  '20261231200000_clubs_posts_published_feed_index',
+  '20261231200100_chat_conversations_open_created_index',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

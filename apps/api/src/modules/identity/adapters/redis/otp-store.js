@@ -1,5 +1,6 @@
 // @ts-check
 
+// redis-ttl: only increments a key that exists, so the code's own expiry is kept.
 const INCREMENT_IF_EXISTS = `
 if redis.call('EXISTS', KEYS[1]) == 1 then
   return redis.call('HINCRBY', KEYS[1], 'attempts', 1)

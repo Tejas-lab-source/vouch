@@ -43,6 +43,8 @@ export function buildChatDeps(ctx) {
       maxLinksPerMessage: config.CHAT_MAX_LINKS_PER_MESSAGE,
       linksAfterMessages: config.CHAT_LINKS_AFTER_MESSAGES,
       chatScan: config.CHAT_SCAN ?? true,
+      // Phase 27: age-based message purge, off (keep forever) unless CHAT_RETENTION_DAYS is set.
+      retentionDays: config.CHAT_RETENTION_DAYS ?? null,
     },
     clock,
     metrics: ctx.metrics,

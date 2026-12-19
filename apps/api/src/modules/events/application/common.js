@@ -1,4 +1,5 @@
 // @ts-check
+import { eventVisible } from '../domain/visibility.js';
 import { EVENT_PAYMENT_NOTICE, ServiceError } from '@vouch/contracts';
 import { flagOfTier, tierAvailable } from '../domain/rules.js';
 
@@ -89,20 +90,28 @@ export function makeCommon(deps) {
    * @param {any} viewer @param {any} event @param {{ join?: string | null, woman?: boolean }} [facts]
    */
   async function canSee(viewer, event, facts = {}) {
-    if (event.hostId === viewer.id) return true;
-    if (!tierOn(viewer, event.tier)) return false;
-    if (facts.join === 'approved') return ['live', 'ended', 'cancelled'].includes(event.status);
-    if (event.status !== 'live' && event.status !== 'ended') return false;
-    if (event.audience === 'my_college' && event.collegeId !== viewer.collegeId) return false;
-    if (event.womenOnly) {
-      const woman = facts.woman ?? (await isWoman(viewer.id));
-      if (!woman) return false;
-    }
+    const rule = {
+      isHost: event.hostId === viewer.id,
+      tierOn: tierOn(viewer, event.tier),
+      join: facts.join ?? null,
+      status: event.status,
+      audience: event.audience,
+      sameCollege: event.collegeId === viewer.collegeId,
+      womenOnly: Boolean(event.womenOnly),
+      blocked: false,
+      hostBanned: false,
+    };
+    // The shared policy decides; the lookups run only when the answer depends on them, in the
+    // policy's order (a refusal on the event itself needs no block or ban query).
+    if (!eventVisible({ ...rule, woman: true })) return false;
+    if (rule.isHost || rule.join === 'approved') return true;
+    const woman = rule.womenOnly ? (facts.woman ?? (await isWoman(viewer.id))) : false;
+    if (rule.womenOnly && !woman) return false;
     const [blocked, banned] = await Promise.all([
       safety.blockPolicy.blockedAmong(viewer.id, [event.hostId]),
       safety.bannedAmong([event.hostId]),
     ]);
-    return blocked.size === 0 && banned.size === 0;
+    return eventVisible({ ...rule, woman, blocked: blocked.size > 0, hostBanned: banned.size > 0 });
   }
 
   /** @param {string[]} userIds */

@@ -27,3 +27,7 @@ apps/web/test-results-design/
 gossip-eval-*
 *.local.md
 *.local.jsonl
+
+# Python bytecode
+__pycache__/
+*.pyc

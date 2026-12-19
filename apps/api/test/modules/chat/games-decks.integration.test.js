@@ -110,4 +110,30 @@ describe('chat games deck manager', () => {
     const ok = await call(admin, '/v1/admin/games/prompts/lint', good);
     expect(ok.body).toMatchObject({ ok: true, hits: [] });
   }, 60_000);
+
+  // Phase 27 (the flake "500 under full load"): the five-minute `chat.gamesSweep` seeds the
+  // curated decks, and the seed stored `options` as a JSON string, so the list failed its
+  // response schema whenever a run crossed a five-minute mark. Run the real sweep, then list.
+  it('after the sweep seeds the curated decks, options are arrays and the list still answers', async () => {
+    await b.app.platform.jobs.add('chat.gamesSweep', {});
+    const deadline = Date.now() + 30_000;
+    let seeded = 0;
+    while (Date.now() < deadline) {
+      const [row] = await b.infra
+        .admin`SELECT count(*)::int AS n FROM chat.game_prompts WHERE seed_key IS NOT NULL`;
+      seeded = row?.n ?? 0;
+      if (seeded > 0) break;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    expect(seeded).toBeGreaterThan(0);
+    const types = await b.infra.admin`SELECT DISTINCT jsonb_typeof(options) AS t
+      FROM chat.game_prompts WHERE options IS NOT NULL`;
+    expect(types.map((r) => r.t)).toEqual(['array']);
+    for (const sort of ['skipped', 'newest']) {
+      const list = await call(admin, `/v1/admin/games/prompts?sort=${sort}`, undefined, 'GET');
+      expect(list.status, JSON.stringify(list.body)).toBe(200);
+      const withOptions = list.body.items.filter((/** @type {any} */ p) => p.options !== null);
+      for (const p of withOptions) expect(Array.isArray(p.options)).toBe(true);
+    }
+  }, 60_000);
 });

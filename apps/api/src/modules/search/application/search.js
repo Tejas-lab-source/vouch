@@ -7,6 +7,7 @@ import {
 } from '@vouch/contracts';
 import { recordAudit } from '../../../platform/uow.js';
 import { canonicalOf, filterCount, parseQuery, QUERY_HINT } from '../domain/query.js';
+import { searchDiscoverable } from '../domain/visibility.js';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -260,7 +261,7 @@ export function makeSearch(deps) {
     if (!viewer) throw new ServiceError('PROFILE_INCOMPLETE');
     const at = clock.now();
     const day = at.toISOString().slice(0, 10);
-    const rows = await read((stores) =>
+    const found = await read((stores) =>
       stores.candidates({
         viewerId: user.id,
         collegeId: viewer.collegeId,
@@ -270,6 +271,15 @@ export function makeSearch(deps) {
         seed: crypto.seed(user.id, day),
         limit: CANDIDATE_CAP,
         q,
+      }),
+    );
+    // The SQL applies discoverability; the shared policy is checked again here (Phase 27,
+    // ADR 0131), so the two can never drift apart unnoticed.
+    const rows = found.filter((r) =>
+      searchDiscoverable({
+        discoverability: r.discoverability,
+        sameCollege: r.collegeId === viewer.collegeId,
+        crossCollege: Boolean(cross),
       }),
     );
     return {

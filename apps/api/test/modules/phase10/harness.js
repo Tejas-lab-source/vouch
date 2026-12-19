@@ -70,26 +70,30 @@ export async function startBackend(env = {}, options = {}) {
   const invalidTokens = new Set();
   const moderation = { verdict: /** @type {'approve' | 'reject' | 'review'} */ ('approve') };
 
-  const config = loadConfig(
-    testEnv({
-      ROLE: 'all',
-      PORT: '0',
-      METRICS_PORT: String(20_000 + Math.floor(Math.random() * 10_000)),
-      DATABASE_URL: infra.appUrl,
-      REDIS_URL: infra.redisUrl,
-      JWT_SIGNING_KEYS: keys.json,
-      JWT_ACTIVE_KID: keys.kid,
-      R2_ENDPOINT: s3.endpoint,
-      R2_ACCESS_KEY_ID: TEST_STORAGE.accessKeyId,
-      R2_SECRET_ACCESS_KEY: TEST_STORAGE.secretAccessKey,
-      R2_BUCKET: TEST_STORAGE.bucket,
-      CDN_BASE_URL: s3.publicBaseUrl,
-      ADMIN_TOTP_KEY,
-      ADMIN_ALERT_EMAIL: 'moderation@example.com',
-      SHUTDOWN_DRAIN_MS: '2000',
-      ...env,
-    }),
-  );
+  const metricsPort = () => String(20_000 + Math.floor(Math.random() * 10_000));
+  /** @type {Record<string, string>} */
+  const baseEnv = {
+    ROLE: 'all',
+    PORT: '0',
+    METRICS_PORT: metricsPort(),
+    DATABASE_URL: infra.appUrl,
+    REDIS_URL: infra.redisUrl,
+    JWT_SIGNING_KEYS: keys.json,
+    JWT_ACTIVE_KID: keys.kid,
+    R2_ENDPOINT: s3.endpoint,
+    R2_ACCESS_KEY_ID: TEST_STORAGE.accessKeyId,
+    R2_SECRET_ACCESS_KEY: TEST_STORAGE.secretAccessKey,
+    R2_BUCKET: TEST_STORAGE.bucket,
+    CDN_BASE_URL: s3.publicBaseUrl,
+    ADMIN_TOTP_KEY,
+    ADMIN_ALERT_EMAIL: 'moderation@example.com',
+    SHUTDOWN_DRAIN_MS: '2000',
+    // Phase 27: club.feed is off by default in code now (as in production); the suites were
+    // written with it on, so the harness turns it on. A test can still pass 'false'.
+    FEED_ENABLED: 'true',
+    ...env,
+  };
+  const config = loadConfig(testEnv(baseEnv));
   const logger = createLogger({
     level: /** @type {any} */ (options.logStream ? 'debug' : (process.env.P10_LOG ?? 'silent')),
     ...(options.logStream ? { destination: options.logStream } : {}),
@@ -105,46 +109,46 @@ export async function startBackend(env = {}, options = {}) {
     },
   };
   const platform = await createPlatform({ config, logger });
+  const overrides = {
+    identity: {
+      // Accepts every bot-check token except 'bad-captcha', so a failed check can be tested.
+      captcha: { verify: async (/** @type {string} */ token) => token !== 'bad-captcha' },
+      email: {
+        sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
+        sendNotice: async (/** @type {any} */ m) => void notices.push(m),
+      },
+      sms: {
+        name: 'test',
+        sendOtp: async (/** @type {any} */ m) => void sms.push({ to: m.to, code: m.code }),
+      },
+    },
+    // Phase 15A: the dev face provider, with every 1:1 comparison recorded (owner rule:
+    // a requested face check is never compared with the profile photos).
+    safety: { face },
+    media: {
+      contentCheck: {
+        check: async () => ({ verdict: moderation.verdict, reasons: [], provider: 'test' }),
+      },
+    },
+    notifications: {
+      push: createLogPush({
+        logger,
+        sink: (m) => void pushes.push({ ...m, at: performance.now() }),
+        invalidTokens,
+      }),
+      email: { send: async (/** @type {any} */ m) => void alerts.push(m) },
+    },
+  };
   /** @type {any} */
   const app = await startRole({
-    platform: /** @type {any} */ ({
-      ...platform,
-      overrides: {
-        identity: {
-          // Accepts every bot-check token except 'bad-captcha', so a failed check can be tested.
-          captcha: { verify: async (/** @type {string} */ token) => token !== 'bad-captcha' },
-          email: {
-            sendOtp: async (/** @type {any} */ m) => void mail.push({ to: m.to, code: m.code }),
-            sendNotice: async (/** @type {any} */ m) => void notices.push(m),
-          },
-          sms: {
-            name: 'test',
-            sendOtp: async (/** @type {any} */ m) => void sms.push({ to: m.to, code: m.code }),
-          },
-        },
-        // Phase 15A: the dev face provider, with every 1:1 comparison recorded (owner rule:
-        // a requested face check is never compared with the profile photos).
-        safety: { face },
-        media: {
-          contentCheck: {
-            check: async () => ({ verdict: moderation.verdict, reasons: [], provider: 'test' }),
-          },
-        },
-        notifications: {
-          push: createLogPush({
-            logger,
-            sink: (m) => void pushes.push({ ...m, at: performance.now() }),
-            invalidTokens,
-          }),
-          email: { send: async (/** @type {any} */ m) => void alerts.push(m) },
-        },
-      },
-    }),
+    platform: /** @type {any} */ ({ ...platform, overrides }),
     modules,
     listen: true,
   });
   const url = `http://127.0.0.1:${app.http.server.address().port}`;
   let n = 0;
+  /** Extra runtimes started by `startInstance`, stopped first. @type {any[]} */
+  const extras = [];
 
   /** @param {string} token */
   const auth = (token) => ({ ...H, authorization: `Bearer ${token}` });
@@ -154,8 +158,17 @@ export async function startBackend(env = {}, options = {}) {
    * @param {string} method @param {string} path
    * @param {{ token?: string, body?: unknown, headers?: Record<string, string> }} [opts]
    */
-  async function call(method, path, { token, body, headers = {} } = {}) {
-    const response = await app.http.inject({
+  async function call(method, path, opts = {}) {
+    return callOn(app, method, path, opts);
+  }
+
+  /**
+   * An HTTP call to one runtime through Fastify's inject.
+   * @param {any} target @param {string} method @param {string} path
+   * @param {{ token?: string, body?: unknown, headers?: Record<string, string> }} [opts]
+   */
+  async function callOn(target, method, path, { token, body, headers = {} } = {}) {
+    const response = await target.http.inject({
       method,
       url: path,
       headers: {
@@ -311,7 +324,12 @@ export async function startBackend(env = {}, options = {}) {
 
   /** A connected socket for a user. @param {string} token */
   async function socket(token) {
-    const s = connect(url, {
+    return socketAt(url, token);
+  }
+
+  /** A socket connected to one runtime's URL. @param {string} at @param {string} token */
+  async function socketAt(at, token) {
+    const s = connect(at, {
       transports: ['websocket'],
       auth: { token },
       reconnection: false,
@@ -429,6 +447,33 @@ export async function startBackend(env = {}, options = {}) {
     }
   };
 
+  /**
+   * Phase 27 (multi-instance readiness): another runtime on the same Postgres, Redis and
+   * storage, as a second Render instance would be. `env` overrides the role and settings.
+   * @param {Record<string, string>} [extraEnv]
+   */
+  async function startInstance(extraEnv = {}) {
+    const cfg = loadConfig(testEnv({ ...baseEnv, METRICS_PORT: metricsPort(), ...extraEnv }));
+    const other = await createPlatform({ config: cfg, logger });
+    /** @type {any} */
+    const runtime = await startRole({
+      platform: /** @type {any} */ ({ ...other, overrides }),
+      modules,
+      listen: true,
+    });
+    extras.push(runtime);
+    const at = `http://127.0.0.1:${runtime.http?.server.address().port}`;
+    return {
+      app: runtime,
+      platform: other,
+      url: at,
+      /** @param {string} method @param {string} path @param {any} [opts] */
+      call: (method, path, opts) => callOn(runtime, method, path, opts),
+      /** @param {string} token */
+      socket: (token) => socketAt(at, token),
+    };
+  }
+
   return {
     sms,
     face,
@@ -459,7 +504,9 @@ export async function startBackend(env = {}, options = {}) {
     createStaff,
     auditRows,
     auditRowsAtLeast,
+    startInstance,
     stop: async () => {
+      for (const extra of extras) await extra.stop(10_000).catch(() => {});
       await app?.stop(10_000).catch(() => {});
       await Promise.all([infra.stop(), s3.stop()]);
     },

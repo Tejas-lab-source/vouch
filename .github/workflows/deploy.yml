@@ -12,6 +12,9 @@ name: Deploy
 #            UPLOAD_ORIGIN, CLOUDFLARE_ACCOUNT_ID, PAGES_PROJECT_WEB, PAGES_PROJECT_ADMIN,
 #            SENTRY_ORG, SENTRY_INGEST, SENTRY_DSN_WEB, SENTRY_DSN_ADMIN, TURNSTILE_SITE_KEY,
 #            GRIEVANCE_EMAIL, and optionally PAGES_PROJECT_LANDING with SITE_URL (the landing page)
+# The first step of each job (scripts/deploy-preflight.js) fails with the names of any missing
+# ones; docs/runbooks/deploy-secrets.md says where to find each value, and how to use Render's
+# own auto-deploy instead of this workflow.
 
 on:
   push:
@@ -63,6 +66,32 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Check deploy secrets and variables
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_BACKUP_SERVICE_ID: ${{ vars.RENDER_BACKUP_SERVICE_ID }}
+          RENDER_WORKER_SERVICE_ID: ${{ vars.RENDER_WORKER_SERVICE_ID }}
+          API_URL: ${{ vars.API_URL }}
+          WEB_URL: ${{ vars.WEB_URL }}
+          ADMIN_URL: ${{ vars.ADMIN_URL }}
+          CDN_URL: ${{ vars.CDN_URL }}
+          UPLOAD_ORIGIN: ${{ vars.UPLOAD_ORIGIN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT_WEB: ${{ vars.PAGES_PROJECT_WEB }}
+          PAGES_PROJECT_ADMIN: ${{ vars.PAGES_PROJECT_ADMIN }}
+          PAGES_PROJECT_LANDING: ${{ vars.PAGES_PROJECT_LANDING }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          GRIEVANCE_EMAIL: ${{ vars.GRIEVANCE_EMAIL }}
+          SENTRY_DSN_WEB: ${{ vars.SENTRY_DSN_WEB }}
+          SENTRY_DSN_ADMIN: ${{ vars.SENTRY_DSN_ADMIN }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        # Phase 27: stops here, naming every missing value, before anything is deployed.
+        run: node scripts/deploy-preflight.js --env staging
 
       - name: Record the live API deploy (for the rollback rehearsal)
         id: previous
@@ -141,6 +170,32 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      - name: Check deploy secrets and variables
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          RENDER_BACKUP_SERVICE_ID: ${{ vars.RENDER_BACKUP_SERVICE_ID }}
+          RENDER_WORKER_SERVICE_ID: ${{ vars.RENDER_WORKER_SERVICE_ID }}
+          API_URL: ${{ vars.API_URL }}
+          WEB_URL: ${{ vars.WEB_URL }}
+          ADMIN_URL: ${{ vars.ADMIN_URL }}
+          CDN_URL: ${{ vars.CDN_URL }}
+          UPLOAD_ORIGIN: ${{ vars.UPLOAD_ORIGIN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT_WEB: ${{ vars.PAGES_PROJECT_WEB }}
+          PAGES_PROJECT_ADMIN: ${{ vars.PAGES_PROJECT_ADMIN }}
+          PAGES_PROJECT_LANDING: ${{ vars.PAGES_PROJECT_LANDING }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          GRIEVANCE_EMAIL: ${{ vars.GRIEVANCE_EMAIL }}
+          SENTRY_DSN_WEB: ${{ vars.SENTRY_DSN_WEB }}
+          SENTRY_DSN_ADMIN: ${{ vars.SENTRY_DSN_ADMIN }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        # Phase 27: stops here, naming every missing value, before anything is deployed.
+        run: node scripts/deploy-preflight.js --env production
 
       - name: Record the live API deploy (the rollback target)
         id: previous

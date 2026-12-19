@@ -15,13 +15,14 @@ Owner checklist items (A1, B2, …) are in `docs/phases/PHASE-15.md`; resources 
 | ☐   | Render Blueprint created; every `sync: false` value set, staging and production separately                                                                               |          |
 | ☐   | First staging deploy: migrations ran as Render's login (CREATEROLE confirmed), `/ready` is `ready`                                                                       |          |
 | ☐   | GitHub environments `staging` and `production` with their secrets and variables; owner is a required reviewer on `production`                                            |          |
+| ☐   | The deploy workflow's "Check deploy secrets and variables" step passes in both environments (list: `deploy-secrets.md`)                                                  |          |
 | ☐   | R2 buckets, the 1-day `uploads/` lifecycle rule, upload CORS, and the CDN rule serving `photos/` only (check: a `backups/` and an `id-cards/` URL on the CDN return 403) |          |
 | ☐   | Pages projects for web, admin and landing, with custom domains; admin WAF allows only `ADMIN_IP_ALLOWLIST` (check from another network: 403)                             |          |
 | ☐   | Resend domain verified (SPF, DKIM, DMARC pass in a received email's headers)                                                                                             |          |
 | ☐   | Turnstile site keys set; sign-up shows the widget on web and mobile                                                                                                      |          |
 | ☐   | Rekognition: one real photo through moderation on staging (approved), and one rejected; pricing noted                                                                    |          |
 | ☐   | Sentry: a test error from the API, web, admin and mobile appears with the release and a readable stack (source maps)                                                     |          |
-| ☐   | Grafana: both scrape jobs up; traces arrive; `node infra/grafana/sync.js` run                                                                                            |          |
+| ☐   | Grafana: both scrape jobs up; traces arrive; a real contact point (email or Telegram, `alerts-setup.md`); `node infra/grafana/sync.js` run and names it                  |          |
 | ☐   | Free-tier usage notifications at 80% set in Sentry, Grafana Cloud, Resend, Cloudflare (R2) and Expo                                                                      |          |
 | ☐   | Staging holds only the synthetic seed (no production data)                                                                                                               |          |
 
@@ -39,9 +40,20 @@ Owner checklist items (A1, B2, …) are in `docs/phases/PHASE-15.md`; resources 
 | ✓   | Check                                                                                                   | Evidence |
 | --- | ------------------------------------------------------------------------------------------------------- | -------- |
 | ☐   | The nightly backup ran in production (`vouch-backup` logs; `vouch_backup_age_seconds` under 26 h)       |          |
-| ☐   | Restore drill on Render into a scratch database, timed and logged in `restore.md`                       |          |
+| ☐   | Restore drill on Render into a scratch database (`restore-drill.md`), logged in `restore.md`            |          |
+| ☐   | Scratch drill database deleted afterwards                                                               |          |
 | ☐   | Test alert received by the owner (`node infra/grafana/sync.js --test-alert`, then `--clear-test-alert`) |          |
 | ☐   | Dashboards show data: overview and one module (screenshots in the report)                               |          |
+
+## 3a. Stabilisation (Phase 27)
+
+| ✓   | Check                                                                                                                     | Evidence |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ☐   | Production `max_connections` confirmed (`SHOW max_connections`) and the pool sizes in `docs/ops/database.md` fit under it |          |
+| ☐   | The two Phase 27 indexes exist in production (`docs/ops/database.md`; pre-create CONCURRENTLY on a large table)           |          |
+| ☐   | Redis `maxmemory-policy` is `noeviction` on the key value store; memory gauge under 70% (`docs/ops/redis.md`)             |          |
+| ☐   | Flags reviewed in the admin Flags page; `club.feed` and new-surface flags are off unless intended (`docs/ops/flags.md`)   |          |
+| ☐   | Scaling triggers read and owner knows the first step (`docs/ops/scaling-plan.md`)                                         |          |
 
 ## 4. The first campus
 

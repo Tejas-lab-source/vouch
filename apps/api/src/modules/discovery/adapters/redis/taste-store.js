@@ -110,6 +110,7 @@ export function createTasteStore({ redis, ttlSeconds, threshold }) {
     },
 
     markDirty: async (uids) => {
+      // redis-ttl: permanent by design: the work set of the taste snapshot job, drained by it.
       if (uids.length > 0) await redis.sadd(DIRTY_KEY, ...uids);
     },
 
@@ -151,11 +152,13 @@ export function createTasteStore({ redis, ttlSeconds, threshold }) {
     },
 
     setOff: async (uid, off) => {
+      // redis-ttl: permanent by design: one small set (opted-out ids), rebuilt from Postgres.
       await (off ? redis.sadd(OFF_KEY, uid) : redis.srem(OFF_KEY, uid));
     },
 
     replaceOff: async (uids) => {
       const batch = redis.multi().del(OFF_KEY);
+      // redis-ttl: permanent by design (see above); this rebuilds it.
       if (uids.length > 0) batch.sadd(OFF_KEY, ...uids);
       await batch.exec();
     },

@@ -117,6 +117,8 @@ export async function startStack() {
     // Phase 26: College Hub and College Clubs are on for the e2e stack (off in production).
     COLLEGE_HUB_ENABLED: 'true',
     CLUBS_ENABLED: 'true',
+    // Phase 27: the club feed is off by default in code (as in production); on for the e2e stack.
+    FEED_ENABLED: 'true',
     TEXT_MODERATION_PROVIDER: 'fake',
     GOSSIP_MIN_ACCOUNT_AGE_DAYS: '0',
     GOSSIP_COOLDOWN_MINUTES: '0',

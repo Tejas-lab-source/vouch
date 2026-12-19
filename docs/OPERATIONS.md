@@ -77,7 +77,9 @@ Dashboards and alerts are code (`infra/grafana/`). After changing `build.js`:
 1. Run `node infra/grafana/build.js` and commit the JSON.
 2. With the Grafana values in your own shell, run `node infra/grafana/sync.js`:
    `GRAFANA_URL`, `GRAFANA_TOKEN` (a service account token with Editor), `GRAFANA_PROMETHEUS_UID`
-   and `GRAFANA_CONTACT_POINT`.
+   and `GRAFANA_CONTACT_POINT`. The sync first checks that this contact point exists and has a
+   real recipient, and stops otherwise; set one up with `docs/runbooks/alerts-setup.md` (email or
+   Telegram).
 
 A test alert: `node infra/grafana/sync.js --test-alert`; it fires within about 2 minutes.
 Remove it with `--clear-test-alert`.
@@ -208,7 +210,7 @@ The nightly cross-module check found a mismatch, for example data kept for a del
 
 ## Restore
 
-See `docs/runbooks/restore.md`. Run the drill every month and log it there.
+See `docs/runbooks/restore.md`. Run the drill every month (`docs/runbooks/restore-drill.md`) and log it there.
 
 ## Rotate keys
 

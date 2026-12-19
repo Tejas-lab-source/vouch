@@ -237,4 +237,34 @@ describe('database kernel (SET LOCAL ROLE per transaction, ADR 0010)', () => {
     expect(order.indexOf('other-key')).toBeLessThan(order.indexOf('first-done'));
     expect(order.indexOf('first-done')).toBeLessThan(order.indexOf('second-locked'));
   });
+  it('ends a transaction left idle longer than the idle-in-transaction limit (Phase 27)', async () => {
+    const pool = createDatabase({ url: infra.appUrl, max: 1, idleInTransactionTimeoutMs: 1000 });
+    try {
+      const [setting] = await pool.read(
+        'identity',
+        (tx) => tx`SELECT current_setting('idle_in_transaction_session_timeout') AS v`,
+      );
+      expect(setting.v).toBe('1s');
+      await expect(
+        pool.transaction('identity', async (tx) => {
+          await tx`SELECT 1`;
+          await new Promise((resolve) => setTimeout(resolve, 1600));
+          await tx`SELECT 1`;
+        }),
+      ).rejects.toBeTruthy();
+      // The pool recovers: the next transaction gets a fresh connection.
+      const [ok] = await pool.read('identity', (tx) => tx`SELECT 1 AS one`);
+      expect(ok.one).toBe(1);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it('applies the 30 s default to every module transaction', async () => {
+    const [setting] = await db.read(
+      'chat',
+      (tx) => tx`SELECT current_setting('idle_in_transaction_session_timeout') AS v`,
+    );
+    expect(setting.v).toBe('30s');
+  });
 });
