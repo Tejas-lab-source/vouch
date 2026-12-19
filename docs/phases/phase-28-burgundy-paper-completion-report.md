@@ -96,6 +96,11 @@ Run on the branch head before the PR:
   was not on the list page sorted by skips). It passes when run alone, and Phase 28 changes no API
   code, so it is a pre-existing ordering flake. It is left as is (not skipped).
 - `pnpm format:check`: pass
+- Web end-to-end (CI): the first run on the PR found two accessibility failures that the new
+  styles caused, and a follow-up commit fixed both:
+  - An icon-only `Badge` had an `aria-label` but no role; a labelled badge now has `role="img"`.
+  - The story viewer title had picked up the global dark heading colour on its dark background;
+    it now inherits white, in Inter 600.
 - `pnpm contracts:check`: pass ("Generated contracts are up to date")
 - `pnpm check:boundaries`: pass (no dependency violations)
 

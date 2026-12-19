@@ -282,10 +282,17 @@ export function ListItem({ title, subtitle, leading, trailing, onClick }) {
   );
 }
 
-/** A count or short tag. @param {{ children: import('react').ReactNode, tone?: 'neutral' | 'accent' | 'danger', label?: string }} props */
+/**
+ * A count or short tag. With `label`, the badge is announced as that label (role img), so an
+ * icon-only badge still has a valid accessible name.
+ * @param {{ children: import('react').ReactNode, tone?: 'neutral' | 'accent' | 'danger', label?: string }} props */
 export function Badge({ children, tone = 'neutral', label }) {
   return (
-    <span className={cx('v-badge', `v-badge--${tone}`)} aria-label={label}>
+    <span
+      className={cx('v-badge', `v-badge--${tone}`)}
+      role={label ? 'img' : undefined}
+      aria-label={label}
+    >
       {children}
     </span>
   );

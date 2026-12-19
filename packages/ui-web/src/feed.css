@@ -173,8 +173,10 @@
 .v-story-viewer__title {
   flex: 1;
   margin: 0;
-  font-family: var(--font-heading);
+  color: inherit;
+  font-family: var(--font-body);
   font-size: var(--type-body-size);
+  font-weight: 600;
 }
 .v-story-viewer__count {
   color: rgb(255 255 255 / 75%);
