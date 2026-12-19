@@ -71,6 +71,7 @@ export function Input({ label, hint, error, id, className, ...rest }) {
       ) : null}
       {error ? (
         <p id={errorId} className="v-field__error" role="alert">
+          <Icon icon={CircleX} size={iconToken.sizes.xs} />
           {error}
         </p>
       ) : null}
@@ -226,11 +227,19 @@ export function Toast({ message, tone = 'info', onDismiss }) {
   );
 }
 
-/** @param {{ title: string, body?: string, action?: import('react').ReactNode, art?: import('react').ReactNode }} props */
-export function EmptyState({ title, body, action, art }) {
+/**
+ * An empty state: an icon in a muted circle (or custom `art`), a title, a line and an action.
+ * @param {{ title: string, body?: string, action?: import('react').ReactNode, art?: import('react').ReactNode, icon?: import('react').ComponentType<any> }} props
+ */
+export function EmptyState({ title, body, action, art, icon }) {
   return (
     <div className="v-empty">
-      {art ?? null}
+      {art ??
+        (icon ? (
+          <span className="v-empty__icon" aria-hidden="true">
+            <Icon icon={icon} size={iconToken.sizes.md} />
+          </span>
+        ) : null)}
       <h2 className="v-empty__title">{title}</h2>
       {body ? <p className="v-empty__body">{body}</p> : null}
       {action ?? null}
@@ -361,13 +370,11 @@ export function IconButton({
 
 /**
  * The "Vouch" logo (SVG paths from the tokens; no font needed). The letters use the theme's
- * text colour; the loop is always the blue-to-teal gradient.
+ * text colour; the loop is solid burgundy (the theme's primary).
  * @param {{ height?: number, className?: string }} props
  */
 export function Wordmark({ height = 32, className }) {
   const [, , w, h] = wordmark.viewBox.split(' ').map(Number);
-  const gradientId = `v-wordmark-${useId().replace(/:/g, '')}`;
-  const { x1, x2, from, to } = wordmark.gradient;
   return (
     <svg
       className={cx('v-wordmark', className)}
@@ -377,21 +384,8 @@ export function Wordmark({ height = 32, className }) {
       role="img"
       aria-label={t('app.name')}
     >
-      <defs>
-        <linearGradient
-          id={gradientId}
-          x1={x1}
-          x2={x2}
-          y1="0"
-          y2="0"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0" stopColor={from} />
-          <stop offset="1" stopColor={to} />
-        </linearGradient>
-      </defs>
       <path className="v-wordmark__letters" fillRule="evenodd" d={wordmark.letters} />
-      <path fill={`url(#${gradientId})`} fillRule="evenodd" d={wordmark.loop} />
+      <path className="v-wordmark__loop" fillRule="evenodd" d={wordmark.loop} />
     </svg>
   );
 }

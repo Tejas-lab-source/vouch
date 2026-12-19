@@ -284,9 +284,7 @@ export function FeedPostCard({ post, type, pending }) {
             hint={t('newFeed.doubleTap.hint', { action: t('newFeed.like') })}
             onDoubleTap={trigger}
           >
-            <Text variant="h2" color="#FFFFFF">
-              {post.body}
-            </Text>
+            <Text variant="h2">{post.body}</Text>
           </GradientTextCard>
         )}
         <Burst show={burst} symbol={isEvent ? '🔔' : '♥'} />
@@ -536,9 +534,7 @@ export function FeedGossipCard({ post, pending }) {
           hint={t('newFeed.doubleTap.hint', { action: '☕' })}
           onDoubleTap={trigger}
         >
-          <Text variant="h2" color="#FFFFFF">
-            {post.body}
-          </Text>
+          <Text variant="h2">{post.body}</Text>
         </GradientTextCard>
         <Burst show={burst} symbol="☕" />
       </View>

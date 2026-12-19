@@ -85,6 +85,14 @@ Settings, sign-in) and wait for "Continue Phase 28".
   tabs, back, more, verified, send and chats use the spec icons; emoji removed from titles, headers,
   buttons, badges and the locked-photos line (en + hi) and replaced with icons (C1). Reaction emoji
   and the short double-tap burst symbols stay (feedback, not chrome).
+- 28E Shared components: ui-web `components.css`/`feed.css` (and the generated `styles.css`) and
+  ui-native `components.jsx`/`feed.jsx`/`decor.jsx` restyled per spec section 6: flat page
+  background, 44 px radius-8 buttons (secondary = surface + outline, ghost = burgundy text),
+  surface cards with hairlines, raised modals/sheets/toasts with the modal shadow, inputs with the
+  burgundy focus ring, success-green Verified badge, pill chips, 52 px list rows, tinted text
+  cards, a solid-burgundy logo loop, framed art (D3). Removed every gradient, glow, glass surface,
+  star and coloured shadow; the night-sky decor now draws a flat background. Additive only:
+  `EmptyState` takes an optional `icon` (C7) and native `Text` adds the `h3`/`small` styles.
 
 ## Phase 27 run (owner, 2026-12-17)
 

@@ -80,7 +80,7 @@ export function Tabs({ label, value, tabs, onChange, sticky = false, idPrefix = 
 // --- Stories ----------------------------------------------------------------------------------
 
 /**
- * A round story button: a gradient ring while unseen, a muted ring once seen.
+ * A round story button: a burgundy ring while unseen, a muted ring once seen.
  * @param {{ label: string, seen: boolean, onOpen: () => void, children: import('react').ReactNode }} props
  */
 export function StoryRing({ label, seen, onOpen, children }) {
