@@ -1,5 +1,5 @@
 // @ts-check
-/* eslint-disable security/detect-non-literal-fs-filename, no-console -- local screenshot run */
+/* eslint-disable security/detect-non-literal-fs-filename -- local screenshot run */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
