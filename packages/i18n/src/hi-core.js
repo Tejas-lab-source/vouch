@@ -23,6 +23,8 @@ export const hiCore = {
   'help.hindi': 'हिन्दी में पढ़ें',
   'help.english': 'Read in English',
   'settings.appearance.title': 'रूप-रंग',
+  'nav.campus': 'कैंपस',
+  'safety.more': 'और विकल्प',
   'settings.appearance.theme': 'थीम',
   'settings.appearance.system': 'सिस्टम',
   'settings.appearance.light': 'लाइट',

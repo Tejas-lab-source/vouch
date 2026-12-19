@@ -6,12 +6,13 @@ import {
   useFeedV2Enabled,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, EmptyState, Illustration, Skeleton } from '@vouch/ui-web';
+import { Button, EmptyState, icons, Skeleton } from '@vouch/ui-web';
 import { Fragment, lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { GossipCard } from '../../widgets/gossip/GossipCard.jsx';
+import { CampusRow } from '../../widgets/app-shell/CampusRow.jsx';
 
 /**
  * A row of toggle buttons for one filter.
@@ -42,17 +43,24 @@ const FeedV2Page = lazy(async () => {
   return { default: module.FeedV2Page };
 });
 
-/** The Feed tab: the redesigned feed when `feed.v2` is on, else the Phase 15B feed. */
+/**
+ * The Feed tab: the Campus row on phones, then the redesigned feed when `feed.v2` is on, else
+ * the Phase 15B feed.
+ */
 export function FeedPage() {
   const v2 = useFeedV2Enabled();
-  if (v2) {
-    return (
-      <Suspense fallback={<Skeleton height={320} />}>
-        <FeedV2Page />
-      </Suspense>
-    );
-  }
-  return <ClassicFeed />;
+  return (
+    <>
+      <CampusRow />
+      {v2 ? (
+        <Suspense fallback={<Skeleton height={320} />}>
+          <FeedV2Page />
+        </Suspense>
+      ) : (
+        <ClassicFeed />
+      )}
+    </>
+  );
 }
 
 /** The Phase 15B feed: pinned, upcoming events, then updates, with filters. */
@@ -132,11 +140,7 @@ function ClassicFeed() {
       feed.pinned.length === 0 &&
       feed.posts.length === 0 &&
       gossip.length === 0 ? (
-        <EmptyState
-          art={<Illustration name="campus" className="w-empty-art" />}
-          title={t('feed.empty.title')}
-          body={t('feed.empty.body')}
-        />
+        <EmptyState icon={icons.feed} title={t('feed.empty.title')} body={t('feed.empty.body')} />
       ) : null}
       {events.length > 0 ? (
         <section aria-label={t('events.feed.title')} className="w-stack">

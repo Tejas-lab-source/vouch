@@ -93,6 +93,16 @@ Settings, sign-in) and wait for "Continue Phase 28".
   cards, a solid-burgundy logo loop, framed art (D3). Removed every gradient, glow, glass surface,
   star and coloured shadow; the night-sky decor now draws a flat background. Additive only:
   `EmptyState` takes an optional `icon` (C7) and native `Text` adds the `h3`/`small` styles.
+- 28F App screens (owner: "Continue Phase 28"): web `app.css`/`feed-v2.css` and the mobile screens
+  moved onto the new tokens: paper sign-in with the art in a framed card (C5), surface header and
+  tab bar, burgundy active tab; at phone widths (web) and on mobile the bar has five tabs and a
+  Campus row in Feed opens Radar, Gossip, Events and Search (D2, C4; the desktop rail keeps nine).
+  Empty states use the icon in a circle (C7; onboarding keeps its art). The chat header's Report,
+  Block and Download sit behind one ⋮ menu on web and mobile (C3; there is no separate full-profile
+  screen, and the swipe card keeps its visible Report/Block line). No Undo button existed (C2).
+  Flat chat bubbles (theirs surfaceMuted, tail corner 4 px, 11 px meta), a plain match moment
+  (surfaceRaised, burgundy title, primary + secondary buttons), raised swipe cards with a hairline,
+  and the old purple/gold rgba values removed from the composer, game bar and card.
 
 ## Phase 27 run (owner, 2026-12-17)
 

@@ -17,7 +17,6 @@ import {
   EmptyState,
   Icon,
   icons,
-  Illustration,
   InfiniteScrollSentinel,
   NewPostsPill,
   Sheet,
@@ -261,11 +260,7 @@ export function FeedV2Page() {
               />
             ) : null}
             {feed.isSuccess && feed.items.length === 0 ? (
-              <EmptyState
-                art={<Illustration name="campus" className="w-empty-art" />}
-                title={t('newFeed.empty.title')}
-                body={tx(emptyKey)}
-              />
+              <EmptyState icon={icons.feed} title={t('newFeed.empty.title')} body={tx(emptyKey)} />
             ) : null}
             <ul className="w-f2-list">
               {feed.items.map((item) => (

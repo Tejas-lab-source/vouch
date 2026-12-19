@@ -6,12 +6,11 @@ import {
   useServices,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Avatar, Button, FadedArt, Heart, Icon, Sheet, Text, useTheme, X } from '@vouch/ui-native';
+import { Avatar, Button, Heart, Icon, Sheet, Text, useTheme, X } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { festNight } from '../../shared/assets/index.js';
 
 /** @typedef {{ matchId: string, conversationId: string | null, user: { userId: string, name: string, photos: { w400: string }[] } }} MatchMomentData */
 
@@ -30,7 +29,7 @@ export const useShowMatch = () => useContext(MatchContext);
 export function MatchMomentProvider({ children }) {
   const services = useServices();
   const { analytics } = services;
-  const { colors, space, radius, font, shadow } = useTheme();
+  const { colors, space, font } = useTheme();
   const me = useMyProfile();
   const myPhoto = me.data?.photos.find((p) => p.urls)?.urls?.w400 ?? null;
   const router = useRouter();
@@ -67,12 +66,8 @@ export function MatchMomentProvider({ children }) {
         {match ? (
           <SafeAreaView
             accessibilityViewIsModal
-            style={{ flex: 1, backgroundColor: colors.background }}
+            style={{ flex: 1, backgroundColor: colors.surfaceRaised }}
           >
-            {/* The college fest at night behind the moment (the landing page's picture). */}
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-              <FadedArt source={festNight} alt="" height={520} />
-            </View>
             <View style={{ alignItems: 'flex-end', padding: space[2] }}>
               <Pressable
                 accessibilityRole="button"
@@ -80,14 +75,14 @@ export function MatchMomentProvider({ children }) {
                 onPress={() => setMatch(null)}
                 style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Icon icon={X} color={colors.onPrimary} />
+                <Icon icon={X} color={colors.text} />
               </Pressable>
             </View>
             <View
               style={{
                 flex: 1,
                 alignItems: 'center',
-                justifyContent: 'flex-end',
+                justifyContent: 'center',
                 padding: space[6],
                 paddingBottom: space[9],
                 gap: space[4],
@@ -105,7 +100,8 @@ export function MatchMomentProvider({ children }) {
                     backgroundColor: colors.primary,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    ...shadow.button,
+                    borderWidth: 3,
+                    borderColor: colors.surfaceRaised,
                   }}
                 >
                   <Heart size={26} color={colors.onPrimary} fill={colors.onPrimary} />
@@ -120,12 +116,12 @@ export function MatchMomentProvider({ children }) {
               </View>
               <Text
                 variant="h1"
-                color={colors.accent}
+                color={colors.primaryText}
                 style={{ ...font('h1'), fontSize: 34, lineHeight: 42, textAlign: 'center' }}
               >
                 {t('match.title')}
               </Text>
-              <Text color={colors.onPrimary} style={{ textAlign: 'center' }}>
+              <Text color={colors.textMuted} style={{ textAlign: 'center' }}>
                 {t('match.body', { name: match.user.name })}
               </Text>
               <View style={{ alignSelf: 'stretch', gap: space[3], marginTop: space[3] }}>
@@ -139,28 +135,15 @@ export function MatchMomentProvider({ children }) {
                     router.push(`/chat/${target}`);
                   }}
                 />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('match.later')}
+                <Button
+                  title={t('match.later')}
+                  variant="secondary"
+                  block
                   onPress={() => {
                     setMatch(null);
                     void offerPush();
                   }}
-                  style={({ pressed }) => ({
-                    minHeight: 48,
-                    borderRadius: radius.pill,
-                    borderWidth: 1.5,
-                    borderColor: 'rgba(255, 255, 255, 0.55)',
-                    backgroundColor: 'rgba(26, 15, 53, 0.35)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: pressed ? 0.8 : 1,
-                  })}
-                >
-                  <Text variant="label" color={colors.onPrimary}>
-                    {t('match.later')}
-                  </Text>
-                </Pressable>
+                />
               </View>
             </View>
           </SafeAreaView>

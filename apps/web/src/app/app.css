@@ -1,5 +1,5 @@
 /*
- * Web layout (design update: Direction E). Component styles come from @vouch/ui-web/styles.css;
+ * Web layout (Phase 28: Burgundy & Paper). Component styles come from @vouch/ui-web/styles.css;
  * everything here reads the same token variables.
  */
 .w-page {
@@ -49,8 +49,8 @@ h2.w-title {
   cursor: pointer;
 }
 .w-check:has(input:checked) {
-  border-color: var(--color-primary-text);
-  background: var(--color-secondary);
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
 }
 .w-check:has(input:checked) .v-field__hint {
   /* The muted grey is too faint on the selected row's tinted background. */
@@ -69,56 +69,53 @@ h2.w-title {
   text-align: center;
 }
 
-/* Sign-in: a brand panel and the form; stacked on phones. */
+/* Sign-in: the brand and the form on paper; the art sits in a framed card (D3, C5). */
 .w-auth {
-  position: relative;
   display: grid;
   min-height: 100vh;
   grid-template-columns: 1fr;
-  isolation: isolate;
-  overflow: hidden;
+  gap: var(--space-6);
+  align-content: start;
+  padding: var(--space-6) var(--space-4) var(--space-8);
 }
-/* The landing page's picture: tall above the text on phones, wide behind everything on desktop. */
+.w-auth__art {
+  display: block;
+  order: 2;
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
 .w-auth__art img {
   display: block;
   width: 100%;
-  height: 420px;
+  height: 200px;
   object-fit: cover;
   object-position: 50% 78%;
-  mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
 }
 .w-auth__brand {
-  position: relative;
   display: grid;
-  align-content: center;
+  order: 1;
   justify-items: start;
   gap: var(--space-3);
-  margin-top: -60px;
-  padding: 0 var(--space-6);
 }
 .w-auth__wordmark {
-  position: absolute;
-  top: calc(-360px + var(--space-4));
-  left: 0;
-  right: 0;
   display: flex;
-  justify-content: center;
-  filter: drop-shadow(0 2px 10px rgb(26 15 53 / 90%));
+  margin-bottom: var(--space-2);
 }
 .w-auth__audience {
   margin: 0;
-  padding: 6px 14px;
-  border: 1px solid rgb(255 196 71 / 55%);
+  padding: 4px 12px;
   border-radius: var(--radius-pill);
-  background: rgb(255 196 71 / 10%);
-  color: var(--color-accent);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
   font-size: var(--type-caption-size);
   font-weight: 600;
 }
 .w-auth__headline {
   margin: 0;
   max-width: 34rem;
-  font-size: clamp(1.9rem, 1.2rem + 3vw, 3.3rem);
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3rem);
   line-height: 1.12;
   letter-spacing: -0.01em;
 }
@@ -128,20 +125,16 @@ h2.w-title {
   font-size: 1.05rem;
 }
 .w-auth__panel {
-  position: relative;
   display: grid;
-  align-items: center;
+  order: 3;
   justify-items: center;
-  padding: var(--space-6) var(--space-4) var(--space-8);
 }
 .w-auth__card {
   width: min(100%, 26rem);
   padding: var(--space-7) var(--space-6);
-  border: 1px solid rgb(255 196 71 / 30%);
-  border-radius: var(--radius-modal);
-  background: rgb(26 15 53 / 72%);
-  backdrop-filter: blur(10px);
-  box-shadow: var(--shadow-modal);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
   text-align: start;
 }
 .w-auth__card .w-title {
@@ -153,59 +146,42 @@ h2.w-title {
 .w-step-icon {
   display: grid;
   place-items: center;
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   margin: 0 auto var(--space-4);
   border-radius: 50%;
-  background: var(--color-secondary);
-  color: var(--color-primary-text);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
 }
 @media (min-width: 900px) {
-  /* One column on the left (headline over the form) so the couple on the right stays in view. */
+  /* Brand over the form on the left; the framed art on the right. */
   .w-auth {
-    grid-template-columns: minmax(0, 36rem) 1fr;
-    grid-template-rows: auto auto;
+    grid-template-columns: minmax(0, 32rem) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: var(--space-6) var(--space-9);
     align-content: center;
-    gap: var(--space-6);
-    padding: var(--space-8) 0;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: var(--space-8) var(--space-9);
   }
-  .w-auth__brand,
+  .w-auth__brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
   .w-auth__panel {
     grid-column: 1;
-  }
-  .w-auth__panel {
+    grid-row: 2;
     justify-items: start;
-    padding: 0 var(--space-9);
   }
   .w-auth__art {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: stretch;
   }
   .w-auth__art img {
     height: 100%;
+    min-height: 32rem;
     object-position: right center;
-    mask-image: none;
-  }
-  .w-auth__art::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      rgb(26 15 53 / 95%) 0%,
-      rgb(26 15 53 / 80%) 32%,
-      rgb(26 15 53 / 0%) 55%
-    );
-  }
-  .w-auth__brand {
-    margin-top: 0;
-    padding: 0 var(--space-9);
-  }
-  .w-auth__wordmark {
-    position: static;
-    justify-content: flex-start;
-    margin-bottom: var(--space-4);
   }
 }
 
@@ -224,10 +200,10 @@ h2.w-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
-  background: rgb(26 15 53 / 80%);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--color-line);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 .w-header__brand {
   display: inline-flex;
@@ -246,13 +222,13 @@ h2.w-title {
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-text-muted);
   cursor: pointer;
 }
 .w-header__icon:hover,
 .w-header__icon.active {
-  background: var(--color-glass);
-  color: var(--color-accent);
+  background: var(--color-surface-muted);
+  color: var(--color-primary-text);
 }
 .w-main {
   grid-area: main;
@@ -272,9 +248,8 @@ h2.w-title {
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   padding: var(--space-1) var(--space-2) var(--space-2);
-  border-top: 1px solid var(--color-line);
-  background: rgb(26 15 53 / 90%);
-  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--color-border-subtle);
+  background: var(--color-surface);
 }
 .w-tab {
   display: flex;
@@ -283,7 +258,7 @@ h2.w-title {
   justify-content: center;
   gap: 2px;
   min-height: 56px;
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-md);
   color: var(--color-text-muted);
   text-decoration: none;
   font-size: var(--type-caption-size);
@@ -292,13 +267,53 @@ h2.w-title {
 .w-tab:hover {
   color: var(--color-text);
 }
-/* The landing page's lights: the current tab is gold, with a soft glow on its icon. */
+/* The current tab: burgundy icon and label (a soft pill on the desktop rail). */
 .w-tab--active,
 .w-tab--active:hover {
-  color: var(--color-accent);
+  color: var(--color-primary-text);
 }
-.w-tab--active .v-icon {
-  filter: drop-shadow(0 0 6px rgb(255 196 71 / 60%));
+/* Phones: the five main tabs only (Discover, Feed, Matches, Chats, Profile); the campus pages
+   are reached from the Campus row in Feed (C4). */
+@media (max-width: 899px) {
+  .w-tab--campus {
+    display: none;
+  }
+}
+/* The Campus row at the top of Feed on phones (C4). */
+.w-campus-row ul {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0;
+  list-style: none;
+  scrollbar-width: none;
+}
+.w-campus-row__link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--type-small-size);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.w-campus-row__link .v-icon {
+  color: var(--color-text-muted);
+}
+.w-campus-row__link:hover {
+  background: var(--color-surface-muted);
+}
+@media (min-width: 900px) {
+  .w-campus-row {
+    display: none;
+  }
 }
 @media (min-width: 900px) {
   .w-shell {
@@ -316,20 +331,19 @@ h2.w-title {
     height: calc(100vh - 61px);
     padding: var(--space-4) var(--space-3);
     border-top: 0;
-    border-right: 1px solid var(--color-line);
-    background: rgb(26 15 53 / 55%);
+    border-right: 1px solid var(--color-border-subtle);
+    background: var(--color-background);
   }
   .w-tab {
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--space-3);
-    min-height: 48px;
+    min-height: var(--touch-target);
     padding: 0 var(--space-4);
     font-size: var(--type-label-size);
   }
   .w-tab--active {
-    background: var(--color-accent-soft);
-    box-shadow: inset 0 0 0 1px rgb(255 196 71 / 35%);
+    background: var(--color-primary-soft);
   }
 }
 
@@ -355,11 +369,11 @@ h2.w-title {
   border-radius: 3px;
   overflow: hidden;
   appearance: none;
-  background: var(--color-secondary);
+  background: var(--color-surface-muted);
   accent-color: var(--color-primary);
 }
 .w-progress::-webkit-progress-bar {
-  background: var(--color-secondary);
+  background: var(--color-surface-muted);
 }
 .w-progress::-webkit-progress-value {
   background: var(--color-primary);
@@ -375,11 +389,12 @@ h2.w-title {
   line-height: var(--type-h2-line);
   font-weight: var(--type-h2-weight);
 }
+/* The swipe card: raised surface, the card shadow (light only). */
 .w-card {
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
   box-shadow: var(--shadow-card);
 }
 .w-event-cover {
@@ -422,8 +437,10 @@ h2.w-title {
 }
 .w-card__title {
   margin: 0;
-  font-size: var(--type-h2-size);
-  line-height: var(--type-h2-line);
+  font-family: var(--font-heading);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 600;
 }
 .w-card__bio {
   margin: 0;
@@ -525,19 +542,19 @@ h2.w-title {
   margin: var(--space-3) 0;
 }
 .w-match__pair .v-avatar {
-  border: 3px solid var(--color-on-primary);
+  border: 3px solid var(--color-surface-raised);
 }
 .w-match__heart {
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: 0 -14px;
+  width: 40px;
+  height: 40px;
+  margin: 0 -10px;
+  border: 3px solid var(--color-surface-raised);
   border-radius: 50%;
-  background: var(--color-on-primary);
-  color: var(--color-primary);
-  box-shadow: var(--shadow-card);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .w-match__heart svg {
   fill: currentColor;
@@ -550,9 +567,10 @@ h2.w-title {
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  background: var(--color-secondary);
-  color: var(--color-on-secondary);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-weight: 600;
 }
 .w-new-matches {
@@ -628,7 +646,7 @@ h2.w-title {
   text-decoration: none;
 }
 .w-links a:hover {
-  background: var(--color-secondary);
+  background: var(--color-surface-muted);
 }
 .w-header__link {
   display: inline-flex;
@@ -654,8 +672,7 @@ h2.w-title {
   overflow: hidden;
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
-  background: var(--color-background);
-  box-shadow: var(--shadow-card);
+  background: var(--color-surface);
 }
 .w-chat__header {
   display: flex;
@@ -670,6 +687,29 @@ h2.w-title {
   min-height: var(--touch-target);
   padding: 0 var(--space-3);
 }
+/* Phase 28 (C3): the chat header's ⋮ menu holds Report, Block and Download. */
+.w-more {
+  position: relative;
+  margin-left: auto;
+}
+.w-more__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 14rem;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-modal);
+}
+.w-more__panel .v-button {
+  justify-content: flex-start;
+}
 .w-chat__back {
   display: inline-flex;
   align-items: center;
@@ -680,7 +720,7 @@ h2.w-title {
   color: var(--color-text);
 }
 .w-chat__back:hover {
-  background: var(--color-secondary);
+  background: var(--color-surface-muted);
 }
 .w-chat__title {
   flex: 1;
@@ -707,8 +747,8 @@ h2.w-title {
   margin: var(--space-2) 0;
   padding: 2px var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
   font-size: var(--type-caption-size);
   font-weight: 500;
 }
@@ -730,14 +770,15 @@ h2.w-title {
   max-width: 75%;
   justify-self: start;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble) 6px;
-  background: var(--color-surface);
+  border-radius: var(--radius-bubble) var(--radius-bubble) var(--radius-bubble) 4px;
+  background: var(--color-surface-muted);
   color: var(--color-text);
-  box-shadow: var(--shadow-button);
+  font-size: 15px;
+  line-height: 21px;
 }
 .w-msg--mine {
   justify-self: end;
-  border-radius: var(--radius-bubble) var(--radius-bubble) 6px var(--radius-bubble);
+  border-radius: var(--radius-bubble) var(--radius-bubble) 4px var(--radius-bubble);
   background: var(--color-primary);
   color: var(--color-on-primary);
 }
@@ -749,7 +790,8 @@ h2.w-title {
 .w-msg__state {
   justify-self: end;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
+  opacity: 0.85;
 }
 .w-composer {
   display: flex;
@@ -761,9 +803,9 @@ h2.w-title {
 }
 .w-composer__input {
   flex: 1;
-  min-height: 48px;
-  padding-top: var(--space-3);
-  border-radius: var(--radius-button);
+  min-height: var(--touch-target);
+  padding-top: var(--space-2);
+  border-radius: var(--radius-input);
   resize: none;
 }
 .w-composer .v-round {
@@ -922,13 +964,13 @@ h2.w-title {
 .w-club__logo--initial {
   display: grid;
   place-items: center;
-  background: var(--color-secondary);
-  color: var(--color-on-secondary);
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
   font-weight: 700;
 }
 .w-post__title {
   margin: 0;
-  font-family: var(--font-heading);
+  font-weight: 600;
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -1004,8 +1046,9 @@ h2.w-title {
   color: inherit;
 }
 .w-chip-toggle[aria-pressed='true'] {
-  border-color: var(--color-primary-text);
-  background: var(--color-secondary);
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
 }
 .w-prompt {
   margin-bottom: var(--space-4);
@@ -1043,8 +1086,9 @@ h2.w-title {
   padding: 0;
 }
 .v-chip[data-shared='true'] {
-  border: 1px solid var(--color-primary-text);
-  background: var(--color-secondary);
+  border: 1px solid var(--color-primary-strong);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
 }
 .w-missing {
   margin: 0 0 var(--space-4);
@@ -1154,7 +1198,7 @@ h2.w-title {
 }
 .w-gossip-card--feed {
   border-style: dashed;
-  background: var(--color-surface-alt, var(--color-surface));
+  background: var(--color-surface-muted);
 }
 .w-gossip-card__tag {
   margin: 0;
@@ -1193,8 +1237,9 @@ h2.w-title {
 }
 .w-gossip-react--on,
 .w-chip-button--on {
-  background: var(--color-accent-soft, var(--color-surface-alt));
-  border-color: var(--color-accent, currentColor);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary-strong);
+  color: var(--color-primary-text);
 }
 .w-gossip-report {
   margin-inline-start: auto;
@@ -1299,7 +1344,7 @@ h2.w-title {
   gap: var(--space-2);
   padding: var(--space-3);
   border-top: 1px solid var(--color-border-subtle);
-  background: var(--color-surface-alt, var(--color-surface));
+  background: var(--color-surface-muted);
   animation: w-game-in 180ms ease-out;
 }
 .w-game-bar__head {
@@ -1434,8 +1479,8 @@ h2.w-title {
   cursor: pointer;
 }
 .w-cluster-list__item[aria-current='true'] {
-  border-color: var(--color-primary-text);
-  background: var(--color-secondary);
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
 }
 .w-cluster-list__item:disabled:not([aria-current='true']) {
   cursor: not-allowed;
@@ -1449,13 +1494,14 @@ h2.w-title {
   gap: var(--space-3);
   margin-bottom: var(--space-4);
   padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
   background: var(--color-surface);
-  box-shadow: var(--shadow-card);
 }
 .w-status-card__title {
   margin: 0;
-  font-family: var(--font-heading);
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-line);
 }
 .w-status-card__meta {
   margin: 0;
@@ -1499,7 +1545,7 @@ h2.w-title {
   gap: var(--space-2, 8px);
 }
 
-/* Phase 26: the "Your College" chip (night theme: gold on the dark glass header). */
+/* Phase 26: the "Your College" chip: a quiet pill in the header. */
 .w-college-chip {
   display: inline-flex;
   align-items: center;
@@ -1508,8 +1554,8 @@ h2.w-title {
   margin-inline: var(--space-2) auto;
   padding: 0 var(--space-3);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--color-accent);
-  background: var(--color-accent-soft);
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
   color: var(--color-text);
   text-decoration: none;
   white-space: nowrap;
@@ -1517,10 +1563,10 @@ h2.w-title {
 }
 .w-college-chip--active,
 .w-college-chip:hover {
-  background: var(--color-glass);
+  background: var(--color-primary-soft);
 }
 .w-college-chip:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
 .w-college-chip__label {
@@ -1596,13 +1642,14 @@ h2.w-title {
   text-decoration: none;
 }
 .w-club-card__name {
-  font-family: var(--font-heading);
   font-weight: 600;
 }
 .w-club-card__tick,
 .w-club-head__tick {
+  display: inline-flex;
+  vertical-align: middle;
   margin-inline-start: 0.35em;
-  color: var(--color-accent);
+  color: var(--color-primary-text);
 }
 .w-club-card__claim {
   color: var(--color-primary-text);
@@ -1620,6 +1667,6 @@ h2.w-title {
   gap: var(--space-3, 0.75rem);
 }
 .w-announcement {
-  border-inline-start: 3px solid var(--color-accent);
+  border-inline-start: 3px solid var(--color-primary);
   padding-inline-start: var(--space-2, 0.5rem);
 }

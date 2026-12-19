@@ -150,6 +150,7 @@ export function ConversationView({ conversationId, user, closed = false }) {
         <h1 className="w-chat__title">{name}</h1>
         {user ? (
           <CardSafetyActions
+            menu
             user={user}
             context="chat"
             conversationId={conversationId}

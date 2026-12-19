@@ -2,7 +2,17 @@
 import { REPORT_CATEGORIES, reportCategory } from '@vouch/domain';
 import { useBlock, useReport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Ban, Button, Flag, IconButton, Input, Sheet, Text, useTheme } from '@vouch/ui-native';
+import {
+  Ban,
+  Button,
+  Flag,
+  IconButton,
+  icons,
+  Input,
+  Sheet,
+  Text,
+  useTheme,
+} from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -11,8 +21,8 @@ import { Choice } from '../../shared/ui/Choice.jsx';
 
 /**
  * Report and Block for someone's card. Blocking is confirmed first and never revealed to the
- * other person. `compact` shows icon buttons (the chat header); they keep the names "Report"
- * and "Block".
+ * other person. `compact` shows one ⋮ menu (the chat header, Phase 28 C3) holding Report, Block
+ * and Download.
  *
  * Phase 15A (ADR 0033): the precise categories (intimate images first), which photos (by
  * position on their card), "these are my photos" for a fake profile (impersonation), and in a
@@ -33,6 +43,7 @@ export function CardSafetyActions({
   const { colors, space } = useTheme();
   const router = useRouter();
   const [dialog, setDialog] = useState(/** @type {null | 'report' | 'block'} */ (null));
+  const [menu, setMenu] = useState(false);
   // Phase 22: a game card's Report opens this dialog from outside.
   useEffect(() => {
     if (openRequest) setDialog('report');
@@ -82,9 +93,35 @@ export function CardSafetyActions({
     <View style={{ flexDirection: 'row', gap: space[1] }}>
       {compact ? (
         <>
-          <IconButton icon={Flag} label={t('safety.report')} onPress={() => setDialog('report')} />
-          <IconButton icon={Ban} label={t('safety.block')} onPress={() => setDialog('block')} />
-          {conversationId ? <DownloadChat compact conversationId={conversationId} /> : null}
+          {/* Phase 28 (C3): one ⋮ menu in the header holds Report, Block and Download. */}
+          <IconButton icon={icons.more} label={t('safety.more')} onPress={() => setMenu(true)} />
+          <Sheet open={menu} onClose={() => setMenu(false)} title={t('safety.more')}>
+            <View style={{ gap: space[2] }}>
+              <Button
+                variant="ghost"
+                block
+                icon={Flag}
+                title={t('safety.report')}
+                onPress={() => {
+                  setMenu(false);
+                  setDialog('report');
+                }}
+              />
+              <Button
+                variant="ghost"
+                block
+                icon={Ban}
+                title={t('safety.block')}
+                onPress={() => {
+                  setMenu(false);
+                  setDialog('block');
+                }}
+              />
+              {conversationId ? (
+                <DownloadChat conversationId={conversationId} variant="ghost" />
+              ) : null}
+            </View>
+          </Sheet>
         </>
       ) : (
         <>

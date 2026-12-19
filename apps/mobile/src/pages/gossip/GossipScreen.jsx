@@ -18,11 +18,10 @@ import {
   GOSSIP_REPORT_REASONS,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Card, EmptyState, Sheet, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { Button, Card, EmptyState, icons, Sheet, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
 import { FlatList, Pressable, TextInput, View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
-import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 
 /** "3h" style age. @param {string} iso */
@@ -446,7 +445,7 @@ export function GossipScreen() {
             />
           ) : tab === 'feed' ? (
             <EmptyState
-              art={<CampusIllustration />}
+              icon={icons.gossip}
               title={t('gossip.empty.title')}
               body={t('gossip.empty.body')}
             />

@@ -135,6 +135,8 @@ test('a block closes the chat for both, and the blocked person is not told who b
   await rohan.page.getByRole('textbox', { name: 'Message' }).press('Enter');
   await expect(rohanLog.getByTestId('message')).toContainText('hey');
 
+  // Phase 28 (C3): Report and Block sit behind the chat header's ⋮ menu.
+  await nila.page.getByRole('button', { name: 'More options' }).click();
   await nila.page.getByRole('button', { name: 'Block', exact: true }).click();
   const dialog = nila.page.getByRole('dialog', { name: 'Block Rohan?' });
   await dialog.getByRole('button', { name: 'Block', exact: true }).click();

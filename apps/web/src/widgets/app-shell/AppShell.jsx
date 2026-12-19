@@ -23,6 +23,9 @@ export const TAB_ICONS = new Map([
   ['profile', icons.profile],
 ]);
 
+/** Tabs that live in the Campus row on phones (C4); the desktop rail shows them all. */
+export const CAMPUS_TABS = new Set(['radar', 'gossip', 'events', 'search']);
+
 /**
  * The signed-in shell: the header (wordmark, settings, sign out), the navigation (from the
  * `home.tabs` slot, flag-filtered: a side rail on wide screens, a bottom bar on phones) and
@@ -68,7 +71,9 @@ export function AppShell() {
               key={tab.id}
               to={/** @type {string} */ (tab.props?.path)}
               end={tab.props?.path === '/'}
-              className={({ isActive }) => `w-tab${isActive ? ' w-tab--active' : ''}`}
+              className={({ isActive }) =>
+                `w-tab${CAMPUS_TABS.has(tab.id) ? ' w-tab--campus' : ''}${isActive ? ' w-tab--active' : ''}`
+              }
             >
               {glyph ? <Icon icon={glyph} /> : null}
               <span>

@@ -480,6 +480,8 @@ export const en = Object.freeze({
   'auth.welcome.terms': 'By continuing you agree to our privacy notice.',
   'photos.reviewNote': 'Every photo is reviewed for safety before others see it.',
   'nav.main': 'Main',
+  'nav.campus': 'Campus',
+  'safety.more': 'More options',
   'ui.kit.verified': 'Verified',
   // Phase 15B: the club feed
   'home.tabs.feed': 'Feed',

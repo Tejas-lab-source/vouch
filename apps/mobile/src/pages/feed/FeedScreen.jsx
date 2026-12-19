@@ -6,17 +6,17 @@ import {
   useFeedV2Enabled,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { Button, EmptyState, icons, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 import { Choice } from '../../shared/ui/Choice.jsx';
-import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { EventCard } from '../../features/events/EventCard.jsx';
 import { PostCard } from '../../widgets/club-post/PostCard.jsx';
 import { FeedV2Screen } from './FeedV2Screen.jsx';
 import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
+import { CampusRow } from '../../widgets/campus-row/CampusRow.jsx';
 
 /** The Feed tab: the Phase 25 redesign while feed.v2 is on, else the Phase 15B feed. */
 export function FeedScreen() {
@@ -94,7 +94,12 @@ function ClassicFeed() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={t('feed.title')}
-        below={<CollegeChip />}
+        below={
+          <>
+            <CollegeChip />
+            <CampusRow />
+          </>
+        }
         right={
           <Button
             compact
@@ -128,7 +133,7 @@ function ClassicFeed() {
               />
             ) : (
               <EmptyState
-                art={<CampusIllustration />}
+                icon={icons.feed}
                 title={t('feed.empty.title')}
                 body={t('feed.empty.body')}
               />

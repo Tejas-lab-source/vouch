@@ -5,8 +5,8 @@ import { SignInForm } from '../../features/auth/SignInForm.jsx';
 import { campusNight } from '../../shared/assets/index.js';
 
 /**
- * Sign-in, as on the landing page: the couple on the campus at night behind the headline with
- * its gold words, and the form on a glass card. On phones the picture sits above the text.
+ * Sign-in: the wordmark, the headline and the form on paper, with the campus picture in a framed
+ * card beside them (below the text on phones).
  */
 export function SignInPage() {
   return (

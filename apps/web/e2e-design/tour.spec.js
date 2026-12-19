@@ -252,6 +252,7 @@ test('UI tour: every page', async ({ browser }) => {
   await snap(a, 'web-phone', 'Chat conversation');
   await a.setViewportSize(DESKTOP);
   await attempt(async () => {
+    await a.getByRole('button', { name: 'More options' }).click();
     await a.getByRole('button', { name: 'Report', exact: true }).click();
     const report = a.getByRole('dialog', { name: 'Report Arjun' });
     await report.waitFor();

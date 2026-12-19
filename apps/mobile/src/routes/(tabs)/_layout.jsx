@@ -13,6 +13,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
 import { CampusGate } from '../../features/campus/CampusGate.jsx';
+import { CAMPUS_TABS } from '../../widgets/campus-row/CampusRow.jsx';
 import { NoticeConsentGate } from '../../features/notice-consent/NoticeConsentGate.jsx';
 
 /**
@@ -44,7 +45,7 @@ function OnboardedTabs() {
   const flags = useFlags();
   const tabs = useSlotItems('home.tabs');
   const gossipName = useGossipName();
-  const { colors, icon, shadow } = useTheme();
+  const { colors, icon } = useTheme();
   if (
     onboarding.isLoading ||
     (!onboarding.step && !onboarding.isError) ||
@@ -69,15 +70,15 @@ function OnboardedTabs() {
       <CampusGate />
       <Tabs
         screenOptions={{
-          // The landing page's lights: the active tab is gold on a dark glass bar.
-          tabBarActiveTintColor: colors.accent,
+          // Phase 28 (D2): five tabs on a quiet surface bar; the active tab is burgundy.
+          tabBarActiveTintColor: colors.primaryText,
           tabBarInactiveTintColor: colors.textMuted,
           tabBarStyle: {
-            backgroundColor: 'rgba(26, 15, 53, 0.94)',
-            borderTopColor: colors.line,
+            backgroundColor: colors.surface,
+            borderTopColor: colors.borderSubtle,
+            borderTopWidth: 1,
             height: 64,
             paddingTop: 6,
-            ...shadow.card,
           },
           tabBarLabelStyle: { fontFamily: font('caption').fontFamily, fontSize: 12 },
           headerShown: false,
@@ -106,7 +107,8 @@ function OnboardedTabs() {
                     ? gossipName
                     : t(/** @type {any} */ (tab.props?.labelKey))
                   : name,
-                href: visible.has(name) ? undefined : null,
+                // Campus tabs (Radar, Gossip, Events, Search) open from the Feed's Campus row.
+                href: visible.has(name) && !CAMPUS_TABS.has(name) ? undefined : null,
                 tabBarIcon: ({ color }) => (
                   <Glyph
                     size={icon.sizes.md}

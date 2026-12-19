@@ -9,6 +9,7 @@ import {
   EmptyState,
   Heart,
   Icon,
+  icons,
   ListItem,
   Skeleton,
   Text,
@@ -17,7 +18,6 @@ import {
 import { useRouter } from 'expo-router';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { UnmatchButton } from '../../features/unmatch/UnmatchButton.jsx';
-import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
@@ -124,7 +124,7 @@ export function MatchesScreen() {
         ListHeaderComponent={header}
         ListEmptyComponent={
           <EmptyState
-            art={<CampusIllustration width={280} />}
+            icon={icons.matches}
             title={t('matches.empty.title')}
             body={t('matches.empty.body')}
           />

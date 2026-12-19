@@ -35,6 +35,8 @@ test('a reported user is banned from the admin console, with the audit entry sho
   // Priya reports Vikram from their chat.
   await openChat(priya.page, 'Vikram');
   await openChat(vikram.page, 'Priya');
+  // Phase 28 (C3): Report and Block sit behind the chat header's ⋮ menu.
+  await priya.page.getByRole('button', { name: 'More options' }).click();
   await priya.page.getByRole('button', { name: 'Report', exact: true }).click();
   const report = priya.page.getByRole('dialog', { name: 'Report Vikram' });
   await report.getByRole('radio', { name: 'Harassment' }).check();

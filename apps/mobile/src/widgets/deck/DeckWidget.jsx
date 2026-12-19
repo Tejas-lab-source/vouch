@@ -6,6 +6,7 @@ import {
   EmptyState,
   Heart,
   IconButton,
+  icons,
   Settings,
   Skeleton,
   useTheme,
@@ -26,7 +27,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 import { CardSafetyActions } from '../../features/card-safety/CardSafetyActions.jsx';
 import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
-import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 
 /** A swipe counts past this share of the screen width. */
@@ -145,7 +145,7 @@ export function DeckWidget() {
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         {header}
         <EmptyState
-          art={<CampusIllustration width={280} />}
+          icon={icons.discover}
           title={
             deck.isError
               ? incomplete

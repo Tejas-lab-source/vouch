@@ -8,8 +8,8 @@ import { SignInForm } from '../../features/auth/SignInForm.jsx';
 import { campusNight } from '../../shared/assets/index.js';
 
 /**
- * Sign-in. A welcome first, as on the landing page: the couple on the campus at night, the
- * headline with its gold words and the pink call to action. Both buttons lead to the same
+ * Sign-in. A welcome first: the wordmark, the campus art in a framed card (Phase 28, C5), the
+ * headline with its burgundy words and the primary call to action. Both buttons lead to the same
  * college-email form: sign-up and sign-in are one flow.
  */
 export function SignInScreen() {
@@ -19,26 +19,18 @@ export function SignInScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space[7] }}>
-          <View>
-            <FadedArt source={campusNight} alt={t('brand.artAlt')} height={430} focus="top" />
-            <SafeAreaView
-              edges={['top']}
-              style={{
-                position: 'absolute',
-                top: space[4],
-                left: 0,
-                right: 0,
-                alignItems: 'center',
-              }}
-            >
-              <Wordmark height={30} />
-            </SafeAreaView>
+          <SafeAreaView edges={['top']} style={{ alignItems: 'center', paddingVertical: space[4] }}>
+            <Wordmark height={30} />
+          </SafeAreaView>
+          {/* Phase 28 (C5): the campus art sits in a framed card on paper. */}
+          <View style={{ paddingHorizontal: space[6] }}>
+            <FadedArt source={campusNight} alt={t('brand.artAlt')} height={260} focus="top" />
           </View>
-          <View style={{ paddingHorizontal: space[6], marginTop: -space[8], gap: space[4] }}>
+          <View style={{ paddingHorizontal: space[6], marginTop: space[5], gap: space[4] }}>
             <GoldPill>{t('brand.audience')}</GoldPill>
             <Text variant="h1">
               {t('brand.headline.lead')}{' '}
-              <Text variant="h1" color={colors.accent}>
+              <Text variant="h1" color={colors.primaryText}>
                 {t('brand.headline.gold')}
               </Text>{' '}
               {t('brand.headline.end')}
