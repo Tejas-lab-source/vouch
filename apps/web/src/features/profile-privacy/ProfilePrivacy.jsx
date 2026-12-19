@@ -9,7 +9,7 @@ import {
   verifyHref,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Skeleton } from '@vouch/ui-web';
+import { Button, Icon, Lock, Skeleton } from '@vouch/ui-web';
 import { useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
@@ -45,7 +45,7 @@ export function ModeChoice({ value, onChoose, privateAvailable, unavailableReaso
           <span className="w-privacy__option-title">{t(`privacy.${mode}.title`)}</span>
           <span className="v-field__hint">{t(`privacy.${mode}.body`)}</span>
           <span className="w-privacy__example" aria-label={t('privacy.example.label')}>
-            <span aria-hidden="true">{mode === 'private' ? '🔒 ' : ''}</span>
+            {mode === 'private' ? <Icon icon={Lock} size={16} /> : null}
             {t(`privacy.example.${mode}`)}
           </span>
         </label>

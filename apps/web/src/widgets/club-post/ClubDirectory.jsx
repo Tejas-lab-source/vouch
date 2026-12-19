@@ -9,7 +9,7 @@ import {
   useRedeemClubInvite,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Badge, Button, EmptyState, Input, Skeleton } from '@vouch/ui-web';
+import { Badge, Button, EmptyState, Icon, Input, Skeleton, icons } from '@vouch/ui-web';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { ClubLogo } from './PostCard.jsx';
@@ -28,7 +28,7 @@ function ClubCard({ club }) {
           {club.name}
           {club.verified ? (
             <span className="w-club-card__tick" role="img" aria-label={t('clubs.dir.verified')}>
-              ✓
+              <Icon icon={icons.verified} size={16} />
             </span>
           ) : null}
         </span>

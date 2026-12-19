@@ -7,7 +7,7 @@
  */
 export const hiGossip = {
   'home.tabs.gossip': 'गपशप',
-  'gossip.title': '{name} ☕',
+  'gossip.title': '{name}',
   'gossip.intro': 'आपके कॉलेज के सत्यापित छात्रों की छोटी, गुमनाम पोस्ट।',
   'gossip.empty.title': 'अभी यहाँ कुछ नहीं है',
   'gossip.empty.body': 'सबसे पहले कुछ साझा करें। विनम्र रहें और किसी का नाम न लिखें।',
@@ -92,7 +92,7 @@ export const hiGossip = {
   'gossip.report.other': 'कुछ और',
   'gossip.report.thanks': 'शुक्रिया। हम इसे देखेंगे।',
   'gossip.report.cancel': 'रद्द करें',
-  'gossip.feed.label': '☕ गपशप',
+  'gossip.feed.label': 'गपशप',
   'gossip.feed.open': '{name} खोलें',
   'gossip.settings.title': 'गपशप',
   'gossip.settings.hideFeed': 'मेरे फ़ीड में गपशप छिपाएँ',

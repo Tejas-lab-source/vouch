@@ -8,7 +8,7 @@ import {
   EmptyState,
   Heart,
   Icon,
-  Illustration,
+  icons,
   ListItem,
   Skeleton,
 } from '@vouch/ui-web';
@@ -57,7 +57,7 @@ export function MatchesPage() {
       ) : null}
       {list.isSuccess && list.matches.length === 0 ? (
         <EmptyState
-          art={<Illustration name="campus" className="w-empty-art" />}
+          icon={icons.matches}
           title={t('matches.empty.title')}
           body={t('matches.empty.body')}
         />

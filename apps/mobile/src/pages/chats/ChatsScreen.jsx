@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   EmptyState,
+  icons,
   ListItem,
   Skeleton,
   Text,
@@ -15,7 +16,6 @@ import {
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { FlatList, View } from 'react-native';
-import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
@@ -60,7 +60,7 @@ export function ChatsScreen() {
         keyExtractor={(c) => c.conversationId}
         ListEmptyComponent={
           <EmptyState
-            art={<CampusIllustration width={280} />}
+            icon={icons.chats}
             title={t('chats.empty.title')}
             body={t('chats.empty.body')}
           />

@@ -83,7 +83,7 @@ export function OnboardingScreen() {
   const incomplete = (profile.missingRequirements?.length ?? 0) > 0;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <ScrollView contentContainerStyle={{ padding: space[5] }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: space[6] }} keyboardShouldPersistTaps="handled">
         <Wordmark height={22} />
         {upgrade ? null : (
           <>
@@ -112,7 +112,7 @@ export function OnboardingScreen() {
         <Text
           variant="h1"
           accessibilityRole="header"
-          style={{ marginTop: space[2], marginBottom: space[5] }}
+          style={{ marginTop: space[2], marginBottom: space[6] }}
         >
           {t(/** @type {import('@vouch/i18n').MessageKey} */ (TITLES.get(step)))}
         </Text>

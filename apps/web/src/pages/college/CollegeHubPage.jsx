@@ -178,10 +178,7 @@ export function CollegeHubPage() {
   const active = tabs.find((tab) => tab.id === chosen) ?? tabs.at(0);
   return (
     <div className="w-page w-stack">
-      <h1 className="w-title">
-        <span aria-hidden="true">🎓 </span>
-        {context.label}
-      </h1>
+      <h1 className="w-title">{context.label}</h1>
       {active ? (
         <>
           <Tabs

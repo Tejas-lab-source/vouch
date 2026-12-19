@@ -9,7 +9,18 @@ import {
   useRedeemClubInvite,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Badge, Button, Card, EmptyState, Input, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Input,
+  Skeleton,
+  Text,
+  icons,
+  useTheme,
+} from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -31,7 +42,7 @@ const SORT_KEYS = new Map(
  */
 function ClubCard({ club }) {
   const router = useRouter();
-  const { space, minTouchTarget } = useTheme();
+  const { space, colors, minTouchTarget } = useTheme();
   return (
     <Card>
       <Pressable
@@ -42,10 +53,14 @@ function ClubCard({ club }) {
       >
         <ClubLogo club={club} />
         <View style={{ flex: 1, gap: space[1] }}>
-          <Text weight={600}>
-            {club.name}
-            {club.verified ? ` ✓` : ''}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+            <Text weight={600}>{club.name}</Text>
+            {club.verified ? (
+              <View accessible accessibilityLabel={t('clubs.dir.verified')}>
+                <Icon icon={icons.verified} size={16} color={colors.primary} />
+              </View>
+            ) : null}
+          </View>
           <Text muted>
             {t(clubCategoryKey(club.category))} ·{' '}
             {t('clubs.dir.followers', { count: club.followerCount })}

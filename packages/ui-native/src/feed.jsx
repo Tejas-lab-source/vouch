@@ -2,32 +2,33 @@
 import { t } from '@vouch/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, FlatList, Image, Pressable, ScrollView, View } from 'react-native';
-import { Defs, LinearGradient, Rect, Stop, Svg } from 'react-native-svg';
 import { Text } from './components.jsx';
 import { useTheme } from './theme.js';
 
 /**
  * The Phase 25 feed kit for React Native, in step with ui-web's `feed.jsx`: tabs, story rings,
- * a swipeable image carousel, the gradient text card, a date badge, the "interested" dots, the
+ * a swipeable image carousel, the tinted text card, a date badge, the "interested" dots, the
  * action row, the double-tap burst and the "New posts" pill.
  */
 
-/** The five gradient pairs (the same as the web kit). */
+/**
+ * The five quiet tints for text posts (theme colour keys; the same order as the web kit's
+ * `v-gradient-card--n`). The name is kept from the old gradient cards.
+ * @type {readonly ('primarySoft' | 'surfaceMuted' | 'warningSoft' | 'successSoft' | 'infoSoft')[]}
+ */
 export const GRADIENTS = Object.freeze([
-  ['#DB2777', '#7C3AED'],
-  ['#7C3AED', '#1D4ED8'],
-  ['#BE185D', '#F59E0B'],
-  ['#0F766E', '#4338CA'],
-  ['#9D174D', '#312E81'],
+  'primarySoft',
+  'surfaceMuted',
+  'warningSoft',
+  'successSoft',
+  'infoSoft',
 ]);
 
-/** A deterministic gradient for a seed (a post id). @param {string} seed */
+/** A deterministic tint key for a seed (a post id). @param {string} seed */
 export function gradientFor(seed) {
   let hash = 0;
   for (const ch of seed) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
-  return /** @type {readonly [string, string]} */ (
-    /** @type {unknown} */ (GRADIENTS.at(hash % GRADIENTS.length))
-  );
+  return GRADIENTS.at(hash % GRADIENTS.length) ?? 'surfaceMuted';
 }
 
 /** True when the person asked for less motion (checked once per mount). */
@@ -60,7 +61,7 @@ export function FeedTabs({ label, value, tabs, onChange }) {
       style={{
         flexDirection: 'row',
         borderBottomWidth: 1,
-        borderBottomColor: colors.line,
+        borderBottomColor: colors.borderSubtle,
         backgroundColor: colors.background,
       }}
     >
@@ -83,7 +84,7 @@ export function FeedTabs({ label, value, tabs, onChange }) {
               borderBottomColor: selected ? colors.primary : 'transparent',
             }}
           >
-            <Text weight={selected ? 700 : 500} muted={!selected}>
+            <Text variant="label" weight={600} muted={!selected}>
               {tab.label}
             </Text>
           </Pressable>
@@ -94,7 +95,7 @@ export function FeedTabs({ label, value, tabs, onChange }) {
 }
 
 /**
- * A round story button: a pink→gold ring while unseen, a muted ring once seen.
+ * A round story button: a burgundy ring while unseen, a muted ring once seen.
  * @param {{ label: string, seen: boolean, onOpen: () => void, children: import('react').ReactNode }} props
  */
 export function StoryRing({ label, seen, onOpen, children }) {
@@ -112,9 +113,8 @@ export function StoryRing({ label, seen, onOpen, children }) {
           height: 68,
           borderRadius: 34,
           padding: 3,
-          borderWidth: 2.5,
-          borderColor: seen ? colors.line : colors.primary,
-          ...(seen ? {} : { borderTopColor: '#FFC447', borderRightColor: '#FFC447' }),
+          borderWidth: 2,
+          borderColor: seen ? colors.borderSubtle : colors.primary,
         }}
       >
         <View
@@ -215,7 +215,7 @@ export function Carousel({ images, label, onDoubleTap, renderImage }) {
                 width: 6,
                 height: 6,
                 borderRadius: 3,
-                backgroundColor: i === index ? colors.primary : colors.line,
+                backgroundColor: i === index ? colors.primary : colors.borderSubtle,
               }}
             />
           ))}
@@ -226,35 +226,29 @@ export function Carousel({ images, label, onDoubleTap, renderImage }) {
 }
 
 /**
- * A text-only post on a gradient (deterministic for the post). Double-tap runs `onDoubleTap`.
+ * A text-only post on a quiet tinted card (deterministic for the post). Double-tap runs `onDoubleTap`.
  * `label` is what a screen reader announces (the text itself); `hint` says what a double-tap does.
  * @param {{ seed: string, label: string, hint?: string, children: import('react').ReactNode, onDoubleTap?: () => void }} props
  */
 export function GradientTextCard({ seed, label, hint, children, onDoubleTap }) {
-  const [from, to] = gradientFor(seed);
+  const { colors, radius: r } = useTheme();
   const tap = useDoubleTapGesture(onDoubleTap);
-  const id = `g${seed.replace(/[^a-z0-9]/gi, '').slice(0, 12)}`;
   return (
     <Pressable
       onPress={tap}
       accessibilityLabel={label}
       accessibilityHint={hint}
-      style={{ minHeight: 220, justifyContent: 'center', padding: 24, overflow: 'hidden' }}
+      style={{
+        minHeight: 220,
+        justifyContent: 'center',
+        padding: 24,
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: colors.borderSubtle,
+        borderRadius: r.card,
+        backgroundColor: colors[gradientFor(seed)],
+      }}
     >
-      <Svg
-        pointerEvents="none"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-        width="100%"
-        height="100%"
-      >
-        <Defs>
-          <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="1" stopColor={to} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
       {children}
     </Pressable>
   );
@@ -271,30 +265,31 @@ export function DateBadge({ date, locale }) {
       style={{
         width: 64,
         alignItems: 'center',
-        borderRadius: 12,
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: colors.borderSubtle,
         backgroundColor: colors.surface,
         overflow: 'hidden',
       }}
     >
       <Text
         variant="caption"
-        weight={700}
+        weight={600}
+        color={colors.onPrimary}
         style={{ backgroundColor: colors.primary, alignSelf: 'stretch', textAlign: 'center' }}
       >
         {d.toLocaleDateString(locale, { month: 'short' }).toUpperCase()}
       </Text>
-      <Text variant="h2" weight={700}>
-        {String(d.getDate())}
-      </Text>
+      <Text variant="h3">{String(d.getDate())}</Text>
     </View>
   );
 }
 
-const DOT_COLOURS = Object.freeze(['#DB2777', '#FFC447', '#7C3AED']);
-
 /** "N interested" with a few coloured dots: never faces or names. @param {{ count: number, label: string, max?: number }} props */
 export function AvatarDotStack({ count, label, max = 3 }) {
+  const { colors } = useTheme();
   if (count <= 0) return null;
+  const dots = [colors.primary, colors.textSubtle, colors.border];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View accessibilityElementsHidden style={{ flexDirection: 'row' }}>
@@ -306,7 +301,9 @@ export function AvatarDotStack({ count, label, max = 3 }) {
               height: 14,
               borderRadius: 7,
               marginLeft: i === 0 ? 0 : -4,
-              backgroundColor: DOT_COLOURS.at(i % DOT_COLOURS.length),
+              borderWidth: 2,
+              borderColor: colors.background,
+              backgroundColor: dots.at(i % dots.length),
             }}
           />
         ))}
@@ -396,7 +393,7 @@ export function useBurst(action) {
 
 /** "New posts ↑". @param {{ show: boolean, onPress: () => void, label?: string }} props */
 export function NewPostsPill({ show, onPress, label }) {
-  const { colors } = useTheme();
+  const { colors, shadow } = useTheme();
   if (!show) return null;
   return (
     <Pressable
@@ -412,9 +409,10 @@ export function NewPostsPill({ show, onPress, label }) {
         paddingVertical: 8,
         borderRadius: 999,
         backgroundColor: colors.primary,
+        ...shadow.modal,
       }}
     >
-      <Text weight={700} color={colors.onPrimary}>
+      <Text weight={600} color={colors.onPrimary}>
         {label ?? t('ui.feed.newPosts')}
       </Text>
     </Pressable>

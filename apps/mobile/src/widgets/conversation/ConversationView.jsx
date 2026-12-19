@@ -35,7 +35,7 @@ function useForeground() {
  * @param {{ conversationId: string, closed?: boolean, onTheirSeqs?: (seqs: number[]) => void, onReportCard?: (seq: number) => void }} props
  */
 export function ConversationView({ conversationId, closed = false, onTheirSeqs, onReportCard }) {
-  const { colors, space, radius, shadow } = useTheme();
+  const { colors, space, radius } = useTheme();
   const chat = useMessages(conversationId);
   const { send, retry } = useSendMessage(conversationId);
   useMarkRead(conversationId, chat.messages, useForeground());
@@ -100,10 +100,10 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
             paddingHorizontal: space[3],
             paddingVertical: 2,
             borderRadius: radius.pill,
-            backgroundColor: colors.surface,
+            backgroundColor: colors.surfaceMuted,
           }}
         >
-          <Text variant="caption" muted accessibilityRole="header">
+          <Text variant="caption" color={colors.textSubtle} accessibilityRole="header">
             {item.label}
           </Text>
         </View>
@@ -122,10 +122,10 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
           paddingVertical: space[2],
           paddingHorizontal: space[3],
           borderRadius: radius.bubble,
-          borderBottomRightRadius: mine ? 6 : radius.bubble,
-          borderBottomLeftRadius: mine ? radius.bubble : 6,
-          backgroundColor: mine ? colors.primary : colors.surface,
-          ...shadow.button,
+          // Phase 28: flat bubbles, the tail corner 4 px; theirs on surfaceMuted.
+          borderBottomRightRadius: mine ? 4 : radius.bubble,
+          borderBottomLeftRadius: mine ? radius.bubble : 4,
+          backgroundColor: mine ? colors.primary : colors.surfaceMuted,
         }}
       >
         <Renderer
@@ -157,7 +157,7 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
         {state ? (
           <Text
             variant="caption"
-            color={mine ? colors.onPrimary : colors.textMuted}
+            color={mine ? colors.onPrimary : colors.textSubtle}
             style={{ alignSelf: 'flex-end', fontSize: 11 }}
           >
             {t(/** @type {import('@vouch/i18n').MessageKey} */ (STATE.get(state)))}
@@ -205,7 +205,7 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
             backgroundColor: colors.warningSoft,
           }}
         >
-          <Icon icon={Lock} size={18} color={colors.warningText} />
+          <Icon icon={Lock} size={20} color={colors.warningText} />
           <Text variant="label" color={colors.warningText} style={{ flexShrink: 1 }}>
             {t(ended === 'deleted' ? 'chat.closed.deleted' : 'chat.closed.unmatched')}
           </Text>

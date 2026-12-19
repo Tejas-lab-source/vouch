@@ -336,7 +336,7 @@ function CollegePicker({ colleges, value, onChange }) {
 function StepHead({ icon, title, body }) {
   const { colors, space } = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: space[2], marginBottom: space[5] }}>
+    <View style={{ alignItems: 'center', gap: space[2], marginBottom: space[6] }}>
       <View
         style={{
           width: 64,

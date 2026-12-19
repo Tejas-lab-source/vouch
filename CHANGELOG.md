@@ -658,3 +658,39 @@ All notable changes are recorded here, grouped by roadmap phase.
   and `Text` (native); placeholder campus and pattern art.
 - `pnpm --filter @vouch/web design:shots`: before/after screenshots on the e2e stack,
   including the mobile app's Expo web export at 390×844.
+
+## Phase 28 — Visual redesign: Burgundy & Paper (no behaviour changes)
+
+### Changed
+
+- **Brand and design system** (`docs/design/design-system.md`, spec in
+  `docs/design/burgundy-paper/`): warm paper neutrals with one burgundy accent, light and dark
+  themes, EB Garamond display headings and Inter text, Lucide icons at a 1.5 px stroke in four
+  sizes, flat surfaces with hairlines. It replaces the night theme (purple `#1A0F35`, pink
+  `#DB2777`, gold `#FFC447`) and Direction E; Poppins is removed.
+- Every gradient, glow, glass surface, fairy-light decoration and coloured shadow is gone from
+  the web app, mobile app, admin console and landing page.
+- **Navigation (D2, C4):** mobile and phone-width web show five tabs (Discover, Feed, Matches,
+  Chats, Profile); a Campus row in Feed opens Radar, Gossip, Events and Search. The desktop rail
+  keeps all nine.
+- **Chat header (C3):** Report, Block and Download this chat sit behind one ⋮ menu (web and
+  mobile). The swipe card keeps its visible Report/Block line.
+- **Empty states (C7):** an icon in a circle instead of illustrations (onboarding keeps its art).
+- **Logo (D1):** the wordmark loop is solid burgundy; new favicon, mobile app icon and link
+  preview image. Illustrations are shown in framed cards (D3, C5).
+- **Admin console (C6):** always light; grouped sidebar with icons, dense tables, small row
+  actions.
+- Emoji removed from UI chrome and replaced with icons (C1); typed emoji, reaction emoji and the
+  double-tap burst stay.
+
+### Added
+
+- **Settings → Appearance (D4):** System / Light / Dark, default System, saved on the device
+  (web `localStorage`, mobile AsyncStorage). Mobile now follows the system theme
+  (`userInterfaceStyle: 'automatic'`).
+- One meaning → icon map (`iconNames` in `@vouch/ui-tokens`, `icons` in both UI kits) with a sync
+  test; `EmptyState` takes an optional `icon`; native `Text` gains `h3` and `small`.
+- `docs/design/burgundy-paper/retired-styles.txt`, read by the token test so the retired colours
+  cannot return to the generated CSS or the wordmark.
+- The screenshot tour takes `TOUR_SCHEME=light|dark`; light and dark screenshots of every screen
+  are in `docs/design/screenshots/burgundy-paper/`.

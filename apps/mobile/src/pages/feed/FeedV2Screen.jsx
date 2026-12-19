@@ -15,7 +15,9 @@ import {
   Button,
   EmptyState,
   FeedTabs,
+  Icon,
   IconButton,
+  icons,
   NewPostsPill,
   Sheet,
   Skeleton,
@@ -30,10 +32,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Modal, ScrollView, View } from 'react-native';
 import { EventDetail } from '../../features/events/EventDetail.jsx';
 import { securePrefs } from '../../shared/lib/prefs.js';
-import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { FeedItem } from '../../widgets/club-post/FeedCards.jsx';
 import { CollegeChip } from '../../features/campus/CollegeChip.jsx';
+import { CampusRow } from '../../widgets/campus-row/CampusRow.jsx';
 
 /** Which stories were opened (story id → its latest item time): device-only, never sent. */
 const SEEN_KEY = 'vouch.feed.storiesSeen';
@@ -45,10 +47,13 @@ export const storyTitle = (story) =>
 /** @param {{ story: any }} props */
 function StoryFace({ story }) {
   if (story.club) return <Text weight={700}>{clubInitials(story.club.name)}</Text>;
-  const emoji = { today: '📅', weekend: '🎉', tea: '☕' }[
-    /** @type {'today' | 'weekend' | 'tea'} */ (story.kind)
-  ];
-  return <Text>{emoji ?? '✨'}</Text>;
+  const glyph =
+    story.kind === 'today' || story.kind === 'weekend'
+      ? icons.events
+      : story.kind === 'tea'
+        ? icons.gossip
+        : icons.prompts;
+  return <Icon icon={glyph} size={24} />;
 }
 
 /**
@@ -200,7 +205,12 @@ export function FeedV2Screen() {
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader
         title={t('feed.title')}
-        below={<CollegeChip />}
+        below={
+          <>
+            <CollegeChip />
+            <CampusRow />
+          </>
+        }
         right={
           <Button
             compact
@@ -219,7 +229,7 @@ export function FeedV2Screen() {
       ) : (
         <FlatList
           ref={list}
-          contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[6] }}
+          contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[7] }}
           data={feed.items}
           keyExtractor={(item) => item.key}
           ListHeaderComponent={header}
@@ -254,11 +264,7 @@ export function FeedV2Screen() {
                 action={<Button title={t('common.retry')} onPress={() => void feed.refetch()} />}
               />
             ) : (
-              <EmptyState
-                art={<CampusIllustration />}
-                title={t('newFeed.empty.title')}
-                body={tx(emptyKey)}
-              />
+              <EmptyState icon={icons.feed} title={t('newFeed.empty.title')} body={tx(emptyKey)} />
             )
           }
         />

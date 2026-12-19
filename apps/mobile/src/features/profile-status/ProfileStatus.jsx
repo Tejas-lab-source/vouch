@@ -6,7 +6,7 @@ import {
   useMyProfile,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Card, Sheet, Text, useTheme } from '@vouch/ui-native';
+import { Button, Card, Icon, Sheet, Text, icons, useTheme } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
@@ -80,8 +80,10 @@ export function ProfileStatusCard() {
                 gap: space[2],
               }}
             >
+              {row.state === 'done' ? (
+                <Icon icon={icons.confirm} size={16} color={colors.success} />
+              ) : null}
               <Text muted={row.state === 'done'} style={{ flex: 1 }}>
-                {row.state === 'done' ? '✓ ' : ''}
                 {t(/** @type {any} */ (row.labelKey))}
               </Text>
               {row.state === 'done' ? null : (

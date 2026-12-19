@@ -53,6 +53,9 @@ vi.mock('@vouch/ui-native', async () => {
     Chip: text,
     StatusBadge: text,
     GraduationCap: () => null,
+    Icon: () => null,
+    Lock: () => null,
+    icons: new Proxy({}, { get: () => () => null }),
     Skeleton: () => React.createElement('i', null, 'skeleton'),
     useTheme: () => ({
       colors: new Proxy({}, { get: () => '#000' }),
@@ -136,7 +139,7 @@ describe('preview card (mobile)', () => {
         }
       />,
     );
-    expect(html).toContain('🔒 3 more photos and details unlock when you match');
+    expect(html).toContain('3 more photos and details unlock when you match');
   });
 
   it('shows no teaser on a full card', () => {

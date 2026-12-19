@@ -2,7 +2,7 @@
 import { relativeTime } from '@vouch/domain';
 import { useConversations } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Avatar, Badge, Button, EmptyState, Illustration, ListItem, Skeleton } from '@vouch/ui-web';
+import { Avatar, Badge, Button, EmptyState, icons, ListItem, Skeleton } from '@vouch/ui-web';
 import { useNavigate } from 'react-router';
 import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
@@ -29,7 +29,7 @@ export function ChatsPage() {
       ) : null}
       {list.isSuccess && list.conversations.length === 0 ? (
         <EmptyState
-          art={<Illustration name="campus" className="w-empty-art" />}
+          icon={icons.chats}
           title={t('chats.empty.title')}
           body={t('chats.empty.body')}
         />

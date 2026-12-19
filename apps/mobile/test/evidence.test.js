@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 /**
  * Owner, decision 30 (checked on the source; no device here): screenshots stay blocked or
  * warned, and evidence is saved with "Download this chat" instead. It is reachable from the
- * chat header before any report, from the report sheet, and from the victim help screen.
+ * chat header's ⋮ menu before any report, from the report sheet, and from the victim help screen.
  */
 const read = (/** @type {string} */ path) =>
   // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed source paths
@@ -14,10 +14,10 @@ const read = (/** @type {string} */ path) =>
 describe('saving evidence on mobile', () => {
   it('the chat header and the report sheet offer "Download this chat"', () => {
     const actions = read('features/card-safety/CardSafetyActions.jsx');
-    // Header (compact icon button), next to Report and Block: no report needed.
-    expect(actions).toContain('<DownloadChat compact conversationId={conversationId} />');
-    // The full-size header button, and the report sheet before and after sending.
-    expect(actions.match(/<DownloadChat conversationId=\{conversationId\}/g)?.length).toBe(3);
+    // Header (Phase 28, C3): the ⋮ menu holds it next to Report and Block; no report needed.
+    expect(actions).toContain("label={t('safety.more')}");
+    // The menu, the full-size row, and the report sheet before and after sending.
+    expect(actions.match(/<DownloadChat conversationId=\{conversationId\}/g)?.length).toBe(4);
   });
 
   it('the victim help screen offers it, for the chat or a chosen chat, and says to use it', () => {

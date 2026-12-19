@@ -2,7 +2,7 @@
 import { chatSafetyTip } from '@vouch/domain';
 import { Slot, useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { ArrowLeft, Avatar, Button, EmptyState, Icon, Lock, Skeleton } from '@vouch/ui-web';
+import { ChevronLeft, Avatar, Button, EmptyState, Icon, Lock, Skeleton } from '@vouch/ui-web';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -142,7 +142,7 @@ export function ConversationView({ conversationId, user, closed = false }) {
     <section className="w-chat" aria-label={t('chat.messages', { name })}>
       <header className="w-chat__header">
         <Link to="/chats" className="w-chat__back" aria-label={t('chat.back')}>
-          <Icon icon={ArrowLeft} />
+          <Icon icon={ChevronLeft} />
         </Link>
         {user ? (
           <Avatar src={user.photos.at(0)?.w400 ?? null} alt="" name={name} size={40} />
@@ -150,6 +150,7 @@ export function ConversationView({ conversationId, user, closed = false }) {
         <h1 className="w-chat__title">{name}</h1>
         {user ? (
           <CardSafetyActions
+            menu
             user={user}
             context="chat"
             conversationId={conversationId}
@@ -251,7 +252,7 @@ export function ConversationView({ conversationId, user, closed = false }) {
       </div>
       {closedKey ? (
         <p className="w-chat__closed" role="status">
-          <Icon icon={Lock} size={18} />
+          <Icon icon={Lock} size={20} />
           {t(closedKey)}
         </p>
       ) : (

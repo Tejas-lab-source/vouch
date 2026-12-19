@@ -97,7 +97,7 @@ describe('preview card (Phase 20)', () => {
       />,
     );
     expect(screen.getByRole('note').textContent).toBe(
-      '🔒 2 more photos and details unlock when you match',
+      '2 more photos and details unlock when you match',
     );
   });
 

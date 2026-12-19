@@ -6,7 +6,7 @@ import {
   useRequestClubAccess,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, Card, Input, Text, useTheme } from '@vouch/ui-native';
+import { Button, Card, Input, Text, icons, useTheme } from '@vouch/ui-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -92,7 +92,8 @@ export function ClaimClubForm({ club }) {
         <Text muted>{t('clubs.claim.intro')}</Text>
         <Button
           variant="secondary"
-          title={proof ? `✓ ${t('clubs.claim.proof')}` : t('clubs.claim.proof')}
+          title={t('clubs.claim.proof')}
+          icon={proof ? icons.confirm : undefined}
           onPress={() => void pickImage().then(setProof)}
         />
         <Text variant="caption" muted>

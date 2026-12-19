@@ -19,8 +19,8 @@
     "build:css": "node scripts/build-css.js"
   },
   "dependencies": {
+    "@fontsource/eb-garamond": "5.3.1",
     "@fontsource/inter": "5.3.0",
-    "@fontsource/poppins": "5.3.0",
     "@vouch/i18n": "workspace:*",
     "@vouch/ui-tokens": "workspace:*",
     "lucide-react": "1.72.0"

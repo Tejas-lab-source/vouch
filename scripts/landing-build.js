@@ -3,7 +3,7 @@
  * Builds the landing page for one environment (Phase 15; design update): fills in the deployed
  * URLs and the grievance address, refuses to leave a placeholder behind, and takes the brand
  * from @vouch/ui-tokens (colours, the wordmark) so it changes in one place. The fonts
- * (Poppins and Inter, WOFF2) and the illustrations are copied next to the page: no request
+ * (EB Garamond and Inter, WOFF2) and the illustrations are copied next to the page: no request
  * leaves the site.
  *
  *   SITE_URL=https://example.app WEB_URL=https://app.example.app \
@@ -13,21 +13,21 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cssVariables, wordmark } from '../packages/ui-tokens/src/index.js';
+import { cssVariables, light, wordmark } from '../packages/ui-tokens/src/index.js';
 
 /** The self-hosted font files the page uses (from @fontsource, via @vouch/ui-web). */
 export const FONT_FILES = Object.freeze([
-  'poppins/files/poppins-latin-600-normal.woff2',
-  'poppins/files/poppins-latin-700-normal.woff2',
+  'eb-garamond/files/eb-garamond-latin-400-normal.woff2',
+  'eb-garamond/files/eb-garamond-latin-600-normal.woff2',
   'inter/files/inter-latin-400-normal.woff2',
   'inter/files/inter-latin-500-normal.woff2',
   'inter/files/inter-latin-600-normal.woff2',
+  'inter/files/inter-latin-700-normal.woff2',
 ]);
 
-/** The illustrations (apps/landing/art, WebP): the hero for wide and tall screens and the sections. */
+/** The illustrations (apps/landing/art, WebP): the hero and the sections, shown in framed cards. */
 export const ART_FILES = Object.freeze([
   'hero-wide.webp',
-  'hero-tall.webp',
   'chai.webp',
   'fest.webp',
   'hangout.webp',
@@ -37,13 +37,7 @@ export const ART_FILES = Object.freeze([
 /** The link preview image (1200 x 630), drawn from the brand (packages/ui-web/assets). */
 export const OG_IMAGE = 'og.png';
 
-/** The gradient the logo's loop is painted with (one id per document; identical copies). */
-function loopGradient() {
-  const { x1, x2, from, to } = wordmark.gradient;
-  return `<defs><linearGradient id="vouch-loop" x1="${x1}" x2="${x2}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>`;
-}
-
-/** The browser tab icon: the logo's loop on a dark navy tile. */
+/** The browser tab icon (Phase 28, D1): the logo's loop in solid burgundy on paper. */
 export function faviconSvg() {
   const [x, y, w, h] = wordmark.markViewBox.split(' ').map(Number);
   const side = Math.max(Number(w), Number(h)) + 90;
@@ -51,9 +45,8 @@ export function faviconSvg() {
   const top = Number(y) - (side - Number(h)) / 2;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${side} ${side}">`,
-    loopGradient(),
-    `<rect x="${left}" y="${top}" width="${side}" height="${side}" rx="${side * 0.22}" fill="#05081F"/>`,
-    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
+    `<rect x="${left}" y="${top}" width="${side}" height="${side}" rx="${side * 0.22}" fill="${light.background}"/>`,
+    `<path fill="${light.primary}" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }
@@ -80,19 +73,19 @@ export function crawlerFiles(siteUrl) {
 function fontFaces() {
   return FONT_FILES.map((file) => {
     const name = file.slice(file.lastIndexOf('/') + 1);
-    const [family, , weight] = name.split('-');
-    const familyName = family === 'poppins' ? 'Poppins' : 'Inter';
+    const garamond = name.startsWith('eb-garamond-');
+    const weight = name.split('-').at(garamond ? 3 : 2);
+    const familyName = garamond ? 'EB Garamond' : 'Inter';
     return `@font-face { font-family: '${familyName}'; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(/fonts/${name}) format('woff2'); }`;
   }).join('\n');
 }
 
-/** The logo as inline SVG (letters in the theme's text colour, the loop in its gradient). */
+/** The logo as inline SVG (letters in the theme's text colour, the loop in solid `primary`). */
 function wordmarkSvg() {
   return [
     `<svg class="wordmark" viewBox="${wordmark.viewBox}" role="img" aria-label="Vouch">`,
-    loopGradient(),
     `<path class="wordmark__letters" fill-rule="evenodd" d="${wordmark.letters}"/>`,
-    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
+    `<path class="wordmark__loop" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }

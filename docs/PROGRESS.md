@@ -35,6 +35,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 25  | Feed redesign, Instagram-style (flag off)                                         | Approved                                      | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
 | 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
+| 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Waiting for approval                          | 2026-12-19               | —                          | phases/phase-28-burgundy-paper-completion-report.md  |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -53,6 +54,74 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 28 run (owner, 2026-12-19)
+
+**Owner approval (2026-12-19):** "Approved: start Phase 28." Spec: `design/burgundy-paper/`
+(`DESIGN-SPEC.md`, `ICONS.md`, `theme-map.json`). Branch `claude/phase-28-burgundy-paper`.
+
+Decisions: D1 (a) solid burgundy logo loop; D2 (a) five mobile tabs (Discover, Feed, Matches,
+Chats, Profile) plus a Campus row in Feed (Radar, Gossip, Events, Search); D3 (a) current art in
+framed cards; D4 (a) Settings → Appearance (System / Light / Dark, default System, on device).
+Conflicts: C1 emoji removed only from titles, headers, buttons, badges and locked-photo lines
+(en + hi), replaced by icons; C2 no Undo button; C3 ⋮ menu on chat and full-profile headers, the
+swipe card keeps its Report / Block line; C4 web at phone widths gets the same five tabs + Campus
+row, the desktop sidebar keeps nine; C5 D3 also applies to the sign-in and welcome art; C6 admin
+always light; C7 empty states use the icon-in-a-circle style; C8 this branch.
+New dependencies approved: `@fontsource/eb-garamond`, `@expo-google-fonts/eb-garamond`; Poppins
+packages removed. Checkpoint: stop after 28E with light/dark screenshots (Discover, Chat,
+Settings, sign-in) and wait for "Continue Phase 28".
+
+### Phase 28 stage log
+
+- 28A Tokens: light and dark themes, scales, shadows, icon token, CSS variables, contrast pairs.
+- 28B Fonts: EB Garamond 400/600 replaces Poppins (web `@fontsource/eb-garamond` 5.3.1, mobile
+  `@expo-google-fonts/eb-garamond` 0.4.3); Inter 700 added (Inter 0.4.2 already has it, no bump).
+- 28C Theme switching: web `public/theme-init.js` sets `data-theme` before first paint (CSP allows
+  same-site scripts only); admin is always light; mobile `useTheme()` follows the device plus the
+  saved choice (AsyncStorage); Settings → Appearance (System / Light / Dark) on web and mobile.
+- 28D Icons: `iconNames` in ui-tokens (one Lucide icon per meaning from ICONS.md, plus
+  `appearance: Palette`); each kit exports an `icons` map; 1.5 px absolute stroke, sizes 16/20/24/28;
+  tabs, back, more, verified, send and chats use the spec icons; emoji removed from titles, headers,
+  buttons, badges and the locked-photos line (en + hi) and replaced with icons (C1). Reaction emoji
+  and the short double-tap burst symbols stay (feedback, not chrome).
+- 28E Shared components: ui-web `components.css`/`feed.css` (and the generated `styles.css`) and
+  ui-native `components.jsx`/`feed.jsx`/`decor.jsx` restyled per spec section 6: flat page
+  background, 44 px radius-8 buttons (secondary = surface + outline, ghost = burgundy text),
+  surface cards with hairlines, raised modals/sheets/toasts with the modal shadow, inputs with the
+  burgundy focus ring, success-green Verified badge, pill chips, 52 px list rows, tinted text
+  cards, a solid-burgundy logo loop, framed art (D3). Removed every gradient, glow, glass surface,
+  star and coloured shadow; the night-sky decor now draws a flat background. Additive only:
+  `EmptyState` takes an optional `icon` (C7) and native `Text` adds the `h3`/`small` styles.
+- 28F App screens (owner: "Continue Phase 28"): web `app.css`/`feed-v2.css` and the mobile screens
+  moved onto the new tokens: paper sign-in with the art in a framed card (C5), surface header and
+  tab bar, burgundy active tab; at phone widths (web) and on mobile the bar has five tabs and a
+  Campus row in Feed opens Radar, Gossip, Events and Search (D2, C4; the desktop rail keeps nine).
+  Empty states use the icon in a circle (C7; onboarding keeps its art). The chat header's Report,
+  Block and Download sit behind one ⋮ menu on web and mobile (C3; there is no separate full-profile
+  screen, and the swipe card keeps its visible Report/Block line). No Undo button existed (C2).
+  Flat chat bubbles (theirs surfaceMuted, tail corner 4 px, 11 px meta), a plain match moment
+  (surfaceRaised, burgundy title, primary + secondary buttons), raised swipe cards with a hairline,
+  and the old purple/gold rgba values removed from the composer, game bar and card.
+- 28G Admin (C6, spec section 8): always light (`data-theme="light"`, no setting, now tested). A
+  210 px sidebar grouped by section with 11/600 uppercase labels and a 16 px icon per entry from
+  the admin set; page titles in EB Garamond 22/600; dense tables (13 px text, 44 px rows,
+  surfaceMuted 12/600 headers, hairline dividers, 12 px monospace IDs); 28 px row actions with a
+  44 px hit area, destructive ones on a dangerSoft fill (confirm dialogs keep the danger button).
+- 28H Landing, logo and app icon (D1, D3, spec section 9): the landing page uses the shared tokens
+  (light by default, dark with prefers-color-scheme): paper background, EB Garamond headline with
+  "you haven't met yet." in italic burgundy (no swoosh), burgundy primary button, every picture in
+  a framed card, no night palette, glows or gradients. The wordmark loop is solid `primary` (the
+  `wordmark.gradient` token is gone); the favicon (landing, web, admin) and the new mobile app
+  icon are the burgundy loop on paper; the link preview image is redrawn on paper. Mobile now
+  follows the system theme (`userInterfaceStyle: 'automatic'`, it was pinned to dark) with paper
+  and dark splash colours. The retired values live in `docs/design/burgundy-paper/retired-styles.txt`,
+  which the token test reads, so the code holds none of them.
+- 28I Screenshots, docs and report: the tour takes `TOUR_SCHEME=light|dark`; 145 screens in each
+  theme plus the night-theme "before" set are in `docs/design/screenshots/burgundy-paper/`
+  (`index.md` pairs them). `docs/design/design-system.md` rewritten for Burgundy & Paper
+  (Direction E and night marked retired); `CHANGELOG.md`; completion report
+  `docs/phases/phase-28-burgundy-paper-completion-report.md`; one PR, not merged.
 
 ## Phase 27 run (owner, 2026-12-17)
 

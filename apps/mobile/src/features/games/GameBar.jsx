@@ -186,7 +186,7 @@ export function GameBar({ conversationId, closed = false }) {
         borderRadius: radius.button,
         paddingHorizontal: space[3],
         color: colors.text,
-        backgroundColor: 'rgba(26, 15, 53, 0.9)',
+        backgroundColor: colors.surface,
       }}
     />
   );

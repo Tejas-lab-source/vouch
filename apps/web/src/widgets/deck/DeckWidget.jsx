@@ -1,7 +1,7 @@
 // @ts-check
 import { Slot, useDeck, useDiscoverySignals, useSwipe } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, EmptyState, Heart, IconButton, Illustration, Skeleton, X } from '@vouch/ui-web';
+import { Button, EmptyState, Heart, IconButton, icons, Skeleton, X } from '@vouch/ui-web';
 import { useEffect } from 'react';
 import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 import { CardSafetyActions } from '../../features/card-safety/CardSafetyActions.jsx';
@@ -65,7 +65,7 @@ export function DeckWidget() {
   if (!current) {
     return (
       <EmptyState
-        art={<Illustration name="campus" className="w-empty-art" />}
+        icon={icons.discover}
         title={t('deck.empty.title')}
         body={t('deck.empty.body')}
         action={

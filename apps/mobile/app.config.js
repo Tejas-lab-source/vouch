@@ -54,8 +54,10 @@ export default {
     scheme: variant === 'production' ? 'vouch' : `vouch${naming.suffix.replace('.', '-')}`,
     version: '1.0.0',
     orientation: 'portrait',
-    // One look, the evening campus (night), whatever the system setting.
-    userInterfaceStyle: 'dark',
+    // Phase 28 (D1): the solid burgundy loop on paper (rendered from @vouch/ui-tokens).
+    icon: './assets/icon.png',
+    // Phase 28 (D4): light and dark follow the system unless Settings → Appearance overrides it.
+    userInterfaceStyle: 'automatic',
     ios: {
       bundleIdentifier: bundleId,
       supportsTablet: false,
@@ -90,7 +92,9 @@ export default {
       [
         'expo-splash-screen',
         {
-          backgroundColor: '#1a0f35',
+          // Paper (the light theme's background, @vouch/ui-tokens); dark devices use the dark one.
+          backgroundColor: '#FAF7F2',
+          dark: { backgroundColor: '#141011' },
           imageWidth: 120,
         },
       ],

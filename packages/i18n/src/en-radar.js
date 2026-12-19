@@ -89,7 +89,7 @@ export const enRadar = Object.freeze({
   'radar.card.activeNow': 'Active now',
   'radar.card.activeRecently': 'Active recently',
   'radar.card.close': 'Close',
-  'radar.wave': 'Wave 👋',
+  'radar.wave': 'Wave',
   'radar.waved': 'Waved',
   'radar.wave.hint': 'They are told only if they wave back.',
   'radar.matched': 'Matched · Open chat',

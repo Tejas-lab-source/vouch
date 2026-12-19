@@ -7,17 +7,24 @@ import { Circle, Ellipse, G, Path, Rect, Svg, Text as SvgText } from 'react-nati
  * PLACEHOLDER ILLUSTRATION (design update): a simple campus skyline standing in for the final
  * "college" art (the same drawing as packages/ui-web/assets/campus-placeholder.svg). Replace
  * this component's drawing with the real art; keep the name. Decorative: hidden from screen
- * readers, and never placed behind text.
+ * readers, and never placed behind text. Framed in a quiet card (Phase 28, D3).
  * @param {{ width?: number }} props
  */
 export function CampusIllustration({ width = 320 }) {
-  const { scheme } = useTheme();
+  const { scheme, colors, radius } = useTheme();
   const opacity = scheme === 'dark' ? 0.55 : 0.9;
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ alignSelf: 'center' }}
+      style={{
+        alignSelf: 'center',
+        overflow: 'hidden',
+        borderWidth: 1,
+        borderColor: colors.borderSubtle,
+        borderRadius: radius.card,
+        backgroundColor: colors.surfaceMuted,
+      }}
     >
       <Svg width={width} height={(width * 260) / 640} viewBox="0 0 640 260">
         <Ellipse cx="320" cy="250" rx="320" ry="22" fill="#F4C9A8" opacity={0.55 * opacity} />
@@ -41,7 +48,12 @@ export function CampusIllustration({ width = 320 }) {
           <Circle cx="585" cy="196" r="38" />
           <Rect x="581" y="196" width="8" height="44" />
         </G>
-        <Path d="M314 16h12M320 10v12" stroke="#DB2777" strokeWidth="3" strokeLinecap="round" />
+        <Path
+          d="M314 16h12M320 10v12"
+          stroke={colors.primary}
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
         <SvgText x="632" y="252" textAnchor="end" fontSize="10" fill="#B07A5E" opacity={0.8}>
           placeholder art
         </SvgText>
