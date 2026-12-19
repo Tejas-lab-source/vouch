@@ -14,7 +14,8 @@ import { totp } from './totp.js';
  * light theme, synthetic data. Written to TOUR_OUT (default: test-results-design/tour).
  * Each shot is best-effort: a failure is logged and the tour goes on.
  */
-const OUT = process.env.TOUR_OUT ?? new URL('../test-results-design/tour/', import.meta.url).pathname;
+const OUT =
+  process.env.TOUR_OUT ?? new URL('../test-results-design/tour/', import.meta.url).pathname;
 const MOBILE = () => /** @type {string} */ (process.env.E2E_MOBILE_URL);
 const ADMIN = () => JSON.parse(/** @type {string} */ (process.env.E2E_ADMIN));
 const PHONE = { width: 390, height: 844 };
@@ -117,7 +118,11 @@ test('UI tour: every page', async ({ browser }) => {
   }, 'landing');
 
   // --- Web, signed out -------------------------------------------------------------------
-  const outCtx = await browser.newContext({ baseURL: BASE(), viewport: DESKTOP, deviceScaleFactor: 1 });
+  const outCtx = await browser.newContext({
+    baseURL: BASE(),
+    viewport: DESKTOP,
+    deviceScaleFactor: 1,
+  });
   const out = await outCtx.newPage();
   for (const [path, title] of [
     ['/sign-in', 'Sign in'],
@@ -136,12 +141,16 @@ test('UI tour: every page', async ({ browser }) => {
   // The code step of sign-in.
   await attempt(async () => {
     await out.goto('/sign-in');
-    await out.getByRole('textbox', { name: 'College email' }).fill(`tour-${Date.now()}@northfield.example.edu`);
+    await out
+      .getByRole('textbox', { name: 'College email' })
+      .fill(`tour-${Date.now()}@northfield.example.edu`);
     const before = await codeCount();
     await out.getByRole('button', { name: 'Continue' }).click();
     await expect.poll(() => codeAfter(before), { timeout: 10_000 }).not.toBeNull();
     await snap(out, 'web-desktop', 'Sign in - enter code');
-    await out.getByRole('textbox', { name: 'Six-digit code' }).fill(String(await codeAfter(before)));
+    await out
+      .getByRole('textbox', { name: 'Six-digit code' })
+      .fill(String(await codeAfter(before)));
     await out.getByRole('button', { name: 'Continue' }).click();
     await out.getByLabel('Date of birth').waitFor({ timeout: 10_000 });
     await snap(out, 'web-desktop', 'Sign up - details and consent');
@@ -150,7 +159,11 @@ test('UI tour: every page', async ({ browser }) => {
 
   // --- Web onboarding, every step (a fresh student) --------------------------------------
   await attempt(async () => {
-    const ctx = await browser.newContext({ baseURL: BASE(), viewport: DESKTOP, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({
+      baseURL: BASE(),
+      viewport: DESKTOP,
+      deviceScaleFactor: 1,
+    });
     const p = await ctx.newPage();
     const email = `tour-kavya-${Date.now()}@northfield.example.edu`;
     await p.goto('/');
@@ -190,10 +203,13 @@ test('UI tour: every page', async ({ browser }) => {
     await snap(p, 'web-onboarding', 'Onboarding - photos added');
     await p.getByRole('button', { name: 'Continue' }).click();
     await step('Tell us about you');
-    await p.getByRole('textbox', { name: 'About me' }).fill('Bookworm, chai person, weekend hiker.');
+    await p
+      .getByRole('textbox', { name: 'About me' })
+      .fill('Bookworm, chai person, weekend hiker.');
     await p.getByRole('button', { name: 'Continue' }).click();
     await step('What do you enjoy?');
-    for (const i of ['Cricket', 'Coffee', 'Movies']) await p.getByRole('button', { name: i, exact: true }).click();
+    for (const i of ['Cricket', 'Coffee', 'Movies'])
+      await p.getByRole('button', { name: i, exact: true }).click();
     await snap(p, 'web-onboarding', 'Onboarding - interests chosen');
     await p.getByRole('button', { name: 'Continue' }).click();
     await step('Show your personality');
@@ -241,7 +257,9 @@ test('UI tour: every page', async ({ browser }) => {
     await report.waitFor();
     await snap(a, 'web-desktop', 'Report dialog', { fullPage: false });
     await report.getByRole('radio', { name: 'Spam or scam' }).check();
-    await report.getByRole('textbox', { name: /Anything else/ }).fill('Synthetic report for the UI tour.');
+    await report
+      .getByRole('textbox', { name: /Anything else/ })
+      .fill('Synthetic report for the UI tour.');
     await report.getByRole('button', { name: 'Send report' }).click();
     await expect(report.getByRole('status')).toBeVisible();
     await a.keyboard.press('Escape');
@@ -367,20 +385,21 @@ test('UI tour: every page', async ({ browser }) => {
     const nav = staff.getByRole('navigation');
     await nav.waitFor({ timeout: 20_000 });
     const buttons = await nav.getByRole('button').all();
+    /** @type {string[]} */
     const names = [];
     for (const b of buttons) names.push(((await b.textContent()) ?? '').trim());
     console.log(`[tour] admin panels: ${names.length}`);
-    for (let i = 0; i < buttons.length; i += 1) {
+    for (const [i, name] of names.entries()) {
       await attempt(async () => {
         await nav.getByRole('button').nth(i).click();
-        await snap(staff, 'admin', `Admin - ${names[i] || `panel ${i + 1}`}`, { wait: 1500 });
+        await snap(staff, 'admin', `Admin - ${name || `panel ${i + 1}`}`, { wait: 1500 });
         // Open the first row's detail when the panel has one.
         const open = staff.getByRole('button', { name: 'Open' }).first();
         if (i < 3 && (await open.isVisible().catch(() => false))) {
           await open.click();
-          await snap(staff, 'admin', `Admin - ${names[i]} - detail`);
+          await snap(staff, 'admin', `Admin - ${name} - detail`);
         }
-      }, `admin panel ${names[i]}`);
+      }, `admin panel ${name}`);
     }
     await ctx.close();
   }, 'admin');
@@ -397,7 +416,9 @@ test('UI tour: every page', async ({ browser }) => {
       });
       const me = await ctx.newPage();
       await me.goto('/');
-      const start = me.getByRole('button', { name: /Get started|I already have an account/ }).first();
+      const start = me
+        .getByRole('button', { name: /Get started|I already have an account/ })
+        .first();
       const field = me.getByLabel('College email', { exact: true });
       await expect(start.or(field).first()).toBeVisible({ timeout: 30_000 });
       await snap(me, 'mobile', 'Mobile - welcome', { fullPage: false });
@@ -420,7 +441,8 @@ test('UI tour: every page', async ({ browser }) => {
         const nobody = me.getByRole('radio', { name: /^Nobody/ });
         if (await done.isVisible()) await done.click({ timeout: 2000 });
         else if (await finish.isVisible()) {
-          if ((await nobody.count()) > 0 && !(await nobody.isChecked())) await nobody.click({ timeout: 2000 });
+          if ((await nobody.count()) > 0 && !(await nobody.isChecked()))
+            await nobody.click({ timeout: 2000 });
           if (await finish.isEnabled()) await finish.click({ timeout: 2000 });
         } else if (await skip.isVisible()) await skip.click({ timeout: 2000 });
         else if (await next.isVisible()) await next.click({ timeout: 2000 });
@@ -450,7 +472,10 @@ test('UI tour: every page', async ({ browser }) => {
       await attempt(async () => {
         await me.goto('/chats');
         await me.waitForTimeout(2000);
-        await me.getByRole('button', { name: /^Arjun/ }).first().click();
+        await me
+          .getByRole('button', { name: /^Arjun/ })
+          .first()
+          .click();
         await snap(me, 'mobile', 'Mobile - chat', { fullPage: false, wait: 2000 });
       }, 'mobile chat');
       await ctx.close();

@@ -193,7 +193,7 @@ export function DeckWidget() {
             />
           </Animated.View>
         </GestureDetector>
-        <View style={{ flexDirection: 'row', gap: space[8], justifyContent: 'center' }}>
+        <View style={{ flexDirection: 'row', gap: space[9], justifyContent: 'center' }}>
           <IconButton
             icon={X}
             label={t('deck.pass')}

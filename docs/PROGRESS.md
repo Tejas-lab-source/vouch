@@ -35,6 +35,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 25  | Feed redesign, Instagram-style (flag off)                                         | Approved                                      | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
 | 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
+| 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | In progress                                   | 2026-12-19               | —                          | phases/phase-28-burgundy-paper-completion-report.md  |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -53,6 +54,27 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 28 run (owner, 2026-12-19)
+
+**Owner approval (2026-12-19):** "Approved: start Phase 28." Spec: `design/burgundy-paper/`
+(`DESIGN-SPEC.md`, `ICONS.md`, `theme-map.json`). Branch `claude/phase-28-burgundy-paper`.
+
+Decisions: D1 (a) solid burgundy logo loop; D2 (a) five mobile tabs (Discover, Feed, Matches,
+Chats, Profile) plus a Campus row in Feed (Radar, Gossip, Events, Search); D3 (a) current art in
+framed cards; D4 (a) Settings → Appearance (System / Light / Dark, default System, on device).
+Conflicts: C1 emoji removed only from titles, headers, buttons, badges and locked-photo lines
+(en + hi), replaced by icons; C2 no Undo button; C3 ⋮ menu on chat and full-profile headers, the
+swipe card keeps its Report / Block line; C4 web at phone widths gets the same five tabs + Campus
+row, the desktop sidebar keeps nine; C5 D3 also applies to the sign-in and welcome art; C6 admin
+always light; C7 empty states use the icon-in-a-circle style; C8 this branch.
+New dependencies approved: `@fontsource/eb-garamond`, `@expo-google-fonts/eb-garamond`; Poppins
+packages removed. Checkpoint: stop after 28E with light/dark screenshots (Discover, Chat,
+Settings, sign-in) and wait for "Continue Phase 28".
+
+### Phase 28 stage log
+
+- 28A Tokens: light and dark themes, scales, shadows, icon token, CSS variables, contrast pairs.
 
 ## Phase 27 run (owner, 2026-12-17)
 

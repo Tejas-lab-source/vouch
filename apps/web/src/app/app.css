@@ -5,7 +5,7 @@
 .w-page {
   max-width: 44rem;
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) var(--space-7);
+  padding: var(--space-6) var(--space-4) var(--space-8);
 }
 .w-page--narrow {
   max-width: 28rem;
@@ -94,7 +94,7 @@ h2.w-title {
   justify-items: start;
   gap: var(--space-3);
   margin-top: -60px;
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-6);
 }
 .w-auth__wordmark {
   position: absolute;
@@ -132,11 +132,11 @@ h2.w-title {
   display: grid;
   align-items: center;
   justify-items: center;
-  padding: var(--space-5) var(--space-4) var(--space-7);
+  padding: var(--space-6) var(--space-4) var(--space-8);
 }
 .w-auth__card {
   width: min(100%, 26rem);
-  padding: var(--space-6) var(--space-5);
+  padding: var(--space-7) var(--space-6);
   border: 1px solid rgb(255 196 71 / 30%);
   border-radius: var(--radius-modal);
   background: rgb(26 15 53 / 72%);
@@ -166,8 +166,8 @@ h2.w-title {
     grid-template-columns: minmax(0, 36rem) 1fr;
     grid-template-rows: auto auto;
     align-content: center;
-    gap: var(--space-5);
-    padding: var(--space-7) 0;
+    gap: var(--space-6);
+    padding: var(--space-8) 0;
   }
   .w-auth__brand,
   .w-auth__panel {
@@ -175,7 +175,7 @@ h2.w-title {
   }
   .w-auth__panel {
     justify-items: start;
-    padding: 0 var(--space-8);
+    padding: 0 var(--space-9);
   }
   .w-auth__art {
     position: absolute;
@@ -200,7 +200,7 @@ h2.w-title {
   }
   .w-auth__brand {
     margin-top: 0;
-    padding: 0 var(--space-8);
+    padding: 0 var(--space-9);
   }
   .w-auth__wordmark {
     position: static;
@@ -350,7 +350,7 @@ h2.w-title {
 .w-progress {
   width: 100%;
   height: 6px;
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-6);
   border: 0;
   border-radius: 3px;
   overflow: hidden;
@@ -369,7 +369,7 @@ h2.w-title {
   background: var(--color-primary);
 }
 .w-subtitle {
-  margin: var(--space-5) 0 var(--space-3);
+  margin: var(--space-6) 0 var(--space-3);
   font-family: var(--font-heading);
   font-size: var(--type-h2-size);
   line-height: var(--type-h2-line);
@@ -462,7 +462,7 @@ h2.w-title {
 .w-deck__buttons {
   display: flex;
   justify-content: center;
-  gap: var(--space-7);
+  gap: var(--space-8);
 }
 .w-deck > .v-field__hint {
   text-align: center;
@@ -848,7 +848,7 @@ h2.w-title {
 .w-help-list {
   display: grid;
   gap: var(--space-2);
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
 }
 
 /* Phase 15B: the club feed ------------------------------------------------------------------ */
@@ -1024,7 +1024,7 @@ h2.w-title {
 }
 .w-card__why-list {
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
   color: var(--color-text-muted);
   font-size: 0.875rem;
 }
@@ -1277,7 +1277,7 @@ h2.w-title {
 }
 .w-game__options {
   margin: var(--space-2) 0 0;
-  padding-inline-start: var(--space-5);
+  padding-inline-start: var(--space-6);
 }
 .w-game__emoji {
   font-size: 1.75rem;

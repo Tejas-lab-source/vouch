@@ -283,7 +283,7 @@
   display: grid;
   place-items: center;
   min-height: 220px;
-  padding: var(--space-5);
+  padding: var(--space-6);
   border-radius: var(--radius-card);
   color: #fff;
   font-family: var(--font-heading);

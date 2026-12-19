@@ -316,12 +316,12 @@ export function Chip({ children }) {
  * A Lucide icon at the design stroke (1.8), hidden from screen readers unless it has a label.
  * @param {{ icon: import('react').ComponentType<any>, size?: number, label?: string, className?: string }} props
  */
-export function Icon({ icon: Glyph, size = iconToken.size, label, className }) {
+export function Icon({ icon: Glyph, size = iconToken.sizes.sm, label, className }) {
   return (
     <Glyph
       size={size}
       strokeWidth={iconToken.strokeWidth}
-      absoluteStrokeWidth={false}
+      absoluteStrokeWidth={iconToken.absolute}
       className={cx('v-icon', className)}
       aria-hidden={label ? undefined : true}
       aria-label={label}

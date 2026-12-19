@@ -18,7 +18,7 @@ export function ScreenHeader({ title, brand = false, right = null, below = null 
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        paddingTop: insets.top + space[7],
+        paddingTop: insets.top + space[8],
         paddingHorizontal: space[4],
         paddingBottom: space[2],
         minHeight: 80 + insets.top,

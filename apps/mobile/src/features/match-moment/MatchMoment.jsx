@@ -88,8 +88,8 @@ export function MatchMomentProvider({ children }) {
                 flex: 1,
                 alignItems: 'center',
                 justifyContent: 'flex-end',
-                padding: space[5],
-                paddingBottom: space[8],
+                padding: space[6],
+                paddingBottom: space[9],
                 gap: space[4],
               }}
             >

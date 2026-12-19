@@ -18,7 +18,7 @@ export function SignInScreen() {
   if (!started) {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space[6] }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space[7] }}>
           <View>
             <FadedArt source={campusNight} alt={t('brand.artAlt')} height={430} focus="top" />
             <SafeAreaView
@@ -34,7 +34,7 @@ export function SignInScreen() {
               <Wordmark height={30} />
             </SafeAreaView>
           </View>
-          <View style={{ paddingHorizontal: space[5], marginTop: -space[7], gap: space[4] }}>
+          <View style={{ paddingHorizontal: space[6], marginTop: -space[8], gap: space[4] }}>
             <GoldPill>{t('brand.audience')}</GoldPill>
             <Text variant="h1">
               {t('brand.headline.lead')}{' '}
@@ -60,8 +60,8 @@ export function SignInScreen() {
   }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
-      <ScrollView contentContainerStyle={{ padding: space[5] }} keyboardShouldPersistTaps="handled">
-        <View style={{ alignItems: 'center', marginBottom: space[5] }}>
+      <ScrollView contentContainerStyle={{ padding: space[6] }} keyboardShouldPersistTaps="handled">
+        <View style={{ alignItems: 'center', marginBottom: space[6] }}>
           <Wordmark height={30} />
         </View>
         <SignInForm />

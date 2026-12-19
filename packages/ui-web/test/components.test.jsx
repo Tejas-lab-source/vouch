@@ -189,15 +189,16 @@ describe('ui-web components', () => {
     expect(container.querySelector('.v-otp__box--active')?.textContent).toBe('');
   });
 
-  it('the shipped styles.css is up to date and has the night theme, focus rings and 44 px targets', async () => {
+  it('the shipped styles.css is up to date and has both themes, focus rings and 44 px targets', async () => {
     const root = process.cwd();
     // eslint-disable-next-line security/detect-non-literal-fs-filename -- this package's own file
     const shipped = await readFile(paths(root).styles, 'utf8');
     expect(shipped).toBe(await buildCss(root));
-    expect(shipped).toContain('color-scheme: dark');
-    expect(shipped).toContain('--color-accent: #FFC447');
+    expect(shipped).toContain('color-scheme: light dark');
+    expect(shipped).toContain("[data-theme='dark']");
+    expect(shipped).toContain('--color-background: #FAF7F2;');
     expect(shipped).toContain(':focus-visible');
     expect(shipped).toContain('min-width: var(--touch-target)');
-    expect(shipped).toContain('--color-primary: #DB2777;');
+    expect(shipped).toContain('--color-primary: #7B2433;');
   });
 });

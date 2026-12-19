@@ -219,7 +219,7 @@ export function FeedV2Screen() {
       ) : (
         <FlatList
           ref={list}
-          contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[6] }}
+          contentContainerStyle={{ paddingHorizontal: space[4], paddingBottom: space[7] }}
           data={feed.items}
           keyExtractor={(item) => item.key}
           ListHeaderComponent={header}

@@ -57,7 +57,11 @@ export function Icon({ icon: Glyph, size, color }) {
   const { colors, icon } = useTheme();
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Glyph size={size ?? icon.size} color={color ?? colors.text} strokeWidth={icon.strokeWidth} />
+      <Glyph
+        size={size ?? icon.sizes.sm}
+        color={color ?? colors.text}
+        strokeWidth={icon.strokeWidth}
+      />
     </View>
   );
 }
@@ -136,7 +140,7 @@ export function Button({
         return {
           minHeight: compact ? minTouchTarget : 48,
           minWidth: minTouchTarget,
-          paddingHorizontal: compact ? sp[3] : sp[5],
+          paddingHorizontal: compact ? sp[3] : sp[6],
           borderRadius: r.pill,
           backgroundColor: c.bg,
           borderWidth: variant === 'secondary' ? 1.5 : 0,
@@ -404,7 +408,7 @@ export function Sheet({ open, onClose, title, children }) {
             backgroundColor: colors.surface,
             borderTopLeftRadius: r.modal,
             borderTopRightRadius: r.modal,
-            padding: sp[5],
+            padding: sp[6],
             paddingTop: sp[3],
             gap: sp[3],
             ...shadow.modal,
@@ -474,7 +478,7 @@ export function Toast({ message, tone = 'info', onDismiss }) {
 export function EmptyState({ title, body, action, art }) {
   const { space: sp } = useTheme();
   return (
-    <View style={{ alignItems: 'center', padding: sp[6], gap: sp[3] }}>
+    <View style={{ alignItems: 'center', padding: sp[7], gap: sp[3] }}>
       {art ?? null}
       <Text variant="h2" style={{ textAlign: 'center' }}>
         {title}
