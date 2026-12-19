@@ -1,9 +1,20 @@
 // @ts-check
 import { Slot, useFlags } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Ban, Bell, Card, ChevronRight, Icon, Lock, ShieldCheck, UserRound } from '@vouch/ui-web';
+import {
+  Ban,
+  Bell,
+  Card,
+  ChevronRight,
+  Icon,
+  Lock,
+  Palette,
+  ShieldCheck,
+  UserRound,
+} from '@vouch/ui-web';
 import { Link } from 'react-router';
 import { AccountActions } from '../../features/account/AccountActions.jsx';
+import { AppearanceSetting } from '../../features/appearance/AppearanceSetting.jsx';
 import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { CampusSetting } from '../../features/campus/CampusSetting.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
@@ -25,6 +36,13 @@ export function SettingsPage() {
           {t('settings.notifications.title')}
         </h2>
         <NotificationSettings />
+      </Card>
+      <Card as="section" aria-labelledby="s-appearance">
+        <h2 id="s-appearance" className="w-subtitle w-subtitle--icon">
+          <Icon icon={Palette} />
+          {t('settings.appearance.title')}
+        </h2>
+        <AppearanceSetting />
       </Card>
       <Card as="section" aria-labelledby="s-profile-privacy">
         <h2 id="s-profile-privacy" className="w-subtitle w-subtitle--icon">

@@ -58,6 +58,7 @@ export {
   MessagesSquare,
   MoreHorizontal,
   Newspaper,
+  Palette,
   Radar,
   Search,
   Send,

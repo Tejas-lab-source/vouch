@@ -77,6 +77,9 @@ Settings, sign-in) and wait for "Continue Phase 28".
 - 28A Tokens: light and dark themes, scales, shadows, icon token, CSS variables, contrast pairs.
 - 28B Fonts: EB Garamond 400/600 replaces Poppins (web `@fontsource/eb-garamond` 5.3.1, mobile
   `@expo-google-fonts/eb-garamond` 0.4.3); Inter 700 added (Inter 0.4.2 already has it, no bump).
+- 28C Theme switching: web `public/theme-init.js` sets `data-theme` before first paint (CSP allows
+  same-site scripts only); admin is always light; mobile `useTheme()` follows the device plus the
+  saved choice (AsyncStorage); Settings → Appearance (System / Light / Dark) on web and mobile.
 
 ## Phase 27 run (owner, 2026-12-17)
 

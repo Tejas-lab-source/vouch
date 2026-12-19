@@ -38,7 +38,14 @@ export {
   useDoubleTapGesture,
   useReducedMotion,
 } from './feed.jsx';
-export { font, useTheme } from './theme.js';
+export {
+  font,
+  loadThemePreference,
+  setThemePreference,
+  THEME_PREFERENCES,
+  useTheme,
+  useThemePreference,
+} from './theme.js';
 // The Lucide icons the design uses (outline; drawn at 1.8 stroke through <Icon>).
 export {
   ArrowLeft,
@@ -61,6 +68,7 @@ export {
   MessageCircle,
   MoreHorizontal,
   Newspaper,
+  Palette,
   Search,
   Send,
   Settings,

@@ -9,7 +9,9 @@ import {
   Inter_600SemiBold,
   Inter_700Bold,
 } from '@expo-google-fonts/inter';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppServicesProvider, useConfig } from '@vouch/features-core';
+import { loadThemePreference, useTheme } from '@vouch/ui-native';
 import { useFonts } from 'expo-font';
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
@@ -44,6 +46,13 @@ export function AppRoot({ children }) {
     Inter_700Bold,
   });
   const fontsReady = fontsLoaded || Boolean(fontsFailed);
+  // Phase 28 (D4): the saved Appearance choice is applied before the first screen draws.
+  const [themeReady, setThemeReady] = useState(false);
+  const { scheme } = useTheme();
+  useEffect(() => {
+    const storage = /** @type {any} */ (AsyncStorage).default ?? AsyncStorage;
+    void loadThemePreference(storage).finally(() => setThemeReady(true));
+  }, []);
   useEffect(() => {
     services.session
       .refresh()
@@ -56,8 +65,8 @@ export function AppRoot({ children }) {
       <SafeAreaProvider>
         <QueryClientProvider client={services.queryClient}>
           <AppServicesProvider services={services}>
-            <StatusBar style="light" />
-            {restored && fontsReady ? <UpdateGate>{children}</UpdateGate> : null}
+            <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+            {restored && fontsReady && themeReady ? <UpdateGate>{children}</UpdateGate> : null}
             <CaptchaHost />
           </AppServicesProvider>
         </QueryClientProvider>
