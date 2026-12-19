@@ -11,13 +11,16 @@ import { totp } from './totp.js';
 
 /**
  * UI tour: a screenshot of every page (web desktop + phone, admin panels, landing, mobile app),
- * light theme, synthetic data. Written to TOUR_OUT (default: test-results-design/tour).
+ * synthetic data, in the theme TOUR_SCHEME names (light by default, or dark; Phase 28). The admin
+ * console is always light. Written to TOUR_OUT (default: test-results-design/tour).
  * Each shot is best-effort: a failure is logged and the tour goes on.
  */
 const OUT =
   process.env.TOUR_OUT ?? new URL('../test-results-design/tour/', import.meta.url).pathname;
 const MOBILE = () => /** @type {string} */ (process.env.E2E_MOBILE_URL);
 const ADMIN = () => JSON.parse(/** @type {string} */ (process.env.E2E_ADMIN));
+/** @type {'light' | 'dark'} */
+const SCHEME = process.env.TOUR_SCHEME === 'dark' ? 'dark' : 'light';
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1440, height: 900 };
 /** @type {{ file: string, group: string, title: string, ok: boolean, error?: string }[]} */
@@ -88,7 +91,11 @@ test.afterAll(async () => {
 test('UI tour: every page', async ({ browser }) => {
   // --- Landing ---------------------------------------------------------------------------
   await attempt(async () => {
-    const ctx = await browser.newContext({ viewport: DESKTOP, deviceScaleFactor: 1 });
+    const ctx = await browser.newContext({
+      viewport: DESKTOP,
+      deviceScaleFactor: 1,
+      colorScheme: SCHEME,
+    });
     const landing = await ctx.newPage();
     const site = await mkdtemp(join(tmpdir(), 'landing-'));
     await buildLanding(site, {
@@ -122,6 +129,7 @@ test('UI tour: every page', async ({ browser }) => {
     baseURL: BASE(),
     viewport: DESKTOP,
     deviceScaleFactor: 1,
+    colorScheme: SCHEME,
   });
   const out = await outCtx.newPage();
   for (const [path, title] of [
@@ -163,6 +171,7 @@ test('UI tour: every page', async ({ browser }) => {
       baseURL: BASE(),
       viewport: DESKTOP,
       deviceScaleFactor: 1,
+      colorScheme: SCHEME,
     });
     const p = await ctx.newPage();
     const email = `tour-kavya-${Date.now()}@northfield.example.edu`;
@@ -231,7 +240,11 @@ test('UI tour: every page', async ({ browser }) => {
   }, 'onboarding');
 
   // --- Web, signed in: a matched pair who chat, and a third student ----------------------
-  const { a: ananya, b: arjun } = await matchedPair(browser, { woman: 'Ananya', man: 'Arjun' });
+  const { a: ananya, b: arjun } = await matchedPair(browser, {
+    woman: 'Ananya',
+    man: 'Arjun',
+    colorScheme: SCHEME,
+  });
   await openChat(ananya.page, 'Arjun');
   await openChat(arjun.page, 'Ananya');
   for (const [who, text] of [
@@ -267,7 +280,12 @@ test('UI tour: every page', async ({ browser }) => {
   }, 'report dialog');
 
   // Rohan likes Ananya, so Ananya gets a card and a match moment.
-  const rohan = await onboard(browser, { name: 'Rohan', gender: 'Man', seeking: 'Woman' });
+  const rohan = await onboard(browser, {
+    name: 'Rohan',
+    gender: 'Man',
+    seeking: 'Woman',
+    colorScheme: SCHEME,
+  });
   await attempt(async () => {
     await rohan.page.setViewportSize(DESKTOP);
     await waitForCard(rohan.page, 'Ananya');
@@ -413,7 +431,7 @@ test('UI tour: every page', async ({ browser }) => {
         viewport: PHONE,
         deviceScaleFactor: 2,
         hasTouch: true,
-        colorScheme: 'light',
+        colorScheme: SCHEME,
       });
       const me = await ctx.newPage();
       await me.goto('/');

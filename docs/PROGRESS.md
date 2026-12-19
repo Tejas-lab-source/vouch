@@ -35,7 +35,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 25  | Feed redesign, Instagram-style (flag off)                                         | Approved                                      | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
 | 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
-| 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | In progress                                   | 2026-12-19               | —                          | phases/phase-28-burgundy-paper-completion-report.md  |
+| 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Waiting for approval                          | 2026-12-19               | —                          | phases/phase-28-burgundy-paper-completion-report.md  |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -117,6 +117,11 @@ Settings, sign-in) and wait for "Continue Phase 28".
   follows the system theme (`userInterfaceStyle: 'automatic'`, it was pinned to dark) with paper
   and dark splash colours. The retired values live in `docs/design/burgundy-paper/retired-styles.txt`,
   which the token test reads, so the code holds none of them.
+- 28I Screenshots, docs and report: the tour takes `TOUR_SCHEME=light|dark`; 145 screens in each
+  theme plus the night-theme "before" set are in `docs/design/screenshots/burgundy-paper/`
+  (`index.md` pairs them). `docs/design/design-system.md` rewritten for Burgundy & Paper
+  (Direction E and night marked retired); `CHANGELOG.md`; completion report
+  `docs/phases/phase-28-burgundy-paper-completion-report.md`; one PR, not merged.
 
 ## Phase 27 run (owner, 2026-12-17)
 

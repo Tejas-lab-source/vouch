@@ -1,158 +1,115 @@
 # Vouch design system
 
-**Direction E — Modern Indian, trustworthy, fun.** This file is the source of truth for the
-visual design. The boards in this folder (`vouch-ui-showcase.png.png`,
-`vouch-design-board.png.png`, `vouch-design-system.png.png`) are visual references only; where
-they disagree with this file (they show several palettes and type sizes), this file wins.
+**Burgundy & Paper** (owner-approved, Phase 28, 19 Dec 2026). Calm and premium: warm neutrals
+(paper) and one accent (burgundy), used sparingly. Light and dark are both first-class. This
+file is the summary; the full values, component specs and rationale are in
+`docs/design/burgundy-paper/DESIGN-SPEC.md` (with `ICONS.md` and `theme-map.json`). Where an
+older board in this folder disagrees, the spec wins.
 
-Every value below lives in code in one place, `packages/ui-tokens/src/index.js`, which feeds
-the web CSS variables (`@vouch/ui-web/styles.css`), the native theme (`@vouch/ui-native`
-`useTheme()`) and the landing page. To change the brand, change the tokens.
+**Retired:** Direction E (red/pink/cream, Poppins, the heart wordmark) and the night theme
+(purple `#1A0F35`, pink `#DB2777`, gold `#FFC447`, gradients, glows, fairy lights). The retired
+values are listed in `burgundy-paper/retired-styles.txt`; outside `docs/` and `CHANGELOG.md`
+nothing may use them (the token test enforces it for the generated CSS and the wordmark).
+
+Every value lives in code in one place, `packages/ui-tokens/src/index.js`, which feeds the web
+CSS variables (`@vouch/ui-web/styles.css`), the native theme (`@vouch/ui-native` `useTheme()`),
+the admin console and the landing page. To change the brand, change the tokens.
 
 ## Colours
 
-**Evening campus — one night theme** (owner decision, December 2026): the night-purple,
-gold-lights and pink look of the landing page, carried into the app. There is a single theme,
-`night`, in `packages/ui-tokens/src/index.js`; `light` and `dark` are deprecated aliases of the
-same object, and the web `:root` always sets `color-scheme: dark`. There is no light mode and
-no theme switch. The earlier red `#D62828` palette is gone and must not come back.
+Two themes, `light` and `dark` (`night` remains only as a deprecated alias of `dark`).
 
-| Role          | Token            | Value     |
-| ------------- | ---------------- | --------- |
-| Primary       | `primary`        | `#DB2777` |
-| Pressed       | `primaryPressed` | `#B51A5B` |
-| Pink text     | `primaryText`    | `#FF85B3` |
-| Gold accent   | `accent`         | `#FFC447` |
-| Background    | `background`     | `#1A0F35` |
-| Surface       | `surface`        | `#241446` |
-| Muted surface | `surfaceMuted`   | `#2F1F56` |
-| Secondary     | `secondary`      | `#33205C` |
-| Text          | `text`           | `#FFFFFF` |
-| Muted text    | `textMuted`      | `#B9AEDB` |
-| Success       | `success`        | `#22C55E` |
-| Error         | `danger`         | `#DC2626` |
-| Focus ring    | `focus`          | `#FFC447` |
+| Role           | Token           | Light     | Dark      |
+| -------------- | --------------- | --------- | --------- |
+| Page           | `background`    | `#FAF7F2` | `#141011` |
+| Card, sheet    | `surface`       | `#FFFFFF` | `#1C1718` |
+| Swipe card     | `surfaceRaised` | `#FFFFFF` | `#252021` |
+| Muted fill     | `surfaceMuted`  | `#F2EDE5` | `#201B1C` |
+| Outline (3:1)  | `border`        | `#887F72` | `#7B7071` |
+| Hairline       | `borderSubtle`  | `#E6DFD4` | `#312A2B` |
+| Text           | `text`          | `#1D1715` | `#F4EEED` |
+| Secondary text | `textMuted`     | `#544A42` | `#BDB2B1` |
+| Captions       | `textSubtle`    | `#6A5F57` | `#A19696` |
+| Burgundy       | `primary`       | `#7B2433` | `#E39AA5` |
+| Selected fill  | `primarySoft`   | `#EFE5E7` | `#3C2C2F` |
+| Focus ring     | `focus`         | `#7B2433` | `#E39AA5` |
 
-Fonts: Poppins for headings and the wordmark, Inter for body text.
+Status colours (success, warning, danger, info, each with `Text`, `Soft` and `on…`) are in the
+spec, section 2.2. One burgundy cue per screen region: the main button, Like, Send, the active
+tab. Legacy keys stay for compatibility but are neutral: `secondary` = `surface`, `accent` =
+`primaryText`, `glass` = `surface`, `line` = `borderSubtle`.
+
+**Theme choice (D4):** Settings → Appearance offers System / Light / Dark (default System),
+saved on the device. The web sets `data-theme` on `<html>`; mobile follows the system
+(`userInterfaceStyle: 'automatic'`) unless overridden. **The admin console is always light**
+(C6, `data-theme="light"`, no setting).
 
 ### Accessibility (WCAG 2.2 AA)
 
-`CONTRAST_PAIRS` in the tokens lists every text/background pair the components use, and a test
-checks each on the night theme (4.5:1 for text, 3:1 for outlines, icons and focus rings).
-
-- The landing page's bright pink `#FF4D8D` gives white text only 3.14:1, so filled buttons use
-  `#DB2777` (4.6:1). Pressed is `#B51A5B`.
-- Pink **text** uses `primaryText` `#FF85B3` on the night backgrounds.
-- Input outlines (`border` `#7A6E9E`) are the only edge of a field, so they keep 3:1. Cards and
-  dividers use the subtle `borderSubtle` `#3A2A66`.
-- Focus rings are gold `#FFC447`.
-
-### Supporting colours
-
-| Token                         | Value                 | Use                           |
-| ----------------------------- | --------------------- | ----------------------------- |
-| `successSoft` / `successText` | `#123326` / `#4ADE80` | Verified badge                |
-| `warningSoft` / `warningText` | `#3A2A12` / `#FFC447` | "Pending review" badge        |
-| `dangerSoft` / `dangerText`   | `#3D1A33` / `#FF8A8A` | "Rejected" badge, errors      |
-| `surfaceMuted`                | `#2F1F56`             | Skeletons, photo placeholders |
-| `borderSubtle`                | `#3A2A66`             | Card and list dividers        |
-| `primaryDisabled`             | `#5A2A4F`             | Disabled primary              |
-| `celebrateFrom` / `To`        | `#5B2391` / `#1A0F35` | "It's a match" gradient       |
-| `primaryTo`                   | `#C81E68`             | End of the pink button glow   |
+Text ≥ 4.5:1; outlines, icons and focus ≥ 3:1; every pair in `CONTRAST_PAIRS` is tested in both
+themes (`packages/ui-tokens/test/tokens.test.js`). A 2 px focus ring with a 2 px offset on every
+interactive element; 44 px targets everywhere (row actions in the admin table are drawn 28 px
+high with a 44 px hit area). Nothing relies on colour alone; motion is off under reduced motion.
 
 ## Typography
 
-| Style   | Font    | Size | Weight       | Line height |
-| ------- | ------- | ---- | ------------ | ----------- |
-| H1      | Poppins | 30   | Bold 700     | 38          |
-| H2      | Poppins | 20   | SemiBold 600 | 28          |
-| Body    | Inter   | 15   | Regular 400  | 22          |
-| Caption | Inter   | 12   | Medium 500   | 16          |
-| Label\* | Inter   | 15   | SemiBold 600 | 20          |
+EB Garamond (600) for display: h1 34/41, h2 26/34, profile names (24/28 on cards), modal titles
+20/26, the admin page title 22. Inter for everything else: h3 18/26 600, body 16/24, small 14/20,
+label 15/20 600, caption 12/16 500. Never EB Garamond below 20 px. Both fonts are self-hosted
+(`@fontsource`, `@expo-google-fonts`).
 
-\* Label (buttons, list titles) is derived from Body; it is not in the spec.
+## Spacing, radius and shadows
 
-Fonts are self-hosted: `@fontsource/poppins` and `@fontsource/inter` (web, WOFF2, only the
-weights above, Latin subset) and `@expo-google-fonts/poppins` / `@expo-google-fonts/inter`
-(mobile, bundled TTFs). No runtime request goes to Google.
-
-## Spacing
-
-`4, 8, 12, 16, 24, 32, 40, 48` (tokens `space[1]` … `space[8]`).
-
-## Radius
-
-| Element | Radius    |
-| ------- | --------- |
-| Cards   | 16        |
-| Buttons | 24 (pill) |
-| Inputs  | 16        |
-| Chips   | 20        |
-| Modals  | 24        |
-| Avatars | round     |
-
-## Shadows
-
-| Element | Shadow                         |
-| ------- | ------------------------------ |
-| Cards   | `0 6px 16px rgba(0,0,0,0.10)`  |
-| Buttons | `0 2px 8px rgba(0,0,0,0.08)`   |
-| Modals  | `0 12px 32px rgba(0,0,0,0.16)` |
-| Inputs  | none; a 1px border             |
-
-## Buttons
-
-| Variant   | Normal      | Pressed         | Disabled  |
-| --------- | ----------- | --------------- | --------- |
-| Primary   | red filled  | darker red      | muted red |
-| Secondary | red outline | pink background | faded     |
-| Ghost     | transparent | light pink      | muted     |
-| Danger    | red filled  | dark red        | muted     |
-
-All buttons are at least 44 px tall and show a visible focus ring.
+- Spacing: the 4 px scale in the tokens.
+- Radius: buttons and inputs 8, cards 12, modals and the swipe card 16, chips and pills 999,
+  chat bubbles 16 with the tail corner 4.
+- Shadows (light only): the swipe card and modals/sheets/popovers/toasts, very soft and neutral.
+  Buttons and plain cards have none. Dark mode uses borders and lighter surfaces instead.
 
 ## Components
 
-- **Verified badge:** green tick (ShieldCheck / check) on pale green.
-- **Pending review:** amber badge. **Rejected:** red badge.
-- **Interest chips:** pale pink (Secondary), rounded (20).
-- **Chat bubbles:** outgoing red with white text; incoming white (dark surface in dark mode).
-- **Toasts:** rounded, with a success or error icon.
-- **Bottom navigation:** Discover, Matches, Chats, Profile.
+- **Buttons:** 44 px, radius 8. Primary burgundy (hover/pressed/disabled tokens); secondary on
+  `surface` with an outline; ghost in `primaryText` with a `primarySoft` hover; danger red.
+  Round Pass/Like buttons are 64 px (44 px ghost round buttons).
+- **Inputs:** `surface`, outline `border`, focus = `primaryStrong` border plus a 3 px
+  `primarySoft` ring; errors in `dangerText` with an icon.
+- **Cards:** `surface` with a hairline, no shadow; the swipe card is `surfaceRaised` with the card
+  shadow. **Modals/sheets/toasts:** `surfaceRaised`.
+- **Chips:** pills on `surface` with an outline; selected = `primarySoft` fill and
+  `primaryStrong` outline. **Verified** badge in the success colours.
+- **List rows:** 52 px. **Empty states:** a 48 px icon in a `surfaceMuted` circle (C7).
+- **Chat:** my bubbles `primary`, theirs `surfaceMuted`, meta 11 px `textSubtle`. Report, Block
+  and Download sit behind a ⋮ menu in the chat header (C3); the swipe card keeps its visible
+  Report/Block line.
+- **Navigation (D2, C4):** mobile and web at phone widths show five tabs (Discover, Feed,
+  Matches, Chats, Profile) on a `surface` bar with the active tab in `primaryText`; a Campus row
+  in Feed opens Radar, Gossip, Events and Search. The desktop rail keeps all nine.
+- **Text-only posts:** tinted cards (`primarySoft`, `surfaceMuted`, `warningSoft`,
+  `successSoft`, `infoSoft`) chosen deterministically by seed; no gradients.
 
 ## Icons
 
-Lucide, outline, stroke width 1.8 (`lucide-react` on the web, `lucide-react-native` on mobile).
+Lucide outline, 1.5 px absolute stroke, four sizes only (16, 20, 24, 28). One meaning → icon map
+(`iconNames` in the tokens, `icons` in both UI kits; tested to stay in sync), listed in
+`burgundy-paper/ICONS.md`. Emoji never appear in UI chrome (C1); what people type, reaction emoji
+and the short double-tap burst stay. The Appearance row uses `Palette`.
 
-| Meaning  | Icon          |
-| -------- | ------------- |
-| Like     | Heart         |
-| Pass     | X             |
-| Chat     | MessageCircle |
-| Matches  | Users         |
-| Profile  | UserRound     |
-| Verified | ShieldCheck   |
-| Report   | Flag          |
-| Block    | Ban           |
-| Settings | Settings      |
-| Alerts   | Bell          |
+## Logo and illustrations
 
-## Mood
-
-Indian-inspired patterns and college illustrations stay subtle, and never sit behind text
-that must be read. The illustrations are placeholders (`packages/ui-web/assets/`,
-`apps/mobile/assets/illustrations/`) until final art arrives: replace the SVG files, keep the
-names.
+The traced wordmark: letters in `text`, the loop in solid `primary` (D1, no gradient). The mark
+(favicon, mobile app icon) is the burgundy loop on the light `background`. The existing
+illustrations are night-purple art; until new art exists they are shown in framed cards
+(radius 12, `borderSubtle`, `surfaceMuted` behind), never full-bleed and never behind text (D3, C5).
 
 ## Radar (Phase 18)
 
 Rings, not a map. The Radar screen draws three concentric rings labelled **Very close**, **Nearby** and
-**Around** in `--color-border-subtle`, with a person as a dot in the primary pink (#DB2777) at the angle the server
+**Around** in `--color-border-subtle`, with a person as a dot in the primary colour at the angle the server
 gives, inside the ring of their band. A slow sweep animates behind the rings and is **removed** when the person
 asks for reduced motion (`prefers-reduced-motion` on the web, the system setting on mobile). Dots are buttons of at
 least 44 px with a full label ("name, age, band"); a **List view** shows the same people for screen readers and
 anyone who prefers it. Copy never shows a number of metres or kilometres, a count of people, an arrow or a map.
-Headings use Poppins, body text Inter. The Radar tab uses the shield icon; the card in the sheet is the normal
+Headings use EB Garamond, body text Inter. The Radar tab uses its icon from `ICONS.md`; the card in the sheet is the normal
 profile card plus a band chip and "Active recently". Strings are the `radar.*` keys in `packages/i18n`.
 
 ## Product rules the design does not change
@@ -167,7 +124,7 @@ profile card plus a band chip and "Active recently". Strings are the `radar.*` k
 
 ## Gossip (Phase 19)
 
-A text-only tab with the tab name from `GOSSIP_DISPLAY_NAME` (default "Gossip") and the cup icon (☕). The tab, the feed cards and the settings row appear only while `gossip.v1` is on.
+A text-only tab with the tab name from `GOSSIP_DISPLAY_NAME` (default "Gossip") and the gossip icon (`MessagesSquare`; Phase 28 replaced the ☕ glyph in chrome). The tab, the feed cards and the settings row appear only while `gossip.v1` is on.
 
 - **Cards** carry a nickname, an age ("3h"), the text and the five reactions (😂 🔥 😮 ☕ 👀) with counts; there is no avatar, no author and no comment box. The card in the club feed has its own tint and the label "☕ Gossip" so it never looks like a club post.
 - **Composer:** tappable nickname chips, a character counter, live hints that name the rule (never the word), and a "Checking your post…" state. Results say which rule to fix; self-harm and sexual-violence posts get a kind support screen with helplines from configuration.
@@ -176,7 +133,7 @@ A text-only tab with the tab name from `GOSSIP_DISPLAY_NAME` (default "Gossip") 
 
 ## Private / public profiles (Phase 20)
 
-Direction E tokens only (no new colours). **Choice screen:** two full-width option cards (Public, Private), none
+Theme tokens only (no new colours; originally Direction E, now Burgundy & Paper). **Choice screen:** two full-width option cards (Public, Private), none
 preselected, each with a one-line example ("What others see"); Private shows a lock and, when unavailable, the reason
 and how to fix it under the cards. **Preview card:** the normal card with one cover photo, the name, age, college and
 badge, and a muted note "🔒 N more photos and details unlock when you match" (no field names). **Settings → Privacy:**
@@ -186,7 +143,7 @@ see you", which renders the server's own preview. Radios and checkboxes have vis
 
 ## People Search (Phase 21)
 
-Direction E tokens only (no new colours). **Search tab:** a search field labelled "First name" (hint: at least 3
+Theme tokens only (no new colours; originally Direction E, now Burgundy & Paper). **Search tab:** a search field labelled "First name" (hint: at least 3
 letters) and a "Filters" button that opens a panel (college, graduation year, course, age from and to, home state,
 interests as toggle chips, at most five). Chosen filters appear as removable chips ("Remove …" in the accessible name)
 with "Clear filters". Under the minimum the field shows the hint "Enter at least 3 letters of a first name, or choose
@@ -201,7 +158,7 @@ Strings are `search.*`, `onboarding.search.*` in `packages/i18n` (English and Hi
 
 ## Chat games (Phase 22)
 
-Direction E tokens only (no new colours). A **Games** button in the conversation composer opens a picker (nine games, a
+Theme tokens only (no new colours; originally Direction E, now Burgundy & Paper). A **Games** button in the conversation composer opens a picker (nine games, a
 Campus Edition tab for people at the same college, a "Flirty" level shown only when both people turned it on). Everything
 else is a **game card** in the thread: invite (Accept / "Maybe later"), prompt (Skip, End game), reveal, ended (a neutral
 "Game ended", never "you lost", "expired" or a score). A **game bar** under the header shows the open game with an
@@ -212,7 +169,7 @@ are `games.*` in `packages/i18n` (English; Hindi in `hi-games.js`, flagged for n
 
 ## Events (Phase 23)
 
-Direction E tokens only (no new colours). The **Events** tab (flag `events.v1`) lists upcoming events as cards (emoji and
+Theme tokens only (no new colours; originally Direction E, now Burgundy & Paper). The **Events** tab (flag `events.v1`) lists upcoming events as cards (emoji and
 title, time, **area and city** only, cost chip, host badge chip, women-only and alcohol chips, "N verified students going")
 under sections Today / This weekend / This week / Later, with filters (category, free, women-only, my college) and **My
 events** (Going, Requested, Hosting, Past). The detail shows the house rules, the host (badge and average rating), the
@@ -228,8 +185,8 @@ state, 44 px targets and visible labels; sheets close with the system back gestu
 
 ## Feed redesign (Phase 25)
 
-Night look tokens only (pink `#DB2777`, gold `#FFC447`, background `#1A0F35`, Poppins headings
-and Inter text; no new brand colours). Behind the flag `feed.v2`.
+Theme tokens only (built on the night look; restyled to Burgundy & Paper in Phase 28: burgundy
+story rings, tinted text cards, no gradients). Behind the flag `feed.v2`.
 
 - **Layout (web):** the columns follow the width the feed actually has (CSS container queries,
   because the app's own navigation already takes part of the window): three columns when the
@@ -238,7 +195,7 @@ and Inter text; no new brand colours). Behind the flag `feed.v2`.
   Clubs to follow, Trending Tea ☕); two columns at ≥820 px (the left rail folds away, as on a
   1280 px laptop with the app navigation); one column on phones. The college name appears once in a card's meta
   line, never repeated as "College · Only for College".
-- **Stories:** round rings in a scrolling row; a pink→gold gradient ring while unseen, a muted
+- **Stories:** round rings in a scrolling row; a solid burgundy ring while unseen, a muted
   ring once opened (seen state stays on the device). The visible label is the accessible name,
   with ", new" added for screen readers. The viewer is a full-screen dialog with progress bars,
   Previous / Next / Pause buttons, arrow keys and Escape; it auto-advances (web) unless reduced
@@ -248,7 +205,7 @@ and Inter text; no new brand colours). Behind the flag `feed.v2`.
 - **Card anatomy:** header (club logo, club link, Official badge, meta, Follow, "More actions
   for this post") → media (swipe carousel with dots, aspect from the first image clamped
   4:5–5:4 and its dominant colour behind it; or a date-badge hero for events; or the text on a
-  deterministic gradient for text-only posts) → action row (Interested 🔔 for events, Like ♥,
+  deterministic tinted card for text-only posts) → action row (Interested 🔔 for events, Like ♥,
   Share; Save on the right) → "N likes" (a count, never who) → caption (two lines, "more") →
   links with their domain → "Edited".
 - **Double-tap:** like (updates), Interested (club events), open the event sheet (student
