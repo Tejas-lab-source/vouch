@@ -108,6 +108,15 @@ Settings, sign-in) and wait for "Continue Phase 28".
   the admin set; page titles in EB Garamond 22/600; dense tables (13 px text, 44 px rows,
   surfaceMuted 12/600 headers, hairline dividers, 12 px monospace IDs); 28 px row actions with a
   44 px hit area, destructive ones on a dangerSoft fill (confirm dialogs keep the danger button).
+- 28H Landing, logo and app icon (D1, D3, spec section 9): the landing page uses the shared tokens
+  (light by default, dark with prefers-color-scheme): paper background, EB Garamond headline with
+  "you haven't met yet." in italic burgundy (no swoosh), burgundy primary button, every picture in
+  a framed card, no night palette, glows or gradients. The wordmark loop is solid `primary` (the
+  `wordmark.gradient` token is gone); the favicon (landing, web, admin) and the new mobile app
+  icon are the burgundy loop on paper; the link preview image is redrawn on paper. Mobile now
+  follows the system theme (`userInterfaceStyle: 'automatic'`, it was pinned to dark) with paper
+  and dark splash colours. The retired values live in `docs/design/burgundy-paper/retired-styles.txt`,
+  which the token test reads, so the code holds none of them.
 
 ## Phase 27 run (owner, 2026-12-17)
 

@@ -13,7 +13,7 @@ import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cssVariables, wordmark } from '../packages/ui-tokens/src/index.js';
+import { cssVariables, light, wordmark } from '../packages/ui-tokens/src/index.js';
 
 /** The self-hosted font files the page uses (from @fontsource, via @vouch/ui-web). */
 export const FONT_FILES = Object.freeze([
@@ -25,10 +25,9 @@ export const FONT_FILES = Object.freeze([
   'inter/files/inter-latin-700-normal.woff2',
 ]);
 
-/** The illustrations (apps/landing/art, WebP): the hero for wide and tall screens and the sections. */
+/** The illustrations (apps/landing/art, WebP): the hero and the sections, shown in framed cards. */
 export const ART_FILES = Object.freeze([
   'hero-wide.webp',
-  'hero-tall.webp',
   'chai.webp',
   'fest.webp',
   'hangout.webp',
@@ -38,13 +37,7 @@ export const ART_FILES = Object.freeze([
 /** The link preview image (1200 x 630), drawn from the brand (packages/ui-web/assets). */
 export const OG_IMAGE = 'og.png';
 
-/** The gradient the logo's loop is painted with (one id per document; identical copies). */
-function loopGradient() {
-  const { x1, x2, from, to } = wordmark.gradient;
-  return `<defs><linearGradient id="vouch-loop" x1="${x1}" x2="${x2}" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>`;
-}
-
-/** The browser tab icon: the logo's loop on a dark navy tile. */
+/** The browser tab icon (Phase 28, D1): the logo's loop in solid burgundy on paper. */
 export function faviconSvg() {
   const [x, y, w, h] = wordmark.markViewBox.split(' ').map(Number);
   const side = Math.max(Number(w), Number(h)) + 90;
@@ -52,9 +45,8 @@ export function faviconSvg() {
   const top = Number(y) - (side - Number(h)) / 2;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${left} ${top} ${side} ${side}">`,
-    loopGradient(),
-    `<rect x="${left}" y="${top}" width="${side}" height="${side}" rx="${side * 0.22}" fill="#05081F"/>`,
-    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
+    `<rect x="${left}" y="${top}" width="${side}" height="${side}" rx="${side * 0.22}" fill="${light.background}"/>`,
+    `<path fill="${light.primary}" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }
@@ -88,13 +80,12 @@ function fontFaces() {
   }).join('\n');
 }
 
-/** The logo as inline SVG (letters in the theme's text colour, the loop in its gradient). */
+/** The logo as inline SVG (letters in the theme's text colour, the loop in solid `primary`). */
 function wordmarkSvg() {
   return [
     `<svg class="wordmark" viewBox="${wordmark.viewBox}" role="img" aria-label="Vouch">`,
-    loopGradient(),
     `<path class="wordmark__letters" fill-rule="evenodd" d="${wordmark.letters}"/>`,
-    `<path fill="url(#vouch-loop)" fill-rule="evenodd" d="${wordmark.loop}"/>`,
+    `<path class="wordmark__loop" fill-rule="evenodd" d="${wordmark.loop}"/>`,
     '</svg>',
   ].join('');
 }

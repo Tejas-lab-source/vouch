@@ -1,6 +1,14 @@
 // @ts-check
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+
+/** The values the redesign retired, one per line (comments start with "# "). */
+const retired = () =>
+  readFileSync(join(process.cwd(), '../../docs/design/burgundy-paper/retired-styles.txt'), 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('# '));
 import {
   contrast,
   CONTRAST_PAIRS,
@@ -9,6 +17,7 @@ import {
   icon,
   light,
   night,
+  wordmark,
   radius,
   shadowDark,
   space,
@@ -104,6 +113,11 @@ describe('design tokens (Burgundy & Paper)', () => {
     expect(css).toContain('--icon-md: 24px;');
     expect(css).toContain('prefers-reduced-motion');
     expect(css).toContain('--touch-target: 44px;');
-    expect(css).not.toMatch(/gradient|#DB2777|#FFC447|#1A0F35/i);
+    // Phase 28: none of the retired values (docs/design/burgundy-paper/retired-styles.txt).
+    for (const value of retired()) {
+      expect(css.toLowerCase()).not.toContain(value.toLowerCase());
+      expect(JSON.stringify(wordmark).toLowerCase()).not.toContain(value.toLowerCase());
+    }
+    expect(wordmark).not.toHaveProperty('gradient');
   });
 });

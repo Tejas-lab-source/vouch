@@ -1,0 +1,12 @@
+# Phase 28 (Burgundy & Paper): values retired by the redesign. Outside docs/ and CHANGELOG.md
+# nothing may match these (case-insensitive). packages/ui-tokens/test/tokens.test.js reads this
+# file and checks the generated CSS and the wordmark tokens against it.
+#DB2777
+#FFC447
+#1A0F35
+#FF85B3
+#FF4D8D
+#C81E68
+Poppins
+linear-gradient
+radial-gradient
