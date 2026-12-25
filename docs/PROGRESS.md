@@ -35,7 +35,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 25  | Feed redesign, Instagram-style (flag off)                                         | Approved                                      | 2026-12-12 (single run)  | 2026-12-13 (PRs #44–#47)   | phases/phase-25-feed-redesign-completion-report.md   |
 | 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
-| 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Waiting for approval                          | 2026-12-19               | —                          | phases/phase-28-burgundy-paper-completion-report.md  |
+| 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -122,6 +122,9 @@ Settings, sign-in) and wait for "Continue Phase 28".
   (`index.md` pairs them). `docs/design/design-system.md` rewritten for Burgundy & Paper
   (Direction E and night marked retired); `CHANGELOG.md`; completion report
   `docs/phases/phase-28-burgundy-paper-completion-report.md`; one PR, not merged.
+
+**Owner approval (2026-12-25):** "Approve Phase 28" — recorded as "Approved: Phase 28 complete".
+PR #56 merged 2026-12-19 with CI green.
 
 ## Phase 27 run (owner, 2026-12-17)
 
