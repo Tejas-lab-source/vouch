@@ -69,6 +69,7 @@ describe('offline message cache (mobile)', () => {
 
 describe('notification taps', () => {
   it('open the conversation, or the matching screen, and never trust malformed data', () => {
+    expect(notificationTarget({ type: 'radar.like' })).toEqual({ screen: 'radarLikes' });
     expect(notificationTarget({ type: 'message.new', conversationId: CONV })).toEqual({
       screen: 'chat',
       conversationId: CONV,

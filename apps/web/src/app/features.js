@@ -16,6 +16,7 @@ import {
   GameSettings,
   GossipPage,
   GossipSettings,
+  RadarLikes,
   RadarPage,
   RadarSettings,
   SearchPage,
@@ -71,6 +72,7 @@ export function createWebRegistry() {
           },
         ],
         'settings.rows': [{ id: 'radar', component: RadarSettings }],
+        'matches.sections': [{ id: 'radar-likes', component: RadarLikes }],
       },
     }),
     // Phase 19: Gossip, while the `gossip.v1` flag is on (off by default and in production).

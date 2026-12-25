@@ -29,3 +29,12 @@ Status: accepted — owner approved (Phase 29 Start Plan, D5a, D6a, 2026-12-25).
 - Staff routes: `GET /v1/admin/radar/areas`, `PUT|DELETE /v1/admin/radar/areas/{id}` (role
   `admin`), each change audited in the same transaction (`radar.area_created|updated|removed`).
   An area never moves to another campus (`409 CONFLICT`).
+
+## Implementation note (29F)
+
+- Clients draw a schematic map (north up, scaled to fit) from the areas' geohash cells only
+  (`campusMapLayout` in features-core): web SVG, mobile `react-native-svg`. The person's own
+  position is never drawn. Every level is also listed as text ("Library: Busy") for screen
+  readers. The map polls no faster than the server's 5-minute refresh.
+- Staff edit areas in the admin console ("Radar campus areas", admins only): cluster id, name,
+  geohash cells checked on the client before saving.

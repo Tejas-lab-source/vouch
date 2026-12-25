@@ -287,6 +287,17 @@ export {
   useRadarSettings,
   useUpdateRadarSettings,
   useWave,
+  // Phase 29: Radar 2.0
+  campusMapLayout,
+  geohashBox,
+  presenceLeft,
+  radarDeck,
+  radarHomeState,
+  radarSearchState,
+  useRadarLikes,
+  useRadarMap,
+  useRadarSearch,
+  useRadarSwipe,
 } from './radar/index.js';
 // Phase 22: chat games.
 export {

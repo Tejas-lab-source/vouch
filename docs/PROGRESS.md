@@ -36,7 +36,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
-| 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | In progress                                   | 2026-12-25               | —                          | radar-2-implementation.md                            |
+| 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -97,6 +97,24 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
   without a match; never for waves) → `radar.like` push "Someone liked you on Vouch", one per
   liker and target, likes preference and quiet hours. Radar/notifications/matching 148/148,
   scenario/security/privacy/discovery/interactions/platform 337/337, contracts 2055/2055 pass.
+- 29F UI: features-core hooks (`useRadarSearch`, `useRadarSwipe`, `useRadarMap`, `useRadarLikes`,
+  `radarHomeState`, campus map layout from geohash cells); mobile and web Radar screens (ON/OFF
+  switch with time left and renew, Start Searching with Like/Pass cards and "It is a match",
+  campus activity map in SVG, all states); Incoming Likes in Matches (web as a lazy
+  `matches.sections` slot); admin "Radar campus areas" panel; consent text
+  `2026-12-radar-draft-2` (en + hi), legal draft updated; `radar.like` push opens Incoming Likes.
+  Old ring/list/wave screens removed (wave endpoints stay). features-core 146, web 68, mobile 62,
+  admin 21, i18n 28, contracts 2055, API radar/admin/identity 250/250 pass; web initial JS
+  195.4 KB of 200 KB. The Phase 18 web e2e still describes the old screens: rewritten in 29G.
+  **Not yet seen on a device.**
+- 29G Hardening: two-person API scenario (on → app closed → search → like → push → Incoming
+  Likes → like back → match → chat → off, raw-position scan); simultaneous mutual Radar likes
+  invariant (20 pairs, one match each); Radar web e2e rewritten for 2.0 and passing. It found two
+  client defects, fixed: the match dialog vanished when the last Incoming Like was answered, and
+  one match showed two dialogs (Radar now uses the app's one match moment); a restricted account
+  now sees the restricted message on opening Radar while it is off. k6 `RADAR2=1` mode: 1,000 ON,
+  positions every 60 s, 5,374 requests, 0 errors, every p95 under 160 ms except turn-on (339 ms).
+  Runbook, device-test and store notes, changelog, completion report. **Device test still owed.**
 
 ## Phase 28 run (owner, 2026-12-19)
 

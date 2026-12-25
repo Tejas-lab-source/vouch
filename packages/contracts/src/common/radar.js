@@ -9,7 +9,7 @@ import { z } from 'zod';
  * The version of the Radar consent text (ADR 0070). It is stored with the consent record. A new
  * text gets a new version, and Radar asks for consent again (only Radar).
  */
-export const RADAR_CONSENT_VERSION = '2026-12-radar-draft-1';
+export const RADAR_CONSENT_VERSION = '2026-12-radar-draft-2';
 
 /**
  * Who can see me on Radar (ADR 0067). There is no default: the first-use screen asks, and Radar

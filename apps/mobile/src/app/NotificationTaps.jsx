@@ -21,6 +21,7 @@ export function NotificationTaps() {
       const target = notificationTarget(response.notification.request.content.data);
       if (target.screen === 'chat') router.push(`/chat/${target.conversationId}`);
       else if (target.screen === 'matches') router.push('/(tabs)/matches');
+      else if (target.screen === 'radarLikes') router.push('/(tabs)/matches?radar=likes');
       else router.push('/(tabs)');
     };
     void Notifications.getLastNotificationResponseAsync()

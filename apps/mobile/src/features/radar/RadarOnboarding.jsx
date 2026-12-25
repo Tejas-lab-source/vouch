@@ -13,15 +13,11 @@ import { useRadarBackground } from './useRadarBackground.js';
 /**
  * First use of Radar, in the owner's order: what it is → an explicit visibility choice (nothing
  * preselected) → foreground location permission → skippable "mark where you live as a private
- * zone" → consent recorded, choice saved, zone marked, session started.
- * @param {{ consentVersion: string, defaultMinutes: number, minutes: number, permissionDenied?: boolean }} props
+ * zone" → consent recorded, choice saved, zone marked, Radar turned ON (Phase 29: presence, up
+ * to 12 hours; the consent text is `2026-12-radar-draft-2`, ADR 0137).
+ * @param {{ consentVersion: string, permissionDenied?: boolean }} props
  */
-export function RadarOnboarding({
-  consentVersion,
-  defaultMinutes,
-  minutes,
-  permissionDenied = false,
-}) {
+export function RadarOnboarding({ consentVersion, permissionDenied = false }) {
   const { space } = useTheme();
   const [step, setStep] = useState(
     /** @type {'intro' | 'visibility' | 'permission' | 'zone' | 'agree'} */ ('intro'),
@@ -60,7 +56,7 @@ export function RadarOnboarding({
         visibility,
         markZone,
         readPosition: readDevicePosition,
-        minutes,
+        presence: true,
       });
       // Phase 29: Radar is on; offer to keep it on while Vouch is closed.
       void background.askForBackground();
@@ -80,11 +76,13 @@ export function RadarOnboarding({
             <Text>{t('radar.intro.lead')}</Text>
             {[
               t('radar.intro.optIn'),
-              t('radar.intro.sessions', { minutes: defaultMinutes }),
+              t('radar.intro.minute'),
               t('radar.intro.snapped'),
+              t('radar.intro.autoOff'),
+              t('radar.intro.noMap'),
               t('radar.intro.deleted'),
               t('radar.intro.zones'),
-              t('radar.intro.noMap'),
+              t('radar.intro.withdraw'),
             ].map((line) => (
               <Text key={line}>• {line}</Text>
             ))}

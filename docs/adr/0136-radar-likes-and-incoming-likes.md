@@ -44,3 +44,27 @@ swipeId }`) reuse `matching.swipes` (`source = 'radar'`) and the matching transa
   A like that makes a match gets the existing `match.radar` push only.
 - Retention: `matching.purgePasses` jobs carry `radarOlderThan` (180 days); a job queued before
   this change has none and keeps Radar passes.
+
+## Implementation note (29F)
+
+- Start Searching shows one card at a time (band and "Active now/recently" only), Pass and Like,
+  then Report and Block. A match shows "It is a match" with Open chat. Search results live only
+  in the screen's mutation state, never in the query cache.
+- Incoming Likes sit at the top of Matches ("Liked you on Radar"), with no time or place; on the
+  web they are a lazy `matches.sections` slot of the Radar feature, so they load only while
+  `radar.v1` is on. A `radar.like` push opens Matches at this list on mobile.
+- The Phase 18 ring/list/wave screens were removed from the clients. The wave endpoints stay for
+  older app versions.
+
+## Implementation note (29G)
+
+- The web e2e found two client defects, both fixed in 29G: liking back the last person in
+  Incoming Likes emptied the list, and the widget returned early and dropped its own "It is a
+  match" dialog; and the app-wide match moment (opened by the `match.new` socket event) opened
+  on top of Radar's dialog, so one match showed two dialogs.
+- A Radar match now opens the app's one match moment (`useShowMatch`, the same one the deck
+  uses). It shows each match once by `matchId`, whether it came from the swipe answer or the
+  socket. The Radar-only `RadarMatchModal` (web) and `RadarMatchSheet` (mobile) and the
+  `radar.match.*` strings were removed.
+- A restricted account is told so as soon as it opens Radar, even with Radar off: the campus map
+  refuses restricted accounts, and that answer now counts like a refused search.

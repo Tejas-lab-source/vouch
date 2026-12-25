@@ -70,6 +70,23 @@ export const enAdmin = Object.freeze({
   'admin.experiment.start': 'Start the test',
   'admin.experiment.started': 'The test is running. Students join as they open their deck.',
   'admin.experiment.badConfig': 'The changes are not valid JSON.',
+  // Phase 29 (ADR 0135): Radar campus areas.
+  'admin.radarAreas.title': 'Radar campus areas',
+  'admin.radarAreas.body':
+    'Name public places on a campus (library, canteen, ground) for the Radar activity map. Never a hostel, a home or a private building. Each area is a list of geohash cells; every change is audited.',
+  'admin.radarAreas.cluster': 'Campus cluster id',
+  'admin.radarAreas.name': 'Area name',
+  'admin.radarAreas.cells': 'Geohash cells (6 or 7 characters, one per line)',
+  'admin.radarAreas.badCells': 'These are not geohash cells: {cells}',
+  'admin.radarAreas.add': 'Add area',
+  'admin.radarAreas.update': 'Save changes',
+  'admin.radarAreas.edit': 'Edit',
+  'admin.radarAreas.remove': 'Remove',
+  'admin.radarAreas.confirmRemove': 'Remove the area "{name}" from the Radar map?',
+  'admin.radarAreas.saved': 'Saved "{name}".',
+  'admin.radarAreas.removed': 'Removed "{name}".',
+  'admin.radarAreas.empty': 'No areas yet.',
+  'admin.radarAreas.cellCount': '{count} cells',
   'admin.lawful.title': 'Record a lawful request',
   'admin.lawful.body':
     'Only for a written order or notice from an authority. Recording places a legal hold at once. A different admin must approve it before anything is disclosed; follow docs/runbooks/lawful-requests.md.',

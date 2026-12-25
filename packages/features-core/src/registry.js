@@ -13,6 +13,8 @@ export const SLOTS = Object.freeze([
   'chat.messageRenderers',
   'deck.cardBadges',
   'settings.rows',
+  // Phase 29: sections above the matches list (Radar's Incoming Likes).
+  'matches.sections',
 ]);
 
 /**

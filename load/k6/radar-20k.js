@@ -2,6 +2,10 @@
 // ACTIVE students have a session on. Each pings every 5 minutes (the server's interval), looks at
 // Nearby once a minute (the screen's refresh), and waves now and then. A "lecture break" burst
 // adds a short spike of Nearby calls. Plain k6 JavaScript; run through load/run-radar.sh.
+// Phase 29 (Radar 2.0, RADAR2=1): students turn Radar ON (PUT /v1/radar/presence) instead of a
+// session, the background sender sends a position every 60 s (PING_EVERY_S defaults to 60), a
+// student presses Start Searching about every 5 minutes (POST /v1/radar/search), the campus map
+// is fetched every 5 minutes, and "wave" becomes a Radar like from the latest search.
 import http from 'k6/http';
 import { check } from 'k6';
 import { SharedArray } from 'k6/data';
@@ -11,9 +15,11 @@ import exec from 'k6/execution';
 const BASE = __ENV.BASE_URL || 'http://127.0.0.1:53000';
 const DURATION_S = Number(__ENV.DURATION_S || 300);
 const ACTIVE = Number(__ENV.ACTIVE || 2000);
-const PING_EVERY_S = Number(__ENV.PING_EVERY_S || 300);
-const NEARBY_EVERY_S = Number(__ENV.NEARBY_EVERY_S || 60);
+const RADAR2 = __ENV.RADAR2 === '1';
+const PING_EVERY_S = Number(__ENV.PING_EVERY_S || (RADAR2 ? 60 : 300));
+const NEARBY_EVERY_S = Number(__ENV.NEARBY_EVERY_S || (RADAR2 ? 300 : 60));
 const WAVE_EVERY_S = Number(__ENV.WAVE_EVERY_S || 600);
+const MAP_EVERY_S = Number(__ENV.MAP_EVERY_S || 300);
 const users = new SharedArray('users', () =>
   JSON.parse(open('../out/radar-users.json')).slice(0, ACTIVE),
 );
@@ -26,6 +32,7 @@ const nearbyTrend = new Trend('route_radarNearby', true);
 const nearbyBurst = new Trend('route_radarNearby_burst', true);
 const waveTrend = new Trend('route_radarWave', true);
 const startTrend = new Trend('route_radarStart', true);
+const mapTrend = new Trend('route_radarMap', true);
 const errors = new Counter('http_errors');
 let shown = 0;
 /** Prints the first few failures (status and error code only; never a position). */
@@ -75,6 +82,20 @@ export const options = {
       preAllocatedVUs: 20,
       maxVUs: 200,
     },
+    ...(RADAR2
+      ? {
+          map: {
+            executor: 'constant-arrival-rate',
+            exec: 'map',
+            rate: Math.max(1, Math.round((N / MAP_EVERY_S) * 100)),
+            timeUnit: '100s',
+            duration: `${DURATION_S}s`,
+            startTime: '3m',
+            preAllocatedVUs: 20,
+            maxVUs: 200,
+          },
+        }
+      : {}),
     // A lecture ends: for 10 s, 5x the usual number of people open Radar.
     burst: {
       executor: 'constant-arrival-rate',
@@ -91,6 +112,7 @@ export const options = {
     route_radarPing: ['p(95)<800'],
     route_radarNearby: ['p(95)<800'],
     route_radarWave: ['p(95)<800'],
+    ...(RADAR2 ? { route_radarMap: ['p(95)<800'] } : {}),
     http_errors: ['count<1'],
   },
 };
@@ -115,10 +137,11 @@ const here = (u) => ({
 
 export function prime() {
   const u = users[exec.scenario.iterationInTest % N];
-  const s = post(u, '/v1/radar/session', {});
+  const s = RADAR2
+    ? http.put(`${BASE}/v1/radar/presence`, '{}', auth(u))
+    : post(u, '/v1/radar/session', {});
   startTrend.add(s.timings.duration);
-  if (!check(s, { 'session 200': (r) => r.status === 200 }))
-    return (why('session', s), errors.add(1));
+  if (!check(s, { 'on 200': (r) => r.status === 200 })) return (why('on', s), errors.add(1));
   const p = put(u, here(u));
   pingTrend.add(p.timings.duration);
   if (!check(p, { 'first ping 200': (r) => r.status === 200 }))
@@ -132,9 +155,13 @@ export function ping() {
   if (!check(res, { 'ping 200': (r) => r.status === 200 })) (why('ping', res), errors.add(1));
 }
 
+/** Radar 2.0 searches (POST, nothing cached); Radar 1 opened Nearby. */
+const look = (u) =>
+  RADAR2 ? post(u, '/v1/radar/search', {}) : http.get(`${BASE}/v1/radar/nearby`, auth(u));
+
 export function nearby() {
   const u = users[(exec.scenario.iterationInTest * 7) % N];
-  const res = http.get(`${BASE}/v1/radar/nearby`, auth(u));
+  const res = look(u);
   nearbyTrend.add(res.timings.duration);
   if (!check(res, { 'nearby 200': (r) => r.status === 200 }))
     return (why('nearby', res), errors.add(1));
@@ -143,21 +170,30 @@ export function nearby() {
 
 export function burst() {
   const u = users[Math.floor(Math.random() * N)];
-  const res = http.get(`${BASE}/v1/radar/nearby`, auth(u));
+  const res = look(u);
   nearbyBurst.add(res.timings.duration);
   if (!check(res, { 'burst nearby 200': (r) => r.status === 200 })) errors.add(1);
 }
 
 export function wave() {
   const u = users[(exec.scenario.iterationInTest * 13) % N];
-  const list = http.get(`${BASE}/v1/radar/nearby`, auth(u));
+  const list = look(u);
   if (list.status !== 200) return errors.add(1);
   const cards = list.json('cards');
   if (cards.length === 0) return;
   const target = cards[Math.floor(Math.random() * cards.length)].card.userId;
-  const res = post(u, '/v1/radar/waves', { targetId: target });
+  const res = RADAR2
+    ? post(u, '/v1/radar/swipes', { swipeId: uuid(), targetId: target, direction: 'like' })
+    : post(u, '/v1/radar/waves', { targetId: target });
   waveTrend.add(res.timings.duration);
   if (!check(res, { 'wave 200': (r) => r.status === 200 })) errors.add(1);
+}
+
+export function map() {
+  const u = users[(exec.scenario.iterationInTest * 11) % N];
+  const res = http.get(`${BASE}/v1/radar/map`, auth(u));
+  mapTrend.add(res.timings.duration);
+  if (!check(res, { 'map 200': (r) => r.status === 200 })) (why('map', res), errors.add(1));
 }
 
 export function handleSummary(data) {

@@ -1,4 +1,5 @@
 // @ts-check
+import { randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import { onboard } from './flows.js';
@@ -39,13 +40,16 @@ async function expectNoDistances(page) {
 const radarTab = (page) => page.getByRole('link', { name: 'Radar', exact: true }).first();
 
 /**
- * The first-use flow in the owner's order, with an explicit visibility choice.
+ * The first-use flow in the owner's order, with an explicit visibility choice. Phase 29: the
+ * explainer is the draft-2 consent text, and agreeing turns Radar ON.
  * @param {import('@playwright/test').Page} page @param {'All students' | 'Only my matches'} visibility @param {'mark' | 'skip'} zone
  */
 async function consentFlow(page, visibility, zone) {
   await radarTab(page).click();
   await expect(page.getByRole('heading', { name: 'Radar', level: 1 })).toBeVisible();
-  await expect(page.getByText(/never shows a map/i)).toBeVisible();
+  await expect(page.getByText(/about once a minute, only while this tab is open/i)).toBeVisible();
+  await expect(page.getByText(/switches itself off after 12 hours/i)).toBeVisible();
+  await expect(page.getByText(/campus map shows only how busy named areas are/i)).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   // Nothing is preselected and Continue is disabled until a choice is made.
   await expect(page.getByRole('radio', { name: /Only my matches/ })).not.toBeChecked();
@@ -62,12 +66,26 @@ async function consentFlow(page, visibility, zone) {
     .click();
   await page.getByRole('checkbox', { name: /I agree to Radar/ }).check();
   await page.getByRole('button', { name: 'Agree and turn on Radar' }).click();
+  await expect(page.getByRole('switch', { name: 'Radar' })).toBeChecked({ timeout: 20_000 });
 }
 
-/** @param {import('@playwright/test').Page} page @param {string} name */
-const dot = (page, name) => page.getByRole('button', { name: `${name}, ` }).first();
+/** A UUIDv7, like the ids the admin console makes (the API answers only with v7 ids). */
+function uuid7() {
+  const hex = Date.now().toString(16).padStart(12, '0') + randomBytes(10).toString('hex');
+  const v = `${hex.slice(0, 12)}7${hex.slice(13, 16)}${((parseInt(hex[16], 16) & 3) | 8).toString(16)}${hex.slice(17, 32)}`;
+  return `${v.slice(0, 8)}-${v.slice(8, 12)}-${v.slice(12, 16)}-${v.slice(16, 20)}-${v.slice(20, 32)}`;
+}
 
-test('Radar: consent, session, bands, wave, mutual wave → match → chat, hide, hidden, restricted, denied, withdraw', async ({
+/** The cluster of a person's campus (for a staff-named area). @param {string} name */
+const clusterOf = (name) =>
+  withDb(async (sql) => {
+    const [row] = await sql`SELECT c.cluster_id FROM profiles.candidates_v c
+      JOIN profiles.profiles p ON p.user_id = c.user_id
+      WHERE p.name = ${name} ORDER BY p.created_at DESC LIMIT 1`;
+    return /** @type {string} */ (row.cluster_id);
+  });
+
+test('Radar 2.0: consent, ON, Start Searching, like, Incoming Likes, like back → match → chat, map, OFF, hidden, restricted, denied, withdraw', async ({
   browser,
 }) => {
   test.setTimeout(420_000);
@@ -79,64 +97,70 @@ test('Radar: consent, session, bands, wave, mutual wave → match → chat, hide
   await b.context.grantPermissions(['geolocation']);
   await b.context.setGeolocation(SPOT_B);
 
-  // 1. Consent flow for both, explicit visibility; A skips the zone, B marks one elsewhere later.
-  await consentFlow(a.page, 'All students', 'skip');
-  await expect(a.page.getByRole('button', { name: 'Hide me now' })).toBeVisible({
-    timeout: 20_000,
-  });
-  await consentFlow(b.page, 'All students', 'skip');
-  await expect(b.page.getByRole('button', { name: 'Hide me now' })).toBeVisible({
-    timeout: 20_000,
-  });
-
-  // 2. Each sees the other as a dot inside a labelled ring, and the list view alternative.
-  await a.page.reload();
-  await expect(dot(a.page, 'Radarb')).toBeVisible({ timeout: 30_000 });
-  await expect(a.page.getByText('Very close').first()).toBeVisible();
-  await expectNoDistances(a.page);
-  await a.page.getByRole('button', { name: 'List view' }).click();
-  await expect(a.page.getByRole('heading', { name: 'People on Radar' })).toBeVisible();
-  await a.page.getByRole('button', { name: 'Radar view' }).click();
-  // The band filter hides everyone outside the chosen ring (client-side).
-  await a.page.getByRole('button', { name: 'Everyone' }).click();
-  await expect(a.page.getByRole('button', { name: 'Everyone' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
+  // Staff named one public area where A and B stand (the admin console's job; here in SQL).
+  const cluster = await clusterOf('Radara');
+  await withDb(
+    (sql) => sql`INSERT INTO radar.campus_areas (id, cluster_id, name, cells)
+      VALUES (${uuid7()}, ${cluster}, 'Library', ${['tdr1v9']})`,
   );
 
-  // 3. A waves: the card shows "Waved" at once; nothing tells B.
-  await dot(a.page, 'Radarb').click();
-  const dialog = a.page.getByRole('dialog');
-  await expect(dialog.getByText(/Very close|Nearby|Around/).first()).toBeVisible();
-  await expect(
-    dialog.getByText('Active recently').or(dialog.getByText('Active now')),
-  ).toBeVisible();
+  // 1. Consent flow for both, explicit visibility: Radar is ON and they become findable.
+  await consentFlow(a.page, 'All students', 'skip');
+  await expect(a.page.getByText('Students around you can find you.')).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(a.page.getByText(/Switches off by itself in 1[12] h/)).toBeVisible();
+  await expect(a.page.getByText(/only while this tab is open/i)).toBeVisible();
+  await consentFlow(b.page, 'All students', 'skip');
+  await expect(b.page.getByText('Students around you can find you.')).toBeVisible({
+    timeout: 30_000,
+  });
+
+  // 2. The campus map: the named area with a level, never a person or a number.
+  await expect(a.page.getByRole('img', { name: /Campus map/ })).toBeVisible({ timeout: 20_000 });
+  await expect(a.page.getByText('Library: Quiet')).toBeVisible();
+
+  // 3. B searches: A's card with a band, nothing finer. B likes A; the deck is done.
+  await b.page.getByRole('button', { name: 'Start Searching' }).click();
+  await expect(b.page.getByRole('heading', { name: /Radara/ })).toBeVisible({ timeout: 30_000 });
+  await expect(b.page.getByText(/^(Very close|Nearby|Around)$/).first()).toBeVisible();
+  await expectNoDistances(b.page);
+  await b.page.getByRole('button', { name: 'Like', exact: true }).click();
+  await expect(b.page.getByText('That is everyone for now.')).toBeVisible({ timeout: 15_000 });
+
+  // 4. A sees B in Matches → "Liked you on Radar" (no time, no place), likes back → match → chat.
+  await a.page.goto('/matches');
+  await expect(a.page.getByRole('heading', { name: 'Liked you on Radar' })).toBeVisible({
+    timeout: 20_000,
+  });
   await expectNoDistances(a.page);
-  await dialog.getByRole('button', { name: /Wave/ }).click();
-  await expect(dialog.getByRole('button', { name: 'Waved' })).toBeDisabled();
-  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await a.page.getByRole('button', { name: /Radarb/ }).click();
+  await a.page.getByRole('dialog').getByRole('button', { name: 'Like', exact: true }).click();
+  // The app's one match moment (also what the socket event opens): shown once, not twice.
+  const matched = a.page.getByRole('dialog', { name: 'It’s a match!' });
+  await expect(matched).toBeVisible({ timeout: 15_000 });
+  await expect(a.page.getByRole('dialog', { name: 'It’s a match!' })).toHaveCount(1);
+  await matched.getByRole('button', { name: 'Send a message' }).click();
+  await expect(a.page).toHaveURL(/\/chats\/[0-9a-f-]{36}$/);
+  // B, still on Radar, hears about it from the socket: the same match moment.
+  const bMatched = b.page.getByRole('dialog', { name: 'It’s a match!' });
+  await expect(bMatched).toBeVisible({ timeout: 20_000 });
+  await bMatched.getByRole('button', { name: 'Keep discovering' }).click();
 
-  // 4. B reloads: no match yet, nothing about the wave. B waves back → a normal match.
-  await b.page.reload();
-  await expect(dot(b.page, 'Radara')).toBeVisible({ timeout: 30_000 });
-  await expect(b.page.getByText(/matched/i)).toHaveCount(0);
-  await dot(b.page, 'Radara').click();
-  await b.page.getByRole('dialog').getByRole('button', { name: /Wave/ }).click();
-  await expect(b.page.getByRole('dialog').getByRole('button', { name: 'Waved' })).toBeVisible();
-  await b.page.reload();
-  await dot(b.page, 'Radara').click();
-  const openChat = b.page.getByRole('dialog').getByRole('link', { name: 'Matched · Open chat' });
-  await expect(openChat).toBeVisible({ timeout: 20_000 });
-  await openChat.click();
-  await expect(b.page).toHaveURL(/\/chats\/[0-9a-f-]{36}$/);
-
-  // 5. Hide me now ends the session at once.
-  await a.page.reload();
-  await a.page.getByRole('button', { name: 'Hide me now' }).click();
-  await expect(a.page.getByRole('button', { name: 'Start Radar' })).toBeVisible({
+  // 5. A turns Radar OFF: confirmed at once, and B's next search no longer finds A.
+  await a.page.goto('/radar');
+  // The switch follows the server (it flips once Radar is really off), so click, then check.
+  await a.page.getByRole('switch', { name: 'Radar' }).click();
+  await expect(a.page.getByRole('switch', { name: 'Radar' })).not.toBeChecked({ timeout: 15_000 });
+  await expect(a.page.getByText('Radar is off. Your live position was deleted.')).toBeVisible({
     timeout: 15_000,
   });
-  await expect(a.page.getByText(/Radar ends in/)).toHaveCount(0);
+  await expect(a.page.getByText('Turn Radar on to search.')).toBeVisible();
+  await b.page.getByRole('button', { name: 'Search again' }).click();
+  await expect(b.page.getByText('Nobody new around you right now.')).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(b.page.getByRole('heading', { name: /Radara/ })).toHaveCount(0);
 
   // 6. Hidden: a private zone where B stands. One generic message; nothing says why.
   await b.page.goto('/settings');
@@ -144,7 +168,7 @@ test('Radar: consent, session, bands, wave, mutual wave → match → chat, hide
   await expect(b.page.getByText('Marked as private.')).toBeVisible({ timeout: 15_000 });
   await radarTab(b.page).click();
   await b.page.reload();
-  await expect(b.page.getByText('You are not being shown right now.')).toBeVisible({
+  await expect(b.page.getByText('You are not being shown right now.').first()).toBeVisible({
     timeout: 30_000,
   });
   await expect(b.page.getByText(/private|zone|freeze|frozen|limit/i)).toHaveCount(0);
@@ -172,7 +196,7 @@ test('Radar: consent, session, bands, wave, mutual wave → match → chat, hide
   });
   await expect(c.page.getByText(/allow location for Vouch in your browser/i)).toBeVisible();
 
-  // 9. Withdraw consent: confirmed, ends the session, and Radar asks for consent again.
+  // 9. Withdraw consent: confirmed, turns Radar off, and Radar asks for consent again.
   await b.page.goto('/settings');
   await b.page.getByRole('button', { name: 'Withdraw Radar consent' }).click();
   await b.page.getByRole('dialog').getByRole('button', { name: 'Withdraw and delete' }).click();

@@ -4,20 +4,24 @@ import {
   deletePrivateZone,
   disableRadarPresence,
   enableRadarPresence,
+  getRadarMap,
   getRadarNearby,
   getRadarPresence,
   getRadarSession,
   getRadarSettings,
   giveRadarConsent,
   listPrivateZones,
+  listRadarLikes,
   putRadarSettings,
+  searchRadar,
   sendRadarPosition,
   startRadarSession,
   stopRadarSession,
+  swipeRadar,
   waveAtRadarCard,
   withdrawRadarConsent,
 } from '@vouch/api-client';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFlags, useServices } from '../react.jsx';
 
@@ -28,7 +32,8 @@ import { useFlags, useServices } from '../react.jsx';
  *   put in the query cache, a mutation, a log or a monitoring event;
  * - positions are sent only while a session is on, the screen is open and the app is in the
  *   foreground, and never faster than the server's interval;
- * - nothing finer than a band is shown (no distance, number, arrow or map).
+ * - nothing finer than a band is shown (no distance, number or arrow); Phase 29's campus map
+ *   shows only how busy staff-named areas are, never a person.
  */
 
 /** The flag that shows the Radar tab (`GET /v1/config` → `flags["radar.v1"]`). */
@@ -55,6 +60,9 @@ export const radarKeys = Object.freeze({
   presence: () => /** @type {const} */ (['vouch', 'radar', 'presence']),
   nearby: () => /** @type {const} */ (['vouch', 'radar', 'nearby']),
   zones: () => /** @type {const} */ (['vouch', 'radar', 'zones']),
+  // Phase 29
+  map: () => /** @type {const} */ (['vouch', 'radar', 'map']),
+  likes: () => /** @type {const} */ (['vouch', 'radar', 'likes']),
 });
 
 /** Whether Radar is on for me. */
@@ -437,6 +445,8 @@ export function useRadarPing({ active, readPosition, foreground, intervalMs }) {
         const session = await sendRadarPosition(client, { body: position });
         queryClient.setQueryData(radarKeys.session(), session);
         setError(null);
+        // Phase 29: the first accepted position moves presence from `waiting` to `visible`.
+        void queryClient.invalidateQueries({ queryKey: radarKeys.presence() });
         await queryClient.invalidateQueries({ queryKey: radarKeys.nearby() });
       },
       onError: (e) => setError(radarErrorKind(e)),
@@ -471,6 +481,7 @@ export function useRadarPing({ active, readPosition, foreground, intervalMs }) {
  *   markZone: boolean,
  *   readPosition: () => Promise<{ lat: number, lng: number, accuracyM: number }>,
  *   minutes?: number,
+ *   presence?: boolean,
  * }) => Promise<{ zone: 'marked' | 'skipped' | 'failed' }>}
  */
 export function useRadarOnboarding() {
@@ -478,8 +489,10 @@ export function useRadarOnboarding() {
   const settings = useUpdateRadarSettings();
   const markZone = useCreatePrivateZone();
   const { start } = useRadarSessionActions();
+  // Phase 29: Radar 2.0 screens turn Radar ON (presence, up to 12 hours) instead.
+  const { on } = useRadarPresenceActions();
   return useCallback(
-    async ({ consentVersion, visibility, markZone: wantZone, readPosition, minutes }) => {
+    async ({ consentVersion, visibility, markZone: wantZone, readPosition, minutes, presence }) => {
       await consent.give.mutateAsync(consentVersion);
       await settings.mutateAsync(visibility);
       /** @type {'marked' | 'skipped' | 'failed'} */
@@ -490,10 +503,11 @@ export function useRadarOnboarding() {
           () => 'failed',
         );
       }
-      await start.mutateAsync(minutes);
+      if (presence) await on.mutateAsync();
+      else await start.mutateAsync(minutes);
       return { zone };
     },
-    [consent.give, settings, markZone, start],
+    [consent.give, settings, markZone, start, on],
   );
 }
 
@@ -565,6 +579,223 @@ export function useCountdown(endsAt) {
     return () => clearInterval(id);
   }, [endsAt]);
   return endsAt ? Math.max(0, new Date(endsAt).getTime() - now) : 0;
+}
+
+// --- Radar 2.0 (Phase 29, ADRs 0132 to 0137) -------------------------------------------------
+
+/**
+ * Start Searching: one explicit search from where the phone last was. The answer is kept by the
+ * screen only (never in the query cache), so another person's card is gone with the screen.
+ */
+export function useRadarSearch() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => searchRadar(client, { body: {} }),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: radarKeys.presence() }),
+  });
+}
+
+/**
+ * Like or Pass someone from the latest search, or answer someone who liked me on Radar. The
+ * server drops anything else with the same answer; `matched` with an id opens the chat.
+ */
+export function useRadarSwipe() {
+  const { client, newId } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    /** @param {{ targetId: string, direction: 'like' | 'pass' }} input */
+    mutationFn: ({ targetId, direction }) =>
+      swipeRadar(client, {
+        body: { swipeId: (newId ?? randomUuid)(), targetId, direction },
+      }),
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({ queryKey: radarKeys.likes() });
+      if (result.matched) void queryClient.invalidateQueries({ queryKey: ['vouch', 'matches'] });
+    },
+  });
+}
+
+/**
+ * How busy the named areas of my campus are: a level per area, never a count or a person. The
+ * server refreshes it every few minutes, so this polls no faster.
+ * @param {{ enabled?: boolean }} [options]
+ */
+export function useRadarMap({ enabled = true } = {}) {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: radarKeys.map(),
+    queryFn: () => getRadarMap(client),
+    enabled,
+    retry: false,
+    refetchInterval: 300_000,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * People who liked me on Radar and I have not answered, newest first (an infinite list). No time
+ * or place is ever shown.
+ * @param {{ enabled?: boolean, pageSize?: number }} [options]
+ */
+export function useRadarLikes({ enabled = true, pageSize = 20 } = {}) {
+  const { client } = useServices();
+  const query = useInfiniteQuery({
+    queryKey: radarKeys.likes(),
+    initialPageParam: /** @type {string | undefined} */ (undefined),
+    queryFn: ({ pageParam }) =>
+      listRadarLikes(client, {
+        query: { limit: pageSize, ...(pageParam ? { cursor: pageParam } : {}) },
+      }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled,
+    retry: false,
+  });
+  /** @type {Array<{ card: any }>} */
+  const likes = query.data?.pages.flatMap((page) => page.items) ?? [];
+  return { ...query, likes };
+}
+
+/**
+ * The one state the Radar 2.0 home is in, from presence (ON/OFF and whether I am on the map).
+ * Hidden covers a private place and anything the server will not explain.
+ * @param {{
+ *   enabled: boolean,
+ *   settings: { consent?: boolean, visibility?: string | null } | undefined,
+ *   presence: { on?: boolean, live?: string | null } | undefined,
+ *   errors: Array<ReturnType<typeof radarErrorKind> | null | undefined>,
+ *   permission: 'unknown' | 'granted' | 'denied',
+ *   loading: boolean,
+ * }} input
+ * @returns {'disabled' | 'loading' | 'restricted' | 'consent' | 'visibility' | 'permission' | 'off' | 'offline' | 'accuracy' | 'error' | 'waiting' | 'hidden' | 'on'}
+ */
+export function radarHomeState({ enabled, settings, presence, errors, permission, loading }) {
+  if (!enabled) return 'disabled';
+  const kinds = new Set(errors.filter(Boolean));
+  if (kinds.has('restricted')) return 'restricted';
+  if (kinds.has('disabled')) return 'disabled';
+  if (loading || !settings) return kinds.has('offline') ? 'offline' : 'loading';
+  if (!settings.consent) return 'consent';
+  if (!settings.visibility || settings.visibility === 'nobody') return 'visibility';
+  if (kinds.has('denied') || permission === 'denied') return 'permission';
+  if (!presence?.on) return 'off';
+  if (kinds.has('offline')) return 'offline';
+  if (kinds.has('accuracy')) return 'accuracy';
+  if (kinds.has('error') || kinds.has('unavailable') || kinds.has('insecure')) return 'error';
+  if (presence.live === 'hidden') return 'hidden';
+  if (presence.live !== 'visible') return 'waiting';
+  return 'on';
+}
+
+/**
+ * What the search part of the screen shows.
+ * @param {{ isPending: boolean, data?: { state: string, cards: unknown[] } }} search
+ * @returns {'idle' | 'searching' | 'waiting' | 'hidden' | 'empty' | 'results'}
+ */
+export function radarSearchState(search) {
+  if (search.isPending) return 'searching';
+  if (!search.data) return 'idle';
+  if (search.data.state === 'hidden') return 'hidden';
+  if (search.data.state === 'waiting') return 'waiting';
+  return search.data.cards.length === 0 ? 'empty' : 'results';
+}
+
+/**
+ * The cards still to answer, in the server's order: not answered here and not already matched.
+ * @template {{ card: { userId: string }, relation?: string }} T
+ * @param {readonly T[]} cards @param {ReadonlySet<string>} answered
+ * @returns {T[]}
+ */
+export function radarDeck(cards, answered) {
+  return cards.filter((c) => c.relation !== 'matched' && !answered.has(c.card.userId));
+}
+
+/** "Turns off in …": whole hours and minutes left. @param {number} ms */
+export function presenceLeft(ms) {
+  const minutes = Math.max(0, Math.ceil(ms / 60_000));
+  return { hours: Math.floor(minutes / 60), minutes: minutes % 60 };
+}
+
+const GEOHASH = '0123456789bcdefghjkmnpqrstuvwxyz';
+
+/**
+ * The bounding box of a geohash cell (the public, staff-named area cells only; never a person).
+ * @param {string} hash
+ * @returns {{ south: number, north: number, west: number, east: number } | null}
+ */
+export function geohashBox(hash) {
+  let south = -90;
+  let north = 90;
+  let west = -180;
+  let east = 180;
+  let even = true;
+  for (const char of hash) {
+    const value = GEOHASH.indexOf(char);
+    if (value < 0) return null;
+    for (let bit = 4; bit >= 0; bit -= 1) {
+      const on = ((value >> bit) & 1) === 1;
+      if (even) {
+        const mid = (west + east) / 2;
+        if (on) west = mid;
+        else east = mid;
+      } else {
+        const mid = (south + north) / 2;
+        if (on) south = mid;
+        else north = mid;
+      }
+      even = !even;
+    }
+  }
+  return { south, north, west, east };
+}
+
+/**
+ * A schematic campus map (ADR 0135): each area's cells as rectangles in a `width` × `height`
+ * box (north up), scaled to fit together. Only staff-named areas and their levels go in; the
+ * person's own position is never drawn.
+ * @param {ReadonlyArray<{ id: string, name: string, cells: readonly string[], activity: 'busy' | 'very_busy' | null }>} areas
+ * @param {{ width?: number, height?: number, pad?: number }} [box]
+ */
+export function campusMapLayout(areas, { width = 320, height = 240, pad = 8 } = {}) {
+  const boxes = areas.map((area) => ({
+    area,
+    cells: area.cells.map(geohashBox).filter((b) => b !== null),
+  }));
+  const all = boxes.flatMap((b) => b.cells);
+  if (all.length === 0) return { width, height, shapes: [] };
+  const south = Math.min(...all.map((b) => b.south));
+  const north = Math.max(...all.map((b) => b.north));
+  const west = Math.min(...all.map((b) => b.west));
+  const east = Math.max(...all.map((b) => b.east));
+  // Longitude degrees are shorter away from the equator; keep shapes in proportion.
+  const squeeze = Math.cos((((south + north) / 2) * Math.PI) / 180);
+  const spanX = Math.max((east - west) * squeeze, 1e-9);
+  const spanY = Math.max(north - south, 1e-9);
+  const scale = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY);
+  const offsetX = (width - spanX * scale) / 2;
+  const offsetY = (height - spanY * scale) / 2;
+  const shapes = boxes
+    .filter((b) => b.cells.length > 0)
+    .map(({ area, cells }) => {
+      const rects = cells.map((c) => ({
+        x: offsetX + (c.west - west) * squeeze * scale,
+        y: offsetY + (north - c.north) * scale,
+        w: (c.east - c.west) * squeeze * scale,
+        h: (c.north - c.south) * scale,
+      }));
+      const minX = Math.min(...rects.map((r) => r.x));
+      const maxX = Math.max(...rects.map((r) => r.x + r.w));
+      const minY = Math.min(...rects.map((r) => r.y));
+      const maxY = Math.max(...rects.map((r) => r.y + r.h));
+      return {
+        id: area.id,
+        name: area.name,
+        activity: area.activity,
+        rects,
+        label: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+      };
+    });
+  return { width, height, shapes };
 }
 
 export {
