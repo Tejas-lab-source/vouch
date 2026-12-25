@@ -36,6 +36,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 26  | College Hub + College Clubs (flags off)                                           | Merged (PRs #48–#51), awaiting owner approval | 2026-12-13 (single run)  | —                          | audits/PHASE_26_AUDIT.md                             |
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
+| 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | In progress                                   | 2026-12-25               | —                          | radar-2-implementation.md                            |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -54,6 +55,23 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 29 run (owner, 2026-12-25)
+
+**Owner approval (2026-12-25):** "Approve with defaults", the reply to "Approve Phase 29 with
+my recommended answers to D1–D10?", recorded as "Approved: start Phase 29". Decisions:
+D1 (a) Incoming Likes for Radar likes only; D2 (a) generic "Someone liked you" push, once per
+liker, quiet hours; D3 (b) Radar switches off by itself after 12 hours, one-tap renew; D4 (b)
+presence expires 15 minutes after the last position ("now" for 3 minutes); D5 (a) staff-named
+campus areas drawn as a schematic map, no map SDK; D6 (a) activity levels, at least 5 people;
+D7 (a) Radar passes kept 180 days; D8 yes, Android "Radar is on" notification; D9 yes, new
+consent version, `radar.v1` off in production until legal review; D10 yes, web Radar only while
+the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-implementation.md`.
+
+### Phase 29 stage log
+
+- 29.0 Housekeeping: `expo-task-manager` pinned to 58.0.16 and `pnpm-lock.yaml` updated (main
+  had failed every frozen install since `4e6be6c`); roadmap entry; ADRs 0132–0137; checklist.
 
 ## Phase 28 run (owner, 2026-12-19)
 
