@@ -111,7 +111,7 @@ const GOSSIP_TERM = {
 const radarSettings = {
   visibility: 'matches_only',
   consent: true,
-  consentVersion: '2026-12-radar-draft-1',
+  consentVersion: '2026-12-radar-draft-2',
   privateZones: 1,
   privateZonesMax: 5,
   zonesNeedRefresh: false,
@@ -1650,11 +1650,11 @@ export const httpFixtures = {
     invalid: [{}],
   },
   'giveRadarConsent.body': {
-    valid: [{ textVersion: '2026-12-radar-draft-1' }],
+    valid: [{ textVersion: '2026-12-radar-draft-2' }],
     invalid: [{ textVersion: '' }, {}],
   },
   'giveRadarConsent.response': {
-    valid: [{ radarConsent: true, textVersion: '2026-12-radar-draft-1' }],
+    valid: [{ radarConsent: true, textVersion: '2026-12-radar-draft-2' }],
     invalid: [{ radarConsent: false, textVersion: 'x' }],
   },
   'withdrawRadarConsent.response': {

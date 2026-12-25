@@ -29,6 +29,7 @@ const BY_ID = new Map([
   ['users.lookup', icons.userLookup],
   ['lawful.record', icons.lawfulRequests],
   ['experiment.start', icons.rankingTests],
+  ['radar.areas', icons.radar],
 ]);
 
 /** A fallback by section, for entries without their own icon. */
@@ -41,6 +42,7 @@ const BY_MODULE = new Map([
   ['events', icons.events],
   ['clubs', icons.clubs],
   ['search', icons.search],
+  ['radar', icons.radar],
   ['admin', icons.auditLog],
 ]);
 

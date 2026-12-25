@@ -97,6 +97,16 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
   without a match; never for waves) → `radar.like` push "Someone liked you on Vouch", one per
   liker and target, likes preference and quiet hours. Radar/notifications/matching 148/148,
   scenario/security/privacy/discovery/interactions/platform 337/337, contracts 2055/2055 pass.
+- 29F UI: features-core hooks (`useRadarSearch`, `useRadarSwipe`, `useRadarMap`, `useRadarLikes`,
+  `radarHomeState`, campus map layout from geohash cells); mobile and web Radar screens (ON/OFF
+  switch with time left and renew, Start Searching with Like/Pass cards and "It is a match",
+  campus activity map in SVG, all states); Incoming Likes in Matches (web as a lazy
+  `matches.sections` slot); admin "Radar campus areas" panel; consent text
+  `2026-12-radar-draft-2` (en + hi), legal draft updated; `radar.like` push opens Incoming Likes.
+  Old ring/list/wave screens removed (wave endpoints stay). features-core 146, web 68, mobile 62,
+  admin 21, i18n 28, contracts 2055, API radar/admin/identity 250/250 pass; web initial JS
+  195.4 KB of 200 KB. The Phase 18 web e2e still describes the old screens: rewritten in 29G.
+  **Not yet seen on a device.**
 
 ## Phase 28 run (owner, 2026-12-19)
 

@@ -15,11 +15,12 @@ import {
   Text,
   useTheme,
 } from '@vouch/ui-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { UnmatchButton } from '../../features/unmatch/UnmatchButton.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
 import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
+import { RadarLikes } from '../../widgets/radar/RadarLikes.jsx';
 
 const NEW_FOR_MS = 3 * 24 * 60 * 60 * 1000;
 
@@ -34,6 +35,8 @@ export function MatchesScreen() {
     </>
   );
   const router = useRouter();
+  // Phase 29: a "Someone liked you" push from Radar opens Matches at Incoming Likes.
+  const { radar } = useLocalSearchParams();
   const list = useMatches();
   const likes = useLikesCount();
   const open = (/** @type {import('@vouch/features-core').MatchSummary} */ m) =>
@@ -77,6 +80,7 @@ export function MatchesScreen() {
           </Text>
         </View>
       ) : null}
+      <RadarLikes focus={radar === 'likes'} />
       {fresh.length > 0 ? (
         <>
           <Text variant="h2">{t('matches.new')}</Text>

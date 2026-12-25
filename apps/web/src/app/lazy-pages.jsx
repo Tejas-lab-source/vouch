@@ -197,6 +197,11 @@ export const EventsSettings = part(
   withStrings(['events'], () => import('../features/events/EventsSettings.jsx')),
   'EventsSettings',
 );
+// Phase 29: Radar's Incoming Likes, a section of Matches (only while `radar.v1` is on).
+export const RadarLikes = part(
+  withStrings(['radar'], () => import('../widgets/radar/RadarLikes.jsx')),
+  'RadarLikes',
+);
 export const RadarSettings = part(
   withStrings(['radar'], () => import('../features/radar/RadarSettings.jsx')),
   'RadarSettings',

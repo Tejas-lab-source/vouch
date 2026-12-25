@@ -12,13 +12,22 @@ export const enRadar = Object.freeze({
     'It is opt-in and mutual. You only see people who also turned it on, and who allow you to see them.',
   'radar.intro.sessions': 'Each session lasts up to {minutes} minutes, then it ends by itself.',
   'radar.intro.snapped':
-    'Your position is rounded to a grid and shifted before anyone is compared. We never keep your exact position.',
+    'Our server rounds your position to an area of about 150 m and throws the exact point away. No location history is kept.',
   'radar.intro.deleted':
-    'Your position is deleted when the session ends or when you tap Hide me now.',
+    'Your live position is deleted soon after Radar goes off or your phone stops sending it.',
   'radar.intro.zones':
     'You can mark private places, like where you live. You are never shown there.',
   'radar.intro.noMap':
-    'Radar never shows a map, a number or a direction. Only rings: Very close, Nearby and Around.',
+    'Others see only a rough distance band (Very close, Nearby or Around), never your place, a number or a direction. The campus map shows only how busy named areas are, never a person.',
+  // Phase 29 (ADR 0137, consent text 2026-12-radar-draft-2)
+  'radar.intro.minute':
+    'While Radar is on, your phone sends its position about once a minute, also when Vouch is closed.',
+  'radar.intro.minuteWeb':
+    'While Radar is on, this browser sends your position about once a minute, only while this tab is open.',
+  'radar.intro.autoOff':
+    'Radar switches itself off after 12 hours. You can turn it off at any time.',
+  'radar.intro.withdraw':
+    'You can withdraw in Radar settings. That turns Radar off and deletes your Radar settings and private places.',
   'radar.intro.continue': 'Continue',
   'radar.visibility.title': 'Who can see you on Radar?',
   'radar.visibility.hint': 'Choose one to continue. You can change it any time in Settings.',
@@ -31,7 +40,7 @@ export const enRadar = Object.freeze({
   'radar.visibility.pick': 'Choose who can see you',
   'radar.permission.title': 'Allow location while Radar is open',
   'radar.permission.body':
-    'Vouch asks for your location only while this screen is open and a session is on. It never asks in the background.',
+    'Vouch uses your location only while Radar is on. On a phone you can choose next whether it also works while Vouch is closed.',
   'radar.permission.allow': 'Allow location',
   'radar.permission.denied': 'Location is turned off for Vouch.',
   'radar.permission.openSettings': 'Open settings',
@@ -49,7 +58,7 @@ export const enRadar = Object.freeze({
   'radar.zone.mark': 'Mark this place as private',
   'radar.zone.skip': 'Skip for now',
   'radar.zone.done': 'Marked as private.',
-  'radar.consent.agree': 'I agree to Radar using my location while a session is on.',
+  'radar.consent.agree': 'I agree to Radar using my location while it is on, as described above.',
   'radar.consent.start': 'Agree and turn on Radar',
   'radar.consent.draft': 'This text is a draft and may change before launch.',
   'radar.start': 'Start Radar',
@@ -122,4 +131,55 @@ export const enRadar = Object.freeze({
   'radar.settings.withdrawConfirm': 'Withdraw and delete',
   'radar.settings.withdrawDone': 'Radar consent withdrawn.',
   'radar.settings.saved': 'Saved.',
+  // --- Phase 29: Radar 2.0 ---------------------------------------------------------------
+  'radar.home.status': 'Radar',
+  'radar.home.on': 'Radar is on',
+  'radar.home.off': 'Radar is off',
+  'radar.home.offBody':
+    'Turn Radar on to let students around you find you, and to search for them. It switches itself off after 12 hours.',
+  'radar.home.turnOn': 'Turn Radar on',
+  'radar.home.turnOff': 'Turn Radar off',
+  'radar.home.turnedOff': 'Radar is off. Your live position was deleted.',
+  'radar.home.offIn': 'Switches off by itself in {hours} h {minutes} min',
+  'radar.home.renew': 'Keep on for 12 more hours',
+  'radar.home.waiting': 'Getting your position…',
+  'radar.home.waitingBody':
+    'Students around you can find you once your device sends its first position.',
+  'radar.home.visible': 'Students around you can find you.',
+  'radar.home.webTab':
+    'On the web, Radar works only while this tab is open. Close it and you stop being found shortly after.',
+  'radar.search.title': 'Who is around',
+  'radar.search.start': 'Start Searching',
+  'radar.search.again': 'Search again',
+  'radar.search.searching': 'Searching…',
+  'radar.search.hint':
+    'Searching is separate from being found. It shows who is around you right now.',
+  'radar.search.needOn': 'Turn Radar on to search.',
+  'radar.search.waiting': 'Still getting your position. Try again in a moment.',
+  'radar.search.empty': 'Nobody new around you right now.',
+  'radar.search.emptyBody': 'Try again later, or somewhere busier.',
+  'radar.search.done': 'That is everyone for now.',
+  'radar.like': 'Like',
+  'radar.pass': 'Pass',
+  'radar.swipe.hint': 'If they like you back, it is a match.',
+  'radar.swipe.error': 'That did not go through. Try again.',
+  'radar.match.title': 'It is a match!',
+  'radar.match.body': 'You and {name} liked each other.',
+  'radar.match.chat': 'Open chat',
+  'radar.match.later': 'Keep searching',
+  'radar.map.title': 'Campus activity',
+  'radar.map.hint':
+    'How busy named areas of your campus are right now. It never shows people or where anyone is.',
+  'radar.map.label': 'Campus map of named areas and how busy they are',
+  'radar.map.busy': 'Busy',
+  'radar.map.veryBusy': 'Very busy',
+  'radar.map.quiet': 'Quiet',
+  'radar.map.area': '{name}: {level}',
+  'radar.map.none': 'No campus areas have been named yet.',
+  'radar.map.updated': 'Updated every few minutes.',
+  'radar.likes.title': 'Liked you on Radar',
+  'radar.likes.hint': 'Like them back to match, or pass. They are not told if you pass.',
+  'radar.likes.empty': 'No Radar likes right now.',
+  'radar.likes.more': 'Show more',
+  'radar.likes.open': 'See who liked you on Radar',
 });

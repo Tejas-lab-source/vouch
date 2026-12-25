@@ -11,13 +11,12 @@ import { locationPermission, readBrowserPosition } from '../../shared/lib/positi
  * First use of Radar (Phase 18, ADR 0070), in the order the owner set: what it is, an explicit
  * visibility choice (nothing preselected), the location permission (foreground only), a
  * skippable "mark where you live as a private zone", and then consent is recorded, the choice
- * saved, the zone marked and the session started.
- * @param {{ consentVersion: string, defaultMinutes: number, minutes: number, initialVisibility?: Choice | null, permissionDenied?: boolean }} props
+ * saved, the zone marked and Radar turned ON (Phase 29: presence; on the web it works only
+ * while the tab is open, D10; consent text `2026-12-radar-draft-2`, ADR 0137).
+ * @param {{ consentVersion: string, initialVisibility?: Choice | null, permissionDenied?: boolean }} props
  */
 export function RadarOnboarding({
   consentVersion,
-  defaultMinutes,
-  minutes,
   initialVisibility = null,
   permissionDenied = false,
 }) {
@@ -61,7 +60,7 @@ export function RadarOnboarding({
         visibility,
         markZone,
         readPosition: readBrowserPosition,
-        minutes,
+        presence: true,
       });
       setZoneFailed(result.zone === 'failed');
     } catch {
@@ -81,11 +80,13 @@ export function RadarOnboarding({
           <p>{t('radar.intro.lead')}</p>
           <ul className="w-bullets">
             <li>{t('radar.intro.optIn')}</li>
-            <li>{t('radar.intro.sessions', { minutes: defaultMinutes })}</li>
+            <li>{t('radar.intro.minuteWeb')}</li>
             <li>{t('radar.intro.snapped')}</li>
+            <li>{t('radar.intro.autoOff')}</li>
+            <li>{t('radar.intro.noMap')}</li>
             <li>{t('radar.intro.deleted')}</li>
             <li>{t('radar.intro.zones')}</li>
-            <li>{t('radar.intro.noMap')}</li>
+            <li>{t('radar.intro.withdraw')}</li>
           </ul>
           <p className="w-muted">{t('radar.consent.draft')}</p>
           <Button block onClick={() => setStep('visibility')}>

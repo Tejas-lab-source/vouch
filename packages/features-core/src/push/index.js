@@ -57,7 +57,7 @@ export function usePushRegistration() {
  * Where a notification tap goes, from the push `data` the server sends (no message text is
  * ever in it). Unknown or malformed data opens the home screen.
  * @param {unknown} data
- * @returns {{ screen: 'chat', conversationId: string } | { screen: 'matches' } | { screen: 'discover' } | { screen: 'home' }}
+ * @returns {{ screen: 'chat', conversationId: string } | { screen: 'matches' } | { screen: 'radarLikes' } | { screen: 'discover' } | { screen: 'home' }}
  */
 export function notificationTarget(data) {
   const fields = new Map(Object.entries(data && typeof data === 'object' ? data : {}));
@@ -69,5 +69,7 @@ export function notificationTarget(data) {
   }
   if (type === 'match.new') return { screen: 'matches' };
   if (type === 'likes.digest') return { screen: 'discover' };
+  // Phase 29E/F: "Someone liked you" from Radar opens Incoming Likes (in Matches).
+  if (type === 'radar.like') return { screen: 'radarLikes' };
   return { screen: 'home' };
 }

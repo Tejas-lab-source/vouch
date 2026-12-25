@@ -65,10 +65,13 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 
 ## 29F UI
 
-- [ ] Mobile Radar screen: toggle, map, Start Searching, swipe cards, all states
-- [ ] Incoming Likes in Matches; existing Matches and Chat
-- [ ] Web: Radar while the tab is open; admin campus areas
-- [ ] en + hi strings
+- [x] Mobile Radar screen: toggle, map, Start Searching, swipe cards, all states
+      (unit and type checks only; not yet seen on a device)
+- [x] Incoming Likes in Matches; existing Matches and Chat (a match opens the chat)
+- [x] Web: Radar while the tab is open; admin campus areas
+- [x] en + hi strings (Hindi marked for native review); consent text `2026-12-radar-draft-2`
+- [x] `radar.like` push opens Incoming Likes (mobile); legal draft updated
+- [ ] Old Phase 18 web e2e (`apps/web/e2e/radar.spec.js`) rewritten for Radar 2.0 (29G)
 
 ## 29G Hardening
 

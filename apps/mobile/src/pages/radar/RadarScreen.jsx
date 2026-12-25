@@ -1,23 +1,25 @@
 // @ts-check
 import {
-  countdownText,
-  RADAR_BANDS,
+  presenceLeft,
+  radarDeck,
   radarErrorKind,
-  radarViewState,
-  useCountdown,
+  radarHomeState,
+  radarSearchState,
   useConfig,
+  useCountdown,
   useRadarEnabled,
-  useRadarNearby,
+  useRadarMap,
   useRadarPing,
-  useRadarSession,
-  useRadarSessionActions,
+  useRadarPresence,
+  useRadarPresenceActions,
+  useRadarSearch,
   useRadarSettings,
-  useServices,
+  useRadarSwipe,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { Button, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
+import { Button, Card, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Linking, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 import { RadarOnboarding } from '../../features/radar/RadarOnboarding.jsx';
 import { useRadarBackground } from '../../features/radar/useRadarBackground.js';
 import {
@@ -25,79 +27,74 @@ import {
   locationPermission,
   readDevicePosition,
 } from '../../shared/lib/position.js';
-import { Choice } from '../../shared/ui/Choice.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
-import { RadarList } from '../../widgets/radar/RadarList.jsx';
-import { RadarPerson } from '../../widgets/radar/RadarPerson.jsx';
-import { RadarScope } from '../../widgets/radar/RadarScope.jsx';
+import { CampusMap } from '../../widgets/radar/CampusMap.jsx';
+import { RadarMatchSheet } from '../../widgets/radar/RadarMatchSheet.jsx';
+import { RadarSwipeCard } from '../../widgets/radar/RadarSwipeCard.jsx';
 
-const LENGTHS = [30, 60, 90, 120];
-const MINUTES_KEY = 'radar.minutes';
-
-/** The Radar tab (Phase 18): not in the tab bar while `radar.v1` is off. */
+/**
+ * The Radar tab, Radar 2.0 (Phase 29, ADRs 0132 to 0137): Radar ON/OFF (up to 12 hours, also
+ * while Vouch is closed when "always" location is allowed), Start Searching with Like and Pass
+ * cards, and the campus activity map. Not in the tab bar while `radar.v1` is off.
+ */
 export function RadarScreen() {
   const { space } = useTheme();
   const { width } = useWindowDimensions();
   const enabled = useRadarEnabled();
   const supportEmail = useConfig().data?.supportEmail;
-  const { prefs } = useServices();
   const settings = useRadarSettings({ enabled });
   const ready =
     enabled &&
     settings.data?.consent === true &&
     Boolean(settings.data.visibility) &&
     settings.data.visibility !== 'nobody';
-  const session = useRadarSession({ enabled: ready });
-  const nearby = useRadarNearby({ enabled: ready && session.data?.state !== 'off' });
-  const actions = useRadarSessionActions();
+  const presence = useRadarPresence({ enabled: ready });
+  const actions = useRadarPresenceActions();
+  const isOn = presence.data?.on === true;
+  const map = useRadarMap({ enabled: ready });
+  const search = useRadarSearch();
+  const swipe = useRadarSwipe();
   const [permission, setPermission] = useState(
     /** @type {'unknown' | 'granted' | 'denied'} */ ('unknown'),
   );
-  const [filter, setFilter] = useState('all');
-  const [view, setView] = useState(/** @type {'radar' | 'list'} */ ('radar'));
-  const [open, setOpen] = useState(/** @type {any} */ (null));
-  const [waved, setWaved] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
-  const [minutes, setMinutes] = useState(60);
+  const [answered, setAnswered] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
+  const [failed, setFailed] = useState(false);
+  const [match, setMatch] = useState(
+    /** @type {{ matchId: string, name: string } | null} */ (null),
+  );
 
   useEffect(() => {
     void locationPermission().then(setPermission);
-    void prefs?.get(MINUTES_KEY).then((value) => {
-      const n = Number(value);
-      if (LENGTHS.includes(n)) setMinutes(n);
-    });
-  }, [prefs]);
+  }, []);
 
-  const sessionOn = session.data?.state === 'visible' || session.data?.state === 'hidden';
   const ping = useRadarPing({
-    active: ready && sessionOn,
+    active: ready && isOn,
     readPosition: readDevicePosition,
     foreground: appStateForeground,
   });
-  // Phase 29: the phone keeps sending while closed only when "always" location is allowed.
-  const background = useRadarBackground(session.data ? sessionOn : undefined);
-  const left = useCountdown(session.data?.endsAt);
-  const state = radarViewState({
+  // The phone keeps sending while closed only when "always" location is allowed (ADR 0133).
+  const background = useRadarBackground(presence.data ? isOn : undefined);
+  const left = presenceLeft(useCountdown(presence.data?.enabledUntil));
+  const searchKind = search.error ? radarErrorKind(search.error) : null;
+  const state = radarHomeState({
     enabled,
     settings: settings.data,
-    session: session.data,
-    nearby: nearby.data,
+    presence: presence.data,
     errors: [
       settings.error ? radarErrorKind(settings.error) : null,
-      session.error ? radarErrorKind(session.error) : null,
-      nearby.error ? radarErrorKind(nearby.error) : null,
-      actions.start.error ? radarErrorKind(actions.start.error) : null,
+      presence.error ? radarErrorKind(presence.error) : null,
+      actions.on.error ? radarErrorKind(actions.on.error) : null,
+      searchKind === 'restricted' || searchKind === 'disabled' ? searchKind : null,
       ping.error,
     ],
     permission,
-    loading: settings.isLoading || (ready && session.isLoading),
+    loading: settings.isLoading || (ready && presence.isLoading),
   });
-  const cards = useMemo(
-    () =>
-      (nearby.data?.cards ?? []).filter(
-        (/** @type {any} */ c) => filter === 'all' || c.band === filter,
-      ),
-    [nearby.data, filter],
+  const deck = useMemo(
+    () => radarDeck(/** @type {any[]} */ (search.data?.cards ?? []), answered),
+    [search.data, answered],
   );
+  const shown = radarSearchState(search);
 
   if (state === 'disabled') return <EmptyState title={t('radar.state.disabled')} />;
   if (state === 'loading') {
@@ -133,8 +130,6 @@ export function RadarScreen() {
         <RadarOnboarding
           key={state}
           consentVersion={settings.data?.consentVersion ?? ''}
-          defaultMinutes={settings.data?.sessionMinutesDefault ?? 60}
-          minutes={minutes}
           permissionDenied={state === 'permission'}
         />
         {state === 'permission' ? (
@@ -149,128 +144,161 @@ export function RadarScreen() {
     );
   }
 
+  const turnOff = () =>
+    actions.off.mutate(undefined, {
+      onSuccess: () => {
+        search.reset();
+        setAnswered(new Set());
+      },
+    });
+  /** @param {'like' | 'pass'} direction */
+  const answer = (direction) => {
+    const top = deck.at(0);
+    if (!top) return;
+    setFailed(false);
+    swipe.mutate(
+      { targetId: top.card.userId, direction },
+      {
+        onSuccess: (result) => {
+          setAnswered(new Set([...answered, top.card.userId]));
+          if (result.matched && result.matchId) {
+            setMatch({ matchId: result.matchId, name: top.card.name });
+          }
+        },
+        onError: () => setFailed(true),
+      },
+    );
+  };
+  const status = new Map(
+    Object.entries({
+      off: t('radar.home.offBody'),
+      waiting: t('radar.home.waitingBody'),
+      on: t('radar.home.visible'),
+      hidden: t('radar.state.hiddenBody'),
+      offline: t('radar.state.offline'),
+      accuracy: t('radar.accuracy.low'),
+      error: t('radar.state.error'),
+    }),
+  );
+
   return (
     <View style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScreenHeader title={t('radar.title')} />
       <ScrollView contentContainerStyle={{ padding: space[4], gap: space[3] }}>
-        {state === 'off' ? (
-          <>
-            <Text muted>{t('radar.state.offBody')}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {LENGTHS.filter((n) => n <= (settings.data?.sessionMinutesMax ?? 120)).map((n) => (
-                <Choice
-                  key={n}
-                  label={t('radar.start.minutes', { minutes: n })}
-                  selected={minutes === n}
-                  onPress={() => {
-                    setMinutes(n);
-                    void prefs?.set(MINUTES_KEY, String(n));
-                  }}
-                />
-              ))}
-            </ScrollView>
-            <Button
-              block
-              loading={actions.start.isPending}
-              title={t('radar.start')}
-              onPress={() =>
-                actions.start.mutate(minutes, {
-                  onSuccess: () => void background.askForBackground(),
-                })
-              }
-            />
-          </>
-        ) : (
-          <>
+        <Card>
+          <View style={{ gap: space[2] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-              <Text accessibilityRole="timer" style={{ flex: 1 }}>
-                {t('radar.countdown', { time: countdownText(left) })}
+              <Text variant="h2" style={{ flex: 1 }}>
+                {isOn ? t('radar.home.on') : t('radar.home.off')}
               </Text>
+              <Switch
+                accessibilityLabel={isOn ? t('radar.home.turnOff') : t('radar.home.turnOn')}
+                value={isOn}
+                disabled={actions.on.isPending || actions.off.isPending}
+                onValueChange={(next) =>
+                  next
+                    ? actions.on.mutate(undefined, {
+                        onSuccess: () => void background.askForBackground(),
+                      })
+                    : turnOff()
+                }
+              />
+            </View>
+            {state === 'waiting' ? <Text variant="label">{t('radar.home.waiting')}</Text> : null}
+            {state === 'hidden' ? <Text variant="label">{t('radar.state.hidden')}</Text> : null}
+            <Text
+              muted
+              accessibilityRole={state === 'error' || state === 'accuracy' ? 'alert' : 'text'}
+            >
+              {status.get(state) ?? ''}
+            </Text>
+            {isOn ? (
+              <>
+                <Text accessibilityRole="timer">{t('radar.home.offIn', left)}</Text>
+                <Button
+                  compact
+                  variant="secondary"
+                  loading={actions.on.isPending}
+                  title={t('radar.home.renew')}
+                  onPress={() => actions.on.mutate()}
+                />
+              </>
+            ) : null}
+            {state === 'error' ? (
               <Button
                 compact
                 variant="secondary"
-                title={t('radar.stop')}
-                onPress={() => actions.stop.mutate()}
-              />
-            </View>
-            <Button
-              block
-              variant="danger"
-              loading={actions.stop.isPending}
-              title={t('radar.hideNow')}
-              onPress={() => actions.stop.mutate()}
-            />
-            {state === 'accuracy' ? (
-              <Text accessibilityRole="alert">{t('radar.accuracy.low')}</Text>
-            ) : null}
-            {state === 'offline' ? <Text>{t('radar.state.offline')}</Text> : null}
-            {state === 'error' ? (
-              <EmptyState
-                title={t('radar.state.error')}
-                action={
-                  <Button
-                    title={t('radar.state.retry')}
-                    onPress={() => {
-                      ping.clearError();
-                      void nearby.refetch();
-                    }}
-                  />
-                }
+                title={t('radar.state.retry')}
+                onPress={() => {
+                  ping.clearError();
+                  void presence.refetch();
+                }}
               />
             ) : null}
-            {state === 'hidden' ? (
+          </View>
+        </Card>
+
+        <Card>
+          <View style={{ gap: space[3] }}>
+            <Text variant="h2">{t('radar.search.title')}</Text>
+            <Text muted>{t('radar.search.hint')}</Text>
+            {!isOn ? <Text>{t('radar.search.needOn')}</Text> : null}
+            {shown === 'waiting' ? <Text>{t('radar.search.waiting')}</Text> : null}
+            {shown === 'hidden' ? (
               <EmptyState title={t('radar.state.hidden')} body={t('radar.state.hiddenBody')} />
             ) : null}
-            {state === 'empty' ? (
-              <EmptyState title={t('radar.state.empty')} body={t('radar.state.emptyBody')} />
+            {shown === 'empty' ? (
+              <EmptyState title={t('radar.search.empty')} body={t('radar.search.emptyBody')} />
             ) : null}
-            {state === 'ready' || state === 'empty' ? (
-              <>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  <Choice
-                    label={t('radar.band.all')}
-                    selected={filter === 'all'}
-                    onPress={() => setFilter('all')}
-                  />
-                  {RADAR_BANDS.map((b) => (
-                    <Choice
-                      key={b.band}
-                      label={t(b.labelKey)}
-                      selected={filter === b.band}
-                      onPress={() => setFilter(b.band)}
-                    />
-                  ))}
-                  <Choice
-                    kind="checkbox"
-                    label={view === 'list' ? t('radar.view.radar') : t('radar.view.list')}
-                    selected={view === 'list'}
-                    onPress={() => setView(view === 'list' ? 'radar' : 'list')}
-                  />
-                </ScrollView>
-                {view === 'radar' ? (
-                  <RadarScope
-                    cards={cards}
-                    onOpen={setOpen}
-                    size={Math.min(width - space[4] * 2, 420)}
-                  />
-                ) : (
-                  <RadarList cards={cards} onOpen={setOpen} />
-                )}
-              </>
+            {searchKind && searchKind !== 'restricted' && searchKind !== 'disabled' ? (
+              <Text accessibilityRole="alert">
+                {searchKind === 'inactive' ? t('radar.search.needOn') : t('radar.state.error')}
+              </Text>
             ) : null}
-          </>
-        )}
+            {shown === 'results' && deck.length > 0 ? (
+              <RadarSwipeCard
+                key={deck[0]?.card.userId}
+                item={/** @type {any} */ (deck[0])}
+                busy={swipe.isPending}
+                failed={failed}
+                onAnswer={answer}
+                onGone={() => {
+                  const top = deck.at(0);
+                  if (top) setAnswered(new Set([...answered, top.card.userId]));
+                }}
+              />
+            ) : null}
+            {shown === 'results' && deck.length === 0 ? (
+              <Text muted>{t('radar.search.done')}</Text>
+            ) : null}
+            <Button
+              block
+              variant={shown === 'results' && deck.length > 0 ? 'secondary' : 'primary'}
+              disabled={!isOn}
+              loading={search.isPending}
+              title={shown === 'idle' ? t('radar.search.start') : t('radar.search.again')}
+              onPress={() => {
+                setAnswered(new Set());
+                setFailed(false);
+                search.mutate();
+              }}
+            />
+          </View>
+        </Card>
+
+        <Card>
+          <View style={{ gap: space[2] }}>
+            <Text variant="h2">{t('radar.map.title')}</Text>
+            <Text muted>{t('radar.map.hint')}</Text>
+            {map.isLoading ? <Skeleton height={160} /> : null}
+            {map.isError ? <Text>{t('radar.state.error')}</Text> : null}
+            {map.data ? (
+              <CampusMap areas={map.data.areas} width={Math.min(width - space[4] * 4, 420)} />
+            ) : null}
+          </View>
+        </Card>
       </ScrollView>
-      <RadarPerson
-        item={open}
-        waved={waved}
-        onWaved={(id) => setWaved(new Set([...waved, id]))}
-        onClose={() => setOpen(null)}
-        onGone={() => {
-          setOpen(null);
-          void nearby.refetch();
-        }}
-      />
+      <RadarMatchSheet match={match} onClose={() => setMatch(null)} />
     </View>
   );
 }

@@ -1,98 +1,93 @@
 // @ts-check
 import {
-  countdownText,
-  RADAR_BANDS,
+  presenceLeft,
+  radarDeck,
   radarErrorKind,
-  radarViewState,
+  radarHomeState,
+  radarSearchState,
   useCountdown,
   useRadarEnabled,
-  useRadarNearby,
+  useRadarMap,
   useRadarPing,
-  useRadarSession,
-  useRadarSessionActions,
+  useRadarPresence,
+  useRadarPresenceActions,
+  useRadarSearch,
   useRadarSettings,
-  useServices,
+  useRadarSwipe,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Card, EmptyState, Skeleton, Toast } from '@vouch/ui-web';
 import { useEffect, useMemo, useState } from 'react';
-import { RadarList } from '../../features/radar/RadarList.jsx';
 import { RadarOnboarding } from '../../features/radar/RadarOnboarding.jsx';
-import { RadarPerson } from '../../widgets/radar/RadarPerson.jsx';
-import { RadarScope } from '../../features/radar/RadarScope.jsx';
 import {
   locationPermission,
   pageForeground,
   readBrowserPosition,
 } from '../../shared/lib/position.js';
+import { CampusMap } from '../../widgets/radar/CampusMap.jsx';
+import { RadarMatchModal } from '../../widgets/radar/RadarMatchModal.jsx';
+import { RadarSwipeCard } from '../../widgets/radar/RadarSwipeCard.jsx';
 
-const LENGTHS = /** @type {const} */ ([30, 60, 90, 120]);
-const MINUTES_KEY = 'radar.minutes';
-
-/** The Radar tab (Phase 18). Not in the tab bar while `radar.v1` is off. */
+/**
+ * The Radar tab, Radar 2.0 (Phase 29, ADRs 0132 to 0137): Radar ON/OFF, Start Searching with
+ * Like and Pass cards, and the campus activity map. On the web, positions are sent only while
+ * this tab is open and visible (D10); presence then lapses on the server after its TTL. Not in
+ * the tab bar while `radar.v1` is off.
+ */
 export function RadarPage() {
   const enabled = useRadarEnabled();
-  const { prefs } = useServices();
   const settings = useRadarSettings({ enabled });
   const ready =
     enabled &&
     settings.data?.consent === true &&
     Boolean(settings.data.visibility) &&
     settings.data.visibility !== 'nobody';
-  const session = useRadarSession({ enabled: ready });
-  const nearby = useRadarNearby({ enabled: ready && session.data?.state !== 'off' });
-  const actions = useRadarSessionActions();
+  const presence = useRadarPresence({ enabled: ready });
+  const actions = useRadarPresenceActions();
+  const isOn = presence.data?.on === true;
+  const map = useRadarMap({ enabled: ready });
+  const search = useRadarSearch();
+  const swipe = useRadarSwipe();
   const [permission, setPermission] = useState(
     /** @type {'unknown' | 'granted' | 'denied'} */ ('unknown'),
   );
-  const [filter, setFilter] = useState(
-    /** @type {'all' | 'very_close' | 'nearby' | 'around'} */ ('all'),
+  const [answered, setAnswered] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
+  const [failed, setFailed] = useState(false);
+  const [match, setMatch] = useState(
+    /** @type {{ matchId: string, name: string } | null} */ (null),
   );
-  const [view, setView] = useState(/** @type {'radar' | 'list'} */ ('radar'));
-  const [open, setOpen] = useState(/** @type {any} */ (null));
-  const [waved, setWaved] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
-  const [minutes, setMinutes] = useState(60);
-  const [hiddenNote, setHiddenNote] = useState(false);
+  const [offNote, setOffNote] = useState(false);
 
   useEffect(() => {
     void locationPermission().then(setPermission);
-    void prefs?.get(MINUTES_KEY).then((value) => {
-      const n = Number(value);
-      if (LENGTHS.includes(/** @type {any} */ (n))) setMinutes(n);
-    });
-  }, [prefs]);
+  }, []);
 
-  const sessionOn = session.data?.state === 'visible' || session.data?.state === 'hidden';
   const ping = useRadarPing({
-    active: ready && sessionOn,
+    active: ready && isOn,
     readPosition: readBrowserPosition,
     foreground: pageForeground,
   });
-  const left = useCountdown(session.data?.endsAt);
-
-  const errors = [
-    settings.error ? radarErrorKind(settings.error) : null,
-    session.error ? radarErrorKind(session.error) : null,
-    nearby.error ? radarErrorKind(nearby.error) : null,
-    actions.start.error ? radarErrorKind(actions.start.error) : null,
-    ping.error,
-  ];
-  const state = radarViewState({
+  const left = presenceLeft(useCountdown(presence.data?.enabledUntil));
+  const searchKind = search.error ? radarErrorKind(search.error) : null;
+  const state = radarHomeState({
     enabled,
     settings: settings.data,
-    session: session.data,
-    nearby: nearby.data,
-    errors,
+    presence: presence.data,
+    errors: [
+      settings.error ? radarErrorKind(settings.error) : null,
+      presence.error ? radarErrorKind(presence.error) : null,
+      actions.on.error ? radarErrorKind(actions.on.error) : null,
+      searchKind === 'restricted' || searchKind === 'disabled' ? searchKind : null,
+      ping.error,
+    ],
     permission,
-    loading: settings.isLoading || (ready && session.isLoading),
+    loading: settings.isLoading || (ready && presence.isLoading),
   });
-  const cards = useMemo(
-    () =>
-      (nearby.data?.cards ?? []).filter(
-        (/** @type {any} */ c) => filter === 'all' || c.band === filter,
-      ),
-    [nearby.data, filter],
+  const deck = useMemo(
+    () => radarDeck(/** @type {any[]} */ (search.data?.cards ?? []), answered),
+    [search.data, answered],
   );
+  const shown = radarSearchState(search);
 
   if (state === 'disabled') return <EmptyState title={t('radar.state.disabled')} />;
   if (state === 'loading') return <Skeleton height={240} />;
@@ -117,8 +112,6 @@ export function RadarPage() {
         <RadarOnboarding
           key={state}
           consentVersion={settings.data?.consentVersion ?? ''}
-          defaultMinutes={settings.data?.sessionMinutesDefault ?? 60}
-          minutes={minutes}
           initialVisibility={null}
           permissionDenied={state === 'permission'}
         />
@@ -126,139 +119,168 @@ export function RadarPage() {
     );
   }
 
-  const start = (
-    <Card as="section" aria-labelledby="radar-start">
-      <h1 id="radar-start" className="w-title">
-        {t('radar.title')}
-      </h1>
-      <p className="w-muted">{t('radar.state.offBody')}</p>
-      <label className="v-field__label" htmlFor="radar-length">
-        {t('radar.start.length')}
-      </label>
-      <select
-        id="radar-length"
-        className="v-input"
-        value={minutes}
-        onChange={(e) => {
-          const n = Number(e.target.value);
-          setMinutes(n);
-          void prefs?.set(MINUTES_KEY, String(n));
-        }}
-      >
-        {LENGTHS.filter((n) => n <= (settings.data?.sessionMinutesMax ?? 120)).map((n) => (
-          <option key={n} value={n}>
-            {t('radar.start.minutes', { minutes: n })}
-          </option>
-        ))}
-      </select>
-      <Button
-        block
-        loading={actions.start.isPending}
-        onClick={() => {
-          setHiddenNote(false);
-          actions.start.mutate(minutes);
-        }}
-      >
-        {t('radar.start')}
-      </Button>
-    </Card>
-  );
-
-  if (state === 'off') {
-    return (
-      <div className="w-page w-page--narrow w-stack">
-        {hiddenNote ? <Toast message={t('radar.hideNow.done')} tone="success" /> : null}
-        {start}
-      </div>
+  /** @param {'like' | 'pass'} direction */
+  const answer = (direction) => {
+    const top = deck.at(0);
+    if (!top) return;
+    setFailed(false);
+    swipe.mutate(
+      { targetId: top.card.userId, direction },
+      {
+        onSuccess: (result) => {
+          setAnswered(new Set([...answered, top.card.userId]));
+          if (result.matched && result.matchId) {
+            setMatch({ matchId: result.matchId, name: top.card.name });
+          }
+        },
+        onError: () => setFailed(true),
+      },
     );
-  }
+  };
+  const status = new Map(
+    Object.entries({
+      off: t('radar.home.offBody'),
+      waiting: t('radar.home.waitingBody'),
+      on: t('radar.home.visible'),
+      hidden: t('radar.state.hiddenBody'),
+    }),
+  );
 
   return (
     <div className="w-page w-page--narrow w-stack">
       <h1 className="w-title">{t('radar.title')}</h1>
-      <div className="w-row" role="group" aria-label={t('radar.countdown.label')}>
-        <p role="timer" aria-live="off">
-          {t('radar.countdown', { time: countdownText(left) })}
-        </p>
-        <Button variant="secondary" onClick={() => actions.stop.mutate()}>
-          {t('radar.stop')}
-        </Button>
-        <Button
-          variant="danger"
-          loading={actions.stop.isPending}
-          onClick={() => actions.stop.mutate(undefined, { onSuccess: () => setHiddenNote(true) })}
-        >
-          {t('radar.hideNow')}
-        </Button>
-      </div>
+      {offNote ? <Toast message={t('radar.home.turnedOff')} tone="success" /> : null}
 
-      {state === 'accuracy' ? <p role="alert">{t('radar.accuracy.low')}</p> : null}
-      {state === 'offline' ? <p role="status">{t('radar.state.offline')}</p> : null}
-      {state === 'error' ? (
-        <EmptyState
-          title={t('radar.state.error')}
-          action={
-            <Button
-              onClick={() => {
-                ping.clearError();
-                void nearby.refetch();
+      <Card as="section" aria-labelledby="radar-status">
+        <div className="w-stack">
+          <div className="w-row">
+            <h2 id="radar-status" className="w-subtitle">
+              {isOn ? t('radar.home.on') : t('radar.home.off')}
+            </h2>
+            <label className="w-check">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={isOn}
+                disabled={actions.on.isPending || actions.off.isPending}
+                onChange={(e) => {
+                  setOffNote(false);
+                  if (e.target.checked) actions.on.mutate();
+                  else {
+                    actions.off.mutate(undefined, {
+                      onSuccess: () => {
+                        search.reset();
+                        setAnswered(new Set());
+                        setOffNote(true);
+                      },
+                    });
+                  }
+                }}
+              />
+              {t('radar.home.status')}
+            </label>
+          </div>
+          {state === 'waiting' ? <p role="status">{t('radar.home.waiting')}</p> : null}
+          {state === 'hidden' ? <p role="status">{t('radar.state.hidden')}</p> : null}
+          {state === 'accuracy' ? <p role="alert">{t('radar.accuracy.low')}</p> : null}
+          {state === 'offline' ? <p role="status">{t('radar.state.offline')}</p> : null}
+          {state === 'error' ? (
+            <div className="w-row">
+              <p role="alert">{t('radar.state.error')}</p>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  ping.clearError();
+                  void presence.refetch();
+                }}
+              >
+                {t('radar.state.retry')}
+              </Button>
+            </div>
+          ) : null}
+          <p className="w-muted">{status.get(state) ?? ''}</p>
+          <p className="w-muted">{t('radar.home.webTab')}</p>
+          {isOn ? (
+            <div className="w-row">
+              <p role="timer" aria-live="off">
+                {t('radar.home.offIn', left)}
+              </p>
+              <Button
+                variant="secondary"
+                loading={actions.on.isPending}
+                onClick={() => actions.on.mutate()}
+              >
+                {t('radar.home.renew')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
+      <Card as="section" aria-labelledby="radar-search">
+        <div className="w-stack">
+          <h2 id="radar-search" className="w-subtitle">
+            {t('radar.search.title')}
+          </h2>
+          <p className="w-muted">{t('radar.search.hint')}</p>
+          {!isOn ? <p>{t('radar.search.needOn')}</p> : null}
+          {shown === 'waiting' ? <p role="status">{t('radar.search.waiting')}</p> : null}
+          {shown === 'hidden' ? (
+            <EmptyState title={t('radar.state.hidden')} body={t('radar.state.hiddenBody')} />
+          ) : null}
+          {shown === 'empty' ? (
+            <EmptyState title={t('radar.search.empty')} body={t('radar.search.emptyBody')} />
+          ) : null}
+          {searchKind && searchKind !== 'restricted' && searchKind !== 'disabled' ? (
+            <p role="alert">
+              {searchKind === 'inactive' ? t('radar.search.needOn') : t('radar.state.error')}
+            </p>
+          ) : null}
+          {shown === 'results' && deck.length > 0 ? (
+            <RadarSwipeCard
+              key={deck[0]?.card.userId}
+              item={/** @type {any} */ (deck[0])}
+              busy={swipe.isPending}
+              failed={failed}
+              onAnswer={answer}
+              onGone={() => {
+                const top = deck.at(0);
+                if (top) setAnswered(new Set([...answered, top.card.userId]));
               }}
-            >
-              {t('radar.state.retry')}
-            </Button>
-          }
-        />
-      ) : null}
-      {state === 'hidden' ? (
-        <EmptyState title={t('radar.state.hidden')} body={t('radar.state.hiddenBody')} />
-      ) : null}
-      {state === 'empty' ? (
-        <EmptyState title={t('radar.state.empty')} body={t('radar.state.emptyBody')} />
-      ) : null}
+            />
+          ) : null}
+          {shown === 'results' && deck.length === 0 ? (
+            <p className="w-muted">{t('radar.search.done')}</p>
+          ) : null}
+          <Button
+            block
+            variant={shown === 'results' && deck.length > 0 ? 'secondary' : 'primary'}
+            disabled={!isOn}
+            loading={search.isPending}
+            onClick={() => {
+              setAnswered(new Set());
+              setFailed(false);
+              search.mutate();
+            }}
+          >
+            {shown === 'idle' ? t('radar.search.start') : t('radar.search.again')}
+          </Button>
+        </div>
+      </Card>
 
-      {state === 'ready' || state === 'empty' ? (
-        <>
-          <div className="w-chips" role="group" aria-label={t('radar.filter.label')}>
-            {[['all', 'radar.band.all'], ...RADAR_BANDS.map((b) => [b.band, b.labelKey])].map(
-              ([value, key]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className="v-chip w-chip-toggle"
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(/** @type {any} */ (value))}
-                >
-                  {t(/** @type {any} */ (key))}
-                </button>
-              ),
-            )}
-            <button
-              type="button"
-              className="v-chip w-chip-toggle"
-              aria-pressed={view === 'list'}
-              onClick={() => setView(view === 'list' ? 'radar' : 'list')}
-            >
-              {view === 'list' ? t('radar.view.radar') : t('radar.view.list')}
-            </button>
-          </div>
-          {view === 'radar' ? <RadarScope cards={cards} onOpen={setOpen} /> : null}
-          {/* The list is always in the page for screen readers; shown on request for everyone else. */}
-          <div className={view === 'list' ? undefined : 'w-visually-hidden'}>
-            <RadarList cards={cards} onOpen={setOpen} />
-          </div>
-        </>
-      ) : null}
+      <Card as="section" aria-labelledby="radar-map">
+        <div className="w-stack">
+          <h2 id="radar-map" className="w-subtitle">
+            {t('radar.map.title')}
+          </h2>
+          <p className="w-muted">{t('radar.map.hint')}</p>
+          {map.isLoading ? <Skeleton height={160} /> : null}
+          {map.isError ? <p>{t('radar.state.error')}</p> : null}
+          {map.data ? <CampusMap areas={map.data.areas} /> : null}
+        </div>
+      </Card>
 
-      <RadarPerson
-        item={open}
-        waved={waved}
-        onWaved={(id) => setWaved(new Set([...waved, id]))}
-        onClose={() => setOpen(null)}
-        onGone={() => {
-          setOpen(null);
-          void nearby.refetch();
-        }}
-      />
+      <RadarMatchModal match={match} onClose={() => setMatch(null)} />
     </div>
   );
 }

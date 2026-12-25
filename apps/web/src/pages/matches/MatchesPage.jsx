@@ -1,5 +1,5 @@
 // @ts-check
-import { useConversations, useLikesCount, useMatches } from '@vouch/features-core';
+import { Slot, useConversations, useLikesCount, useMatches } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Avatar,
@@ -37,6 +37,7 @@ export function MatchesPage() {
     <div className="w-page">
       <h1 className="w-title">{t('matches.title')}</h1>
       <GraduationBanner />
+      <Slot name="matches.sections" />
       {likes.data ? (
         <p className="w-likes">
           <Icon icon={Heart} size={20} />
