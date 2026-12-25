@@ -1,7 +1,11 @@
 // @ts-check
 import { cellCentre } from '../../domain/cell.js';
 
-/** @typedef {{ sessionId: string, cluster: string, cell: string | null, accuracyM?: number, frozen?: boolean, endsAt: number, pingedAt: number | null, hidden: boolean }} LiveSession */
+/**
+ * `endsAt` is when the person's presence expires (Phase 29: the last accepted position plus the
+ * presence TTL, never past `until`, the time Radar switches itself off; ADR 0132).
+ * @typedef {{ sessionId: string, cluster: string, cell: string | null, accuracyM?: number, frozen?: boolean, endsAt: number, until?: number, pingedAt: number | null, hidden: boolean }} LiveSession
+ */
 
 /**
  * Live Radar state in Redis (Phase 18, ADR 0065). Positions exist here only as the centre of a
@@ -64,6 +68,15 @@ export function createLiveStore(redis) {
      */
     start: async (userId, value) => {
       await redis.del(pingKey(userId));
+      await save(userId, value);
+    },
+
+    /**
+     * Phase 29: Radar renewed. Only the ceiling moves; the presence expiry and the map are not
+     * touched (they follow the last position).
+     * @param {string} userId @param {LiveSession} value
+     */
+    renew: async (userId, value) => {
       await save(userId, value);
     },
 

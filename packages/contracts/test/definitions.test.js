@@ -27,7 +27,8 @@ describe('endpoint definitions', () => {
     // Phase 26D: +12 (directory, team, notify, club pins, page details, members, invites).
     // Phase 26 contracts fix: +2 (getEventV2, updateEventV2 beside v1).
     // Phase 26 follow-up: +1 (createClubPageUpload).
-    expect(ENDPOINTS.length).toBe(302);
+    // Phase 29A: +3 (get, enable and disable Radar presence).
+    expect(ENDPOINTS.length).toBe(305);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);

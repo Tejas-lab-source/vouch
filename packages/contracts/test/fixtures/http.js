@@ -117,6 +117,14 @@ const radarSettings = {
   zonesNeedRefresh: false,
   sessionMinutesDefault: 60,
   sessionMinutesMax: 120,
+  onMaxHours: 12,
+};
+
+const radarPresence = {
+  on: true,
+  live: 'visible',
+  enabledUntil: s.TS,
+  visibility: 'all_students',
 };
 
 const experiment = {
@@ -1363,6 +1371,27 @@ export const httpFixtures = {
   'adminReviewRestriction.response': {
     valid: [{ ...restriction, review: 'kept', reviewedAt: s.TS }],
     invalid: [{ ...restriction, review: 'maybe' }],
+  },
+  'getRadarPresence.response': {
+    valid: [
+      radarPresence,
+      { ...radarPresence, live: 'waiting' },
+      { ...radarPresence, live: 'hidden' },
+      { on: false, live: null, enabledUntil: null, visibility: null },
+    ],
+    invalid: [
+      { ...radarPresence, live: 'frozen' },
+      { ...radarPresence, lat: 12.97 },
+    ],
+  },
+  'enableRadarPresence.body': { valid: [{}], invalid: [{ hours: 24 }] },
+  'enableRadarPresence.response': {
+    valid: [{ ...radarPresence, live: 'waiting' }],
+    invalid: [{ on: true }],
+  },
+  'disableRadarPresence.response': {
+    valid: [{ on: false, live: null, enabledUntil: null, visibility: 'matches_only' }],
+    invalid: [{ on: false }],
   },
   'getRadarSession.response': {
     valid: [

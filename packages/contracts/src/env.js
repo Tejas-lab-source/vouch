@@ -625,7 +625,38 @@ export const EnvSchema = z
       ),
     RADAR_SESSION_MINUTES: z.coerce.number().int().min(5).max(240).default(60),
     RADAR_SESSION_MAX_MINUTES: z.coerce.number().int().min(5).max(240).default(120),
-    RADAR_PING_MIN_SECONDS: z.coerce.number().int().min(0).max(3600).default(300),
+    RADAR_PING_MIN_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(3600)
+      .default(45)
+      .describe(
+        'Phase 29: positions closer together than this are ignored (the phone sends about one a minute).',
+      ),
+    RADAR_PRESENCE_TTL_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(3600)
+      .default(900)
+      .describe(
+        'Phase 29 (ADR 0132): a person leaves Radar this long after their last accepted position.',
+      ),
+    RADAR_ACTIVE_NOW_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(30)
+      .max(1800)
+      .default(180)
+      .describe('Phase 29: shown as active "now" for this long after the last position.'),
+    RADAR_ON_MAX_HOURS: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(72)
+      .default(12)
+      .describe('Phase 29 (ADR 0132): Radar switches itself off this long after it was turned on.'),
     RADAR_MAX_ACCURACY_M: z.coerce.number().int().min(10).max(5000).default(200),
     RADAR_CROWD_MIN: z.coerce.number().int().min(1).max(20).default(3),
     RADAR_ZONES_MAX: z.coerce.number().int().min(1).max(20).default(5),

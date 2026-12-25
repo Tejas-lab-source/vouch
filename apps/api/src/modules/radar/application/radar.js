@@ -15,8 +15,6 @@ import { applyCrowdRule, speedMps } from '../domain/crowd.js';
 /** Visibilities that put a person on Radar (`nobody` and "not chosen yet" do not). */
 const VISIBLE = new Set(['matches_only', 'all_students']);
 const HOUR_MS = 3_600_000;
-/** A person whose last accepted position is this recent is shown as active "now". */
-const ACTIVE_NOW_MS = 600_000;
 
 /**
  * @typedef {object} RadarSettings
@@ -24,6 +22,9 @@ const ACTIVE_NOW_MS = 600_000;
  * @property {number} sessionMinutes  RADAR_SESSION_MINUTES
  * @property {number} sessionMaxMinutes  RADAR_SESSION_MAX_MINUTES
  * @property {number} pingMinSeconds  RADAR_PING_MIN_SECONDS
+ * @property {number} presenceTtlSeconds  RADAR_PRESENCE_TTL_SECONDS (Phase 29)
+ * @property {number} activeNowSeconds  RADAR_ACTIVE_NOW_SECONDS (Phase 29)
+ * @property {number} onMaxHours  RADAR_ON_MAX_HOURS (Phase 29)
  * @property {number} maxAccuracyM  RADAR_MAX_ACCURACY_M
  * @property {number} zonesMax  RADAR_ZONES_MAX
  * @property {number} crowdMin  RADAR_CROWD_MIN
@@ -61,6 +62,32 @@ export function makeRadar(deps) {
 
   /** Whether the keyed parts can work (production without the secrets turns Radar off). */
   const ready = () => Boolean(settings.zoneSecret && settings.angleSecret);
+  const presenceTtlMs = settings.presenceTtlSeconds * 1000;
+  const activeNowMs = settings.activeNowSeconds * 1000;
+  const onMaxMs = settings.onMaxHours * HOUR_MS;
+
+  /**
+   * Radar ON (Phase 29, ADR 0132): the durable choice and when it ends by itself. `on` is false
+   * once the ceiling has passed, even before anything cleared `enabled_at`.
+   * @param {{ visibility: string | null, enabledAt: Date | null } | null} row
+   */
+  function onOf(row) {
+    const until = row?.enabledAt ? row.enabledAt.getTime() + onMaxMs : null;
+    return { until, on: until !== null && until > clock.now().getTime() };
+  }
+
+  /** @param {string} userId */
+  const settingsRow = (userId) => read((/** @type {any} */ stores) => stores.settings.find(userId));
+
+  /**
+   * Radar OFF, durable first (so a position arriving later is refused), then out of Redis at
+   * once: the GEO member, the expiry entry, the session record and the cached result.
+   * @param {string} userId
+   */
+  async function turnOff(userId) {
+    await uow.run(({ stores }) => stores.settings.disable(userId, clock.now()));
+    await live.end(userId);
+  }
 
   /**
    * The signed-in user, active, with Radar on for them. FEATURE_DISABLED otherwise.
@@ -87,7 +114,7 @@ export function makeRadar(deps) {
   async function refuseIfRestricted(userId) {
     const restricted = await safety.restrictions.restrictedAmong([userId], 'radar');
     if (restricted.length === 0) return;
-    await live.end(userId);
+    await turnOff(userId);
     throw new ServiceError('FEATURE_RESTRICTED');
   }
 
@@ -96,67 +123,118 @@ export function makeRadar(deps) {
     return identity.radarConsentOf(userId);
   }
 
-  /** What a client may know about its own session. @param {string} userId */
-  async function sessionView(userId) {
-    const [session, row] = await Promise.all([
-      live.session(userId),
-      read((/** @type {any} */ stores) => stores.settings.find(userId)),
-    ]);
+  /**
+   * Phase 29: what a client may know about its own Radar: on or off, when it switches itself off,
+   * and whether it is on the map right now (one generic word when it is not).
+   * @param {string} userId
+   */
+  async function presenceView(userId) {
+    const [session, row] = await Promise.all([live.session(userId), settingsRow(userId)]);
+    const { on, until } = onOf(row);
+    /** @type {'waiting' | 'visible' | 'hidden' | null} */
+    let state = null;
+    if (on) {
+      // A freeze (the movement limit) is never revealed: the person is told what they would be
+      // told anyway (ADR 0071). Only a private place answers `hidden`.
+      if (session?.hidden) state = 'hidden';
+      else state = session?.cell ? 'visible' : 'waiting';
+    }
     return {
-      state: session ? (session.hidden ? 'hidden' : 'visible') : 'off',
-      endsAt: session ? new Date(session.endsAt).toISOString() : null,
+      on,
+      live: state,
+      enabledUntil: on && until !== null ? new Date(until).toISOString() : null,
       visibility: row?.visibility ?? null,
     };
   }
+
+  /**
+   * The Phase 18 session shape, kept for older clients: a session is now Radar ON, and `endsAt`
+   * is when Radar switches itself off.
+   * @param {string} userId
+   */
+  async function sessionView(userId) {
+    const view = await presenceView(userId);
+    return {
+      state: view.on ? (view.live === 'hidden' ? 'hidden' : 'visible') : 'off',
+      endsAt: view.enabledUntil,
+      visibility: view.visibility,
+    };
+  }
+
+  /**
+   * Turns Radar on, or renews it (Phase 29, ADR 0132). Nobody sees the person until a position
+   * arrives. Every rule of Phase 18 applies: the consent, an explicit visibility, no restriction.
+   * @param {{ id: string }} user
+   */
+  async function turnOn(user) {
+    await refuseIfRestricted(user.id);
+    if (!(await consentGiven(user.id))) throw new ServiceError('CONSENT_REQUIRED');
+    const [row, cluster] = await Promise.all([
+      settingsRow(user.id),
+      read((/** @type {any} */ stores) => stores.clusterOf(user.id)),
+    ]);
+    // No default: the person must have chosen, explicitly, who can see them (owner decision).
+    if (!row?.visibility || !VISIBLE.has(row.visibility)) {
+      throw new ServiceError('RADAR_VISIBILITY_REQUIRED');
+    }
+    if (!cluster) {
+      throw new ServiceError('FORBIDDEN', {
+        message: 'Finish setting up your profile to use Radar.',
+      });
+    }
+    const at = clock.now();
+    const until = at.getTime() + onMaxMs;
+    await uow.run(({ stores }) => stores.settings.enable(user.id, at));
+    const session = await live.session(user.id);
+    if (session) {
+      // A renewal moves only the ceiling; presence still follows the last position.
+      await live.renew(user.id, { ...session, until });
+    } else {
+      await live.start(user.id, {
+        sessionId: newId(),
+        cluster,
+        cell: null,
+        endsAt: Math.min(at.getTime() + presenceTtlMs, until),
+        until,
+        pingedAt: null,
+        hidden: false,
+      });
+      metrics.count('vouch_radar_sessions_total', 'Radar turned on.', {}, 1);
+    }
+  }
+
+  const getPresence = useCase('radar.getPresence', async (_input, ctx) => {
+    const user = await gate(ctx);
+    return presenceView(user.id);
+  });
+
+  const enablePresence = useCase('radar.enablePresence', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await turnOn(user);
+    return presenceView(user.id);
+  });
+
+  const disablePresence = useCase('radar.disablePresence', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await turnOff(user.id);
+    return presenceView(user.id);
+  });
 
   const getSession = useCase('radar.getSession', async (_input, ctx) => {
     const user = await gate(ctx);
     return sessionView(user.id);
   });
 
-  const startSession = useCase(
-    'radar.startSession',
-    /** @param {{ minutes?: number }} input */
-    async (input, ctx) => {
-      const user = await gate(ctx);
-      await refuseIfRestricted(user.id);
-      if (!(await consentGiven(user.id))) throw new ServiceError('CONSENT_REQUIRED');
-      const [row, cluster] = await Promise.all([
-        read((/** @type {any} */ stores) => stores.settings.find(user.id)),
-        read((/** @type {any} */ stores) => stores.clusterOf(user.id)),
-      ]);
-      // No default: the person must have chosen, explicitly, who can see them (owner decision).
-      if (!row?.visibility || !VISIBLE.has(row.visibility)) {
-        throw new ServiceError('RADAR_VISIBILITY_REQUIRED');
-      }
-      if (!cluster) {
-        throw new ServiceError('FORBIDDEN', {
-          message: 'Finish setting up your profile to use Radar.',
-        });
-      }
-      if (!(await live.session(user.id))) {
-        const minutes = Math.min(
-          input.minutes ?? settings.sessionMinutes,
-          settings.sessionMaxMinutes,
-        );
-        const now = clock.now().getTime();
-        await live.start(user.id, {
-          sessionId: newId(),
-          cluster,
-          cell: null,
-          endsAt: now + minutes * 60_000,
-          pingedAt: null,
-          hidden: false,
-        });
-        metrics.count('vouch_radar_sessions_total', 'Radar sessions started.', {}, 1);
-      }
-      return sessionView(user.id);
-    },
-  );
+  /** Phase 18 route, now Radar ON (the requested length is ignored: ADR 0132). */
+  const startSession = useCase('radar.startSession', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await turnOn(user);
+    return sessionView(user.id);
+  });
 
   const stopSession = useCase('radar.stopSession', async (_input, ctx) => {
     const user = await gate(ctx);
-    await live.end(user.id);
+    await turnOff(user.id);
     return sessionView(user.id);
   });
 
@@ -196,8 +274,15 @@ export function makeRadar(deps) {
       const accuracyM = Math.round(input.accuracyM);
       const user = await gate(ctx);
       await refuseIfRestricted(user.id);
-      const session = await live.session(user.id);
-      if (!session) throw new ServiceError('RADAR_NOT_ACTIVE');
+      // Radar ON is the durable choice (ADR 0132): off, past its ceiling or without a visibility
+      // that shows the person, every position is refused, which stops the phone's background task.
+      const row = await settingsRow(user.id);
+      const { on, until } = onOf(row);
+      if (!on || !row?.visibility || !VISIBLE.has(row.visibility)) {
+        if (row?.enabledAt) await turnOff(user.id);
+        else await live.end(user.id);
+        throw new ServiceError('RADAR_NOT_ACTIVE');
+      }
       /** @param {string} result */
       const count = (result) =>
         metrics.count('vouch_radar_pings_total', 'Radar positions received.', { result }, 1);
@@ -205,11 +290,26 @@ export function makeRadar(deps) {
         count('low_accuracy');
         throw new ServiceError('RADAR_ACCURACY_TOO_LOW');
       }
-      const row = await read((/** @type {any} */ stores) => stores.settings.find(user.id));
-      if (!row?.visibility || !VISIBLE.has(row.visibility)) {
-        await live.end(user.id);
-        throw new ServiceError('RADAR_NOT_ACTIVE');
-      }
+      // The phone went quiet for longer than the presence lasts: Radar is still on, so the person
+      // comes back with this position (a new session id, so angles are not linkable across gaps).
+      const session =
+        (await live.session(user.id)) ??
+        (await (async () => {
+          const cluster = await read((/** @type {any} */ stores) => stores.clusterOf(user.id));
+          if (!cluster) throw new ServiceError('RADAR_NOT_ACTIVE');
+          const fresh = {
+            sessionId: newId(),
+            cluster,
+            cell: null,
+            endsAt: Math.min(clock.now().getTime() + presenceTtlMs, /** @type {number} */ (until)),
+            until: /** @type {number} */ (until),
+            pingedAt: null,
+            hidden: false,
+          };
+          await live.start(user.id, fresh);
+          return fresh;
+        })());
+      session.until = /** @type {number} */ (until);
       // A position sent too soon after the last is ignored; the answer is the current state.
       if (!(await live.gate(user.id, settings.pingMinSeconds * 1000))) {
         count('too_soon');
@@ -223,6 +323,8 @@ export function makeRadar(deps) {
       }
       const zones = await read((/** @type {any} */ stores) => stores.zones.list(user.id));
       const now = clock.now().getTime();
+      // Every accepted position keeps the person present for the TTL, never past Radar's ceiling.
+      session.endsAt = Math.min(now + presenceTtlMs, /** @type {number} */ (until));
       // A private place: out of the GEO index at once, and NO cell (this one or the last) is kept
       // in the session or counted (owner decision, ADR 0068).
       if (zones.some((/** @type {any} */ z) => crypto.inZone(cell, z.cellHashes))) {
@@ -304,7 +406,7 @@ export function makeRadar(deps) {
       const band = bandOf(distanceM(here, displace(m, shift.east, shift.north)));
       const theirs = sessions.get(m.userId);
       if (!band || !theirs) continue;
-      items.push({ id: m.userId, band, now: now - (theirs.pingedAt ?? 0) < ACTIVE_NOW_MS });
+      items.push({ id: m.userId, band, now: now - (theirs.pingedAt ?? 0) < activeNowMs });
     }
     const ttl = Math.min(settings.pingMinSeconds * 1000, session.endsAt - now);
     await live.saveSnapshot(
@@ -457,6 +559,7 @@ export function makeRadar(deps) {
       zonesNeedRefresh: zones.some((/** @type {any} */ z) => z.keyId !== settings.zoneKeyId),
       sessionMinutesDefault: settings.sessionMinutes,
       sessionMinutesMax: settings.sessionMaxMinutes,
+      onMaxHours: settings.onMaxHours,
     };
   }
 
@@ -470,10 +573,12 @@ export function makeRadar(deps) {
     /** @param {{ visibility: 'nobody' | 'matches_only' | 'all_students' }} input */
     async (input, ctx) => {
       const user = await gate(ctx);
-      await uow.run(({ stores }) =>
-        stores.settings.setVisibility(user.id, input.visibility, clock.now()),
-      );
-      // "Nobody" is "off": the person disappears at once.
+      await uow.run(async ({ stores }) => {
+        await stores.settings.setVisibility(user.id, input.visibility, clock.now());
+        // "Nobody" is "off": Radar is switched off too (ADR 0132).
+        if (input.visibility === 'nobody') await stores.settings.disable(user.id, clock.now());
+      });
+      // ...and the person disappears at once.
       if (input.visibility === 'nobody') await live.end(user.id);
       return settingsView(user.id);
     },
@@ -562,17 +667,20 @@ export function makeRadar(deps) {
       await stores.zones.erase(userId);
     },
     /**
-     * `feature.restricted.v1`: a Radar restriction ends the session at once.
-     * @param {{ userId: string, feature: string }} payload
+     * `feature.restricted.v1`: a Radar restriction turns Radar off at once.
+     * @param {{ userId: string, feature: string }} payload @param {any} context
      */
-    async onFeatureRestricted({ userId, feature }) {
-      if (feature === 'radar') await live.end(userId);
+    async onFeatureRestricted({ userId, feature }, context) {
+      if (feature !== 'radar') return;
+      await scopeOf(context).settings.disable(userId, clock.now());
+      await live.end(userId);
     },
     /**
-     * `user.banned.v1` and `user.erasure_deferred.v1`: the session ends.
-     * @param {{ userId: string }} payload
+     * `user.banned.v1` and `user.erasure_deferred.v1`: Radar is turned off.
+     * @param {{ userId: string }} payload @param {any} context
      */
-    async onUserGoneQuiet({ userId }) {
+    async onUserGoneQuiet({ userId }, context) {
+      await scopeOf(context).settings.disable(userId, clock.now());
       await live.end(userId);
     },
     /**
@@ -616,6 +724,9 @@ export function makeRadar(deps) {
   }
 
   return {
+    getPresence,
+    enablePresence,
+    disablePresence,
     getSession,
     startSession,
     stopSession,

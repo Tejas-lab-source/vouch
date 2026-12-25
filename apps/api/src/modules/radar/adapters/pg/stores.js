@@ -10,11 +10,29 @@ export function createRadarStores(tx) {
     settings: {
       /** @param {string} userId */
       find: async (userId) =>
-        /** @type {{ visibility: string | null } | null} */ (
+        /** @type {{ visibility: string | null, enabledAt: Date | null } | null} */ (
           /** @type {any} */ (
-            (await tx`SELECT visibility FROM radar.settings WHERE user_id = ${userId}`)[0]
+            (
+              await tx`SELECT visibility, enabled_at FROM radar.settings WHERE user_id = ${userId}`
+            )[0]
           ) ?? null
         ),
+      /**
+       * Phase 29 (ADR 0132): Radar ON. Needs the row (a visibility was chosen first).
+       * @param {string} userId @param {Date} at
+       */
+      enable: async (userId, at) => {
+        await tx`UPDATE radar.settings SET enabled_at = ${at}, updated_at = ${at} WHERE user_id = ${userId}`;
+      },
+      /**
+       * Radar OFF. Returns whether it was on. Safe to repeat.
+       * @param {string} userId @param {Date} at
+       */
+      disable: async (userId, at) =>
+        (
+          await tx`UPDATE radar.settings SET enabled_at = NULL, updated_at = ${at}
+            WHERE user_id = ${userId} AND enabled_at IS NOT NULL`
+        ).count > 0,
       /**
        * The visibility choice of many people (people without a row are absent).
        * @param {readonly string[]} userIds

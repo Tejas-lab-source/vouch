@@ -336,6 +336,9 @@ production and staging values, owner and removal criteria are in [flags.md](flag
 | `RADAR_SESSION_MINUTES`        | radar                | —                           | —                     | —                | yes          |
 | `RADAR_SESSION_MAX_MINUTES`    | pkg:contracts, radar | —                           | —                     | —                | yes          |
 | `RADAR_PING_MIN_SECONDS`       | radar                | —                           | —                     | —                | yes          |
+| `RADAR_PRESENCE_TTL_SECONDS`   | radar                | —                           | —                     | —                | yes          |
+| `RADAR_ACTIVE_NOW_SECONDS`     | radar                | —                           | —                     | —                | yes          |
+| `RADAR_ON_MAX_HOURS`           | radar                | —                           | —                     | —                | yes          |
 | `RADAR_MAX_ACCURACY_M`         | radar                | —                           | —                     | —                | yes          |
 | `RADAR_CROWD_MIN`              | radar                | —                           | —                     | —                | yes          |
 | `RADAR_ZONES_MAX`              | radar                | —                           | —                     | —                | yes          |

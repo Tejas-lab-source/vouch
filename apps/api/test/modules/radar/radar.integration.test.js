@@ -186,16 +186,15 @@ describe('radar session, position, zones and events (Phase 18, Stage 2)', () => 
     expect((await b.call('DELETE', '/v1/radar/session', { token: user.token })).status).toBe(200);
   }, 120_000);
 
-  it('the session length defaults to 60 minutes and never exceeds the maximum', async () => {
+  it('Phase 29: the Phase 18 session route is Radar ON; endsAt is when it switches itself off (12 h)', async () => {
     const user = await radarUser();
+    // The requested length is ignored (ADR 0132): Radar stays on until off or the ceiling.
     const long = await start(user, { minutes: 240 });
-    const minutes = (Date.parse(long.body.endsAt) - Date.now()) / 60_000;
-    expect(minutes).toBeGreaterThan(118);
-    expect(minutes).toBeLessThanOrEqual(120);
-    await b.call('DELETE', '/v1/radar/session', { token: user.token });
-    const normal = await start(user);
-    expect((Date.parse(normal.body.endsAt) - Date.now()) / 60_000).toBeLessThanOrEqual(60);
-    await b.call('DELETE', '/v1/radar/session', { token: user.token });
+    const hours = (Date.parse(long.body.endsAt) - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(11.9);
+    expect(hours).toBeLessThanOrEqual(12);
+    const off = await b.call('DELETE', '/v1/radar/session', { token: user.token });
+    expect(off.body).toMatchObject({ state: 'off', endsAt: null });
   }, 120_000);
 
   it('private zones: invisible in the marked cell and its 8 neighbours, visible two cells away; hashes only', async () => {
@@ -341,6 +340,10 @@ describe('radar session, position, zones and events (Phase 18, Stage 2)', () => 
       expect(restricted.status).toBe(201);
       await eventually(async () => ((await around(HOME)).includes(user.id) ? null : true), WAIT_MS);
       expect(await sessionKey(user.id)).toBe(0);
+      // Phase 29: the durable Radar ON is cleared too, so the phone's next position is refused.
+      const [row] = await b.infra
+        .admin`SELECT enabled_at FROM radar.settings WHERE user_id = ${user.id}`;
+      expect(row.enabled_at).toBeNull();
       // Every radar route a restricted user can use answers the same generic way.
       for (const response of [await start(user), await ping(user, north(0))]) {
         expect(response.status).toBe(403);

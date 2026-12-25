@@ -1329,6 +1329,24 @@ export const deleteProfileSection = (client, input) =>
   client.call(ENDPOINTS.deleteProfileSection, /** @type {CallInput} */ (input));
 
 /**
+ * DELETE /v1/radar/presence — Phase 29: turn Radar off. You leave the map before this answers. Idempotent.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').disableRadarPresence.response.schema>>}
+ */
+export const disableRadarPresence = (client, input = {}) =>
+  client.call(ENDPOINTS.disableRadarPresence, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/radar/presence — Phase 29: turn Radar on (or renew it). Others can find you once a position arrives.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').enableRadarPresence.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').enableRadarPresence.response.schema>>}
+ */
+export const enableRadarPresence = (client, input) =>
+  client.call(ENDPOINTS.enableRadarPresence, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/conversations/{id}/game/end — End the game at any time. No score, no penalty.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').endGame.params>, signal?: AbortSignal }} input
@@ -1669,6 +1687,15 @@ export const getProfilePrivacy = (client, input = {}) =>
  */
 export const getRadarNearby = (client, input = {}) =>
   client.call(ENDPOINTS.getRadarNearby, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/radar/presence — Phase 29: whether Radar is on for you and whether you are on the map now.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRadarPresence.response.schema>>}
+ */
+export const getRadarPresence = (client, input = {}) =>
+  client.call(ENDPOINTS.getRadarPresence, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/radar/session — Phase 18: whether your Radar session is on, and when it ends.
@@ -2418,7 +2445,7 @@ export const securityNotMe = (client, input) =>
   client.call(ENDPOINTS.securityNotMe, /** @type {CallInput} */ (input));
 
 /**
- * PUT /v1/radar/position — Phase 18: send your current position while Radar is on (at most one per 5 minutes).
+ * PUT /v1/radar/position — Send your current position while Radar is on (the phone sends about one a minute).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').sendRadarPosition.body>, signal?: AbortSignal }} input
  * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').sendRadarPosition.response.schema>>}
@@ -3754,6 +3781,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  disableRadarPresence: {
+    id: 'disableRadarPresence',
+    method: 'DELETE',
+    path: '/v1/radar/presence',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  enableRadarPresence: {
+    id: 'enableRadarPresence',
+    method: 'PUT',
+    path: '/v1/radar/presence',
+    auth: 'user',
+    idempotency: 'none',
+  },
   endGame: {
     id: 'endGame',
     method: 'POST',
@@ -4005,6 +4046,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getRadarNearby',
     method: 'GET',
     path: '/v1/radar/nearby',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getRadarPresence: {
+    id: 'getRadarPresence',
+    method: 'GET',
+    path: '/v1/radar/presence',
     auth: 'user',
     idempotency: 'none',
   },

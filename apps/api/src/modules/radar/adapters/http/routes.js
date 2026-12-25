@@ -1,6 +1,9 @@
 // @ts-check
 import {
   createPrivateZone,
+  disableRadarPresence,
+  enableRadarPresence,
+  getRadarPresence,
   deletePrivateZone,
   getRadarNearby,
   getRadarSession,
@@ -33,6 +36,21 @@ function contextOf(request) {
 export function radarRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
+    app.route(
+      contractRoute(getRadarPresence, async (request) =>
+        handlers.getPresence({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(enableRadarPresence, async (request) =>
+        handlers.enablePresence({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(disableRadarPresence, async (request) =>
+        handlers.disablePresence({}, contextOf(request)),
+      ),
+    );
     app.route(
       contractRoute(getRadarSession, async (request) =>
         handlers.getSession({}, contextOf(request)),

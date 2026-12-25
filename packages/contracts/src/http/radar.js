@@ -1,6 +1,6 @@
 // @ts-check
 import { z } from 'zod';
-import { RadarBand, RadarState, RadarVisibility } from '../common/radar.js';
+import { RadarBand, RadarLive, RadarState, RadarVisibility } from '../common/radar.js';
 import { ProfileCard } from '../common/entities.js';
 import { MatchId, PublicUserId, RadarZoneId, Timestamp } from '../common/ids.js';
 import { defineEndpoint } from './endpoint.js';
@@ -24,6 +24,63 @@ export const RadarSession = z.strictObject({
   ),
   endsAt: Timestamp.nullable().describe('When the session ends by itself; null when off.'),
   visibility: RadarVisibility.nullable().describe('Your own choice; null until chosen.'),
+});
+
+/**
+ * Phase 29 (ADR 0132): your Radar ON choice and whether you are on the map right now. Radar
+ * stays on (also when the app is closed) until you turn it off or `enabledUntil` passes.
+ */
+export const RadarPresence = z.strictObject({
+  on: z.boolean().describe('Whether Radar is switched on for you.'),
+  live: RadarLive.nullable().describe(
+    'Null when off. `waiting` until a position arrives (or after the phone went quiet).',
+  ),
+  enabledUntil: Timestamp.nullable().describe('When Radar switches itself off; null when off.'),
+  visibility: RadarVisibility.nullable().describe('Your own choice; null until chosen.'),
+});
+
+export const getRadarPresence = defineEndpoint({
+  id: 'getRadarPresence',
+  module: 'radar',
+  method: 'GET',
+  path: '/v1/radar/presence',
+  auth: 'user',
+  summary: 'Phase 29: whether Radar is on for you and whether you are on the map now.',
+  response: { status: 200, schema: RadarPresence },
+  errors: ['FEATURE_DISABLED'],
+});
+
+export const enableRadarPresence = defineEndpoint({
+  id: 'enableRadarPresence',
+  module: 'radar',
+  method: 'PUT',
+  path: '/v1/radar/presence',
+  auth: 'user',
+  summary: 'Phase 29: turn Radar on (or renew it). Others can find you once a position arrives.',
+  description:
+    'Needs the Radar consent, an explicit visibility choice (`matches_only` or `all_students`) ' +
+    'and a Radar that is not restricted for you. Radar then stays on, including while the app is ' +
+    'closed, until you turn it off or `RADAR_ON_MAX_HOURS` passes. Calling it again renews it.',
+  body: z.strictObject({}),
+  response: { status: 200, schema: RadarPresence },
+  errors: [
+    'FEATURE_DISABLED',
+    'CONSENT_REQUIRED',
+    'FEATURE_RESTRICTED',
+    'RADAR_VISIBILITY_REQUIRED',
+    'FORBIDDEN',
+  ],
+});
+
+export const disableRadarPresence = defineEndpoint({
+  id: 'disableRadarPresence',
+  module: 'radar',
+  method: 'DELETE',
+  path: '/v1/radar/presence',
+  auth: 'user',
+  summary: 'Phase 29: turn Radar off. You leave the map before this answers. Idempotent.',
+  response: { status: 200, schema: RadarPresence },
+  errors: ['FEATURE_DISABLED'],
 });
 
 export const getRadarSession = defineEndpoint({
@@ -78,11 +135,12 @@ export const sendRadarPosition = defineEndpoint({
   method: 'PUT',
   path: '/v1/radar/position',
   auth: 'user',
-  summary: 'Phase 18: send your current position while Radar is on (at most one per 5 minutes).',
+  summary: 'Send your current position while Radar is on (the phone sends about one a minute).',
   description:
     'The server keeps only the grid cell and drops the coordinates at once. A position sent too ' +
     'soon after the last one is ignored and the current state is returned (not an error). ' +
-    '`hidden` is the only thing a client learns when it is not being shown.',
+    '`hidden` is the only thing a client learns when it is not being shown. ' +
+    '`RADAR_NOT_ACTIVE` means Radar is off for you (turned off, expired, restricted): stop sending.',
   body: Position,
   response: { status: 200, schema: RadarSession },
   errors: ['FEATURE_DISABLED', 'RADAR_NOT_ACTIVE', 'RADAR_ACCURACY_TOO_LOW', 'FEATURE_RESTRICTED'],
@@ -99,6 +157,7 @@ export const RadarSettings = z.strictObject({
   zonesNeedRefresh: z.boolean().describe('True when old private zones stopped matching.'),
   sessionMinutesDefault: z.int().min(5),
   sessionMinutesMax: z.int().min(5),
+  onMaxHours: z.int().min(1).describe('Phase 29: Radar switches itself off after this many hours.'),
 });
 
 export const getRadarSettings = defineEndpoint({
@@ -228,6 +287,9 @@ export const waveAtRadarCard = defineEndpoint({
 });
 
 export const radarEndpoints = [
+  getRadarPresence,
+  enableRadarPresence,
+  disableRadarPresence,
   waveAtRadarCard,
   getRadarNearby,
   getRadarSession,

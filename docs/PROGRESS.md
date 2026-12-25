@@ -72,6 +72,11 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
 
 - 29.0 Housekeeping: `expo-task-manager` pinned to 58.0.16 and `pnpm-lock.yaml` updated (main
   had failed every frozen install since `4e6be6c`); roadmap entry; ADRs 0132–0137; checklist.
+- 29A Presence backend: `radar.settings.enabled_at`; `GET|PUT|DELETE /v1/radar/presence`;
+  positions need Radar ON (else `RADAR_NOT_ACTIVE`) and keep presence for the TTL (15 min);
+  12-hour ceiling; off clears Postgres then Redis before answering; session routes mapped onto
+  presence; restriction/ban/`nobody` clear it. Radar tests 81/81 and contracts 2017/2017 pass;
+  lint, typecheck, format, contracts check/diff and boundaries clean.
 
 ## Phase 28 run (owner, 2026-12-19)
 

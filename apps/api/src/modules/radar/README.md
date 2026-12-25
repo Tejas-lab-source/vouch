@@ -23,3 +23,11 @@
 - **Tests:** `test/modules/radar/*` (unit, integration, `invariants.integration.test.js` for Stages 1 to 4 together), `apps/web/e2e/radar.spec.js` (full flow with mocked geolocation), `apps/mobile/test/radar.test.js`, `packages/features-core/test/radar.test.js`.
 - **Load:** `load/run-radar.sh` and `load/k6/radar-20k.js`; results in `docs/phases/phase-18-radar-completion-report.md`.
 - **Runbook:** `docs/runbooks/radar.md` (kill switch, stalking reports, restrictions, Redis alert, sweeper, secret rotation).
+
+## Phase 29 (Radar 2.0), Stage A: persistent presence (ADR 0132)
+
+- **Radar ON is durable:** `radar.settings.enabled_at` (migration `20261225100000_radar_presence.sql`). `PUT /v1/radar/presence` turns it on or renews it, `DELETE` turns it off, `GET` reads `{on, live: waiting | visible | hidden | null, enabledUntil, visibility}`. It needs the consent, an explicit visibility other than `nobody`, no Radar restriction and a campus. Radar switches itself off `RADAR_ON_MAX_HOURS` (12) after it was turned on.
+- **Presence follows positions:** each accepted `PUT /v1/radar/position` sets the live expiry to now + `RADAR_PRESENCE_TTL_SECONDS` (900), never past the 12-hour ceiling; the sweeper removes people whose phone went quiet. Closing the app does not remove anyone; the next position after a gap recreates the live record with a new session id. "Active now" means a position within `RADAR_ACTIVE_NOW_SECONDS` (180). The minimum interval between positions is `RADAR_PING_MIN_SECONDS` (45).
+- **Off is immediate:** `enabled_at` is cleared first, then the GEO member, expiry entry, session record and cached result go before the answer. Any position while off, past the ceiling or with visibility `nobody` answers `409 RADAR_NOT_ACTIVE`, which tells the phone to stop its background task. Choosing `nobody`, a Radar restriction, a ban and deferred erasure also clear `enabled_at`.
+- **Old clients:** `POST|GET|DELETE /v1/radar/session` now mean Radar on, status and off; the requested minutes are ignored and `endsAt` is the 12-hour ceiling. The shadow freeze is still never revealed (`live` stays `visible`).
+- **Tests:** `test/modules/radar/presence.integration.test.js`.

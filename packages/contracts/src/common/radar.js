@@ -31,5 +31,14 @@ export const RestrictableFeature = z.enum(['radar', 'gossip', 'search', 'events_
  */
 export const RadarState = z.enum(['off', 'visible', 'hidden']);
 
+/**
+ * Phase 29 (ADR 0132): Radar ON is the person's durable choice; their live presence on the map is
+ * separate and expires when the phone stops sending positions.
+ * - `waiting`: on, no position accepted yet (or the phone went quiet: presence expired)
+ * - `visible`: on and shown to others
+ * - `hidden`: on but not shown (one generic word, as for `RadarState`)
+ */
+export const RadarLive = z.enum(['waiting', 'visible', 'hidden']);
+
 /** Maximum session length a client may ask for, in minutes (the server clamps to its own limit). */
 export const RADAR_SESSION_MAX_MINUTES_CAP = 240;

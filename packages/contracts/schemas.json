@@ -32985,6 +32985,294 @@
         "additionalProperties": false
       }
     },
+    "getRadarPresence": {
+      "module": "radar",
+      "method": "GET",
+      "path": "/v1/radar/presence",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "Whether Radar is switched on for you."
+          },
+          "live": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "visible",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when off. `waiting` until a position arrives (or after the phone went quiet)."
+          },
+          "enabledUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Radar switches itself off; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "on",
+          "live",
+          "enabledUntil",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "enableRadarPresence": {
+      "module": "radar",
+      "method": "PUT",
+      "path": "/v1/radar/presence",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "CONSENT_REQUIRED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "RADAR_VISIBILITY_REQUIRED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "Whether Radar is switched on for you."
+          },
+          "live": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "visible",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when off. `waiting` until a position arrives (or after the phone went quiet)."
+          },
+          "enabledUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Radar switches itself off; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "on",
+          "live",
+          "enabledUntil",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "disableRadarPresence": {
+      "module": "radar",
+      "method": "DELETE",
+      "path": "/v1/radar/presence",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "description": "Whether Radar is switched on for you."
+          },
+          "live": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "waiting",
+                  "visible",
+                  "hidden"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when off. `waiting` until a position arrives (or after the phone went quiet)."
+          },
+          "enabledUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Radar switches itself off; null when off."
+          },
+          "visibility": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "nobody",
+                  "matches_only",
+                  "all_students"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your own choice; null until chosen."
+          }
+        },
+        "required": [
+          "on",
+          "live",
+          "enabledUntil",
+          "visibility"
+        ],
+        "additionalProperties": false
+      }
+    },
     "waveAtRadarCard": {
       "module": "radar",
       "method": "POST",
@@ -33918,6 +34206,12 @@
             "type": "integer",
             "minimum": 5,
             "maximum": 9007199254740991
+          },
+          "onMaxHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Phase 29: Radar switches itself off after this many hours."
           }
         },
         "required": [
@@ -33928,7 +34222,8 @@
           "privateZonesMax",
           "zonesNeedRefresh",
           "sessionMinutesDefault",
-          "sessionMinutesMax"
+          "sessionMinutesMax",
+          "onMaxHours"
         ],
         "additionalProperties": false
       }
@@ -34031,6 +34326,12 @@
             "type": "integer",
             "minimum": 5,
             "maximum": 9007199254740991
+          },
+          "onMaxHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Phase 29: Radar switches itself off after this many hours."
           }
         },
         "required": [
@@ -34041,7 +34342,8 @@
           "privateZonesMax",
           "zonesNeedRefresh",
           "sessionMinutesDefault",
-          "sessionMinutesMax"
+          "sessionMinutesMax",
+          "onMaxHours"
         ],
         "additionalProperties": false
       }

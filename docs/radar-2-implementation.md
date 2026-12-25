@@ -15,16 +15,17 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 
 ## 29A Persistent presence (backend)
 
-- [ ] `radar.settings.enabled_at` (expand-only migration, reversible)
-- [ ] Env: `RADAR_PRESENCE_TTL_SECONDS` 900, `RADAR_ACTIVE_NOW_SECONDS` 180,
-      `RADAR_ON_MAX_HOURS` 12, `RADAR_PING_MIN_SECONDS` 45, search cell caps
-- [ ] `PUT|DELETE|GET /v1/radar/presence`; `POST /v1/radar/position` needs Radar ON
-- [ ] Expiry = last position + TTL; ceiling at 12 hours; OFF purges Redis in one MULTI
-- [ ] Session endpoints mapped onto presence for older clients
-- [ ] Consumers (consent withdrawn, restriction, ban, deletion) also clear `enabled_at`
-- [ ] Tests: on creates presence, off removes it at once, position refreshes TTL, expired
+- [x] `radar.settings.enabled_at` (expand-only migration, reversible)
+- [x] Env: `RADAR_PRESENCE_TTL_SECONDS` 900, `RADAR_ACTIVE_NOW_SECONDS` 180,
+      `RADAR_ON_MAX_HOURS` 12, `RADAR_PING_MIN_SECONDS` 45 (search cell caps move to 29C)
+- [x] `PUT|DELETE|GET /v1/radar/presence`; `PUT /v1/radar/position` needs Radar ON
+- [x] Expiry = last position + TTL; ceiling at 12 hours; OFF purges Redis in one MULTI
+- [x] Session endpoints mapped onto presence for older clients
+- [x] Consumers (restriction, ban, erasure deferred) and visibility `nobody` also clear
+      `enabled_at`; consent withdrawal and deletion already delete the row
+- [x] Tests: on creates presence, off removes it at once, position refreshes TTL, expired
       presence not discoverable, closing the app does not delete presence, ceiling, refused
-      position after off
+      position after off (`presence.integration.test.js`, 8 tests)
 
 ## 29B Mobile background location
 
