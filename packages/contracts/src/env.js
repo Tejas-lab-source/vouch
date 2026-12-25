@@ -663,8 +663,36 @@ export const EnvSchema = z
     RADAR_NEARBY_PER_MINUTE: z.coerce.number().int().min(1).max(600).default(12),
     RADAR_WAVES_PER_HOUR: z.coerce.number().int().min(1).max(500).default(20),
     RADAR_WAVES_PER_DAY: z.coerce.number().int().min(1).max(2000).default(30),
-    RADAR_MAX_CELLS_PER_HOUR: z.coerce.number().int().min(1).max(60).default(4),
-    RADAR_MAX_CELLS_PER_DAY: z.coerce.number().int().min(1).max(240).default(12),
+    RADAR_MAX_CELLS_PER_HOUR: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(60)
+      .default(4)
+      .describe(
+        'Phase 29 (ADR 0134): distinct places a person may SEARCH from per hour (was: send positions from).',
+      ),
+    RADAR_MAX_CELLS_PER_DAY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(240)
+      .default(12)
+      .describe('Phase 29 (ADR 0134): distinct places a person may search from per 24 hours.'),
+    RADAR_MAP_MIN_PEOPLE: z.coerce
+      .number()
+      .int()
+      .min(3)
+      .max(50)
+      .default(5)
+      .describe('Phase 29 (ADR 0135): fewer people than this in an area shows no activity level.'),
+    RADAR_MAP_REFRESH_SECONDS: z.coerce
+      .number()
+      .int()
+      .min(60)
+      .max(3600)
+      .default(300)
+      .describe('Phase 29 (ADR 0135): how long a campus map stays the same for everyone.'),
     RADAR_OFFSET_M: z.coerce
       .number()
       .int()

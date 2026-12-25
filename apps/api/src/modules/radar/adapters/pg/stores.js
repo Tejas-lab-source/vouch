@@ -58,6 +58,43 @@ export function createRadarStores(tx) {
         await tx`DELETE FROM radar.settings WHERE user_id = ${userId}`;
       },
     },
+    // Phase 29 (ADR 0135): staff-named campus areas (public places, no personal data).
+    areas: {
+      /** @param {string | null} clusterId */
+      list: async (clusterId) =>
+        /** @type {any[]} */ (
+          clusterId
+            ? await tx`SELECT id, cluster_id, name, cells, created_at, updated_at
+                FROM radar.campus_areas WHERE cluster_id = ${clusterId} ORDER BY name, id`
+            : await tx`SELECT id, cluster_id, name, cells, created_at, updated_at
+                FROM radar.campus_areas ORDER BY cluster_id, name, id`
+        ),
+      /** @param {string} id */
+      find: async (id) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT id, cluster_id, name, cells, created_at, updated_at
+              FROM radar.campus_areas WHERE id = ${id}`
+          )[0]
+        ) ?? null,
+      /**
+       * Creates or replaces an area. A different cluster for an existing id is refused by the
+       * caller (an area never moves between campuses).
+       * @param {{ id: string, clusterId: string, name: string, cells: string[], at: Date }} area
+       */
+      upsert: async ({ id, clusterId, name, cells, at }) =>
+        /** @type {any} */ (
+          (
+            await tx`INSERT INTO radar.campus_areas (id, cluster_id, name, cells, created_at, updated_at)
+              VALUES (${id}, ${clusterId}, ${name}, ${cells}, ${at}, ${at})
+              ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, cells = EXCLUDED.cells,
+                updated_at = EXCLUDED.updated_at
+              RETURNING id, cluster_id, name, cells, created_at, updated_at`
+          )[0]
+        ),
+      /** @param {string} id */
+      remove: async (id) => (await tx`DELETE FROM radar.campus_areas WHERE id = ${id}`).count > 0,
+    },
     zones: {
       /** @param {string} userId */
       list: async (userId) =>

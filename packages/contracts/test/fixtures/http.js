@@ -120,6 +120,24 @@ const radarSettings = {
   onMaxHours: 12,
 };
 
+const radarArea = {
+  id: s.ID,
+  clusterId: s.UUID4,
+  name: 'Central library',
+  cells: ['tdr1y3', 'tdr1y4b'],
+  createdAt: s.TS,
+  updatedAt: s.TS,
+};
+
+const radarCard = {
+  card: s.card,
+  band: 'nearby',
+  angle: 123,
+  activity: 'now',
+  relation: 'none',
+  matchId: null,
+};
+
 const radarPresence = {
   on: true,
   live: 'visible',
@@ -1434,6 +1452,64 @@ export const httpFixtures = {
     valid: [{ ok: true }],
     invalid: [{ ok: false }, { matched: true }],
   },
+  'searchRadar.body': { valid: [{}], invalid: [{ lat: 12.97 }] },
+  'searchRadar.response': {
+    valid: [
+      { state: 'waiting', cards: [] },
+      { state: 'hidden', cards: [] },
+      { state: 'visible', cards: [radarCard] },
+    ],
+    invalid: [
+      { state: 'off', cards: [] },
+      { state: 'visible', cards: [{ ...radarCard, area: 'Library' }] },
+      { state: 'visible', cards: [], total: 4 },
+    ],
+  },
+  'getRadarMap.response': {
+    valid: [
+      { areas: [], refreshedAt: s.TS },
+      {
+        areas: [
+          { id: s.ID, name: 'Central library', cells: ['tdr1y3'], activity: 'busy' },
+          { id: s.ID, name: 'Canteen', cells: ['tdr1y4b'], activity: 'very_busy' },
+          { id: s.ID, name: 'Hostel road', cells: ['tdr1y4c'], activity: null },
+        ],
+        refreshedAt: s.TS,
+      },
+    ],
+    invalid: [
+      {
+        areas: [{ id: s.ID, name: 'Lib', cells: ['tdr1y3'], activity: 'busy', count: 7 }],
+        refreshedAt: s.TS,
+      },
+      { areas: [{ id: s.ID, name: 'Lib', cells: ['tdr1'], activity: null }], refreshedAt: s.TS },
+      {
+        areas: [{ id: s.ID, name: 'Lib', cells: ['tdr1y3'], activity: 'quiet' }],
+        refreshedAt: s.TS,
+      },
+    ],
+  },
+  'adminListRadarAreas.query': {
+    valid: [{}, { clusterId: s.UUID4 }],
+    invalid: [{ clusterId: 'x' }],
+  },
+  'adminListRadarAreas.response': {
+    valid: [{ items: [] }, { items: [radarArea] }],
+    invalid: [{ items: [{ ...radarArea, cells: [] }] }],
+  },
+  'adminPutRadarArea.params': { valid: [{ id: s.ID }], invalid: [{ id: 'library' }] },
+  'adminPutRadarArea.body': {
+    valid: [{ clusterId: s.UUID4, name: 'Central library', cells: ['tdr1y3', 'tdr1y4b'] }],
+    invalid: [
+      { clusterId: s.UUID4, name: 'Central library', cells: [] },
+      { clusterId: s.UUID4, name: 'Central library', cells: ['TDR1Y3!'] },
+      { clusterId: s.UUID4, name: '', cells: ['tdr1y3'] },
+      { clusterId: s.UUID4, name: 'Lib', cells: ['tdr1y3'], lat: 12.9 },
+    ],
+  },
+  'adminPutRadarArea.response': { valid: [radarArea], invalid: [{ ...radarArea, name: '' }] },
+  'adminDeleteRadarArea.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminDeleteRadarArea.response': { valid: [{ removed: true }], invalid: [{}] },
   'getRadarNearby.response': {
     valid: [
       { state: 'off', cards: [] },

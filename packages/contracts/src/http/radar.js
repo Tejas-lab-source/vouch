@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { RadarBand, RadarLive, RadarState, RadarVisibility } from '../common/radar.js';
 import { ProfileCard } from '../common/entities.js';
-import { MatchId, PublicUserId, RadarZoneId, Timestamp } from '../common/ids.js';
+import { MatchId, PublicUserId, RadarAreaId, RadarZoneId, Timestamp } from '../common/ids.js';
 import { defineEndpoint } from './endpoint.js';
 
 /**
@@ -240,7 +240,9 @@ export const RadarCard = z.strictObject({
   card: ProfileCard,
   band: RadarBand,
   angle: z.int().min(0).max(359),
-  activity: z.enum(['now', 'recently']).describe('`now` = active in the last 10 minutes.'),
+  activity: z
+    .enum(['now', 'recently'])
+    .describe('`now` = a position in the last few minutes (Phase 29: 3 minutes).'),
   relation: z.enum(['none', 'matched']),
   matchId: MatchId.nullable().describe('Set for a matched person ("Matched · Open chat").'),
 });
@@ -266,6 +268,77 @@ export const getRadarNearby = defineEndpoint({
   errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED'],
 });
 
+// --- Phase 29: Start Searching and the campus map (ADRs 0134, 0135) ------------------------
+
+export const RadarSearch = z.strictObject({
+  state: RadarLive.describe(
+    '`waiting`: Radar is on but no position has arrived yet; `hidden`: you are in a private ' +
+      'place and see nobody either; `visible`: the list below.',
+  ),
+  cards: z.array(RadarCard).max(200),
+});
+
+export const searchRadar = defineEndpoint({
+  id: 'searchRadar',
+  module: 'radar',
+  method: 'POST',
+  path: '/v1/radar/search',
+  auth: 'user',
+  summary: 'Phase 29: Start Searching — the people around you now.',
+  description:
+    'An explicit action, separate from being visible: it needs Radar on and searches from your ' +
+    'last accepted position (you cannot search while invisible). Eligibility, the crowd rule ' +
+    'and the bands are the same as before; no totals and no places are returned. Searching ' +
+    'from more distinct places than the hourly or daily limit returns the result from the last ' +
+    'place allowed (no error). The answer is never stored for replay.',
+  body: z.strictObject({}),
+  response: { status: 200, schema: RadarSearch },
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED', 'RADAR_NOT_ACTIVE'],
+});
+
+/** A campus area's geohash cells (6 or 7 characters): a public place named by staff. */
+export const RadarAreaCell = z.string().regex(/^[0-9b-hjkmnp-z]{6,7}$/);
+
+export const RadarMapArea = z.strictObject({
+  id: RadarAreaId,
+  name: z.string().min(1).max(80),
+  cells: z.array(RadarAreaCell).min(1).max(200),
+  activity: z
+    .enum(['busy', 'very_busy'])
+    .nullable()
+    .describe('`busy` 5–14 people, `very_busy` 15+; null when quieter. Never a count.'),
+});
+
+export const RadarMap = z.strictObject({
+  areas: z.array(RadarMapArea).max(200),
+  refreshedAt: Timestamp.describe('When the levels were computed (they change every 5 minutes).'),
+});
+
+export const getRadarMap = defineEndpoint({
+  id: 'getRadarMap',
+  module: 'radar',
+  method: 'GET',
+  path: '/v1/radar/map',
+  auth: 'user',
+  summary: 'Phase 29: how busy the named areas of your campus are.',
+  description:
+    'The same answer for everyone on the campus for 5 minutes: each staff-named area with an ' +
+    'activity level, or null when fewer than 5 people are there. No people, no counts, no ' +
+    'positions.',
+  response: { status: 200, schema: RadarMap },
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'CONSENT_REQUIRED', 'FORBIDDEN'],
+});
+
+/** A campus area as staff manage it. */
+export const RadarArea = z.strictObject({
+  id: RadarAreaId,
+  clusterId: z.uuid(),
+  name: z.string().min(1).max(80),
+  cells: z.array(RadarAreaCell).min(1).max(200),
+  createdAt: Timestamp,
+  updatedAt: Timestamp,
+});
+
 export const waveAtRadarCard = defineEndpoint({
   id: 'waveAtRadarCard',
   module: 'radar',
@@ -287,6 +360,8 @@ export const waveAtRadarCard = defineEndpoint({
 });
 
 export const radarEndpoints = [
+  searchRadar,
+  getRadarMap,
   getRadarPresence,
   enableRadarPresence,
   disableRadarPresence,

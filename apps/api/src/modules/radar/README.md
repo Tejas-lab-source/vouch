@@ -31,3 +31,11 @@
 - **Off is immediate:** `enabled_at` is cleared first, then the GEO member, expiry entry, session record and cached result go before the answer. Any position while off, past the ceiling or with visibility `nobody` answers `409 RADAR_NOT_ACTIVE`, which tells the phone to stop its background task. Choosing `nobody`, a Radar restriction, a ban and deferred erasure also clear `enabled_at`.
 - **Old clients:** `POST|GET|DELETE /v1/radar/session` now mean Radar on, status and off; the requested minutes are ignored and `endsAt` is the 12-hour ceiling. The shadow freeze is still never revealed (`live` stays `visible`).
 - **Tests:** `test/modules/radar/presence.integration.test.js`.
+
+## Phase 29, Stage C: Start Searching and the campus map (ADRs 0134, 0135)
+
+- **Search:** `POST /v1/radar/search` returns `{state: waiting | visible | hidden, cards}`. It needs Radar ON and a visibility that shows the person (`409 RADAR_NOT_ACTIVE` otherwise: no invisible browsing), shares the nearby rate limit and computation, and has the same read-time eligibility, crowd rule, bands and angles. `GET /v1/radar/nearby` stays for older clients.
+- **Search places, not positions, are capped:** walking no longer freezes anyone. The distinct places a person searches from are capped at `RADAR_MAX_CELLS_PER_HOUR` (4) and `RADAR_MAX_CELLS_PER_DAY` (12); over a cap, the search is made from the last allowed place (`radar:vantage:`), with eligibility still checked fresh. Keys `radar:sh:`, `radar:sd:`, `radar:vantage:` hold keyed cell tags and one cell, expire within 24 hours and are purged with the person.
+- **Campus map:** staff-named areas in `radar.campus_areas` (migration `20261225110000_radar_campus_areas.sql`: name, geohash-6/7 cells, campus). `GET /v1/radar/map` returns every area with `activity: busy | very_busy | null` (null below `RADAR_MAP_MIN_PEOPLE` 5; `very_busy` at 15), cached per campus for `RADAR_MAP_REFRESH_SECONDS` (300) in `radar:map:`. It needs the consent and no restriction, not Radar ON; restricted people are not counted; counts never leave the server.
+- **Staff:** `areasAdmin` on the radar api backs `GET /v1/admin/radar/areas` and `PUT|DELETE /v1/admin/radar/areas/{id}` (admin role), audited in the same transaction.
+- **Tests:** `test/modules/radar/search-map.integration.test.js`; the place-cap tests in `abuse.integration.test.js`.

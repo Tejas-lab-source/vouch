@@ -294,6 +294,15 @@ export const adminDeleteGossipNickname = (client, input) =>
   client.call(ENDPOINTS.adminDeleteGossipNickname, /** @type {CallInput} */ (input));
 
 /**
+ * DELETE /v1/admin/radar/areas/{id} — Phase 29: remove a named campus area. Idempotent. Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').deleteRadarArea.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').deleteRadarArea.response.schema>>}
+ */
+export const adminDeleteRadarArea = (client, input) =>
+  client.call(ENDPOINTS.adminDeleteRadarArea, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/gossip/corpus-export — Phase 19: text of posts a person decided on, labelled safe or unsafe, with no author, id or exact time (admin, audited).
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').exportAdminGossipCorpus.query>, signal?: AbortSignal }} [input]
@@ -744,6 +753,15 @@ export const adminListPosts = (client, input = {}) =>
   client.call(ENDPOINTS.adminListPosts, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/radar/areas — Phase 29: the named campus areas of the Radar map, by campus cluster.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listRadarAreas.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listRadarAreas.response.schema>>}
+ */
+export const adminListRadarAreas = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListRadarAreas, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/reports — Moderation queue, oldest first, filtered by status.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listReports.query>, signal?: AbortSignal }} [input]
@@ -841,6 +859,15 @@ export const adminPutEventLocality = (client, input) =>
  */
 export const adminPutFlag = (client, input) =>
   client.call(ENDPOINTS.adminPutFlag, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/admin/radar/areas/{id} — Phase 29: create or change a named campus area (public places only). Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putRadarArea.params>, body: import('zod').input<typeof import('@vouch/contracts').putRadarArea.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putRadarArea.response.schema>>}
+ */
+export const adminPutRadarArea = (client, input) =>
+  client.call(ENDPOINTS.adminPutRadarArea, /** @type {CallInput} */ (input));
 
 /**
  * DELETE /v1/admin/gossip/blocklist/{id} — Phase 19: remove a term (the version goes up; admin).
@@ -1680,6 +1707,15 @@ export const getProfilePrivacy = (client, input = {}) =>
   client.call(ENDPOINTS.getProfilePrivacy, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/radar/map — Phase 29: how busy the named areas of your campus are.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getRadarMap.response.schema>>}
+ */
+export const getRadarMap = (client, input = {}) =>
+  client.call(ENDPOINTS.getRadarMap, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/radar/nearby — Phase 18: the people around you, in all three bands at once.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2436,6 +2472,15 @@ export const searchPeople = (client, input = {}) =>
   client.call(ENDPOINTS.searchPeople, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/radar/search — Phase 29: Start Searching — the people around you now.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').searchRadar.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').searchRadar.response.schema>>}
+ */
+export const searchRadar = (client, input) =>
+  client.call(ENDPOINTS.searchRadar, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/auth/security/not-me — "This wasn’t me" from a login alert: signs out everywhere and asks for re-verification.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').securityNotMe.body>, signal?: AbortSignal }} input
@@ -2976,6 +3021,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminDeleteRadarArea: {
+    id: 'adminDeleteRadarArea',
+    method: 'DELETE',
+    path: '/v1/admin/radar/areas/{id}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminExportGossipCorpus: {
     id: 'adminExportGossipCorpus',
     method: 'GET',
@@ -3326,6 +3378,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListRadarAreas: {
+    id: 'adminListRadarAreas',
+    method: 'GET',
+    path: '/v1/admin/radar/areas',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListReports: {
     id: 'adminListReports',
     method: 'GET',
@@ -3400,6 +3459,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminPutFlag',
     method: 'PUT',
     path: '/v1/admin/flags/{key}',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminPutRadarArea: {
+    id: 'adminPutRadarArea',
+    method: 'PUT',
+    path: '/v1/admin/radar/areas/{id}',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -4042,6 +4108,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getRadarMap: {
+    id: 'getRadarMap',
+    method: 'GET',
+    path: '/v1/radar/map',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getRadarNearby: {
     id: 'getRadarNearby',
     method: 'GET',
@@ -4629,6 +4702,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/search/people',
     auth: 'user',
     idempotency: 'none',
+  },
+  searchRadar: {
+    id: 'searchRadar',
+    method: 'POST',
+    path: '/v1/radar/search',
+    auth: 'user',
+    idempotency: 'header',
   },
   securityNotMe: {
     id: 'securityNotMe',

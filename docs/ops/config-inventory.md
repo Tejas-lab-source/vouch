@@ -347,6 +347,8 @@ production and staging values, owner and removal criteria are in [flags.md](flag
 | `RADAR_WAVES_PER_DAY`          | radar                | —                           | —                     | —                | —            |
 | `RADAR_MAX_CELLS_PER_HOUR`     | radar                | —                           | —                     | —                | yes          |
 | `RADAR_MAX_CELLS_PER_DAY`      | radar                | —                           | —                     | —                | yes          |
+| `RADAR_MAP_MIN_PEOPLE`         | radar                | —                           | —                     | —                | yes          |
+| `RADAR_MAP_REFRESH_SECONDS`    | radar                | —                           | —                     | —                | yes          |
 | `RADAR_OFFSET_M`               | radar                | —                           | —                     | —                | yes          |
 | `RADAR_MAX_SPEED_MPS`          | radar                | —                           | —                     | —                | yes          |
 | `RADAR_ANOMALY_RESTRICT_COUNT` | radar                | —                           | —                     | —                | yes          |

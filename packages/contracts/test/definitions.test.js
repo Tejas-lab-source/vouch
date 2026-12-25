@@ -28,7 +28,8 @@ describe('endpoint definitions', () => {
     // Phase 26 contracts fix: +2 (getEventV2, updateEventV2 beside v1).
     // Phase 26 follow-up: +1 (createClubPageUpload).
     // Phase 29A: +3 (get, enable and disable Radar presence).
-    expect(ENDPOINTS.length).toBe(305);
+    // Phase 29C: +5 (search, campus map, and the three campus-area staff routes).
+    expect(ENDPOINTS.length).toBe(310);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);

@@ -4,6 +4,8 @@ import {
   disableRadarPresence,
   enableRadarPresence,
   getRadarPresence,
+  getRadarMap,
+  searchRadar,
   deletePrivateZone,
   getRadarNearby,
   getRadarSession,
@@ -36,6 +38,12 @@ function contextOf(request) {
 export function radarRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
+    app.route(
+      contractRoute(searchRadar, async (request) => handlers.search({}, contextOf(request))),
+    );
+    app.route(
+      contractRoute(getRadarMap, async (request) => handlers.getMap({}, contextOf(request))),
+    );
     app.route(
       contractRoute(getRadarPresence, async (request) =>
         handlers.getPresence({}, contextOf(request)),

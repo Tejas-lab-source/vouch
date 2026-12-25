@@ -58,6 +58,8 @@ export function buildRadarDeps(ctx) {
       wavesPerDay: config.RADAR_WAVES_PER_DAY ?? 30,
       maxCellsPerHour: config.RADAR_MAX_CELLS_PER_HOUR ?? 4,
       maxCellsPerDay: config.RADAR_MAX_CELLS_PER_DAY ?? 12,
+      mapMinPeople: config.RADAR_MAP_MIN_PEOPLE ?? 5,
+      mapRefreshSeconds: config.RADAR_MAP_REFRESH_SECONDS ?? 300,
       offsetM: config.RADAR_OFFSET_M ?? 150,
       maxSpeedMps: config.RADAR_MAX_SPEED_MPS ?? 30,
       anomalyRestrictCount: config.RADAR_ANOMALY_RESTRICT_COUNT ?? 3,

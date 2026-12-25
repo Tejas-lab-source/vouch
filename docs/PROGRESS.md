@@ -83,6 +83,11 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
   restriction, sign-out; sync on app start; location check now requires exactly these settings;
   open-screen ping 60 s. Mobile 62/62, features-core 136/136, api-client 13/13, i18n, web pass;
   Expo export (Android + iOS) builds. **Not yet verified on a device** (checkpoint).
+- 29C Start Searching and campus map: `POST /v1/radar/search` (Radar ON and visible); distinct
+  search places capped (4/h, 12/day, existing env vars) instead of positions, answering from the
+  last allowed place; walking never freezes; `radar.campus_areas`, `GET /v1/radar/map` (levels
+  only, ≥5, very busy at 15, 5-minute cache per campus); admin area routes (audited). Radar +
+  admin API tests 138/138, security/scenario/privacy/launch 98/98, contracts 2042/2042 pass.
 
 ## Phase 28 run (owner, 2026-12-19)
 

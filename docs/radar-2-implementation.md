@@ -44,9 +44,10 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 
 ## 29C Start Searching and campus map
 
-- [ ] `POST /v1/radar/search` (needs Radar ON + live presence), caps on searched cells
-- [ ] `radar.campus_areas` + admin panel; `GET /v1/radar/map` (levels, ≥5 people, 5-minute cache)
-- [ ] Tests: search requires ON, visibility, blocks, restrictions, private zones, crowd rule,
+- [x] `POST /v1/radar/search` (needs Radar ON + live presence), caps on searched cells
+- [x] `radar.campus_areas` + admin API (the admin panel UI is in 29F); `GET /v1/radar/map`
+      (levels, ≥5 people, 5-minute cache)
+- [x] Tests: search requires ON, visibility, blocks, restrictions, private zones, crowd rule,
       no coordinates in any response, map threshold and caching
 
 ## 29D Likes
