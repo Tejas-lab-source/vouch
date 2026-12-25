@@ -77,6 +77,12 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
   12-hour ceiling; off clears Postgres then Redis before answering; session routes mapped onto
   presence; restriction/ban/`nobody` clear it. Radar tests 81/81 and contracts 2017/2017 pass;
   lint, typecheck, format, contracts check/diff and boundaries clean.
+- 29B Mobile background location: module-scope task (`vouch.radar.location`, ~60 s / 50 m,
+  Balanced accuracy, no iOS auto-pause, Android "Radar is on" foreground service); explanation
+  then "always" permission; one services instance and single-flight refresh; stop on not active,
+  restriction, sign-out; sync on app start; location check now requires exactly these settings;
+  open-screen ping 60 s. Mobile 62/62, features-core 136/136, api-client 13/13, i18n, web pass;
+  Expo export (Android + iOS) builds. **Not yet verified on a device** (checkpoint).
 
 ## Phase 28 run (owner, 2026-12-19)
 

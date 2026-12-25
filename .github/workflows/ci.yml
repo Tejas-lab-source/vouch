@@ -184,8 +184,8 @@ jobs:
 
       - name: Bundle for Android and iOS (Metro, Hermes)
         run: pnpm --filter @vouch/mobile export:check
-      # Phase 18: Radar asks for foreground location only (no always/background permission).
-      - name: Mobile foreground-only location check
+      # Phase 29 (ADR 0133): Radar background location exactly as intended, with its texts.
+      - name: Mobile location permissions check
         run: pnpm --filter @vouch/mobile check:location
 
   mobile-native:

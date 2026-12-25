@@ -33,3 +33,11 @@ Phase 18 rule "foreground location only".
   review notes are owner tasks.
 - Android force-stop stops all updates until the app is opened again; iOS may still suspend
   updates. Presence then simply expires.
+
+## Implementation note (29B)
+
+expo-location 58 builds the Android foreground-service notification itself and offers no action
+buttons, so the notification has no "Turn off" button. Tapping it opens Vouch, where Radar's
+switch turns it off in one tap; the text says so ("Open Vouch to turn it off"). A real button
+would need a native module or a second notification library; that is outside the approved stack
+and is left for a later decision.

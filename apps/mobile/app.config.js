@@ -68,17 +68,20 @@ export default {
       ['expo-router', { root: './src/routes' }],
       'expo-secure-store',
       'expo-notifications',
-      // Phase 18 (Radar): FOREGROUND ("while using the app") location only. Background location
-      // is switched off here and `scripts/check-location-permissions.js` fails the build if any
-      // always/background location permission ever appears in this config or a native manifest.
+      // Phase 29 (Radar 2.0, ADR 0133, owner decisions D3 and D8): background location only so
+      // that Radar keeps the person visible with the app closed, for at most 12 hours, with the
+      // Android "Radar is on" notification. `scripts/check-location-permissions.js` fails the
+      // build unless these are exactly the settings and the texts say how to turn Radar off.
       [
         'expo-location',
         {
           locationWhenInUsePermission:
-            'Vouch uses your location while Radar is open, to show people nearby as rough distance bands. It is never shown on a map.',
-          isIosBackgroundLocationEnabled: false,
-          isAndroidBackgroundLocationEnabled: false,
-          isAndroidForegroundServiceEnabled: false,
+            'Vouch uses your location while Radar is on, to show students around you as rough distance bands. It never shows your exact location.',
+          locationAlwaysAndWhenInUsePermission:
+            'With Radar on, Vouch keeps showing you to students around you as a rough distance band even when the app is closed, for up to 12 hours. Turn Radar off at any time to stop.',
+          isIosBackgroundLocationEnabled: true,
+          isAndroidBackgroundLocationEnabled: true,
+          isAndroidForegroundServiceEnabled: true,
         },
       ],
       [

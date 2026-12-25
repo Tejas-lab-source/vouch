@@ -260,6 +260,11 @@ export {
 export {
   countdownText,
   createPingLoop,
+  createRadarBackgroundSender,
+  RADAR_BACKGROUND_MIN_MS,
+  RADAR_STOP_CODES,
+  useRadarPresence,
+  useRadarPresenceActions,
   dotPosition,
   PositionError,
   RADAR_BANDS,

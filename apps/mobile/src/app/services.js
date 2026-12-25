@@ -92,3 +92,16 @@ export function createServices() {
     push: expoPush,
   };
 }
+
+/** @type {ReturnType<typeof createServices> | null} */
+let shared = null;
+
+/**
+ * The one set of services for this JavaScript runtime (Phase 29, ADR 0133). The screen tree and
+ * the background Radar task share it, so there is one session, one access token in memory and
+ * one refresh in flight (a second, parallel refresh would look like refresh-token reuse).
+ */
+export function getServices() {
+  shared ??= createServices();
+  return shared;
+}

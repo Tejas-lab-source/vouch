@@ -29,12 +29,17 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 
 ## 29B Mobile background location
 
-- [ ] Module-scope task `apps/mobile/src/app/radar-task.js`, imported first by the root layout
-- [ ] Two-step permission (while using, then always) with an explanation screen
-- [ ] Android foreground service notification with Turn off; iOS background mode
-- [ ] Shared session (no second auth); single send in flight; stop on 401/sign-out/not active
-- [ ] `scripts/check-location-permissions.js` requires exactly the intended settings
-- [ ] Unit tests for the task handler (mocked Expo modules)
+- [x] Module-scope task `apps/mobile/src/app/radar-task.js`, imported first by the root layout
+- [x] Two-step permission (while using, then always) with an explanation first
+      (`features/radar/useRadarBackground.js`; "Only while open" keeps Radar foreground-only)
+- [x] Android foreground service notification "Radar is on" (no Turn off button: expo-location
+      offers none, tapping opens Vouch; ADR 0133 note); iOS background mode, no auto-pause
+- [x] Shared session (`getServices()` singleton, single-flight refresh in api-client); one send in
+      flight; stop on not active / restricted / no consent / signed out; sync with the server on
+      every signed-in app start (`app/RadarBackgroundSync.jsx`)
+- [x] `scripts/check-location-permissions.js` requires exactly the intended settings and texts
+- [x] Unit tests for the task handler (mocked Expo modules) and the sender
+- [x] Device test guide: `docs/radar-2-device-test.md`
 - [ ] **Checkpoint: owner device test on an EAS development build**
 
 ## 29C Start Searching and campus map
