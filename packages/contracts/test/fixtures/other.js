@@ -403,6 +403,20 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.radar.like_received.v1': {
+    valid: [
+      envelope('radar.like_received.v1', 1, { likerId: s.ID, targetId: s.ID2, likedAt: s.TS }),
+    ],
+    invalid: [
+      envelope('radar.like_received.v1', 1, {
+        likerId: s.ID,
+        targetId: s.ID2,
+        likedAt: s.TS,
+        cell: 'tdr1y3b',
+      }),
+      envelope('radar.like_received.v1', 1, { likerId: s.ID, likedAt: s.TS }),
+    ],
+  },
   'event.conversation.milestone.v1': {
     valid: [
       envelope('conversation.milestone.v1', 1, {

@@ -32,6 +32,17 @@ export const V1_TEMPLATES = [
     }),
   },
   {
+    // Phase 29 (ADR 0136, D2a): someone liked you on Radar. No name, place, distance or time;
+    // once per liker and target; the likes preference and quiet hours apply.
+    name: 'radar.like',
+    pref: 'pushLikesDigest',
+    render: () => ({
+      title: 'Vouch',
+      body: 'Someone liked you on Vouch',
+      data: { type: 'radar.like' },
+    }),
+  },
+  {
     name: 'message.new',
     pref: 'pushMessages',
     render: (p) => ({

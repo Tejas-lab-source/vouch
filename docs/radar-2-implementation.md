@@ -60,8 +60,8 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 
 ## 29E Notifications
 
-- [ ] `radar.like` push (generic text, dedupe per liker/target, quiet hours, preferences)
-- [ ] Tests: no duplicate pushes, no location in text
+- [x] `radar.like` push (generic text, dedupe per liker/target, quiet hours, preferences)
+- [x] Tests: no duplicate pushes, no location in text
 
 ## 29F UI
 

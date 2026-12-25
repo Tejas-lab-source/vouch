@@ -1,5 +1,5 @@
 // @ts-check
-import { matchCreated, ServiceError, swipeRecorded } from '@vouch/contracts';
+import { matchCreated, radarLikeReceived, ServiceError, swipeRecorded } from '@vouch/contracts';
 import { canonicalPair, decideMatch } from '../domain/pair.js';
 
 /** What every swipe that does not create or find a match returns, including blocked pairs. */
@@ -25,8 +25,9 @@ export function makeSwipe(deps) {
    * @param {string} me
    * @param {string} targetId
    * @param {'deck' | 'radar' | 'search'} [source]  Phase 18: a Radar wave is a like that stays silent; Phase 21: a like from Search.
+   * @param {{ announce?: boolean }} [options]  Phase 29 (ADR 0136): announce a new Radar like that made no match (`radar.like_received.v1`, one generic push). Waves never do.
    */
-  async function like(me, targetId, source = 'deck') {
+  async function like(me, targetId, source = 'deck', { announce = false } = {}) {
     const at = clock.now();
     /** @type {number | null} */
     let lockedAt = null;
@@ -54,7 +55,16 @@ export function makeSwipe(deps) {
         ]);
         const decision = decideMatch({ blocked, ...state });
         if (decision === 'blocked') throw new BlockedPair();
-        if (decision === 'none') return NO_MATCH;
+        if (decision === 'none') {
+          if (fresh && announce) {
+            await emit(radarLikeReceived, {
+              likerId: me,
+              targetId,
+              likedAt: at.toISOString(),
+            });
+          }
+          return NO_MATCH;
+        }
         const { match, created } = await stores.matches.createOrGet({
           id: newId(),
           userLow: low,
@@ -166,7 +176,7 @@ export function makeSwipe(deps) {
       return { matched: true, matchId: existing.id };
     }
     if (existing) return NO_MATCH;
-    if (direction === 'like') return like(swiperId, targetId, 'radar');
+    if (direction === 'like') return like(swiperId, targetId, 'radar', { announce: true });
     const at = clock.now();
     await uow.run(async ({ stores, emit }) => {
       if (await stores.swipes.insertRadarPass(swiperId, targetId, at)) {

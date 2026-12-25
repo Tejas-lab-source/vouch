@@ -45,4 +45,5 @@
 - **Like or Pass:** `POST /v1/radar/swipes` `{swipeId, targetId, direction}` → `{matched, matchId}`. It counts only for someone the latest search showed (`radar:shown:`, replaced by each search, expires with presence) or someone whose Radar like is unanswered; anything else writes nothing and gets the plain answer. Likes go through matching's transaction (`source = 'radar'`, pair lock, block re-check, one match); passes are written at once and kept 180 days, so the person does not come back. Idempotent on `swipeId`; 60 per minute.
 - **Incoming Likes:** `GET /v1/me/radar/likes` lists unanswered Radar likes newest first, with read-time eligibility (blocks both ways, active accounts, Radar restrictions, discovery rules, the card read check). No time, place or band; the cursor is sealed and bound to the viewer. Answer with the swipe route; Radar does not need to be on.
 - **Waves** stay for older clients (a Radar like with the old always-the-same answer).
-- **Tests:** `test/modules/radar/likes.integration.test.js`.
+- **Push (Stage E):** a new Radar like that makes no match sends one generic "Someone liked you on Vouch" push (see the notifications README); waves stay silent.
+- **Tests:** `test/modules/radar/likes.integration.test.js`, `like-push.integration.test.js`.

@@ -81,7 +81,7 @@ describe('endpoint definitions', () => {
 });
 
 describe('events', () => {
-  it('defines the 57 v1 events, all named noun.verb.vN', () => {
+  it('defines the 60 v1 events, all named noun.verb.vN', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(
       [
         'appeal.decided.v1',
@@ -110,6 +110,8 @@ describe('events', () => {
         'event.join_approved.v1',
         'feature.restricted.v1',
         'radar.anomaly.v1',
+        // Phase 29 (ADR 0136): a new Radar like that made no match (one generic push).
+        'radar.like_received.v1',
         'search.anomaly.v1',
         'search.discoverability_changed.v1',
         'gossip.post_live.v1',

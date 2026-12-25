@@ -93,6 +93,10 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
   eligibility, sealed cursor, no time or place); Radar passes written at once and kept 180 days
   (`radarOlderThan` on purge jobs). Radar/matching/admin/security/scenario/privacy 227/227,
   discovery/interactions/notifications/search/platform 489/489, contracts 2052/2052 pass.
+- 29E Notifications: `radar.like_received.v1` (matching, in the like transaction, new Radar like
+  without a match; never for waves) → `radar.like` push "Someone liked you on Vouch", one per
+  liker and target, likes preference and quiet hours. Radar/notifications/matching 148/148,
+  scenario/security/privacy/discovery/interactions/platform 337/337, contracts 2055/2055 pass.
 
 ## Phase 28 run (owner, 2026-12-19)
 

@@ -36,5 +36,11 @@ swipeId }`) reuse `matching.swipes` (`source = 'radar'`) and the matching transa
   restriction, the discovery rules and the card read check), so a page can hold fewer items than
   `limit`. The cursor is sealed (AES-256-GCM, key derived from `RADAR_ANGLE_SECRET`, bound to the
   viewer), so it carries no readable time or id.
+- Push (29E): matching emits `radar.like_received.v1` in the like transaction only when a Radar
+  like from `POST /v1/radar/swipes` was stored for the first time and made no match; waves never
+  emit it (the one-sided wave stays silent, as its tests require). Notifications queues
+  `radar.like` with dedupe key `radar-like:<liker>:<target>` (one per pair, ever, while the
+  delivery log keeps it), the likes preference (`pushLikesDigest`, on by default) and quiet hours.
+  A like that makes a match gets the existing `match.radar` push only.
 - Retention: `matching.purgePasses` jobs carry `radarOlderThan` (180 days); a job queued before
   this change has none and keeps Radar passes.
