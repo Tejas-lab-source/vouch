@@ -2,7 +2,15 @@
 import { z } from 'zod';
 import { RadarBand, RadarLive, RadarState, RadarVisibility } from '../common/radar.js';
 import { ProfileCard } from '../common/entities.js';
-import { MatchId, PublicUserId, RadarAreaId, RadarZoneId, Timestamp } from '../common/ids.js';
+import {
+  MatchId,
+  PublicUserId,
+  RadarAreaId,
+  RadarZoneId,
+  SwipeId,
+  Timestamp,
+} from '../common/ids.js';
+import { page, PageQuery } from '../common/pagination.js';
 import { defineEndpoint } from './endpoint.js';
 
 /**
@@ -359,7 +367,59 @@ export const waveAtRadarCard = defineEndpoint({
   errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED'],
 });
 
+/**
+ * Phase 29 (ADR 0136): Like or Pass someone from your latest Radar search, or answer someone who
+ * liked you on Radar.
+ */
+export const swipeRadar = defineEndpoint({
+  id: 'swipeRadar',
+  module: 'radar',
+  method: 'POST',
+  path: '/v1/radar/swipes',
+  auth: 'user',
+  summary: 'Phase 29: Like or Pass someone from Radar.',
+  description:
+    'Counts only when the person was in your latest Radar search, or liked you on Radar and you ' +
+    'have not answered yet; anything else is dropped silently with the same answer. A mutual ' +
+    'like creates exactly one match (`matched` true with its id). Idempotent on `swipeId`. A ' +
+    'Radar pass is kept 180 days, so the person does not come back in your searches.',
+  idempotency: 'body',
+  idempotencyField: 'swipeId',
+  body: z.strictObject({
+    swipeId: SwipeId,
+    targetId: PublicUserId,
+    direction: z.enum(['like', 'pass']),
+  }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ matched: z.boolean(), matchId: MatchId.nullable() }),
+  },
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'RATE_LIMITED', 'PROFILE_INCOMPLETE'],
+});
+
+/** One person who liked you on Radar. No time, place or distance (ADR 0136). */
+export const RadarLike = z.strictObject({ card: ProfileCard });
+
+export const listRadarLikes = defineEndpoint({
+  id: 'listRadarLikes',
+  module: 'radar',
+  method: 'GET',
+  path: '/v1/me/radar/likes',
+  auth: 'user',
+  summary: 'Phase 29: people who liked you on Radar and you have not answered.',
+  description:
+    'Newest first. Only people still eligible for you (blocks both ways, bans, Radar ' +
+    'restrictions, profile visibility, preferences) are listed, so a page can hold fewer than ' +
+    '`limit` items while `nextCursor` is not null. No time, place or distance is shown. Answer ' +
+    'with `POST /v1/radar/swipes`.',
+  query: PageQuery,
+  response: { status: 200, schema: page(RadarLike) },
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED'],
+});
+
 export const radarEndpoints = [
+  swipeRadar,
+  listRadarLikes,
   searchRadar,
   getRadarMap,
   getRadarPresence,

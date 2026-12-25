@@ -39,3 +39,10 @@
 - **Campus map:** staff-named areas in `radar.campus_areas` (migration `20261225110000_radar_campus_areas.sql`: name, geohash-6/7 cells, campus). `GET /v1/radar/map` returns every area with `activity: busy | very_busy | null` (null below `RADAR_MAP_MIN_PEOPLE` 5; `very_busy` at 15), cached per campus for `RADAR_MAP_REFRESH_SECONDS` (300) in `radar:map:`. It needs the consent and no restriction, not Radar ON; restricted people are not counted; counts never leave the server.
 - **Staff:** `areasAdmin` on the radar api backs `GET /v1/admin/radar/areas` and `PUT|DELETE /v1/admin/radar/areas/{id}` (admin role), audited in the same transaction.
 - **Tests:** `test/modules/radar/search-map.integration.test.js`; the place-cap tests in `abuse.integration.test.js`.
+
+## Phase 29, Stage D: Like/Pass and Incoming Likes (ADR 0136)
+
+- **Like or Pass:** `POST /v1/radar/swipes` `{swipeId, targetId, direction}` → `{matched, matchId}`. It counts only for someone the latest search showed (`radar:shown:`, replaced by each search, expires with presence) or someone whose Radar like is unanswered; anything else writes nothing and gets the plain answer. Likes go through matching's transaction (`source = 'radar'`, pair lock, block re-check, one match); passes are written at once and kept 180 days, so the person does not come back. Idempotent on `swipeId`; 60 per minute.
+- **Incoming Likes:** `GET /v1/me/radar/likes` lists unanswered Radar likes newest first, with read-time eligibility (blocks both ways, active accounts, Radar restrictions, discovery rules, the card read check). No time, place or band; the cursor is sealed and bound to the viewer. Answer with the swipe route; Radar does not need to be on.
+- **Waves** stay for older clients (a Radar like with the old always-the-same answer).
+- **Tests:** `test/modules/radar/likes.integration.test.js`.

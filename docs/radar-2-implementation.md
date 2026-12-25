@@ -52,10 +52,10 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 
 ## 29D Likes
 
-- [ ] `POST /v1/radar/swipes` (Like/Pass, only targets in the latest search)
-- [ ] `GET /v1/me/radar/likes` (paged, eligible only), like back / pass
-- [ ] Radar passes kept 180 days
-- [ ] Tests: likes persist, mutual likes make one match, duplicates idempotent, passed people do
+- [x] `POST /v1/radar/swipes` (Like/Pass, only targets in the latest search)
+- [x] `GET /v1/me/radar/likes` (paged, eligible only), like back / pass
+- [x] Radar passes kept 180 days
+- [x] Tests: likes persist, mutual likes make one match, duplicates idempotent, passed people do
       not return, blocked/ineligible likers hidden
 
 ## 29E Notifications

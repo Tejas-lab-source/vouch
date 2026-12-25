@@ -12,7 +12,7 @@
  * @property {any} identity  identity's public API
  * @property {any} safety  safety's public API
  * @property {any} discovery  discovery's public API (`eligibleAmong`)
- * @property {any} matching  matching's public API (`waveLike`)
+ * @property {any} matching  matching's public API (`waveLike`, Phase 29: `radarSwipe`, `radarLikesIn`, `hasPendingRadarLike`)
  * @property {any} profiles  profiles' public API (`getCardsFor`)
  * @property {any} flags
  * @property {any} metrics

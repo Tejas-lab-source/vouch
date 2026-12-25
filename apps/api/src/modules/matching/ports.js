@@ -20,7 +20,10 @@
  *   pendingLikesBatch(afterId: string | null, limit: number): Promise<{ userId: string, likes: number }[]>,
  *   forUser(userId: string): Promise<{ targetId: string, direction: number, createdAt: Date }[]>,
  *   removeForUser(userId: string): Promise<number>,
- *   purgePasses(partition: number, olderThan: Date, limit: number): Promise<number>,
+ *   purgePasses(partition: number, olderThan: Date, limit: number, radarOlderThan?: Date | null): Promise<number>,
+ *   insertRadarPass(swiperId: string, targetId: string, at: Date): Promise<boolean>,
+ *   radarLikesIn(userId: string, before: { at: Date, id: string } | null, limit: number): Promise<{ swiperId: string, createdAt: Date }[]>,
+ *   hasPendingRadarLike(likerId: string, userId: string): Promise<boolean>,
  * }} swipes
  * @property {{
  *   createOrGet(match: { id: string, userLow: string, userHigh: string, at: Date }): Promise<{ match: MatchRecord, created: boolean }>,

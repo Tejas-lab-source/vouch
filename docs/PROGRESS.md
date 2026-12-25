@@ -88,6 +88,11 @@ the tab is open. Branch `claude/lucid-rubin-foq2uj`. Checklist: `docs/radar-2-im
   last allowed place; walking never freezes; `radar.campus_areas`, `GET /v1/radar/map` (levels
   only, ≥5, very busy at 15, 5-minute cache per campus); admin area routes (audited). Radar +
   admin API tests 138/138, security/scenario/privacy/launch 98/98, contracts 2042/2042 pass.
+- 29D Likes: `POST /v1/radar/swipes` (only people the latest search showed, or unanswered Radar
+  likers; matching's transaction, one match), `GET /v1/me/radar/likes` (newest first, read-time
+  eligibility, sealed cursor, no time or place); Radar passes written at once and kept 180 days
+  (`radarOlderThan` on purge jobs). Radar/matching/admin/security/scenario/privacy 227/227,
+  discovery/interactions/notifications/search/platform 489/489, contracts 2052/2052 pass.
 
 ## Phase 28 run (owner, 2026-12-19)
 

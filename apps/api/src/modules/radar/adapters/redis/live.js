@@ -46,6 +46,8 @@ export function createLiveStore(redis) {
   const searchDayKey = (/** @type {string} */ u) => `radar:sd:${u}`;
   const vantageKey = (/** @type {string} */ u) => `radar:vantage:${u}`;
   const mapKey = (/** @type {string} */ c) => `radar:map:${c}`;
+  // Phase 29 (ADR 0136): who the person's latest search showed (internal ids, no positions).
+  const shownKey = (/** @type {string} */ u) => `radar:shown:${u}`;
   const CLUSTERS = 'radar:clusters';
   const GRACE_MS = 60_000;
 
@@ -214,6 +216,7 @@ export function createLiveStore(redis) {
         searchHourKey(userId),
         searchDayKey(userId),
         vantageKey(userId),
+        shownKey(userId),
       );
     },
 
@@ -248,6 +251,19 @@ export function createLiveStore(redis) {
 
     /** The last place a search was allowed from (a cell, live data only). @param {string} userId */
     vantage: async (userId) => redis.get(vantageKey(userId)),
+
+    /**
+     * Phase 29 (ADR 0136): replaces the set of people the latest search showed (only those a
+     * Like or Pass may target). Expires with presence.
+     * @param {string} userId @param {readonly string[]} ids @param {number} ttlMs
+     */
+    saveShown: async (userId, ids, ttlMs) => {
+      const multi = redis.multi().del(shownKey(userId));
+      if (ids.length > 0) multi.sadd(shownKey(userId), ...ids).pexpire(shownKey(userId), ttlMs);
+      await multi.exec();
+    },
+    /** @param {string} userId @param {string} targetId */
+    wasShown: async (userId, targetId) => (await redis.sismember(shownKey(userId), targetId)) === 1,
 
     /** @param {string} userId @param {string} cell */
     saveVantage: async (userId, cell) => {

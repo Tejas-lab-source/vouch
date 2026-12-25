@@ -84,8 +84,14 @@ export const JOBS = Object.freeze(
       defineJob({
         name: 'matching.purgePasses',
         queue: 'bulk',
-        description: 'Delete passes older than the cutoff in one partition, 5,000 rows per batch.',
-        payload: z.strictObject({ partition: z.int().min(0).max(15), olderThan: Timestamp }),
+        description:
+          'Delete passes older than the cutoff in one partition, 5,000 rows per batch. Radar ' +
+          'passes use their own, longer cutoff (Phase 29, 180 days); without it they are kept.',
+        payload: z.strictObject({
+          partition: z.int().min(0).max(15),
+          olderThan: Timestamp,
+          radarOlderThan: Timestamp.optional(),
+        }),
       }),
       defineJob({
         name: 'media.processImage',

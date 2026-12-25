@@ -1452,6 +1452,39 @@ export const httpFixtures = {
     valid: [{ ok: true }],
     invalid: [{ ok: false }, { matched: true }],
   },
+  'swipeRadar.body': {
+    valid: [
+      { swipeId: s.UUID4, targetId: s.card.userId, direction: 'like' },
+      { swipeId: s.UUID4, targetId: s.card.userId, direction: 'pass' },
+    ],
+    invalid: [
+      { swipeId: s.UUID4, targetId: s.card.userId, direction: 'superlike' },
+      { swipeId: s.UUID4, targetId: s.card.userId, direction: 'like', cell: 'tdr1y3b' },
+      { targetId: s.card.userId, direction: 'like' },
+    ],
+  },
+  'swipeRadar.response': {
+    valid: [
+      { matched: false, matchId: null },
+      { matched: true, matchId: s.ID },
+    ],
+    invalid: [{ matched: false }, { matched: true, matchId: s.ID, reason: 'blocked' }],
+  },
+  'listRadarLikes.query': {
+    valid: [{}, { limit: 10, cursor: 'abc_DEF-123' }],
+    invalid: [{ limit: 0 }, { cursor: 'not a cursor!' }],
+  },
+  'listRadarLikes.response': {
+    valid: [
+      { items: [], nextCursor: null },
+      { items: [{ card: s.card }], nextCursor: 'abc_DEF-123' },
+    ],
+    invalid: [
+      { items: [{ card: s.card, likedAt: s.TS }], nextCursor: null },
+      { items: [{ card: s.card, band: 'nearby' }], nextCursor: null },
+      { items: [] },
+    ],
+  },
   'searchRadar.body': { valid: [{}], invalid: [{ lat: 12.97 }] },
   'searchRadar.response': {
     valid: [

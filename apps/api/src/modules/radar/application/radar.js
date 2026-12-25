@@ -436,21 +436,29 @@ export function makeRadar(deps) {
    * @param {{ id: string }} user
    */
   async function computeNearby(user) {
+    /**
+     * An empty result; nobody may be liked or passed from it (ADR 0136).
+     * @param {'off' | 'hidden' | 'visible'} state
+     */
+    const nobody = async (state) => {
+      await live.saveShown(user.id, [], 0);
+      return { state, cards: [] };
+    };
     const session = await live.session(user.id);
-    if (!session) return { state: 'off', cards: [] };
+    if (!session) return nobody('off');
     // Hidden (a private place): the person sees nobody either (symmetry, ADR 0067).
-    if (session.hidden) return { state: 'hidden', cards: [] };
-    if (!session.cell) return { state: 'visible', cards: [] };
+    if (session.hidden) return nobody('hidden');
+    if (!session.cell) return nobody('visible');
     const mine = await read((/** @type {any} */ stores) => stores.settings.find(user.id));
     if (!mine?.visibility || !VISIBLE.has(mine.visibility)) {
       await live.end(user.id);
-      return { state: 'off', cards: [] };
+      return nobody('off');
     }
     const from = await vantageOf(user.id, session.cell);
-    if (!from) return { state: 'visible', cards: [] };
+    if (!from) return nobody('visible');
     const items = await snapshotOf(user.id, session, from);
     const ids = items.map((i) => i.id);
-    if (ids.length === 0) return { state: 'visible', cards: [] };
+    if (ids.length === 0) return nobody('visible');
 
     // Read-time eligibility, every call (events may lag). Each rule is applied to the other
     // person as it would be applied to the viewer.
@@ -485,18 +493,25 @@ export function makeRadar(deps) {
       .map((i) => ({ ...i, card: byPublic.get(/** @type {string} */ (passed.get(i.id))) }));
 
     // The crowd rule counts only people eligible for THIS viewer; the counts never leave here.
-    const shown = applyCrowdRule(eligible, settings.crowdMin)
+    const ranked = applyCrowdRule(eligible, settings.crowdMin)
       .map((p) => ({ p, key: crypto.cardKey(user.id, p.id, session.sessionId) }))
       // Stable pseudo-random order from the same HMAC as the angle: never by distance.
-      .sort((a, b) => a.key.order - b.key.order || (a.p.id < b.p.id ? -1 : 1))
-      .map(({ p, key }) => ({
-        card: p.card,
-        band: p.band,
-        angle: key.angle,
-        activity: p.now ? 'now' : 'recently',
-        relation: matches.has(p.id) ? 'matched' : 'none',
-        matchId: matches.get(p.id) ?? null,
-      }));
+      .sort((a, b) => a.key.order - b.key.order || (a.p.id < b.p.id ? -1 : 1));
+    // Phase 29 (ADR 0136): only the people this search showed (not already matched) may be
+    // liked or passed next.
+    await live.saveShown(
+      user.id,
+      ranked.filter(({ p }) => !matches.has(p.id)).map(({ p }) => p.id),
+      settings.presenceTtlSeconds * 1000,
+    );
+    const shown = ranked.map(({ p, key }) => ({
+      card: p.card,
+      band: p.band,
+      angle: key.angle,
+      activity: p.now ? 'now' : 'recently',
+      relation: matches.has(p.id) ? 'matched' : 'none',
+      matchId: matches.get(p.id) ?? null,
+    }));
     metrics.count('vouch_radar_nearby_total', 'Radar lists served.', {}, 1);
     return { state: 'visible', cards: shown };
   }
@@ -646,6 +661,85 @@ export function makeRadar(deps) {
         return { removed };
       }),
   };
+
+  // --- Likes (Phase 29, ADR 0136) ------------------------------------------------------------
+
+  /** The answer for anything that does not make a match, whatever the reason. */
+  const NO_MATCH = Object.freeze({ matched: false, matchId: null });
+  const SWIPES_PER_MINUTE = 60;
+
+  /**
+   * `POST /v1/radar/swipes`: Like or Pass. Counts only for someone the latest search showed, or
+   * someone who liked the person on Radar and is unanswered; anything else gets the plain
+   * no-match answer and writes nothing. Does not need Radar on (answering a like never does).
+   */
+  const swipe = useCase(
+    'radar.swipe',
+    /** @param {{ swipeId: string, targetId: string, direction: 'like' | 'pass' }} input */
+    async (input, ctx) => {
+      const user = await gate(ctx);
+      await refuseIfRestricted(user.id);
+      await rateLimiter.hit([
+        { key: `radar:swipe:${user.id}`, max: SWIPES_PER_MINUTE, windowMs: 60_000 },
+      ]);
+      if (!(await profiles.isActive(user.id))) throw new ServiceError('PROFILE_INCOMPLETE');
+      const [target] = await identity.getUsersByPublicIds([input.targetId]);
+      if (!target || target.id === user.id || target.status !== 'active') return NO_MATCH;
+      const allowed =
+        (await live.wasShown(user.id, target.id)) ||
+        (await matching.hasPendingRadarLike(target.id, user.id));
+      if (!allowed) return NO_MATCH;
+      const result = await matching.radarSwipe({
+        swiperId: user.id,
+        targetId: target.id,
+        direction: input.direction,
+      });
+      metrics.count(
+        'vouch_radar_swipes_total',
+        'Radar likes and passes that counted.',
+        { direction: input.direction },
+        1,
+      );
+      return result;
+    },
+    { idempotent: true },
+  );
+
+  /**
+   * `GET /v1/me/radar/likes`: people who liked the person on Radar and are unanswered, newest
+   * first, still eligible for the person (read-time: blocks, bans, Radar restrictions, profile
+   * visibility, preferences). No time, place or distance; the cursor is sealed.
+   */
+  const listLikes = useCase(
+    'radar.listLikes',
+    /** @param {{ cursor?: string, limit: number }} input */
+    async (input, ctx) => {
+      const user = await gate(ctx);
+      await refuseIfRestricted(user.id);
+      const before = crypto.openCursor(user.id, input.cursor);
+      const fetched = await matching.radarLikesIn(user.id, before, input.limit + 1);
+      const rows = fetched.slice(0, input.limit);
+      const ids = rows.map((/** @type {any} */ r) => r.swiperId);
+      const restricted = new Set(await safety.restrictions.restrictedAmong(ids, 'radar'));
+      const candidates = ids.filter((/** @type {string} */ id) => !restricted.has(id));
+      const eligible = await discovery.eligibleAmong(user.id, candidates, {
+        seenExempt: new Set(candidates),
+      });
+      const cards = await profiles.getCardsFor(user.id, [...eligible.keys()]);
+      const byPublic = new Map(cards.map((/** @type {any} */ c) => [c.userId, c]));
+      const items = candidates
+        .filter((/** @type {string} */ id) => byPublic.has(eligible.get(id)))
+        .map((/** @type {string} */ id) => ({ card: byPublic.get(eligible.get(id)) }));
+      const last = rows.at(-1);
+      return {
+        items,
+        nextCursor:
+          fetched.length > input.limit && last
+            ? crypto.sealCursor(user.id, { at: last.createdAt, id: last.swiperId })
+            : null,
+      };
+    },
+  );
 
   /** The one answer a wave ever gets. */
   const WAVE_ANSWER = Object.freeze({ ok: /** @type {const} */ (true) });
@@ -888,6 +982,8 @@ export function makeRadar(deps) {
     sendPosition,
     getNearby,
     wave,
+    swipe,
+    listLikes,
     getSettings,
     putSettings,
     listZones,

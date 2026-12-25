@@ -2040,6 +2040,15 @@ export const listPrivateZones = (client, input = {}) =>
   client.call(ENDPOINTS.listPrivateZones, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/radar/likes — Phase 29: people who liked you on Radar and you have not answered.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listRadarLikes.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listRadarLikes.response.schema>>}
+ */
+export const listRadarLikes = (client, input = {}) =>
+  client.call(ENDPOINTS.listRadarLikes, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/saved-events — Phase 15B: posts I marked "Interested" or saved, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listSavedEvents.query>, signal?: AbortSignal }} [input]
@@ -2623,6 +2632,15 @@ export const submitReferencePhoto = (client, input) =>
  */
 export const swipe = (client, input) =>
   client.call(ENDPOINTS.swipe, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/radar/swipes — Phase 29: Like or Pass someone from Radar.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').swipeRadar.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').swipeRadar.response.schema>>}
+ */
+export const swipeRadar = (client, input) =>
+  client.call(ENDPOINTS.swipeRadar, /** @type {CallInput} */ (input));
 
 /**
  * DELETE /v1/blocks/{userId} — Remove your block on a user.
@@ -4367,6 +4385,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  listRadarLikes: {
+    id: 'listRadarLikes',
+    method: 'GET',
+    path: '/v1/me/radar/likes',
+    auth: 'user',
+    idempotency: 'none',
+  },
   listSavedEvents: {
     id: 'listSavedEvents',
     method: 'GET',
@@ -4816,6 +4841,13 @@ export const ENDPOINTS = Object.freeze({
     idempotency: 'header',
   },
   swipe: { id: 'swipe', method: 'POST', path: '/v1/swipes', auth: 'user', idempotency: 'body' },
+  swipeRadar: {
+    id: 'swipeRadar',
+    method: 'POST',
+    path: '/v1/radar/swipes',
+    auth: 'user',
+    idempotency: 'body',
+  },
   unblockUser: {
     id: 'unblockUser',
     method: 'DELETE',

@@ -83,7 +83,9 @@ export function createMatchingStores(tx) {
       removeForUser: async (userId) =>
         (await tx`DELETE FROM matching.swipes WHERE swiper_id = ${userId} OR target_id = ${userId}`)
           .count,
-      purgePasses: async (partition, olderThan, limit) => {
+      // Phase 29 (ADR 0136, D7a): Radar passes have their own, longer cutoff. Without one (a job
+      // queued before this change) they are kept.
+      purgePasses: async (partition, olderThan, limit, radarOlderThan = null) => {
         if (!Number.isInteger(partition) || partition < 0 || partition >= PARTITIONS) {
           throw new Error(`invalid swipes partition ${partition}`);
         }
@@ -91,9 +93,43 @@ export function createMatchingStores(tx) {
         return (
           await tx`DELETE FROM matching.${table} WHERE ctid IN (
               SELECT ctid FROM matching.${table}
-              WHERE direction = 0 AND created_at < ${olderThan} LIMIT ${limit})`
+              WHERE direction = 0 AND created_at < ${olderThan}
+                AND (source <> 'radar'
+                  OR (${radarOlderThan}::timestamptz IS NOT NULL
+                    AND created_at < ${radarOlderThan}::timestamptz))
+              LIMIT ${limit})`
         ).count;
       },
+      // Phase 29 (ADR 0136): a Radar pass is written at once (not buffered), so the person does
+      // not come back in the next search. The first answer for a pair wins.
+      insertRadarPass: async (swiperId, targetId, at) =>
+        (
+          await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at, source)
+            VALUES (${swiperId}, ${targetId}, 0, ${at}, 'radar') ON CONFLICT DO NOTHING`
+        ).count === 1,
+      // Radar likes the user has not answered, newest first, from active accounts and not blocked
+      // either way. Further eligibility is applied by the caller.
+      radarLikesIn: async (userId, before, limit) =>
+        /** @type {any} */ (
+          await tx`SELECT l.swiper_id, l.created_at FROM matching.swipes l
+            JOIN identity.active_users_v a ON a.id = l.swiper_id
+            WHERE l.target_id = ${userId} AND l.direction = 1 AND l.source = 'radar'
+              AND (${before?.at ?? null}::timestamptz IS NULL
+                OR (l.created_at, l.swiper_id) < (${before?.at ?? null}::timestamptz, ${before?.id ?? null}::uuid))
+              AND NOT EXISTS (SELECT 1 FROM matching.swipes s
+                WHERE s.swiper_id = ${userId} AND s.target_id = l.swiper_id)
+              AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
+                WHERE b.user_id = ${userId} AND b.other_id = l.swiper_id)
+            ORDER BY l.created_at DESC, l.swiper_id DESC LIMIT ${limit}`
+        ),
+      hasPendingRadarLike: async (likerId, userId) =>
+        (
+          await tx`SELECT 1 FROM matching.swipes l
+            WHERE l.swiper_id = ${likerId} AND l.target_id = ${userId}
+              AND l.direction = 1 AND l.source = 'radar'
+              AND NOT EXISTS (SELECT 1 FROM matching.swipes s
+                WHERE s.swiper_id = ${userId} AND s.target_id = ${likerId})`
+        ).length > 0,
     },
     matches: {
       createOrGet: async ({ id, userLow, userHigh, at }) => {

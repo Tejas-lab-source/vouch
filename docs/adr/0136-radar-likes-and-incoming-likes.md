@@ -20,3 +20,21 @@ swipeId }`) reuse `matching.swipes` (`source = 'radar'`) and the matching transa
 - **Passes kept 180 days (D7a)** for `source = 'radar'` (the nightly purge keeps deck passes for
   30 days), and erased with the account.
 - **Waves:** `POST /v1/radar/waves` stays as a Like for older clients until they are gone.
+
+## Implementation note (29D)
+
+- "Latest search" is the set of people (not already matched) the person's last search or
+  nearby list showed, kept in Redis (`radar:shown:`, internal ids only) for the presence TTL and
+  replaced by every search; an empty or hidden result clears it. A swipe for anyone else, or for
+  an answered like, is dropped with `{ matched: false, matchId: null }` and writes nothing.
+- The answer follows the deck's: `matched` is true with the id when the like makes a match, and
+  also when the pair is already matched (nothing new is revealed); a blocked pair gets the plain
+  no-match answer. Answering a like does not need Radar on.
+- A Radar pass is written at once (not buffered like deck passes), so the person is gone from
+  the next search; the first answer for a pair wins (a pass then a like changes nothing).
+- Incoming Likes apply eligibility at read time (blocks both ways, active account, Radar
+  restriction, the discovery rules and the card read check), so a page can hold fewer items than
+  `limit`. The cursor is sealed (AES-256-GCM, key derived from `RADAR_ANGLE_SECRET`, bound to the
+  viewer), so it carries no readable time or id.
+- Retention: `matching.purgePasses` jobs carry `radarOlderThan` (180 days); a job queued before
+  this change has none and keeps Radar passes.

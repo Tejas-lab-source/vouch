@@ -150,5 +150,47 @@ export function makeSwipe(deps) {
     await like(swiperId, targetId, 'search');
   }
 
-  return { swipe, like, waveLike, searchLike };
+  /**
+   * Phase 29 (ADR 0136): Like or Pass from Radar. The radar module has already checked that the
+   * person was in the swiper's latest search, or liked the swiper on Radar and is unanswered.
+   * A like is the deck's like (pair lock, block check, one match); a pass is written at once
+   * with `source = 'radar'` and kept 180 days. A blocked pair gets the plain no-match answer.
+   * @param {{ swiperId: string, targetId: string, direction: 'like' | 'pass' }} input
+   * @returns {Promise<{ matched: boolean, matchId: string | null }>}
+   */
+  async function radarSwipe({ swiperId, targetId, direction }) {
+    if (await safety.blockPolicy.isBlocked(swiperId, targetId)) return NO_MATCH;
+    const [low, high] = canonicalPair(swiperId, targetId);
+    const existing = await read((stores) => stores.matches.findPair(low, high));
+    if (existing && !existing.unmatchedAt && !existing.anonymisedAt) {
+      return { matched: true, matchId: existing.id };
+    }
+    if (existing) return NO_MATCH;
+    if (direction === 'like') return like(swiperId, targetId, 'radar');
+    const at = clock.now();
+    await uow.run(async ({ stores, emit }) => {
+      if (await stores.swipes.insertRadarPass(swiperId, targetId, at)) {
+        await emit(swipeRecorded, {
+          swiperId,
+          targetId,
+          direction: 'pass',
+          swipedAt: at.toISOString(),
+          source: 'radar',
+        });
+      }
+    });
+    return NO_MATCH;
+  }
+
+  /**
+   * Phase 29 (ADR 0136): one page of unanswered Radar likes for the user, newest first.
+   * @param {string} userId @param {{ at: Date, id: string } | null} before @param {number} limit
+   */
+  const radarLikesIn = (userId, before, limit) =>
+    read((stores) => stores.swipes.radarLikesIn(userId, before, limit));
+  /** @param {string} likerId @param {string} userId */
+  const hasPendingRadarLike = (likerId, userId) =>
+    read((stores) => stores.swipes.hasPendingRadarLike(likerId, userId));
+
+  return { swipe, like, waveLike, searchLike, radarSwipe, radarLikesIn, hasPendingRadarLike };
 }
