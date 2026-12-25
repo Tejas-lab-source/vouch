@@ -23,7 +23,7 @@ import { UpdateRequired } from '../pages/update/UpdateRequired.jsx';
 import { APP_VERSION } from '../shared/config/index.js';
 import { CaptchaHost } from '../shared/ui/CaptchaHost.jsx';
 import { startMonitoring } from './monitoring.js';
-import { createServices } from './services.js';
+import { getServices } from './services.js';
 
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 startMonitoring();
@@ -34,7 +34,7 @@ startMonitoring();
  * @param {{ children: import('react').ReactNode }} props
  */
 export function AppRoot({ children }) {
-  const [services] = useState(createServices);
+  const [services] = useState(getServices);
   const [restored, setRestored] = useState(false);
   // The design's fonts, bundled with the app (no network): EB Garamond for headings, Inter for text.
   const [fontsLoaded, fontsFailed] = useFonts({

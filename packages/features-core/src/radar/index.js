@@ -2,7 +2,10 @@
 import {
   createPrivateZone,
   deletePrivateZone,
+  disableRadarPresence,
+  enableRadarPresence,
   getRadarNearby,
+  getRadarPresence,
   getRadarSession,
   getRadarSettings,
   giveRadarConsent,
@@ -31,8 +34,11 @@ import { useFlags, useServices } from '../react.jsx';
 /** The flag that shows the Radar tab (`GET /v1/config` → `flags["radar.v1"]`). */
 export const RADAR_FLAG = 'radar.v1';
 
-/** The server accepts one position per 5 minutes; the client waits a little longer. */
-export const RADAR_PING_MS = 305_000;
+/**
+ * Phase 29: the server accepts one position per 45 s; the open screen sends one a minute (the
+ * phone's background task has its own pace, `RADAR_BACKGROUND_MIN_MS`).
+ */
+export const RADAR_PING_MS = 60_000;
 
 /** The rings, innermost first. */
 export const RADAR_BANDS = /** @type {const} */ ([
@@ -46,6 +52,7 @@ export const radarKeys = Object.freeze({
   all: /** @type {const} */ (['vouch', 'radar']),
   settings: () => /** @type {const} */ (['vouch', 'radar', 'settings']),
   session: () => /** @type {const} */ (['vouch', 'radar', 'session']),
+  presence: () => /** @type {const} */ (['vouch', 'radar', 'presence']),
   nearby: () => /** @type {const} */ (['vouch', 'radar', 'nearby']),
   zones: () => /** @type {const} */ (['vouch', 'radar', 'zones']),
 });
@@ -203,6 +210,51 @@ export function useDeletePrivateZone() {
       void queryClient.invalidateQueries({ queryKey: radarKeys.settings() });
     },
   });
+}
+
+// --- Presence (Phase 29, ADR 0132) ---------------------------------------------------------
+
+/**
+ * Radar ON or OFF, when it switches itself off, and whether I am on the map now
+ * (`waiting | visible | hidden`). Polled gently while on.
+ * @param {{ enabled?: boolean }} [options]
+ */
+export function useRadarPresence({ enabled = true } = {}) {
+  const { client } = useServices();
+  return useQuery({
+    queryKey: radarKeys.presence(),
+    queryFn: () => getRadarPresence(client),
+    enabled,
+    retry: false,
+    refetchInterval: (query) => (query.state.data?.on ? 60_000 : false),
+  });
+}
+
+/**
+ * Turns Radar on (or renews its 12 hours) and off. Off is immediate on the server; the caller
+ * also stops the phone's background task. A read still in flight must not land after these.
+ */
+export function useRadarPresenceActions() {
+  const { client } = useServices();
+  const queryClient = useQueryClient();
+  const set = async (/** @type {unknown} */ presence) => {
+    await queryClient.cancelQueries({ queryKey: radarKeys.presence() });
+    queryClient.setQueryData(radarKeys.presence(), presence);
+    void queryClient.invalidateQueries({ queryKey: radarKeys.session() });
+    void queryClient.invalidateQueries({ queryKey: radarKeys.nearby() });
+  };
+  const on = useMutation({
+    mutationFn: () => enableRadarPresence(client, { body: {} }),
+    onSuccess: set,
+  });
+  const off = useMutation({
+    mutationFn: () => disableRadarPresence(client),
+    onSuccess: (presence) => {
+      queryClient.removeQueries({ queryKey: radarKeys.nearby() });
+      return set(presence);
+    },
+  });
+  return { on, off };
 }
 
 // --- Session and nearby ---------------------------------------------------------------------
@@ -514,3 +566,9 @@ export function useCountdown(endsAt) {
   }, [endsAt]);
   return endsAt ? Math.max(0, new Date(endsAt).getTime() - now) : 0;
 }
+
+export {
+  createRadarBackgroundSender,
+  RADAR_BACKGROUND_MIN_MS,
+  RADAR_STOP_CODES,
+} from './background.js';

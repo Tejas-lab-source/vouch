@@ -19,6 +19,7 @@ import { Button, EmptyState, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { RadarOnboarding } from '../../features/radar/RadarOnboarding.jsx';
+import { useRadarBackground } from '../../features/radar/useRadarBackground.js';
 import {
   appStateForeground,
   locationPermission,
@@ -72,6 +73,8 @@ export function RadarScreen() {
     readPosition: readDevicePosition,
     foreground: appStateForeground,
   });
+  // Phase 29: the phone keeps sending while closed only when "always" location is allowed.
+  const background = useRadarBackground(session.data ? sessionOn : undefined);
   const left = useCountdown(session.data?.endsAt);
   const state = radarViewState({
     enabled,
@@ -170,7 +173,11 @@ export function RadarScreen() {
               block
               loading={actions.start.isPending}
               title={t('radar.start')}
-              onPress={() => actions.start.mutate(minutes)}
+              onPress={() =>
+                actions.start.mutate(minutes, {
+                  onSuccess: () => void background.askForBackground(),
+                })
+              }
             />
           </>
         ) : (

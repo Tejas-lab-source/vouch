@@ -16,6 +16,7 @@ import {
   CollegeId,
   PhotoId,
   PublicUserId,
+  RadarAreaId,
   ReportId,
   RestrictionId,
   ReviewId,
@@ -24,6 +25,7 @@ import {
 } from '../common/ids.js';
 import { Cursor, page, PageQuery } from '../common/pagination.js';
 import { RestrictableFeature } from '../common/radar.js';
+import { RadarArea, RadarAreaCell } from './radar.js';
 import { CampusId } from './campus.js';
 import { ClubCategory, ClubPost, ShownLink } from './clubs.js';
 import { Flag, FlagKey, FlagRule } from '../config/index.js';
@@ -1873,7 +1875,51 @@ export const getFairnessReports = defineEndpoint({
   },
 });
 
+// --- Phase 29 (ADR 0135): Radar campus areas, named by staff --------------------------------
+
+export const listRadarAreas = defineEndpoint({
+  id: 'adminListRadarAreas',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/radar/areas',
+  auth: 'admin',
+  summary: 'Phase 29: the named campus areas of the Radar map, by campus cluster.',
+  query: z.strictObject({ clusterId: z.uuid().optional() }),
+  response: { status: 200, schema: z.strictObject({ items: z.array(RadarArea).max(1000) }) },
+});
+
+export const putRadarArea = defineEndpoint({
+  id: 'adminPutRadarArea',
+  module: 'admin',
+  method: 'PUT',
+  path: '/v1/admin/radar/areas/{id}',
+  auth: 'admin',
+  summary: 'Phase 29: create or change a named campus area (public places only). Audited.',
+  params: z.strictObject({ id: RadarAreaId }),
+  body: z.strictObject({
+    clusterId: z.uuid(),
+    name: z.string().trim().min(1).max(80),
+    cells: z.array(RadarAreaCell).min(1).max(200),
+  }),
+  response: { status: 200, schema: RadarArea },
+  errors: ['NOT_FOUND', 'CONFLICT'],
+});
+
+export const deleteRadarArea = defineEndpoint({
+  id: 'adminDeleteRadarArea',
+  module: 'admin',
+  method: 'DELETE',
+  path: '/v1/admin/radar/areas/{id}',
+  auth: 'admin',
+  summary: 'Phase 29: remove a named campus area. Idempotent. Audited.',
+  params: z.strictObject({ id: RadarAreaId }),
+  response: { status: 200, schema: z.strictObject({ removed: z.boolean() }) },
+});
+
 export const adminEndpoints = [
+  listRadarAreas,
+  putRadarArea,
+  deleteRadarArea,
   listGrievances,
   resolveGrievance,
   createLawfulRequest,

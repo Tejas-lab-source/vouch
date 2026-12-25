@@ -23,6 +23,7 @@ export const ReportId = Uuidv7.describe('Report id (UUIDv7).');
 export const BanId = Uuidv7.describe('Ban id (UUIDv7, admin API only).');
 export const RestrictionId = Uuidv7.describe('Feature restriction id (UUIDv7, admin API only).');
 export const GossipPostId = Uuidv7.describe('Gossip post id (UUIDv7, chosen by the client).');
+export const RadarAreaId = Uuidv7.describe('Radar campus area id (UUIDv7, chosen by staff).');
 export const RadarZoneId = Uuidv7.describe('Radar private zone id (UUIDv7, chosen by the client).');
 export const ReviewId = Uuidv7.describe('Verification review id (UUIDv7, admin API only).');
 export const AuditEntryId = Uuidv7.describe('Audit log entry id (UUIDv7, admin API only).');

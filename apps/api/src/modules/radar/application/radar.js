@@ -1,5 +1,6 @@
 // @ts-check
 import { radarAllows } from '../domain/visibility.js';
+import { recordAudit } from '../../../platform/uow.js';
 import { radarAnomaly, ServiceError } from '@vouch/contracts';
 import {
   BAND_EDGES_M,
@@ -15,8 +16,6 @@ import { applyCrowdRule, speedMps } from '../domain/crowd.js';
 /** Visibilities that put a person on Radar (`nobody` and "not chosen yet" do not). */
 const VISIBLE = new Set(['matches_only', 'all_students']);
 const HOUR_MS = 3_600_000;
-/** A person whose last accepted position is this recent is shown as active "now". */
-const ACTIVE_NOW_MS = 600_000;
 
 /**
  * @typedef {object} RadarSettings
@@ -24,6 +23,9 @@ const ACTIVE_NOW_MS = 600_000;
  * @property {number} sessionMinutes  RADAR_SESSION_MINUTES
  * @property {number} sessionMaxMinutes  RADAR_SESSION_MAX_MINUTES
  * @property {number} pingMinSeconds  RADAR_PING_MIN_SECONDS
+ * @property {number} presenceTtlSeconds  RADAR_PRESENCE_TTL_SECONDS (Phase 29)
+ * @property {number} activeNowSeconds  RADAR_ACTIVE_NOW_SECONDS (Phase 29)
+ * @property {number} onMaxHours  RADAR_ON_MAX_HOURS (Phase 29)
  * @property {number} maxAccuracyM  RADAR_MAX_ACCURACY_M
  * @property {number} zonesMax  RADAR_ZONES_MAX
  * @property {number} crowdMin  RADAR_CROWD_MIN
@@ -32,6 +34,8 @@ const ACTIVE_NOW_MS = 600_000;
  * @property {number} wavesPerDay  RADAR_WAVES_PER_DAY
  * @property {number} maxCellsPerHour  RADAR_MAX_CELLS_PER_HOUR
  * @property {number} maxCellsPerDay  RADAR_MAX_CELLS_PER_DAY
+ * @property {number} mapMinPeople  RADAR_MAP_MIN_PEOPLE (Phase 29)
+ * @property {number} mapRefreshSeconds  RADAR_MAP_REFRESH_SECONDS (Phase 29)
  * @property {number} offsetM  RADAR_OFFSET_M
  * @property {number} maxSpeedMps  RADAR_MAX_SPEED_MPS
  * @property {number} anomalyRestrictCount  RADAR_ANOMALY_RESTRICT_COUNT
@@ -61,6 +65,32 @@ export function makeRadar(deps) {
 
   /** Whether the keyed parts can work (production without the secrets turns Radar off). */
   const ready = () => Boolean(settings.zoneSecret && settings.angleSecret);
+  const presenceTtlMs = settings.presenceTtlSeconds * 1000;
+  const activeNowMs = settings.activeNowSeconds * 1000;
+  const onMaxMs = settings.onMaxHours * HOUR_MS;
+
+  /**
+   * Radar ON (Phase 29, ADR 0132): the durable choice and when it ends by itself. `on` is false
+   * once the ceiling has passed, even before anything cleared `enabled_at`.
+   * @param {{ visibility: string | null, enabledAt: Date | null } | null} row
+   */
+  function onOf(row) {
+    const until = row?.enabledAt ? row.enabledAt.getTime() + onMaxMs : null;
+    return { until, on: until !== null && until > clock.now().getTime() };
+  }
+
+  /** @param {string} userId */
+  const settingsRow = (userId) => read((/** @type {any} */ stores) => stores.settings.find(userId));
+
+  /**
+   * Radar OFF, durable first (so a position arriving later is refused), then out of Redis at
+   * once: the GEO member, the expiry entry, the session record and the cached result.
+   * @param {string} userId
+   */
+  async function turnOff(userId) {
+    await uow.run(({ stores }) => stores.settings.disable(userId, clock.now()));
+    await live.end(userId);
+  }
 
   /**
    * The signed-in user, active, with Radar on for them. FEATURE_DISABLED otherwise.
@@ -87,7 +117,7 @@ export function makeRadar(deps) {
   async function refuseIfRestricted(userId) {
     const restricted = await safety.restrictions.restrictedAmong([userId], 'radar');
     if (restricted.length === 0) return;
-    await live.end(userId);
+    await turnOff(userId);
     throw new ServiceError('FEATURE_RESTRICTED');
   }
 
@@ -96,67 +126,118 @@ export function makeRadar(deps) {
     return identity.radarConsentOf(userId);
   }
 
-  /** What a client may know about its own session. @param {string} userId */
-  async function sessionView(userId) {
-    const [session, row] = await Promise.all([
-      live.session(userId),
-      read((/** @type {any} */ stores) => stores.settings.find(userId)),
-    ]);
+  /**
+   * Phase 29: what a client may know about its own Radar: on or off, when it switches itself off,
+   * and whether it is on the map right now (one generic word when it is not).
+   * @param {string} userId
+   */
+  async function presenceView(userId) {
+    const [session, row] = await Promise.all([live.session(userId), settingsRow(userId)]);
+    const { on, until } = onOf(row);
+    /** @type {'waiting' | 'visible' | 'hidden' | null} */
+    let state = null;
+    if (on) {
+      // A freeze (the movement limit) is never revealed: the person is told what they would be
+      // told anyway (ADR 0071). Only a private place answers `hidden`.
+      if (session?.hidden) state = 'hidden';
+      else state = session?.cell ? 'visible' : 'waiting';
+    }
     return {
-      state: session ? (session.hidden ? 'hidden' : 'visible') : 'off',
-      endsAt: session ? new Date(session.endsAt).toISOString() : null,
+      on,
+      live: state,
+      enabledUntil: on && until !== null ? new Date(until).toISOString() : null,
       visibility: row?.visibility ?? null,
     };
   }
+
+  /**
+   * The Phase 18 session shape, kept for older clients: a session is now Radar ON, and `endsAt`
+   * is when Radar switches itself off.
+   * @param {string} userId
+   */
+  async function sessionView(userId) {
+    const view = await presenceView(userId);
+    return {
+      state: view.on ? (view.live === 'hidden' ? 'hidden' : 'visible') : 'off',
+      endsAt: view.enabledUntil,
+      visibility: view.visibility,
+    };
+  }
+
+  /**
+   * Turns Radar on, or renews it (Phase 29, ADR 0132). Nobody sees the person until a position
+   * arrives. Every rule of Phase 18 applies: the consent, an explicit visibility, no restriction.
+   * @param {{ id: string }} user
+   */
+  async function turnOn(user) {
+    await refuseIfRestricted(user.id);
+    if (!(await consentGiven(user.id))) throw new ServiceError('CONSENT_REQUIRED');
+    const [row, cluster] = await Promise.all([
+      settingsRow(user.id),
+      read((/** @type {any} */ stores) => stores.clusterOf(user.id)),
+    ]);
+    // No default: the person must have chosen, explicitly, who can see them (owner decision).
+    if (!row?.visibility || !VISIBLE.has(row.visibility)) {
+      throw new ServiceError('RADAR_VISIBILITY_REQUIRED');
+    }
+    if (!cluster) {
+      throw new ServiceError('FORBIDDEN', {
+        message: 'Finish setting up your profile to use Radar.',
+      });
+    }
+    const at = clock.now();
+    const until = at.getTime() + onMaxMs;
+    await uow.run(({ stores }) => stores.settings.enable(user.id, at));
+    const session = await live.session(user.id);
+    if (session) {
+      // A renewal moves only the ceiling; presence still follows the last position.
+      await live.renew(user.id, { ...session, until });
+    } else {
+      await live.start(user.id, {
+        sessionId: newId(),
+        cluster,
+        cell: null,
+        endsAt: Math.min(at.getTime() + presenceTtlMs, until),
+        until,
+        pingedAt: null,
+        hidden: false,
+      });
+      metrics.count('vouch_radar_sessions_total', 'Radar turned on.', {}, 1);
+    }
+  }
+
+  const getPresence = useCase('radar.getPresence', async (_input, ctx) => {
+    const user = await gate(ctx);
+    return presenceView(user.id);
+  });
+
+  const enablePresence = useCase('radar.enablePresence', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await turnOn(user);
+    return presenceView(user.id);
+  });
+
+  const disablePresence = useCase('radar.disablePresence', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await turnOff(user.id);
+    return presenceView(user.id);
+  });
 
   const getSession = useCase('radar.getSession', async (_input, ctx) => {
     const user = await gate(ctx);
     return sessionView(user.id);
   });
 
-  const startSession = useCase(
-    'radar.startSession',
-    /** @param {{ minutes?: number }} input */
-    async (input, ctx) => {
-      const user = await gate(ctx);
-      await refuseIfRestricted(user.id);
-      if (!(await consentGiven(user.id))) throw new ServiceError('CONSENT_REQUIRED');
-      const [row, cluster] = await Promise.all([
-        read((/** @type {any} */ stores) => stores.settings.find(user.id)),
-        read((/** @type {any} */ stores) => stores.clusterOf(user.id)),
-      ]);
-      // No default: the person must have chosen, explicitly, who can see them (owner decision).
-      if (!row?.visibility || !VISIBLE.has(row.visibility)) {
-        throw new ServiceError('RADAR_VISIBILITY_REQUIRED');
-      }
-      if (!cluster) {
-        throw new ServiceError('FORBIDDEN', {
-          message: 'Finish setting up your profile to use Radar.',
-        });
-      }
-      if (!(await live.session(user.id))) {
-        const minutes = Math.min(
-          input.minutes ?? settings.sessionMinutes,
-          settings.sessionMaxMinutes,
-        );
-        const now = clock.now().getTime();
-        await live.start(user.id, {
-          sessionId: newId(),
-          cluster,
-          cell: null,
-          endsAt: now + minutes * 60_000,
-          pingedAt: null,
-          hidden: false,
-        });
-        metrics.count('vouch_radar_sessions_total', 'Radar sessions started.', {}, 1);
-      }
-      return sessionView(user.id);
-    },
-  );
+  /** Phase 18 route, now Radar ON (the requested length is ignored: ADR 0132). */
+  const startSession = useCase('radar.startSession', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await turnOn(user);
+    return sessionView(user.id);
+  });
 
   const stopSession = useCase('radar.stopSession', async (_input, ctx) => {
     const user = await gate(ctx);
-    await live.end(user.id);
+    await turnOff(user.id);
     return sessionView(user.id);
   });
 
@@ -196,8 +277,15 @@ export function makeRadar(deps) {
       const accuracyM = Math.round(input.accuracyM);
       const user = await gate(ctx);
       await refuseIfRestricted(user.id);
-      const session = await live.session(user.id);
-      if (!session) throw new ServiceError('RADAR_NOT_ACTIVE');
+      // Radar ON is the durable choice (ADR 0132): off, past its ceiling or without a visibility
+      // that shows the person, every position is refused, which stops the phone's background task.
+      const row = await settingsRow(user.id);
+      const { on, until } = onOf(row);
+      if (!on || !row?.visibility || !VISIBLE.has(row.visibility)) {
+        if (row?.enabledAt) await turnOff(user.id);
+        else await live.end(user.id);
+        throw new ServiceError('RADAR_NOT_ACTIVE');
+      }
       /** @param {string} result */
       const count = (result) =>
         metrics.count('vouch_radar_pings_total', 'Radar positions received.', { result }, 1);
@@ -205,17 +293,32 @@ export function makeRadar(deps) {
         count('low_accuracy');
         throw new ServiceError('RADAR_ACCURACY_TOO_LOW');
       }
-      const row = await read((/** @type {any} */ stores) => stores.settings.find(user.id));
-      if (!row?.visibility || !VISIBLE.has(row.visibility)) {
-        await live.end(user.id);
-        throw new ServiceError('RADAR_NOT_ACTIVE');
-      }
+      // The phone went quiet for longer than the presence lasts: Radar is still on, so the person
+      // comes back with this position (a new session id, so angles are not linkable across gaps).
+      const session =
+        (await live.session(user.id)) ??
+        (await (async () => {
+          const cluster = await read((/** @type {any} */ stores) => stores.clusterOf(user.id));
+          if (!cluster) throw new ServiceError('RADAR_NOT_ACTIVE');
+          const fresh = {
+            sessionId: newId(),
+            cluster,
+            cell: null,
+            endsAt: Math.min(clock.now().getTime() + presenceTtlMs, /** @type {number} */ (until)),
+            until: /** @type {number} */ (until),
+            pingedAt: null,
+            hidden: false,
+          };
+          await live.start(user.id, fresh);
+          return fresh;
+        })());
+      session.until = /** @type {number} */ (until);
       // A position sent too soon after the last is ignored; the answer is the current state.
       if (!(await live.gate(user.id, settings.pingMinSeconds * 1000))) {
         count('too_soon');
         return sessionView(user.id);
       }
-      // Frozen by the hourly cell limit: new positions are ignored until the freeze ends, and the
+      // Frozen (a Phase 18 freeze still running out): positions are ignored until it ends, and the
       // answer is the same as any other (the person is not told why).
       if ((await live.frozenFor(user.id)) > 0) {
         count('frozen');
@@ -223,6 +326,8 @@ export function makeRadar(deps) {
       }
       const zones = await read((/** @type {any} */ stores) => stores.zones.list(user.id));
       const now = clock.now().getTime();
+      // Every accepted position keeps the person present for the TTL, never past Radar's ceiling.
+      session.endsAt = Math.min(now + presenceTtlMs, /** @type {number} */ (until));
       // A private place: out of the GEO index at once, and NO cell (this one or the last) is kept
       // in the session or counted (owner decision, ADR 0068).
       if (zones.some((/** @type {any} */ z) => crypto.inZone(cell, z.cellHashes))) {
@@ -246,22 +351,9 @@ export function makeRadar(deps) {
           return sessionView(user.id);
         }
       }
-      // Distinct cells in the hour: over the limit freezes (hides) the person for the rest of
-      // that hour; it never restricts the account on its own.
-      const tag = crypto.cellTag(user.id, cell);
-      const [hourly, daily] = await Promise.all([
-        live.noteCell(user.id, tag, HOUR_MS, 'hour'),
-        live.noteCell(user.id, tag, 24 * HOUR_MS, 'day'),
-      ]);
-      const frozenMs = Math.max(
-        hourly.count > settings.maxCellsPerHour ? hourly.leftMs : 0,
-        daily.count > settings.maxCellsPerDay ? daily.leftMs : 0,
-      );
-      if (frozenMs > 0) {
-        await live.freeze(user.id, session, frozenMs);
-        count('frozen');
-        return sessionView(user.id);
-      }
+      // Phase 29 (ADR 0134): no limit on the places a person is SEEN at (walking across campus is
+      // normal and a moving target gives nothing away); the distinct-place limits apply to the
+      // places a person searches from (`vantageOf`).
       await live.place(user.id, { ...session, cell, accuracyM, pingedAt: now });
       count('accepted');
       return sessionView(user.id);
@@ -278,13 +370,19 @@ export function makeRadar(deps) {
    * Kept until the viewer's next accepted position or a short time, so polling gives no extra
    * signal (owner decision). Eligibility is NOT cached: it is checked again on every call.
    * @param {string} viewerId @param {import('../adapters/redis/live.js').LiveSession} session
+   * @param {string} cell  Where the viewer searches from (`vantageOf`).
    */
-  async function snapshotOf(viewerId, session) {
+  async function snapshotOf(viewerId, session, cell) {
     const cached = await live.snapshot(viewerId);
-    if (cached && cached.sessionId === session.sessionId && cached.pingedAt === session.pingedAt) {
+    if (
+      cached &&
+      cached.sessionId === session.sessionId &&
+      cached.pingedAt === session.pingedAt &&
+      cached.cell === cell
+    ) {
       return cached.items;
     }
-    const here = cellCentre(/** @type {string} */ (session.cell));
+    const here = cellCentre(cell);
     const near = await live.around(
       session.cluster,
       here,
@@ -304,15 +402,32 @@ export function makeRadar(deps) {
       const band = bandOf(distanceM(here, displace(m, shift.east, shift.north)));
       const theirs = sessions.get(m.userId);
       if (!band || !theirs) continue;
-      items.push({ id: m.userId, band, now: now - (theirs.pingedAt ?? 0) < ACTIVE_NOW_MS });
+      items.push({ id: m.userId, band, now: now - (theirs.pingedAt ?? 0) < activeNowMs });
     }
     const ttl = Math.min(settings.pingMinSeconds * 1000, session.endsAt - now);
     await live.saveSnapshot(
       viewerId,
-      { sessionId: session.sessionId, pingedAt: session.pingedAt, items },
+      { sessionId: session.sessionId, pingedAt: session.pingedAt, cell, items },
       Math.max(30_000, ttl),
     );
     return items;
+  }
+
+  /**
+   * Phase 29 (ADR 0134): where a search is made from. The viewer's own last accepted cell, while
+   * they have searched from fewer distinct places than the hourly and daily limits (a place
+   * already used in the window is always allowed); beyond them, the last place allowed, so more
+   * places never give more information. Null when there is none yet.
+   * @param {string} userId @param {string} cell
+   */
+  async function vantageOf(userId, cell) {
+    const tag = crypto.cellTag(userId, cell);
+    if (await live.noteSearchCell(userId, tag, settings.maxCellsPerHour, settings.maxCellsPerDay)) {
+      await live.saveVantage(userId, cell);
+      return cell;
+    }
+    metrics.count('vouch_radar_search_capped_total', 'Radar searches over a place limit.', {}, 1);
+    return live.vantage(userId);
   }
 
   /**
@@ -321,19 +436,29 @@ export function makeRadar(deps) {
    * @param {{ id: string }} user
    */
   async function computeNearby(user) {
+    /**
+     * An empty result; nobody may be liked or passed from it (ADR 0136).
+     * @param {'off' | 'hidden' | 'visible'} state
+     */
+    const nobody = async (state) => {
+      await live.saveShown(user.id, [], 0);
+      return { state, cards: [] };
+    };
     const session = await live.session(user.id);
-    if (!session) return { state: 'off', cards: [] };
+    if (!session) return nobody('off');
     // Hidden (a private place): the person sees nobody either (symmetry, ADR 0067).
-    if (session.hidden) return { state: 'hidden', cards: [] };
-    if (!session.cell) return { state: 'visible', cards: [] };
+    if (session.hidden) return nobody('hidden');
+    if (!session.cell) return nobody('visible');
     const mine = await read((/** @type {any} */ stores) => stores.settings.find(user.id));
     if (!mine?.visibility || !VISIBLE.has(mine.visibility)) {
       await live.end(user.id);
-      return { state: 'off', cards: [] };
+      return nobody('off');
     }
-    const items = await snapshotOf(user.id, session);
+    const from = await vantageOf(user.id, session.cell);
+    if (!from) return nobody('visible');
+    const items = await snapshotOf(user.id, session, from);
     const ids = items.map((i) => i.id);
-    if (ids.length === 0) return { state: 'visible', cards: [] };
+    if (ids.length === 0) return nobody('visible');
 
     // Read-time eligibility, every call (events may lag). Each rule is applied to the other
     // person as it would be applied to the viewer.
@@ -368,18 +493,25 @@ export function makeRadar(deps) {
       .map((i) => ({ ...i, card: byPublic.get(/** @type {string} */ (passed.get(i.id))) }));
 
     // The crowd rule counts only people eligible for THIS viewer; the counts never leave here.
-    const shown = applyCrowdRule(eligible, settings.crowdMin)
+    const ranked = applyCrowdRule(eligible, settings.crowdMin)
       .map((p) => ({ p, key: crypto.cardKey(user.id, p.id, session.sessionId) }))
       // Stable pseudo-random order from the same HMAC as the angle: never by distance.
-      .sort((a, b) => a.key.order - b.key.order || (a.p.id < b.p.id ? -1 : 1))
-      .map(({ p, key }) => ({
-        card: p.card,
-        band: p.band,
-        angle: key.angle,
-        activity: p.now ? 'now' : 'recently',
-        relation: matches.has(p.id) ? 'matched' : 'none',
-        matchId: matches.get(p.id) ?? null,
-      }));
+      .sort((a, b) => a.key.order - b.key.order || (a.p.id < b.p.id ? -1 : 1));
+    // Phase 29 (ADR 0136): only the people this search showed (not already matched) may be
+    // liked or passed next.
+    await live.saveShown(
+      user.id,
+      ranked.filter(({ p }) => !matches.has(p.id)).map(({ p }) => p.id),
+      settings.presenceTtlSeconds * 1000,
+    );
+    const shown = ranked.map(({ p, key }) => ({
+      card: p.card,
+      band: p.band,
+      angle: key.angle,
+      activity: p.now ? 'now' : 'recently',
+      relation: matches.has(p.id) ? 'matched' : 'none',
+      matchId: matches.get(p.id) ?? null,
+    }));
     metrics.count('vouch_radar_nearby_total', 'Radar lists served.', {}, 1);
     return { state: 'visible', cards: shown };
   }
@@ -392,6 +524,222 @@ export function makeRadar(deps) {
     ]);
     return computeNearby(user);
   });
+
+  /**
+   * Phase 29 (ADR 0134): Start Searching. Separate from being visible, and only while visible
+   * (no invisible browsing): Radar on, a visibility that shows the person, a live position.
+   */
+  const search = useCase('radar.search', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await refuseIfRestricted(user.id);
+    const row = await settingsRow(user.id);
+    if (!onOf(row).on || !row?.visibility || !VISIBLE.has(row.visibility)) {
+      throw new ServiceError('RADAR_NOT_ACTIVE');
+    }
+    await rateLimiter.hit([
+      { key: `radar:nearby:${user.id}`, max: settings.nearbyPerMinute, windowMs: 60_000 },
+    ]);
+    const session = await live.session(user.id);
+    if (!session || (!session.cell && !session.hidden)) return { state: 'waiting', cards: [] };
+    const result = await computeNearby(user);
+    metrics.count('vouch_radar_searches_total', 'Radar searches.', {}, 1);
+    return {
+      state: /** @type {'waiting' | 'visible' | 'hidden'} */ (
+        result.state === 'off' ? 'waiting' : result.state
+      ),
+      cards: result.cards,
+    };
+  });
+
+  // --- Campus map (Phase 29, ADR 0135) -------------------------------------------------------
+
+  /** At this many people or more an area is `very_busy` (ADR 0135). */
+  const VERY_BUSY = 15;
+  /** @param {number} n */
+  const levelOf = (n) => {
+    if (n < settings.mapMinPeople) return null;
+    return n >= VERY_BUSY ? 'very_busy' : 'busy';
+  };
+
+  /**
+   * How busy each staff-named area of the viewer's campus is. The same answer for everyone on
+   * the campus until it expires, so refreshing or comparing viewers tells nothing about anyone;
+   * counts never leave this function.
+   */
+  const getMap = useCase('radar.getMap', async (_input, ctx) => {
+    const user = await gate(ctx);
+    await refuseIfRestricted(user.id);
+    if (!(await consentGiven(user.id))) throw new ServiceError('CONSENT_REQUIRED');
+    const cluster = await read((/** @type {any} */ stores) => stores.clusterOf(user.id));
+    if (!cluster) {
+      throw new ServiceError('FORBIDDEN', {
+        message: 'Finish setting up your profile to use Radar.',
+      });
+    }
+    const cached = await live.map(cluster);
+    if (cached) return cached;
+    const [areas, present] = await Promise.all([
+      read((/** @type {any} */ stores) => stores.areas.list(cluster)),
+      live.present(cluster),
+    ]);
+    const restricted = new Set(
+      await safety.restrictions.restrictedAmong(
+        present.map((p) => p.userId),
+        'radar',
+      ),
+    );
+    const counted = present.filter((p) => !restricted.has(p.userId));
+    const value = {
+      areas: areas.map((/** @type {any} */ a) => ({
+        id: a.id,
+        name: a.name,
+        cells: a.cells,
+        activity: levelOf(
+          counted.filter((p) => a.cells.some((/** @type {string} */ c) => p.cell.startsWith(c)))
+            .length,
+        ),
+      })),
+      refreshedAt: clock.now().toISOString(),
+    };
+    await live.saveMap(cluster, value, settings.mapRefreshSeconds * 1000);
+    return value;
+  });
+
+  /** @param {any} row */
+  const areaView = (row) => ({
+    id: row.id,
+    clusterId: row.clusterId,
+    name: row.name,
+    cells: row.cells,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  });
+
+  /**
+   * Staff management of campus areas, called by the admin module (which checks the role); every
+   * change is audited in its own transaction (ADR 0025).
+   */
+  const areasAdmin = {
+    /** @param {{ clusterId?: string }} input */
+    list: async ({ clusterId }) => ({
+      items: (await read((/** @type {any} */ stores) => stores.areas.list(clusterId ?? null))).map(
+        areaView,
+      ),
+    }),
+    /** @param {{ id: string, clusterId: string, name: string, cells: string[], trail: any }} input */
+    save: async (input) =>
+      uow.run(async ({ stores, emit }) => {
+        const existing = await stores.areas.find(input.id);
+        if (existing && existing.clusterId !== input.clusterId) {
+          throw new ServiceError('CONFLICT', { message: 'An area cannot move to another campus.' });
+        }
+        const row = await stores.areas.upsert({
+          id: input.id,
+          clusterId: input.clusterId,
+          name: input.name.trim(),
+          cells: [...new Set(input.cells)],
+          at: clock.now(),
+        });
+        await recordAudit(emit, input.trail, {
+          action: existing ? 'radar.area_updated' : 'radar.area_created',
+          targetType: 'radar_area',
+          targetId: input.id,
+        });
+        return areaView(row);
+      }),
+    /** @param {{ id: string, trail: any }} input */
+    remove: async ({ id, trail }) =>
+      uow.run(async ({ stores, emit }) => {
+        const removed = await stores.areas.remove(id);
+        if (removed) {
+          await recordAudit(emit, trail, {
+            action: 'radar.area_removed',
+            targetType: 'radar_area',
+            targetId: id,
+          });
+        }
+        return { removed };
+      }),
+  };
+
+  // --- Likes (Phase 29, ADR 0136) ------------------------------------------------------------
+
+  /** The answer for anything that does not make a match, whatever the reason. */
+  const NO_MATCH = Object.freeze({ matched: false, matchId: null });
+  const SWIPES_PER_MINUTE = 60;
+
+  /**
+   * `POST /v1/radar/swipes`: Like or Pass. Counts only for someone the latest search showed, or
+   * someone who liked the person on Radar and is unanswered; anything else gets the plain
+   * no-match answer and writes nothing. Does not need Radar on (answering a like never does).
+   */
+  const swipe = useCase(
+    'radar.swipe',
+    /** @param {{ swipeId: string, targetId: string, direction: 'like' | 'pass' }} input */
+    async (input, ctx) => {
+      const user = await gate(ctx);
+      await refuseIfRestricted(user.id);
+      await rateLimiter.hit([
+        { key: `radar:swipe:${user.id}`, max: SWIPES_PER_MINUTE, windowMs: 60_000 },
+      ]);
+      if (!(await profiles.isActive(user.id))) throw new ServiceError('PROFILE_INCOMPLETE');
+      const [target] = await identity.getUsersByPublicIds([input.targetId]);
+      if (!target || target.id === user.id || target.status !== 'active') return NO_MATCH;
+      const allowed =
+        (await live.wasShown(user.id, target.id)) ||
+        (await matching.hasPendingRadarLike(target.id, user.id));
+      if (!allowed) return NO_MATCH;
+      const result = await matching.radarSwipe({
+        swiperId: user.id,
+        targetId: target.id,
+        direction: input.direction,
+      });
+      metrics.count(
+        'vouch_radar_swipes_total',
+        'Radar likes and passes that counted.',
+        { direction: input.direction },
+        1,
+      );
+      return result;
+    },
+    { idempotent: true },
+  );
+
+  /**
+   * `GET /v1/me/radar/likes`: people who liked the person on Radar and are unanswered, newest
+   * first, still eligible for the person (read-time: blocks, bans, Radar restrictions, profile
+   * visibility, preferences). No time, place or distance; the cursor is sealed.
+   */
+  const listLikes = useCase(
+    'radar.listLikes',
+    /** @param {{ cursor?: string, limit: number }} input */
+    async (input, ctx) => {
+      const user = await gate(ctx);
+      await refuseIfRestricted(user.id);
+      const before = crypto.openCursor(user.id, input.cursor);
+      const fetched = await matching.radarLikesIn(user.id, before, input.limit + 1);
+      const rows = fetched.slice(0, input.limit);
+      const ids = rows.map((/** @type {any} */ r) => r.swiperId);
+      const restricted = new Set(await safety.restrictions.restrictedAmong(ids, 'radar'));
+      const candidates = ids.filter((/** @type {string} */ id) => !restricted.has(id));
+      const eligible = await discovery.eligibleAmong(user.id, candidates, {
+        seenExempt: new Set(candidates),
+      });
+      const cards = await profiles.getCardsFor(user.id, [...eligible.keys()]);
+      const byPublic = new Map(cards.map((/** @type {any} */ c) => [c.userId, c]));
+      const items = candidates
+        .filter((/** @type {string} */ id) => byPublic.has(eligible.get(id)))
+        .map((/** @type {string} */ id) => ({ card: byPublic.get(eligible.get(id)) }));
+      const last = rows.at(-1);
+      return {
+        items,
+        nextCursor:
+          fetched.length > input.limit && last
+            ? crypto.sealCursor(user.id, { at: last.createdAt, id: last.swiperId })
+            : null,
+      };
+    },
+  );
 
   /** The one answer a wave ever gets. */
   const WAVE_ANSWER = Object.freeze({ ok: /** @type {const} */ (true) });
@@ -457,6 +805,7 @@ export function makeRadar(deps) {
       zonesNeedRefresh: zones.some((/** @type {any} */ z) => z.keyId !== settings.zoneKeyId),
       sessionMinutesDefault: settings.sessionMinutes,
       sessionMinutesMax: settings.sessionMaxMinutes,
+      onMaxHours: settings.onMaxHours,
     };
   }
 
@@ -470,10 +819,12 @@ export function makeRadar(deps) {
     /** @param {{ visibility: 'nobody' | 'matches_only' | 'all_students' }} input */
     async (input, ctx) => {
       const user = await gate(ctx);
-      await uow.run(({ stores }) =>
-        stores.settings.setVisibility(user.id, input.visibility, clock.now()),
-      );
-      // "Nobody" is "off": the person disappears at once.
+      await uow.run(async ({ stores }) => {
+        await stores.settings.setVisibility(user.id, input.visibility, clock.now());
+        // "Nobody" is "off": Radar is switched off too (ADR 0132).
+        if (input.visibility === 'nobody') await stores.settings.disable(user.id, clock.now());
+      });
+      // ...and the person disappears at once.
       if (input.visibility === 'nobody') await live.end(user.id);
       return settingsView(user.id);
     },
@@ -562,17 +913,20 @@ export function makeRadar(deps) {
       await stores.zones.erase(userId);
     },
     /**
-     * `feature.restricted.v1`: a Radar restriction ends the session at once.
-     * @param {{ userId: string, feature: string }} payload
+     * `feature.restricted.v1`: a Radar restriction turns Radar off at once.
+     * @param {{ userId: string, feature: string }} payload @param {any} context
      */
-    async onFeatureRestricted({ userId, feature }) {
-      if (feature === 'radar') await live.end(userId);
+    async onFeatureRestricted({ userId, feature }, context) {
+      if (feature !== 'radar') return;
+      await scopeOf(context).settings.disable(userId, clock.now());
+      await live.end(userId);
     },
     /**
-     * `user.banned.v1` and `user.erasure_deferred.v1`: the session ends.
-     * @param {{ userId: string }} payload
+     * `user.banned.v1` and `user.erasure_deferred.v1`: Radar is turned off.
+     * @param {{ userId: string }} payload @param {any} context
      */
-    async onUserGoneQuiet({ userId }) {
+    async onUserGoneQuiet({ userId }, context) {
+      await scopeOf(context).settings.disable(userId, clock.now());
       await live.end(userId);
     },
     /**
@@ -616,12 +970,20 @@ export function makeRadar(deps) {
   }
 
   return {
+    search,
+    getMap,
+    areasAdmin,
+    getPresence,
+    enablePresence,
+    disablePresence,
     getSession,
     startSession,
     stopSession,
     sendPosition,
     getNearby,
     wave,
+    swipe,
+    listLikes,
     getSettings,
     putSettings,
     listZones,

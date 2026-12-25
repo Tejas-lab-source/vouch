@@ -27,7 +27,10 @@ describe('endpoint definitions', () => {
     // Phase 26D: +12 (directory, team, notify, club pins, page details, members, invites).
     // Phase 26 contracts fix: +2 (getEventV2, updateEventV2 beside v1).
     // Phase 26 follow-up: +1 (createClubPageUpload).
-    expect(ENDPOINTS.length).toBe(302);
+    // Phase 29A: +3 (get, enable and disable Radar presence).
+    // Phase 29C: +5 (search, campus map, and the three campus-area staff routes).
+    // Phase 29D: +2 (Radar Like/Pass and Incoming Likes).
+    expect(ENDPOINTS.length).toBe(312);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);
@@ -78,7 +81,7 @@ describe('endpoint definitions', () => {
 });
 
 describe('events', () => {
-  it('defines the 57 v1 events, all named noun.verb.vN', () => {
+  it('defines the 60 v1 events, all named noun.verb.vN', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(
       [
         'appeal.decided.v1',
@@ -107,6 +110,8 @@ describe('events', () => {
         'event.join_approved.v1',
         'feature.restricted.v1',
         'radar.anomaly.v1',
+        // Phase 29 (ADR 0136): a new Radar like that made no match (one generic push).
+        'radar.like_received.v1',
         'search.anomaly.v1',
         'search.discoverability_changed.v1',
         'gossip.post_live.v1',

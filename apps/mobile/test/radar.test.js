@@ -1,7 +1,11 @@
 // @ts-check
 import { describe, expect, it, vi } from 'vitest';
 import { createPingLoop, RADAR_PING_MS } from '@vouch/features-core';
-import { findProblems, hasBackgroundLocationMode } from '../scripts/check-location-permissions.js';
+import {
+  checkConfig,
+  findProblems,
+  hasBackgroundLocationMode,
+} from '../scripts/check-location-permissions.js';
 
 vi.mock('react-native', () => ({
   AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
@@ -61,8 +65,12 @@ describe('mobile foreground source and ping loop', () => {
 });
 
 describe('background location check', () => {
-  it('flags always/background location and passes foreground-only', () => {
-    expect(findProblems('x', '<key>NSLocationAlwaysUsageDescription</key>')).not.toEqual([]);
+  it('flags background location that is not set up as intended and passes the intended one (Phase 29)', () => {
+    // iOS: a background mode needs the "always" purpose text.
+    expect(
+      findProblems('x', '<key>UIBackgroundModes</key><array><string>location</string></array>'),
+    ).not.toEqual([]);
+    // Android: background location needs the visible location foreground service.
     expect(
       findProblems(
         'x',
@@ -83,5 +91,42 @@ describe('background location check', () => {
       ),
     ).toBe(false);
     expect(findProblems('x', '<key>NSLocationWhenInUseUsageDescription</key>')).toEqual([]);
+    expect(
+      findProblems(
+        'x',
+        '<key>UIBackgroundModes</key><array><string>location</string></array><key>NSLocationAlwaysAndWhenInUseUsageDescription</key>',
+      ),
+    ).toEqual([]);
+    expect(findProblems('x', 'ACCESS_BACKGROUND_LOCATION FOREGROUND_SERVICE_LOCATION')).toEqual([]);
+  });
+
+  it('the Expo config must turn on exactly the intended options with Radar texts', async () => {
+    const intended = {
+      locationWhenInUsePermission: 'Radar shows rough bands. It never shows your exact location.',
+      locationAlwaysAndWhenInUsePermission: 'With Radar on ... Turn Radar off at any time.',
+      isIosBackgroundLocationEnabled: true,
+      isAndroidBackgroundLocationEnabled: true,
+      isAndroidForegroundServiceEnabled: true,
+    };
+    const config = (/** @type {any} */ options) => ({
+      expo: { plugins: [['expo-location', options]] },
+    });
+    expect(checkConfig('x', config(intended))).toEqual([]);
+    expect(
+      checkConfig('x', config({ ...intended, isAndroidForegroundServiceEnabled: false })),
+    ).not.toEqual([]);
+    expect(
+      checkConfig('x', config({ ...intended, locationAlwaysAndWhenInUsePermission: 'Always.' })),
+    ).not.toEqual([]);
+    expect(checkConfig('x', config({ ...intended, locationAlwaysPermission: 'x' }))).not.toEqual(
+      [],
+    );
+    expect(checkConfig('x', { expo: { plugins: [] } })).not.toEqual([]);
+    // The app's real config, in every variant.
+    process.env.VOUCH_API_URL ??= 'https://api.example.test';
+    process.env.VOUCH_WEB_URL ??= 'https://app.example.test';
+    process.env.TURNSTILE_SITE_KEY ??= 'check-only-placeholder';
+    const real = (await import('../app.config.js')).default;
+    expect(checkConfig('app.config.js', real)).toEqual([]);
   });
 });

@@ -57,3 +57,11 @@ No module calls it in v1. It is the extension point for later features.
 `prefs` (a missing row means the defaults) and `deliveries`. Each delivery has a status
 (`queued`, `sent`, `failed`, `suppressed` or `cancelled`) and a reason. It is keyed by a dedupe
 key, so redelivered events are no-ops.
+
+## Radar likes (Phase 29, ADR 0136)
+
+`radar.like_received.v1` (from matching, in the like transaction, only for a new Radar like from
+a search that made no match) queues template `radar.like`: "Someone liked you on Vouch", with no
+name, place, distance or time. Dedupe key `radar-like:<liker>:<target>`, so at most one per pair.
+It follows the likes preference (`pushLikesDigest`) and quiet hours; a block cancels anything
+still queued. Waves stay silent; a like that makes a match gets `match.radar` only.

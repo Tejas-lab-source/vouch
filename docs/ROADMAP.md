@@ -1257,6 +1257,20 @@ The *Estimated effort* is a planning guide for a solo builder. It is not a deadl
 
 **Status (2026-12-06).** Stages 1 to 6 built; completion report `docs/phases/phase-18-radar-completion-report.md` sent; **Approved 2026-12-07** (PR #17 merged). `radar.v1` stays off in production until the owner has the legal review, the production secrets and a beta allowlist (runbook `docs/runbooks/radar.md`).
 
+### Phase 29 — Vouch Radar 2.0 (added by the owner, 2026-12-25)
+
+> Added at the owner's explicit request. Part A applies unchanged ("Approved: start Phase 29" given 2026-12-25 with the Start Plan's recommended decisions D1–D10).
+
+**Objective.** Radar that stays on until switched off (at most 12 hours): the phone keeps sending positions in the background, so a student stays discoverable with the app closed; finding people is a separate, explicit Start Searching; a privacy-preserving campus activity map; Like/Pass on results; Incoming Likes for Radar likes; like and match pushes.
+
+**Depends on.** Phases 18, 20, 24, 27 and 28.
+
+**Stages.** 29.0 housekeeping and ADRs 0132–0137; 29A persistent presence backend; 29B mobile background location (device-test checkpoint); 29C Start Searching and the campus map; 29D Like/Pass, Incoming Likes, pass retention; 29E notifications; 29F mobile and web UI, admin campus areas; 29G hardening, report, PR.
+
+**Out of scope.** Exact positions or pins for anyone, Radar signals in recommendations, Incoming Likes for deck likes, background location on web.
+
+**Plan and decisions.** `docs/radar-2-implementation.md` and ADRs 0132 to 0137.
+
 ### Phase 21 — People Search (added by the owner, 2026-12-07)
 
 > Added at the owner's explicit request, built in one continuous run under that request's approval (see `docs/PROGRESS.md`). Part A applies otherwise.

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { locationPermission, readDevicePosition } from '../../shared/lib/position.js';
 import { Choice } from '../../shared/ui/Choice.jsx';
+import { useRadarBackground } from './useRadarBackground.js';
 
 /** @typedef {'matches_only' | 'all_students'} Pick */
 
@@ -34,6 +35,7 @@ export function RadarOnboarding({
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const finish = useRadarOnboarding();
+  const background = useRadarBackground(undefined);
 
   async function askPermission() {
     setPermission('asking');
@@ -60,6 +62,8 @@ export function RadarOnboarding({
         readPosition: readDevicePosition,
         minutes,
       });
+      // Phase 29: Radar is on; offer to keep it on while Vouch is closed.
+      void background.askForBackground();
     } catch {
       setFailed(true);
     } finally {

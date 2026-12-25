@@ -55,4 +55,15 @@ export const swipeRecorded = defineEvent({
   }),
 });
 
-export const matchingEvents = [matchCreated, matchUnmatched, swipeRecorded];
+export const radarLikeReceived = defineEvent({
+  name: 'radar.like_received.v1',
+  producer: 'matching',
+  description:
+    'Phase 29 (ADR 0136): someone liked the target on Radar (Like from a search, not a wave), ' +
+    'the like was stored for the first time and made no match. Written in the like ' +
+    'transaction. Notifications sends one generic push per liker and target. Never carries a ' +
+    'place, a distance or a time beyond when it was recorded.',
+  payload: z.strictObject({ likerId: Uuidv7, targetId: Uuidv7, likedAt: Timestamp }),
+});
+
+export const matchingEvents = [matchCreated, matchUnmatched, swipeRecorded, radarLikeReceived];

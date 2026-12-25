@@ -70,7 +70,23 @@ export function createSession({
     notify();
   }
 
-  async function refresh() {
+  /** @type {Promise<string> | null} */
+  let refreshing = null;
+
+  /**
+   * One refresh at a time for this session (Phase 29): the app start, the API client and the
+   * phone's background Radar task may all ask at once, and the server treats a second use of the
+   * same refresh token as reuse.
+   * @returns {Promise<string>}
+   */
+  function refresh() {
+    refreshing ??= refreshNow().finally(() => {
+      refreshing = null;
+    });
+    return refreshing;
+  }
+
+  async function refreshNow() {
     const stored = transport === 'body' ? await storage?.get() : null;
     if (transport === 'body' && !stored) {
       throw new ApiError({ code: 'REFRESH_TOKEN_INVALID', message: 'Sign in again.', status: 401 });

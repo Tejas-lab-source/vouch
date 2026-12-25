@@ -1,12 +1,19 @@
 // @ts-check
 import {
   createPrivateZone,
+  disableRadarPresence,
+  enableRadarPresence,
+  getRadarPresence,
+  getRadarMap,
+  searchRadar,
   deletePrivateZone,
   getRadarNearby,
   getRadarSession,
   getRadarSettings,
   listPrivateZones,
   waveAtRadarCard,
+  swipeRadar,
+  listRadarLikes,
   putRadarSettings,
   sendRadarPosition,
   startRadarSession,
@@ -34,6 +41,27 @@ export function radarRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
     app.route(
+      contractRoute(searchRadar, async (request) => handlers.search({}, contextOf(request))),
+    );
+    app.route(
+      contractRoute(getRadarMap, async (request) => handlers.getMap({}, contextOf(request))),
+    );
+    app.route(
+      contractRoute(getRadarPresence, async (request) =>
+        handlers.getPresence({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(enableRadarPresence, async (request) =>
+        handlers.enablePresence({}, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(disableRadarPresence, async (request) =>
+        handlers.disablePresence({}, contextOf(request)),
+      ),
+    );
+    app.route(
       contractRoute(getRadarSession, async (request) =>
         handlers.getSession({}, contextOf(request)),
       ),
@@ -44,6 +72,16 @@ export function radarRoutes(handlers) {
     app.route(
       contractRoute(waveAtRadarCard, async (request) =>
         handlers.wave(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(swipeRadar, async (request) =>
+        handlers.swipe(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(listRadarLikes, async (request) =>
+        handlers.listLikes(request.query, contextOf(request)),
       ),
     );
     app.route(

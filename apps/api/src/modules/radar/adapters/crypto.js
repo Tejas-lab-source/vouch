@@ -1,5 +1,12 @@
 // @ts-check
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from 'node:crypto';
 import { cellBlock } from '../domain/cell.js';
 
 /** Keyed hashes for private zones (ADR 0068). Keeps `domain/` free of Node built-ins. */
@@ -29,6 +36,12 @@ export function inZone(secret, cell, hashes) {
   const mine = hashCell(secret, cell);
   return hashes.some((h) => h.length === mine.length && timingSafeEqual(h, mine));
 }
+
+/**
+ * The cursor key, derived from the angle secret (never the secret itself).
+ * @param {string} secret
+ */
+const cursorKey = (secret) => createHash('sha256').update(`radar-likes-cursor|${secret}`).digest();
 
 /**
  * The keyed operations radar needs, bound to the secrets (kept out of `application/`).
@@ -80,6 +93,50 @@ export function createRadarCrypto(zoneSecret, angleSecret) {
      */
     cellTag: (userId, cell) =>
       createHmac('sha256', angleKey()).update(`cell|${userId}|${cell}`).digest('hex'),
+    /**
+     * Phase 29 (ADR 0136): an opaque, sealed cursor for the Incoming Likes list (AES-256-GCM
+     * with a key derived from RADAR_ANGLE_SECRET), so it shows neither when a like was made nor
+     * any internal id, and cannot be forged. Bound to the viewer.
+     * @param {string} viewerId @param {{ at: Date, id: string }} position
+     */
+    sealCursor: (viewerId, position) => {
+      const iv = randomBytes(12);
+      const cipher = createCipheriv('aes-256-gcm', cursorKey(angleKey()), iv);
+      cipher.setAAD(Buffer.from(viewerId));
+      const body = Buffer.concat([
+        cipher.update(`${position.at.toISOString()}|${position.id}`),
+        cipher.final(),
+      ]);
+      return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+    },
+    /**
+     * @param {string} viewerId @param {string | undefined} cursor
+     * @returns {{ at: Date, id: string } | null}  Null for no cursor or one that does not open.
+     */
+    openCursor: (viewerId, cursor) => {
+      if (!cursor) return null;
+      try {
+        const raw = Buffer.from(cursor, 'base64url');
+        if (raw.length < 29) return null;
+        const decipher = createDecipheriv(
+          'aes-256-gcm',
+          cursorKey(angleKey()),
+          raw.subarray(0, 12),
+        );
+        decipher.setAAD(Buffer.from(viewerId));
+        decipher.setAuthTag(raw.subarray(12, 28));
+        const text = Buffer.concat([
+          decipher.update(raw.subarray(28)),
+          decipher.final(),
+        ]).toString();
+        const [at = '', id = ''] = text.split('|');
+        const when = new Date(at);
+        if (Number.isNaN(when.getTime()) || !/^[0-9a-f-]{36}$/.test(id)) return null;
+        return { at: when, id };
+      } catch {
+        return null;
+      }
+    },
     /** @param {string} cell */
     zoneHashes: (cell) => zoneHashes(key(), cell),
     /** @param {string} cell @param {readonly Buffer[]} hashes */

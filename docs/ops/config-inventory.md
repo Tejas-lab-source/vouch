@@ -336,6 +336,9 @@ production and staging values, owner and removal criteria are in [flags.md](flag
 | `RADAR_SESSION_MINUTES`        | radar                | —                           | —                     | —                | yes          |
 | `RADAR_SESSION_MAX_MINUTES`    | pkg:contracts, radar | —                           | —                     | —                | yes          |
 | `RADAR_PING_MIN_SECONDS`       | radar                | —                           | —                     | —                | yes          |
+| `RADAR_PRESENCE_TTL_SECONDS`   | radar                | —                           | —                     | —                | yes          |
+| `RADAR_ACTIVE_NOW_SECONDS`     | radar                | —                           | —                     | —                | yes          |
+| `RADAR_ON_MAX_HOURS`           | radar                | —                           | —                     | —                | yes          |
 | `RADAR_MAX_ACCURACY_M`         | radar                | —                           | —                     | —                | yes          |
 | `RADAR_CROWD_MIN`              | radar                | —                           | —                     | —                | yes          |
 | `RADAR_ZONES_MAX`              | radar                | —                           | —                     | —                | yes          |
@@ -344,6 +347,8 @@ production and staging values, owner and removal criteria are in [flags.md](flag
 | `RADAR_WAVES_PER_DAY`          | radar                | —                           | —                     | —                | —            |
 | `RADAR_MAX_CELLS_PER_HOUR`     | radar                | —                           | —                     | —                | yes          |
 | `RADAR_MAX_CELLS_PER_DAY`      | radar                | —                           | —                     | —                | yes          |
+| `RADAR_MAP_MIN_PEOPLE`         | radar                | —                           | —                     | —                | yes          |
+| `RADAR_MAP_REFRESH_SECONDS`    | radar                | —                           | —                     | —                | yes          |
 | `RADAR_OFFSET_M`               | radar                | —                           | —                     | —                | yes          |
 | `RADAR_MAX_SPEED_MPS`          | radar                | —                           | —                     | —                | yes          |
 | `RADAR_ANOMALY_RESTRICT_COUNT` | radar                | —                           | —                     | —                | yes          |

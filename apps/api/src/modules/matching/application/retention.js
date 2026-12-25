@@ -2,29 +2,39 @@
 
 /** Passes are kept 30 days (docs/data-model.md, Retention). */
 export const PASS_RETENTION_MS = 30 * 24 * 3600 * 1000;
+/** Phase 29 (ADR 0136, D7a): Radar passes are kept 180 days, so a passed person stays gone. */
+export const RADAR_PASS_RETENTION_MS = 180 * 24 * 3600 * 1000;
 export const PARTITIONS = 16;
 const PURGE_BATCH = 5000;
 
 /**
  * Nightly retention: the tick queues one `matching.purgePasses` per partition; each deletes
- * passes older than the cutoff in batches of 5,000 until none are left. Likes are kept.
+ * passes older than the cutoff in batches of 5,000 until none are left. Likes are kept. Radar
+ * passes have their own cutoff of 180 days (Phase 29).
  * @param {Pick<import('../ports.js').MatchingDeps, 'uow' | 'clock'> & { addJob: (name: string, payload: unknown) => Promise<unknown> }} deps
  */
 export function makeRetention({ uow, clock, addJob }) {
   return {
     async retentionTick() {
-      const olderThan = new Date(clock.now().getTime() - PASS_RETENTION_MS).toISOString();
+      const now = clock.now().getTime();
+      const olderThan = new Date(now - PASS_RETENTION_MS).toISOString();
+      const radarOlderThan = new Date(now - RADAR_PASS_RETENTION_MS).toISOString();
       for (let partition = 0; partition < PARTITIONS; partition += 1) {
-        await addJob('matching.purgePasses', { partition, olderThan });
+        await addJob('matching.purgePasses', { partition, olderThan, radarOlderThan });
       }
       return { queued: PARTITIONS };
     },
-    /** @param {{ partition: number, olderThan: string }} input */
-    async purgePasses({ partition, olderThan }) {
+    /** @param {{ partition: number, olderThan: string, radarOlderThan?: string }} input */
+    async purgePasses({ partition, olderThan, radarOlderThan }) {
       let deleted = 0;
       for (;;) {
         const n = await uow.run(({ stores }) =>
-          stores.swipes.purgePasses(partition, new Date(olderThan), PURGE_BATCH),
+          stores.swipes.purgePasses(
+            partition,
+            new Date(olderThan),
+            PURGE_BATCH,
+            radarOlderThan ? new Date(radarOlderThan) : null,
+          ),
         );
         deleted += n;
         if (n < PURGE_BATCH) return { deleted };

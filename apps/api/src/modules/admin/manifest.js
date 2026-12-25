@@ -31,6 +31,7 @@ export default defineModule({
     'search',
     'chat',
     'events',
+    'radar',
   ],
   http: {
     routes: async (/** @type {any} */ ctx) => {

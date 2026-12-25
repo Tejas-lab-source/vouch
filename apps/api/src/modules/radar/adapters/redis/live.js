@@ -1,7 +1,11 @@
 // @ts-check
 import { cellCentre } from '../../domain/cell.js';
 
-/** @typedef {{ sessionId: string, cluster: string, cell: string | null, accuracyM?: number, frozen?: boolean, endsAt: number, pingedAt: number | null, hidden: boolean }} LiveSession */
+/**
+ * `endsAt` is when the person's presence expires (Phase 29: the last accepted position plus the
+ * presence TTL, never past `until`, the time Radar switches itself off; ADR 0132).
+ * @typedef {{ sessionId: string, cluster: string, cell: string | null, accuracyM?: number, frozen?: boolean, endsAt: number, until?: number, pingedAt: number | null, hidden: boolean }} LiveSession
+ */
 
 /**
  * Live Radar state in Redis (Phase 18, ADR 0065). Positions exist here only as the centre of a
@@ -36,6 +40,14 @@ export function createLiveStore(redis) {
   const waveHourKey = (/** @type {string} */ u) => `radar:wh:${u}`;
   const waveDayKey = (/** @type {string} */ u) => `radar:wd:${u}`;
   const waveKey = (/** @type {string} */ u, /** @type {string} */ t) => `radar:w:${u}:${t}`;
+  // Phase 29 (ADR 0134): the distinct places a person searched from (keyed tags, never cells),
+  // the last place a search was allowed from, and each campus's activity map.
+  const searchHourKey = (/** @type {string} */ u) => `radar:sh:${u}`;
+  const searchDayKey = (/** @type {string} */ u) => `radar:sd:${u}`;
+  const vantageKey = (/** @type {string} */ u) => `radar:vantage:${u}`;
+  const mapKey = (/** @type {string} */ c) => `radar:map:${c}`;
+  // Phase 29 (ADR 0136): who the person's latest search showed (internal ids, no positions).
+  const shownKey = (/** @type {string} */ u) => `radar:shown:${u}`;
   const CLUSTERS = 'radar:clusters';
   const GRACE_MS = 60_000;
 
@@ -64,6 +76,15 @@ export function createLiveStore(redis) {
      */
     start: async (userId, value) => {
       await redis.del(pingKey(userId));
+      await save(userId, value);
+    },
+
+    /**
+     * Phase 29: Radar renewed. Only the ceiling moves; the presence expiry and the map are not
+     * touched (they follow the last position).
+     * @param {string} userId @param {LiveSession} value
+     */
+    renew: async (userId, value) => {
       await save(userId, value);
     },
 
@@ -192,13 +213,103 @@ export function createLiveStore(redis) {
         freezeKey(userId),
         anomKey(userId),
         pingKey(userId),
+        searchHourKey(userId),
+        searchDayKey(userId),
+        vantageKey(userId),
+        shownKey(userId),
       );
+    },
+
+    /**
+     * Phase 29 (ADR 0134): may this person search from the place `tag` names? A place already
+     * searched from in the window always may; a new one only below both limits, and only then is
+     * it counted. Atomic, exact (small sets of keyed tags).
+     * @param {string} userId @param {string} tag @param {number} hourMax @param {number} dayMax
+     * @returns {Promise<boolean>}
+     */
+    noteSearchCell: async (userId, tag, hourMax, dayMax) =>
+      Number(
+        await redis.eval(
+          `local h, d, t = KEYS[1], KEYS[2], ARGV[1]
+          local newH = redis.call('SISMEMBER', h, t) == 0
+          local newD = redis.call('SISMEMBER', d, t) == 0
+          if newH and redis.call('SCARD', h) >= tonumber(ARGV[2]) then return 0 end
+          if newD and redis.call('SCARD', d) >= tonumber(ARGV[3]) then return 0 end
+          redis.call('SADD', h, t)
+          redis.call('SADD', d, t)
+          if redis.call('PTTL', h) < 0 then redis.call('PEXPIRE', h, 3600000) end
+          if redis.call('PTTL', d) < 0 then redis.call('PEXPIRE', d, 86400000) end
+          return 1`,
+          2,
+          searchHourKey(userId),
+          searchDayKey(userId),
+          tag,
+          String(hourMax),
+          String(dayMax),
+        ),
+      ) === 1,
+
+    /** The last place a search was allowed from (a cell, live data only). @param {string} userId */
+    vantage: async (userId) => redis.get(vantageKey(userId)),
+
+    /**
+     * Phase 29 (ADR 0136): replaces the set of people the latest search showed (only those a
+     * Like or Pass may target). Expires with presence.
+     * @param {string} userId @param {readonly string[]} ids @param {number} ttlMs
+     */
+    saveShown: async (userId, ids, ttlMs) => {
+      const multi = redis.multi().del(shownKey(userId));
+      if (ids.length > 0) multi.sadd(shownKey(userId), ...ids).pexpire(shownKey(userId), ttlMs);
+      await multi.exec();
+    },
+    /** @param {string} userId @param {string} targetId */
+    wasShown: async (userId, targetId) => (await redis.sismember(shownKey(userId), targetId)) === 1,
+
+    /** @param {string} userId @param {string} cell */
+    saveVantage: async (userId, cell) => {
+      await redis.set(vantageKey(userId), cell, 'PX', 24 * 3600 * 1000);
+    },
+
+    /**
+     * Phase 29 (ADR 0135): the cells of everyone present in a campus now (visible, not hidden,
+     * not frozen, not expired). Only for counting per area; never returned.
+     * @param {string} cluster
+     * @returns {Promise<{ userId: string, cell: string }[]>}
+     */
+    present: async (cluster) => {
+      const now = Date.now();
+      const ids = await redis.zrangebyscore(expKey(cluster), now, '+inf');
+      if (ids.length === 0) return [];
+      const raws = await redis.mget(ids.map(userKey));
+      /** @type {{ userId: string, cell: string }[]} */
+      const out = [];
+      for (const [i, id] of ids.entries()) {
+        const raw = raws.at(i);
+        if (!raw) continue;
+        /** @type {LiveSession} */
+        const s = JSON.parse(raw);
+        if (s.cluster === cluster && s.cell && !s.hidden && !s.frozen && s.endsAt > now) {
+          out.push({ userId: id, cell: s.cell });
+        }
+      }
+      return out;
+    },
+
+    /** @param {string} cluster */
+    map: async (cluster) => {
+      const raw = await redis.get(mapKey(cluster));
+      return raw ? JSON.parse(raw) : null;
+    },
+
+    /** @param {string} cluster @param {unknown} value @param {number} ttlMs */
+    saveMap: async (cluster, value, ttlMs) => {
+      await redis.set(mapKey(cluster), JSON.stringify(value), 'PX', ttlMs);
     },
 
     /**
      * The viewer's snapshot of who was around at their last accepted ping (ids and bands).
      * @param {string} viewerId
-     * @returns {Promise<{ sessionId: string, pingedAt: number, items: { id: string, band: 'very_close' | 'nearby' | 'around', now: boolean }[] } | null>}
+     * @returns {Promise<{ sessionId: string, pingedAt: number, cell?: string, items: { id: string, band: 'very_close' | 'nearby' | 'around', now: boolean }[] } | null>}
      */
     snapshot: async (viewerId) => {
       const raw = await redis.get(nearKey(viewerId));

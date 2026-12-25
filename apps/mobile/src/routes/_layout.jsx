@@ -1,4 +1,6 @@
 // @ts-check
+// Phase 29 (ADR 0133): first, so the OS finds Radar's background task even with no screen.
+import '../app/radar-task.js';
 import { font, NightSky, useTheme } from '@vouch/ui-native';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { View } from 'react-native';

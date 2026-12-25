@@ -73,6 +73,8 @@ export function buildAdminDeps(ctx) {
     search: ctx.deps.search,
     // Phase 23: Events staff API (host applications, approvals, rating flags, catalog).
     events: ctx.deps.events,
+    // Phase 29: Radar campus areas (radar's staff API).
+    radar: ctx.deps.radar,
     // Phase 22: the chat game deck manager (chat's staff API).
     chat: ctx.deps.chat,
     // Phase 17, Stage 4: experiments, metrics and fairness (discovery's staff API).

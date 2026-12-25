@@ -56,6 +56,13 @@ export const enRadar = Object.freeze({
   'radar.start.length': 'Session length',
   'radar.start.minutes': '{minutes} minutes',
   'radar.stop': 'Stop',
+  'radar.background.title': 'Keep Radar on when Vouch is closed?',
+  'radar.background.body':
+    'Your phone will ask to allow location all the time. With it, students around you can still see you as a rough distance band while Vouch is closed, for up to 12 hours or until you turn Radar off. Without it, Radar works only while Vouch is open.',
+  'radar.background.allow': 'Continue',
+  'radar.background.notNow': 'Only while open',
+  'radar.background.foregroundOnly':
+    'Radar works only while Vouch is open. You can allow location all the time in your phone settings.',
   'radar.hideNow': 'Hide me now',
   'radar.hideNow.done': 'You are hidden. Your position was deleted.',
   'radar.countdown': 'Radar ends in {time}',

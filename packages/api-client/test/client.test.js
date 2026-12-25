@@ -310,6 +310,42 @@ describe('session tokens', () => {
     expect(states).toEqual([true, true, false]);
   });
 
+  it('Phase 29: refreshes asked for at once share one call, so the refresh token is used once', async () => {
+    let stored = /** @type {string | null} */ ('r0');
+    const storage = {
+      get: async () => stored,
+      set: async (/** @type {string} */ t) => void (stored = t),
+      clear: async () => void (stored = null),
+    };
+    const { impl, calls } = fakeFetch({
+      'POST /v1/auth/refresh': ({ body }) => [
+        200,
+        {
+          tokens: {
+            accessToken: `acc-${body.refreshToken}`,
+            accessTokenExpiresAt: '2026-11-22T11:00:00Z',
+            refreshToken: `${body.refreshToken}+1`,
+            refreshTokenExpiresAt: '2026-12-22T00:00:00Z',
+          },
+        },
+      ],
+    });
+    const session = createSession({
+      transport: 'body',
+      storage,
+      baseUrl: BASE,
+      appVersion: '1.0.0',
+      fetch: impl,
+    });
+    // The app start, the API client and the background Radar task, all at once.
+    const tokens = await Promise.all([session.refresh(), session.refresh(), session.refresh()]);
+    expect(tokens).toEqual(['acc-r0', 'acc-r0', 'acc-r0']);
+    expect(calls.filter((c) => c.path === '/v1/auth/refresh')).toHaveLength(1);
+    // A later refresh is a new call with the rotated token.
+    expect(await session.refresh()).toBe('acc-r0+1');
+    expect(calls.filter((c) => c.path === '/v1/auth/refresh')).toHaveLength(2);
+  });
+
   it('cookie transport sends credentials and no token in the body; a reused token ends the session', async () => {
     /** @type {any[]} */
     const inits = [];

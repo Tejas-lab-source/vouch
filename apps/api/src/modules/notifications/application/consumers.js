@@ -31,6 +31,26 @@ export function makeNotificationConsumers(deps) {
     },
 
     /**
+     * `radar.like_received.v1` (Phase 29, ADR 0136): one generic push to the person liked, at
+     * most once per liker and target (the delivery log's dedupe key), with the likes preference
+     * and quiet hours. A later block cancels anything still queued (`onUserBlocked`).
+     * @param {{ likerId: string, targetId: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onRadarLikeReceived(payload, { tx }) {
+      await queue(
+        {
+          userId: payload.targetId,
+          template: 'radar.like',
+          params: {},
+          dedupeKey: `radar-like:${payload.likerId}:${payload.targetId}`,
+          from: payload.likerId,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
      * `message.created.v1` (emitted when the recipient was offline): pushes if they are still
      * offline, at most once per conversation per `PUSH_MESSAGE_BATCH_SECONDS` (30 s) — later
      * messages in the window are logged as suppressed.

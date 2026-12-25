@@ -613,6 +613,25 @@ export function makeAdmin(deps) {
         trail,
       }),
   );
+  // Phase 29 (ADR 0135): Radar campus areas (radar owns the data and audits each change).
+  const radarAreas = () => /** @type {any} */ (deps).radar.areasAdmin;
+  const listRadarAreas = reader(
+    'listRadarAreas',
+    'admin',
+    /** @param {any} q */ (q) => radarAreas().list(q),
+  );
+  const putRadarArea = action(
+    'putRadarArea',
+    'admin',
+    /** @param {{ id: string, clusterId: string, name: string, cells: string[] }} input */
+    async (input, _staff, trail) => radarAreas().save({ ...input, trail }),
+  );
+  const deleteRadarArea = action(
+    'deleteRadarArea',
+    'admin',
+    /** @param {{ id: string }} input */
+    async ({ id }, _staff, trail) => radarAreas().remove({ id, trail }),
+  );
   // Phase 23 (ADR 0108): Events staff. Every write is audited by events in the same transaction;
   // the address-access list is an action (audited, never shows an address).
   const eventsAdmin = () => /** @type {any} */ (deps).events.admin;
@@ -1075,6 +1094,9 @@ export function makeAdmin(deps) {
     listGossipPosts,
     listSearchAnomalies,
     listCampusRequests,
+    listRadarAreas,
+    putRadarArea,
+    deleteRadarArea,
     decideCampusRequest,
     listAdminHostApplications,
     decideAdminHostApplication,

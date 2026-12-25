@@ -11,6 +11,7 @@ import { t } from '@vouch/i18n';
 import { font, Heart, icons, Skeleton, useTheme } from '@vouch/ui-native';
 import { Redirect, Tabs } from 'expo-router';
 import { NotificationTaps } from '../../app/NotificationTaps.jsx';
+import { RadarBackgroundSync } from '../../app/RadarBackgroundSync.jsx';
 import { MatchMomentProvider } from '../../features/match-moment/MatchMoment.jsx';
 import { CampusGate } from '../../features/campus/CampusGate.jsx';
 import { CAMPUS_TABS } from '../../widgets/campus-row/CampusRow.jsx';
@@ -66,6 +67,7 @@ function OnboardedTabs() {
   return (
     <MatchMomentProvider>
       <NotificationTaps />
+      <RadarBackgroundSync />
       <NoticeConsentGate />
       <CampusGate />
       <Tabs
