@@ -71,14 +71,14 @@ Legend: `[x]` done and verified, `[ ]` not done yet.
 - [x] Web: Radar while the tab is open; admin campus areas
 - [x] en + hi strings (Hindi marked for native review); consent text `2026-12-radar-draft-2`
 - [x] `radar.like` push opens Incoming Likes (mobile); legal draft updated
-- [ ] Old Phase 18 web e2e (`apps/web/e2e/radar.spec.js`) rewritten for Radar 2.0 (29G)
+- [x] Old Phase 18 web e2e (`apps/web/e2e/radar.spec.js`) rewritten for Radar 2.0 (29G)
 
 ## 29G Hardening
 
-- [ ] End-to-end A/B scenario test (on → closed → search → like → like back → match → chat)
-- [ ] Invariants, load (60 s positions), lint, typecheck, format, contracts, boundaries,
+- [x] End-to-end A/B scenario test (on → closed → search → like → like back → match → chat)
+- [x] Invariants, load (60 s positions), lint, typecheck, format, contracts, boundaries,
       location check, mobile export, migrations
-- [ ] Runbook, device-testing and EAS notes, legal draft, completion report, PR
+- [x] Runbook, device-testing and EAS notes, legal draft, completion report, PR
 
 ## Manual steps for the owner
 

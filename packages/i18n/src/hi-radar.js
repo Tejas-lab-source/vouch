@@ -64,10 +64,6 @@ export const hiRadar = {
   'radar.pass': 'छोड़ें',
   'radar.swipe.hint': 'अगर वे भी आपको पसंद करें, तो मैच हो जाएगा।',
   'radar.swipe.error': 'यह नहीं हो पाया। फिर कोशिश करें।',
-  'radar.match.title': 'मैच हो गया!',
-  'radar.match.body': 'आपने और {name} ने एक-दूसरे को पसंद किया।',
-  'radar.match.chat': 'चैट खोलें',
-  'radar.match.later': 'खोजते रहें',
   'radar.map.title': 'कैंपस में हलचल',
   'radar.map.hint':
     'आपके कैंपस के नामित इलाकों में अभी कितनी भीड़ है। यह कभी लोग या किसी की जगह नहीं दिखाता।',

@@ -1,8 +1,39 @@
-# Runbook — Vouch Radar (Phase 18)
+# Runbook — Vouch Radar (Phase 18, Radar 2.0 in Phase 29)
 
 Radar is controlled by one runtime flag, **`radar.v1`**. It is **off in production** until the owner has the
 legal review (`docs/legal/privacy-notice-radar-draft.md`) and the production secrets in place. No redeploy is needed
 for the steps below; flag changes take effect within 30 s.
+
+## Radar 2.0 (Phase 29) in one screen
+
+Radar 2.0 replaced the timed session with a **switch**: a student turns Radar ON (`PUT /v1/radar/presence`), the
+phone sends a position about once a minute (also while the app is closed, ADR 0133; on the web only while the tab is
+open), and Radar switches itself off after **12 hours** (`RADAR_ON_MAX_HOURS`). Nobody sees a list on opening the
+screen: a student presses **Start Searching** (`POST /v1/radar/search`) and gets cards to Like or Pass. A Radar like
+shows up only in the liked person's **Matches → Liked you on Radar** (and one generic push, "Someone liked you on
+Vouch"); a like back is a normal match. The **campus map** shows only how busy staff-named areas are (quiet, busy
+5–14, very busy 15+), cached 5 minutes per campus, never a person.
+
+| What                       | Where                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| Live presence              | Redis `radar:u:<user>` and `radar:geo:<cluster>`; TTL `RADAR_PRESENCE_TTL_SECONDS` (15 min)      |
+| "Active now"               | position in the last `RADAR_ACTIVE_NOW_SECONDS` (3 min)                                          |
+| Who the last search showed | Redis `radar:shown:<user>` (a like counts only for someone shown)                                |
+| Campus map cache           | Redis `radar:map:<cluster>`, `RADAR_MAP_REFRESH_SECONDS` (300)                                   |
+| Campus areas               | Postgres `radar.campus_areas` (name and geohash cells; no person, no position)                   |
+| Radar likes and passes     | `matching.swipes` with `source = 'radar'`; passes purged after 180 days (`matching.purgePasses`) |
+| Like push                  | `notifications.deliveries`, template `radar.like` (generic text, never twice per pair)           |
+
+**Naming campus areas.** Admin console → Panels → Radar → **Radar campus areas** (admins only). Pick the campus, give a public
+place a name ("Library", "Main canteen") and paste its geohash cells (precision 6 or 7, one per line). Never name a
+hostel room, a private address or anything that identifies a person. Saving is audited. Until a campus has areas,
+its map says "No campus areas have been named yet."
+
+**A student says Radar turned off by itself.** Expected after 12 hours, when the OS stops the app (the person drops
+off within 15 minutes) or when the phone loses location permission. Turning it on again renews it.
+
+**Old Radar 1 routes** (`/v1/radar/session`, `/v1/radar/nearby`, `/v1/radar/waves`) still answer, for app versions
+that have not updated; remove them only after the minimum app version has moved past Phase 29.
 
 ## Defaults
 
@@ -120,9 +151,12 @@ sessions (there are none stored).
 
 ## Sanity checks after any Radar change
 
-- `pnpm --filter @vouch/api test -- test/modules/radar` (integration, needs Docker).
-- `pnpm --filter @vouch/web e2e e2e/radar.spec.js`.
-- `pnpm --filter @vouch/mobile check:location` (foreground-only permission check).
+- `pnpm --filter @vouch/api test -- test/modules/radar` (integration, needs Docker; includes the Radar 2.0 A/B
+  scenario `scenario.integration.test.js`).
+- `pnpm --filter @vouch/web e2e e2e/radar.spec.js` (Radar 2.0: consent, ON, search, like, Incoming Likes, match,
+  map, OFF, hidden, restricted, denied, withdraw).
+- `pnpm --filter @vouch/mobile check:location` (Radar background location exactly as intended, ADR 0133).
+- Background location itself can only be checked on phones: `docs/radar-2-device-test.md`.
 
 ## Load test results (Stage 6)
 
@@ -139,3 +173,28 @@ Run with `load/run-radar.sh 120 2000` (2,000 active students in one cluster, hos
 - The API process was about 85% idle in the CPU profile, so the tail is queueing on the shared box (Postgres, Redis, worker and k6 compete for 4 vCPUs), not application CPU. No hot spot above 1% was found.
 - Not measured: a true 20,000-student run (one box cannot host it honestly). Extrapolation, not measurement: Redis radar keys cost about 4.4 KB per active student here, so 20,000 active is about 90 MB (the `radar:near` snapshot is 3.3 KB of that, not the 0.9 KB planned, because every viewer sees up to the full crowd in one cluster). The memory alert fires at 70% (179 MB), so radar alone would use about half of it. Treat this as an estimate and watch `vouch_redis_memory_ratio` in the beta.
 - If production p95 for nearby exceeds 800 ms: first add an API instance (the routes are stateless), then shorten the `radar:near` snapshot or cap the cards per viewer.
+
+## Load test results (Radar 2.0, Phase 29G)
+
+Run with `RADAR2=1 SEED_USERS=2000 SEED_CLUSTERS=2 load/run-radar.sh 120 1000`: 2,000 seeded students in two
+campuses, 1,000 of them with Radar ON, a position from each every 60 s, Start Searching and the campus map every
+5 minutes each, Radar likes every 10 minutes, and a 10-second burst of searches. Same single 4 vCPU box as Stage 6
+(API, worker, Postgres, Redis and k6 together). In this mode k6 records searches under `route_radarNearby` and
+Radar likes under `route_radarWave` (the trend names are kept from Stage 6).
+
+| Route                     | Count | p50     | p95        | Target (800 ms) |
+| ------------------------- | ----- | ------- | ---------- | --------------- |
+| turn on (`PUT presence`)  | 1,000 | 172 ms  | 339 ms     | met             |
+| position (`PUT position`) | 3,001 | 7.8 ms  | **153 ms** | met             |
+| search (steady)           | 400   | 22.9 ms | **39 ms**  | met             |
+| search (burst)            | 171   | 20.4 ms | 30 ms      | met             |
+| Radar like                | 201   | 8.0 ms  | 18 ms      | met             |
+| campus map                | 400   | 6.1 ms  | 12 ms      | met             |
+
+- 5,374 requests, **0 errors, 0 failed checks**, no 503 sheds. Cards per search: median 44, max 110.
+- Redis after the run: 13.4 MB used (peak 16.8 MB) for everything; `radar:*` keys 3,505. The largest Radar families
+  were `radar:near` (3.4 MB, the Radar 1 snapshot also used by search), `radar:shown` (1.3 MB, who each search
+  showed) and `radar:u` (344 KB, live presence). That is about 5.5 KB per active student, so 20,000 active would be
+  roughly 110 MB: under the 179 MB alert, but most of it. An estimate, not a measurement.
+- Not measured: 20,000 students (one box cannot host it honestly), real phones' background timing, and searches at
+  a higher rate than every 5 minutes. Watch `vouch_redis_memory_ratio` and the search p95 in the beta.

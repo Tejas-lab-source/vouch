@@ -694,3 +694,47 @@ All notable changes are recorded here, grouped by roadmap phase.
   cannot return to the generated CSS or the wordmark.
 - The screenshot tour takes `TOUR_SCHEME=light|dark`; light and dark screenshots of every screen
   are in `docs/design/screenshots/burgundy-paper/`.
+
+## Phase 29 — Vouch Radar 2.0 (persistent presence, search, campus map, likes)
+
+Behind `radar.v1`, which stays **off in production** until legal review and the store
+declarations (D9). ADRs 0132–0137; plan and checklist in `docs/radar-2-implementation.md`.
+
+### Added
+
+- **Radar stays on until switched off (29A, ADR 0132):** `PUT/DELETE/GET /v1/radar/presence`;
+  live presence in Redis only (15-minute TTL, "now" = 3 minutes), auto-off after 12 hours,
+  renewable; no position history anywhere.
+- **Background location on phones (29B, ADR 0133):** a position about once a minute while Radar
+  is on, also with the app closed (expo-location task; Android foreground notification, iOS
+  "Always"); "Only while open" option; the task stops when the server says Radar is off. On the
+  web, positions go only while the tab is open (D10).
+- **Start Searching (29C, ADR 0134):** `POST /v1/radar/search`, the same eligibility, bands,
+  crowd and offset rules as Radar 1, search limits, nothing cached on the client.
+- **Campus activity map (29C, ADR 0135):** `GET /v1/radar/map`, staff-named public areas
+  (`radar.campus_areas`, admin panel "Radar campus areas") shown as quiet, busy (5–14) or very
+  busy (15+), cached 5 minutes per campus; never a person, a dot or a count.
+- **Like / Pass from Radar and Incoming Likes (29D, ADR 0136):** `POST /v1/radar/swipes`
+  (counts only for someone the latest search showed), `GET /v1/me/radar/likes` (no time or
+  place, sealed cursor), a like back makes one normal match; Radar passes kept 180 days.
+- **Like push (29E):** one generic "Someone liked you on Vouch" per liker and person liked, never
+  for a like that matches; likes preference and quiet hours apply.
+- **Clients (29F):** Radar ON/OFF switch with time left and renew, Start Searching with Like/Pass
+  cards, campus map (SVG), Incoming Likes in Matches (web: lazy `matches.sections` slot), all
+  states; consent text `2026-12-radar-draft-2` (en + hi) and the legal draft (ADR 0137).
+- **Hardening (29G):** two-person end-to-end API scenario (on → app closed → search → like →
+  push → Incoming Likes → like back → match → chat → off, with a raw-position scan); a
+  simultaneous mutual-like invariant (20 pairs, one match each); the Radar web e2e rewritten
+  for 2.0; `RADAR2=1` mode for the k6 load script (positions every 60 s, searches, map, likes).
+
+### Changed
+
+- Radar matches open the app's one match moment (deck and socket share it), so a match shows
+  once; a restricted account sees the restricted message on opening Radar even while it is off.
+- The Phase 18 ring, list and wave screens are gone from the apps; the Radar 1 endpoints stay
+  for older app versions.
+
+### Fixed
+
+- Liking back the last person in Incoming Likes no longer drops the match dialog (found by the
+  new web e2e).

@@ -4,7 +4,7 @@ import { t } from '@vouch/i18n';
 import { Avatar, Button, ListItem, Sheet, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { RadarMatchSheet } from './RadarMatchSheet.jsx';
+import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
 import { RadarSwipeCard } from './RadarSwipeCard.jsx';
 
 /**
@@ -19,9 +19,8 @@ export function RadarLikes({ focus = false }) {
   const swipe = useRadarSwipe();
   const [open, setOpen] = useState(/** @type {{ card: any } | null} */ (null));
   const [failed, setFailed] = useState(false);
-  const [match, setMatch] = useState(
-    /** @type {{ matchId: string, name: string } | null} */ (null),
-  );
+  // A match opens the app's match moment (shown once, also for the `match.new` event).
+  const showMatch = useShowMatch();
   if (!enabled) return null;
   if (likes.likes.length === 0 && !focus) return null;
   /** @param {'like' | 'pass'} direction */
@@ -35,7 +34,7 @@ export function RadarLikes({ focus = false }) {
         onSuccess: (result) => {
           setOpen(null);
           if (result.matched && result.matchId)
-            setMatch({ matchId: result.matchId, name: card.name });
+            showMatch({ matchId: result.matchId, conversationId: result.matchId, user: card });
         },
         onError: () => setFailed(true),
       },
@@ -91,7 +90,6 @@ export function RadarLikes({ focus = false }) {
           </ScrollView>
         </Sheet>
       ) : null}
-      <RadarMatchSheet match={match} onClose={() => setMatch(null)} />
     </View>
   );
 }

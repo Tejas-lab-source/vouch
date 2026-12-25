@@ -201,6 +201,73 @@ describe('radar invariants, end to end (Phase 18, Stage 6)', () => {
     expect(profile?.status).toBe('active');
   }, 600_000);
 
+  it('Radar 2.0: simultaneous mutual Radar likes make exactly one match per pair (20 pairs)', async () => {
+    // Phase 29, Stage G. Each pair alone in its own cell, both search, then both like at once.
+    const pairs = [];
+    for (let i = 0; i < 20; i += 1) {
+      pairs.push([
+        await person(0, 'all_students', 40 + i * 4),
+        await person(0, 'all_students', 40 + i * 4),
+      ]);
+    }
+    /** @param {{ token: string }} user */
+    const search = (user) => b.call('POST', '/v1/radar/search', { token: user.token, body: {} });
+    /** @param {{ token: string }} user @param {{ publicId: string }} target */
+    const like = (user, target) =>
+      b.call('POST', '/v1/radar/swipes', {
+        token: user.token,
+        body: { swipeId: b.app.platform.newId(), targetId: target.publicId, direction: 'like' },
+      });
+    for (const [x, y] of pairs) {
+      const [sx, sy] = await Promise.all([
+        search(/** @type {any} */ (x)),
+        search(/** @type {any} */ (y)),
+      ]);
+      expect(sx.body.cards.map((/** @type {any} */ c) => c.card.userId)).toContain(
+        /** @type {any} */ (y).publicId,
+      );
+      expect(sy.body.cards.map((/** @type {any} */ c) => c.card.userId)).toContain(
+        /** @type {any} */ (x).publicId,
+      );
+    }
+    const answers = await Promise.all(
+      pairs.map(([x, y]) =>
+        Promise.all([
+          like(/** @type {any} */ (x), /** @type {any} */ (y)),
+          like(/** @type {any} */ (y), /** @type {any} */ (x)),
+        ]),
+      ),
+    );
+    for (const [[x, y], [first, second]] of pairs.map((pair, i) => [
+      pair,
+      /** @type {any} */ (answers.at(i)),
+    ])) {
+      expect([first.status, second.status]).toEqual([200, 200]);
+      expect(first.body.matched || second.body.matched).toBe(true);
+      const ids = new Set([first.body.matchId, second.body.matchId].filter(Boolean));
+      expect(ids.size).toBe(1);
+      const xi = /** @type {any} */ (x).id;
+      const yi = /** @type {any} */ (y).id;
+      const rows = await b.infra.admin`SELECT 1 FROM matching.matches
+        WHERE (user_low = ${xi} AND user_high = ${yi}) OR (user_low = ${yi} AND user_high = ${xi})`;
+      expect(rows).toHaveLength(1);
+    }
+    // Presence off for everyone in the pairs: nobody is found afterwards.
+    for (const [x] of pairs) {
+      expect(
+        (await b.call('DELETE', '/v1/radar/presence', { token: /** @type {any} */ (x).token }))
+          .status,
+      ).toBe(200);
+    }
+    const [, watcher] = /** @type {any} */ (pairs[0]);
+    const after = await search(watcher);
+    for (const [x] of pairs) {
+      expect(after.body.cards.map((/** @type {any} */ c) => c.card.userId)).not.toContain(
+        /** @type {any} */ (x).publicId,
+      );
+    }
+  }, 600_000);
+
   it('no raw position sent in this run is anywhere afterwards: responses, logs, Redis, Postgres', async () => {
     expect(sent.length).toBeGreaterThan(10);
     const needles = [...new Set(sent)];
@@ -215,6 +282,9 @@ describe('radar invariants, end to end (Phase 18, Stage 6)', () => {
       'safety.reports',
       'safety.feature_restrictions',
       'matching.swipes',
+      // Phase 29: presence, campus areas and the like pushes.
+      'radar.campus_areas',
+      'notifications.deliveries',
     ]) {
       const rows = await b.infra.admin.unsafe(`SELECT t::text AS row FROM ${table} t`);
       pgText += rows.map((row) => row.row).join('\n');

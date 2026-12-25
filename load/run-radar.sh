@@ -5,6 +5,8 @@
 # "lecture break" burst of Nearby calls. The API (ROLE=serve) and the worker run as host
 # processes, Postgres and Redis as in load/compose.yml (the same arrangement as load/run-recs.sh).
 #   load/run-radar.sh <duration_s> <active>
+#   RADAR2=1 load/run-radar.sh ...  Radar 2.0 (Phase 29): presence ON, a position every 60 s,
+#                                   Start Searching and the campus map every 5 minutes, Radar likes.
 #   API_PIN, WORKER_PIN (taskset CPU lists) and K6_CPUSET pin the processes; API_NODE_ARGS adds node flags (e.g. --cpu-prof).
 # Results: load/out/radar-<active>.json (k6), load/out/radar-<active>.txt (the numbers in the report).
 set -euo pipefail
@@ -49,7 +51,7 @@ sample() { while true; do
     sleep 5; done; }
 sample & SAMPLE=$!
 docker run --rm --network host ${K6_CPUSET:+--cpuset-cpus $K6_CPUSET} -v "$PWD/load:/load:ro" -v "$PWD/$OUT:/out" -w /load/k6 \
-  -u "$(id -u):$(id -g)" -e BASE_URL=http://127.0.0.1:53000 -e DURATION_S="$DURATION_S" -e ACTIVE="$ACTIVE" -e MODE="$ACTIVE" \
+  -u "$(id -u):$(id -g)" -e BASE_URL=http://127.0.0.1:53000 -e DURATION_S="$DURATION_S" -e ACTIVE="$ACTIVE" -e MODE="${RADAR2:+v2-}$ACTIVE" -e RADAR2="${RADAR2:-}" \
   grafana/k6:1.3.0 run --quiet --summary-export "/out/radar-$ACTIVE-summary.json" radar-20k.js | tail -50 || true
 kill $SAMPLE 2>/dev/null || true
 {
@@ -61,7 +63,7 @@ kill $SAMPLE 2>/dev/null || true
   echo "-- api metrics"
   curl -fsS http://127.0.0.1:59464/metrics | grep -E '^(vouch_dead_letter|vouch_outbox|vouch_redis_memory)' || true
   echo "-- rows"
-  psql_ -c "SELECT 'radar waves (swipes source radar)', count(*) FROM matching.swipes WHERE source = 'radar' UNION ALL
+  psql_ -c "SELECT 'radar waves and likes (swipes source radar)', count(*) FROM matching.swipes WHERE source = 'radar' UNION ALL
    SELECT 'matches', count(*) FROM matching.matches UNION ALL
    SELECT 'unpublished outbox', count(*) FROM platform.outbox WHERE published_at IS NULL"
 } >> "$REPORT"

@@ -3,7 +3,7 @@ import { useRadarLikes, useRadarSwipe } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Avatar, Button, ListItem, Modal } from '@vouch/ui-web';
 import { useState } from 'react';
-import { RadarMatchModal } from './RadarMatchModal.jsx';
+import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
 import { RadarSwipeCard } from './RadarSwipeCard.jsx';
 
 /**
@@ -15,9 +15,8 @@ export function RadarLikes() {
   const swipe = useRadarSwipe();
   const [open, setOpen] = useState(/** @type {{ card: any } | null} */ (null));
   const [failed, setFailed] = useState(false);
-  const [match, setMatch] = useState(
-    /** @type {{ matchId: string, name: string } | null} */ (null),
-  );
+  // A match opens the app's match moment (shown once, also for the `match.new` event).
+  const showMatch = useShowMatch();
   if (likes.likes.length === 0) return null;
   /** @param {'like' | 'pass'} direction */
   const answer = (direction) => {
@@ -30,7 +29,7 @@ export function RadarLikes() {
         onSuccess: (result) => {
           setOpen(null);
           if (result.matched && result.matchId)
-            setMatch({ matchId: result.matchId, name: card.name });
+            showMatch({ matchId: result.matchId, conversationId: result.matchId, user: card });
         },
         onError: () => setFailed(true),
       },
@@ -82,7 +81,6 @@ export function RadarLikes() {
           />
         </Modal>
       ) : null}
-      <RadarMatchModal match={match} onClose={() => setMatch(null)} />
     </section>
   );
 }

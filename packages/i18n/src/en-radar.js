@@ -163,10 +163,6 @@ export const enRadar = Object.freeze({
   'radar.pass': 'Pass',
   'radar.swipe.hint': 'If they like you back, it is a match.',
   'radar.swipe.error': 'That did not go through. Try again.',
-  'radar.match.title': 'It is a match!',
-  'radar.match.body': 'You and {name} liked each other.',
-  'radar.match.chat': 'Open chat',
-  'radar.match.later': 'Keep searching',
   'radar.map.title': 'Campus activity',
   'radar.map.hint':
     'How busy named areas of your campus are right now. It never shows people or where anyone is.',

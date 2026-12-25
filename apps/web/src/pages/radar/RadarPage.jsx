@@ -25,7 +25,7 @@ import {
   readBrowserPosition,
 } from '../../shared/lib/position.js';
 import { CampusMap } from '../../widgets/radar/CampusMap.jsx';
-import { RadarMatchModal } from '../../widgets/radar/RadarMatchModal.jsx';
+import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
 import { RadarSwipeCard } from '../../widgets/radar/RadarSwipeCard.jsx';
 
 /**
@@ -53,9 +53,8 @@ export function RadarPage() {
   );
   const [answered, setAnswered] = useState(/** @type {ReadonlySet<string>} */ (new Set()));
   const [failed, setFailed] = useState(false);
-  const [match, setMatch] = useState(
-    /** @type {{ matchId: string, name: string } | null} */ (null),
-  );
+  // A match opens the app's match moment (shown once, also for the `match.new` event).
+  const showMatch = useShowMatch();
   const [offNote, setOffNote] = useState(false);
 
   useEffect(() => {
@@ -69,6 +68,8 @@ export function RadarPage() {
   });
   const left = presenceLeft(useCountdown(presence.data?.enabledUntil));
   const searchKind = search.error ? radarErrorKind(search.error) : null;
+  // The map refuses a restricted account even while Radar is off: say so on opening the page.
+  const mapKind = map.error ? radarErrorKind(map.error) : null;
   const state = radarHomeState({
     enabled,
     settings: settings.data,
@@ -78,6 +79,7 @@ export function RadarPage() {
       presence.error ? radarErrorKind(presence.error) : null,
       actions.on.error ? radarErrorKind(actions.on.error) : null,
       searchKind === 'restricted' || searchKind === 'disabled' ? searchKind : null,
+      mapKind === 'restricted' || mapKind === 'disabled' ? mapKind : null,
       ping.error,
     ],
     permission,
@@ -130,7 +132,7 @@ export function RadarPage() {
         onSuccess: (result) => {
           setAnswered(new Set([...answered, top.card.userId]));
           if (result.matched && result.matchId) {
-            setMatch({ matchId: result.matchId, name: top.card.name });
+            showMatch({ matchId: result.matchId, conversationId: result.matchId, user: top.card });
           }
         },
         onError: () => setFailed(true),
@@ -279,8 +281,6 @@ export function RadarPage() {
           {map.data ? <CampusMap areas={map.data.areas} /> : null}
         </div>
       </Card>
-
-      <RadarMatchModal match={match} onClose={() => setMatch(null)} />
     </div>
   );
 }
