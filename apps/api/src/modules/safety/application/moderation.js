@@ -588,6 +588,14 @@ export function makeModeration(deps) {
     ),
   });
 
+  /** Phase 30 (A3): colleges for the moderator's confirmed-college picker. */
+  async function listVerificationColleges() {
+    const items = /** @type {{ id: string, name: string }[]} */ (
+      await read((stores) => /** @type {any} */ (stores).path2.colleges())
+    );
+    return { items: items.map((c) => ({ id: c.id, name: c.name })) };
+  }
+
   /** @param {{ status: string, cursor?: string, limit: number }} query */
   async function listVerificationReviews({ status, cursor, limit }) {
     const rows = await read((stores) =>
@@ -853,6 +861,7 @@ export function makeModeration(deps) {
       listBans,
       userFacts,
       listVerificationReviews,
+      listVerificationColleges,
       decideVerification,
       listPhotoReviews,
       decidePhoto,

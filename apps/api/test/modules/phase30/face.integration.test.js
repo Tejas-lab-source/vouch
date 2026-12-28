@@ -388,7 +388,10 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
       status: 'pending',
       claimedCollegeId: COLLEGE_ID,
       confirmedCollegeId: null,
+      // Stage 5: the admin app shows the college picker for it (no plain Approve).
+      confirmCollege: true,
     });
+    expect(typeof review.claimedCollegeName).toBe('string');
     return { user, review };
   }
 
@@ -407,6 +410,14 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
   it('approving a student ID needs the confirmed college; the account becomes id_card and unlocks', async () => {
     const { user, review } = await upgradeSubmitted();
     expect(await locked(user)).toBe(true);
+
+    // The moderator's picker lists the colleges (moderators may read it).
+    const colleges = await b.call('GET', '/v1/admin/verification-colleges', { token: moderator });
+    expect(colleges.status).toBe(200);
+    expect(colleges.body.items.map((/** @type {any} */ c) => c.id)).toContain(COLLEGE_ID);
+    expect(
+      (await b.call('GET', '/v1/admin/verification-colleges', { token: user.token })).status,
+    ).toBe(401);
 
     const missing = await decide(review.reviewId, { decision: 'approve' });
     expect(missing.status).toBe(400);

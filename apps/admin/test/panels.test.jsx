@@ -38,6 +38,11 @@ const panel = /** @type {any} */ ({
 });
 
 /** @param {any} [def] */
+/** Phase 30: extra review rows for one test (a face account's student ID). @type {any[]} */
+let extraReviews = [];
+const FACE_REVIEW = '01936f3e-8a4b-7c2d-9e1f-000000000009';
+const NORTHFIELD = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e70';
+
 function setup(def = panel) {
   /** @type {{ method: string, path: string, body: any }[]} */
   const calls = [];
@@ -87,10 +92,13 @@ function setup(def = panel) {
                 decidedAt: null,
                 possibleBanEvasion: false,
               },
+              ...extraReviews,
             ],
             nextCursor: null,
           },
         ];
+      if (u.pathname === '/v1/admin/verification-colleges')
+        reply = [200, { items: [{ id: NORTHFIELD, name: 'Northfield Institute' }] }];
       if (u.pathname.startsWith('/v1/admin/verification-reviews/') && init.method === 'POST') {
         reply = [200, {}];
         acted = true;
@@ -253,5 +261,109 @@ describe('generic admin panels', () => {
         },
       }),
     );
+  });
+
+  it("Phase 30: a face account's student ID is approved only with the college the ID shows", async () => {
+    extraReviews = [
+      {
+        reviewId: FACE_REVIEW,
+        userId: 'u_face00000000000000000',
+        status: 'pending',
+        idImageUrl: null,
+        submittedAt: '2026-11-30T10:00:00.000Z',
+        decidedAt: null,
+        possibleBanEvasion: false,
+        path: 'face_upgrade',
+        claimedCollegeName: 'Northfield Institute',
+        confirmCollege: true,
+      },
+    ];
+    const collegeField = {
+      name: 'confirmedCollegeId',
+      label: 'College shown on the student ID',
+      type: 'select',
+      required: true,
+      optionsFrom: {
+        endpoint: 'adminListVerificationColleges',
+        valueField: 'id',
+        labelField: 'name',
+      },
+    };
+    try {
+      const { calls } = setup({
+        id: 'safety.verification-reviews',
+        module: 'safety',
+        title: 'ID verification',
+        list: {
+          endpoint: 'adminListVerificationReviews',
+          columns: [
+            { field: 'userId', label: 'User', kind: 'user' },
+            { field: 'claimedCollegeName', label: 'Claimed college', kind: 'text' },
+          ],
+        },
+        detail: null,
+        forms: [
+          {
+            id: 'approve_student',
+            label: 'Approve student ID (confirm college)',
+            endpoint: 'adminDecideVerification',
+            target: 'row',
+            body: { decision: 'approve' },
+            showWhen: { field: 'confirmCollege', equals: true },
+            hideWhen: { field: 'possibleBanEvasion', equals: true },
+            fields: [collegeField],
+          },
+          {
+            id: 'approve_student_override',
+            label: 'Approve student ID despite possible ban evasion',
+            endpoint: 'adminDecideVerification',
+            target: 'row',
+            body: { decision: 'approve', overrideBanEvasion: true },
+            showWhen: { field: 'possibleBanEvasion', equals: true },
+            hideWhen: { field: 'confirmCollege', equals: false },
+            fields: [collegeField, { name: 'reason', label: 'Why', type: 'text', required: true }],
+          },
+        ],
+        actions: [
+          {
+            id: 'approve',
+            label: 'Approve',
+            endpoint: 'adminDecideVerification',
+            body: { decision: 'approve' },
+            needsNote: false,
+            confirm: true,
+            danger: false,
+            showWhen: { field: 'possibleBanEvasion', equals: false },
+            hideWhen: { field: 'confirmCollege', equals: true },
+          },
+        ],
+      });
+      expect(await screen.findByRole('cell', { name: 'Northfield Institute' })).toBeTruthy();
+      // Plain approve only on the ordinary row; the college form only on the face row; the
+      // override form on no row (the flagged row is not a face upgrade).
+      expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(1);
+      expect(
+        screen.getAllByRole('button', { name: 'Approve student ID (confirm college)' }),
+      ).toHaveLength(1);
+      expect(
+        screen.queryByRole('button', { name: 'Approve student ID despite possible ban evasion' }),
+      ).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Approve student ID (confirm college)' }));
+      const dialog = await screen.findByRole('dialog');
+      const select = /** @type {HTMLSelectElement} */ (
+        await within(dialog).findByRole('combobox', { name: 'College shown on the student ID' })
+      );
+      await within(dialog).findByRole('option', { name: 'Northfield Institute' });
+      fireEvent.change(select, { target: { value: NORTHFIELD } });
+      fireEvent.click(within(dialog).getByRole('button', { name: /save|confirm|approve/i }));
+      await waitFor(() =>
+        expect(calls.find((c) => c.method === 'POST')).toMatchObject({
+          path: `/v1/admin/verification-reviews/${FACE_REVIEW}/decision`,
+          body: { decision: 'approve', confirmedCollegeId: NORTHFIELD },
+        }),
+      );
+    } finally {
+      extraReviews = [];
+    }
   });
 });

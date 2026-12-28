@@ -115,6 +115,15 @@ export const enAdmin = Object.freeze({
   'admin.flags.on': 'On',
   'admin.flags.off': 'Off',
   'admin.flags.toggle': 'Turn {key} {state}',
+  // Phase 30 (A1): why new phone + face sign-ups are not available.
+  'admin.faceSignup.title': 'Phone + face sign-up',
+  'admin.faceSignup.available': 'available',
+  'admin.faceSignup.unavailable': 'not available',
+  'admin.faceSignup.block.flag_off': 'The auth.face_signup.v1 flag is off.',
+  'admin.faceSignup.block.sms_off': 'SMS is off (SMS_PROVIDER).',
+  'admin.faceSignup.block.face_off': 'Face checks are off (FACE_PROVIDER).',
+  'admin.faceSignup.block.app_version':
+    'The minimum app version ({minAppVersion}) is below 1.1.0 (APP_MIN_SUPPORTED_VERSION).',
   // Phase 24: the user's discovery settings, for staff.
   'admin.discovery.clusters': 'Home cluster: {home} · Discovering in: {discovering}',
   'admin.discovery.college': 'College filter: {filter} · Who can see them: {visibility}',

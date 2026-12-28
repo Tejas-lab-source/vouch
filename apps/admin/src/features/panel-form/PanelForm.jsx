@@ -11,7 +11,7 @@ import { uuidv7 } from '../../shared/lib/uuid7.js';
 
 /**
  * @typedef {{ name: string, label: string, type: 'text' | 'select' | 'checkbox', required: boolean, maxLength?: number, list?: '|', options?: { value: string, label: string }[], optionsFrom?: { endpoint: string, valueField: string, labelField: string }, from?: string, default?: string | boolean }} FormField
- * @typedef {{ id: string, label: string, endpoint: string, target: 'panel' | 'row', idField?: string, body: Record<string, unknown>, fields: FormField[] }} PanelFormDef
+ * @typedef {{ id: string, label: string, endpoint: string, target: 'panel' | 'row', idField?: string, body: Record<string, unknown>, fields: FormField[], showWhen?: { field: string, equals: boolean }, hideWhen?: { field: string, equals: boolean } }} PanelFormDef
  * @typedef {import('../../entities/audit-entry/describe.js').AuditEntry} AuditEntry
  */
 

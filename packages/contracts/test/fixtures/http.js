@@ -1032,6 +1032,10 @@ export const httpFixtures = {
     ],
     invalid: [{ available: false, blocks: ['nope'], minAppVersion: '1.1.0' }],
   },
+  'adminListVerificationColleges.response': {
+    valid: [{ items: [{ id: s.ID, name: 'Northfield Institute of Technology' }] }, { items: [] }],
+    invalid: [{ items: [{ id: s.ID, name: '' }] }],
+  },
   // Phase 15A, Path 2
   'requestPhoneOtp.body': { valid: [{ phone: '+91 98765 43210' }], invalid: [{ phone: '12' }] },
   'requestPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },

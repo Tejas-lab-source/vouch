@@ -5,10 +5,10 @@ import { Button, Modal } from '@vouch/ui-web';
 import { useId, useRef, useState } from 'react';
 import { awaitAuditEntry, newestAuditEntry } from '../../entities/audit-entry/await.js';
 import { describeAudit } from '../../entities/audit-entry/describe.js';
-import { getPath, pathParams, rowId } from '../../shared/lib/panels.js';
+import { getPath, offeredOn, pathParams, rowId } from '../../shared/lib/panels.js';
 
 /**
- * @typedef {{ id: string, label: string, endpoint: string, body: Record<string, unknown>, needsNote: boolean, confirm: boolean, danger: boolean, showWhen?: { field: string, equals: boolean }, acknowledge?: string, noteField?: 'note' | 'reason' }} PanelAction
+ * @typedef {{ id: string, label: string, endpoint: string, body: Record<string, unknown>, needsNote: boolean, confirm: boolean, danger: boolean, showWhen?: { field: string, equals: boolean }, hideWhen?: { field: string, equals: boolean }, acknowledge?: string, noteField?: 'note' | 'reason' }} PanelAction
  * @typedef {import('../../entities/audit-entry/describe.js').AuditEntry} AuditEntry
  */
 
@@ -84,10 +84,7 @@ export function ActionButton({ client, action, row, onDone }) {
   };
   const needsNote =
     (action.needsNote && note.trim().length === 0) || (Boolean(action.acknowledge) && !ticked);
-  // A missing field counts as false (older rows).
-  if (action.showWhen && Boolean(getPath(row, action.showWhen.field)) !== action.showWhen.equals) {
-    return null;
-  }
+  if (!offeredOn(row, action)) return null;
   return (
     <>
       <Button

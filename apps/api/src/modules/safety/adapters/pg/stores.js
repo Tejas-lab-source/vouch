@@ -760,6 +760,11 @@ export function createSafetyStores(tx) {
       },
       purgeLinks: async (before) =>
         (await tx`DELETE FROM safety.face_links WHERE expires_at < ${before}`).count,
+      // Phase 30 (A3): the colleges a moderator can confirm for a face account's student ID.
+      colleges: async () =>
+        /** @type {{ id: string, name: string }[]} */ (
+          await tx`SELECT id, name FROM platform.colleges_v ORDER BY name, id LIMIT 2000`
+        ),
       collegeName: async (collegeId) =>
         /** @type {string | null} */ (
           (await tx`SELECT name FROM platform.colleges_v WHERE id = ${collegeId}`)[0]?.name ?? null

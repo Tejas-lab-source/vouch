@@ -85904,6 +85904,24 @@
                                   ],
                                   "additionalProperties": false
                                 },
+                                "hideWhen": {
+                                  "description": "Phase 30: hidden on rows where this field equals the value (checked with showWhen).",
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                    },
+                                    "equals": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "equals"
+                                  ],
+                                  "additionalProperties": false
+                                },
                                 "acknowledge": {
                                   "description": "A checkbox the staff member must tick before the action runs.",
                                   "type": "string",
@@ -86088,6 +86106,42 @@
                                     ],
                                     "additionalProperties": false
                                   }
+                                },
+                                "showWhen": {
+                                  "description": "Phase 30: a row form shown only on rows where this field equals the value.",
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                    },
+                                    "equals": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "equals"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "hideWhen": {
+                                  "description": "Phase 30: a row form hidden on rows where this field equals the value.",
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                    },
+                                    "equals": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "equals"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -88883,6 +88937,22 @@
                               }
                             ]
                           },
+                          "claimedCollegeName": {
+                            "description": "Phase 30: the name of `claimedCollegeId`, for the moderator.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmCollege": {
+                            "description": "Phase 30: true for a pending `face_upgrade`, whose approval needs `confirmedCollegeId` (the admin app shows the college picker instead of the plain Approve button).",
+                            "type": "boolean"
+                          },
                           "images": {
                             "description": "Which encrypted images this review still has.",
                             "type": "array",
@@ -89352,6 +89422,22 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "claimedCollegeName": {
+                      "description": "Phase 30: the name of `claimedCollegeId`, for the moderator.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmCollege": {
+                      "description": "Phase 30: true for a pending `face_upgrade`, whose approval needs `confirmedCollegeId` (the admin app shows the college picker instead of the plain Approve button).",
+                      "type": "boolean"
                     },
                     "images": {
                       "description": "Which encrypted images this review still has.",
@@ -93088,6 +93174,147 @@
                     "available",
                     "blocks",
                     "minAppVersion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/verification-colleges": {
+      "get": {
+        "operationId": "adminListVerificationColleges",
+        "summary": "Phase 30: active colleges, for confirming the college a student ID shows (moderator).",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 30: active colleges, for confirming the college a student ID shows (moderator).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "maxItems": 2000,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
                   ],
                   "additionalProperties": false
                 }

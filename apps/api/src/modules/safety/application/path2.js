@@ -720,8 +720,12 @@ export function makePath2(deps) {
       ...(row.path === 'face' || row.path === 'face_upgrade'
         ? {
             claimedCollegeId: known?.collegeId ?? null,
+            claimedCollegeName: collegeName,
             confirmedCollegeId: row.confirmedCollegeId ?? null,
           }
+        : {}),
+      ...(row.path === 'face_upgrade'
+        ? { confirmCollege: (row.status ?? 'pending') === 'pending' }
         : {}),
       images: [
         ...(row.idImageKey ? ['id_front'] : []),

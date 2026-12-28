@@ -205,6 +205,21 @@ discovery pool only (A3).
     platform): 797 passed, 12 skipped, 0 failed; contracts 2077; domain 37; typecheck, lint,
     boundaries, secrets scan clean; contracts diff: no breaking changes.
 
+- Stage 5 (admin): done.
+  - ID verification panel: columns "Held because" (`reviewReason`, staff only) and "Claimed
+    college" (`claimedCollegeName`, new optional field). A pending `face_upgrade` row carries
+    `confirmCollege: true`: the plain Approve is hidden there (new additive `hideWhen` on panel
+    actions) and the row form "Approve student ID (confirm college)" (new additive `showWhen` /
+    `hideWhen` on panel forms) asks for the college the ID shows, from the new moderator
+    endpoint `GET /v1/admin/verification-colleges`; a flagged row gets the override form with a
+    written reason instead.
+  - Flags panel: "Phone + face sign-up: available / not available" with every block named
+    (flag, SMS_PROVIDER, FACE_PROVIDER, app version below 1.1.0), from
+    `GET /v1/admin/face-signup` (A1).
+  - Tests: admin 24 (2 new files/cases: the face-upgrade form, the status card), API face 15
+    (with the review flag, names and colleges endpoint), admin/safety/platform/phase14 298,
+    contracts 2080; typecheck, lint, boundaries clean; contracts diff: no breaking changes.
+
 ### Decisions made without owner
 
 - `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
@@ -245,6 +260,8 @@ discovery pool only (A3).
   name, so older apps show no college either.
 - Graduation lapse: college-email accounts and upgraded face accounts only; existing ID-card
   accounts keep today's rule (no lapse), so nobody already on the app is affected.
+- Admin: a face account's student ID can only be approved through the form that names the
+  college; the plain Approve button is hidden on those rows. Admin strings stay English only.
 
 ### Not tested
 
@@ -252,12 +269,13 @@ discovery pool only (A3).
 
 ### Next step
 
-- Stage 5: admin panels. Exact next step: in `apps/admin`, show the face review reasons
-  (staff-only `reviewReason`) and path `face` / `face_upgrade` in the verification queue, add the
-  confirmed-college picker for `face_upgrade` approvals (sends `confirmedCollegeId`), and the
-  face sign-up status page (`GET /v1/admin/face-signup/status`, why it is unavailable). Then
-  Stage 6 (web + mobile clients), Stage 7 (privacy notice + claims list), Stage 8 (checks,
-  docs, report, PR).
+- Stage 6: web + mobile clients. Exact next step: in `packages/features-core`, add the
+  phone-first sign-up hooks (`requestSignupPhoneOtp`, `verifySignupPhone`, ticket kept in
+  memory only) and the student-status hook (`GET /v1/me/student-status`, refresh on
+  `STUDENT_VERIFICATION_REQUIRED`); then the lazy web steps (phone → email → details → reference
+  photo → live check), the locked-feature screen with "Upload student ID", the verified-only
+  notice + switch, the "Face verified" badge, and the same on mobile; en + hi (`hi-face.js`).
+  Then Stage 7 (privacy notice + claims list), Stage 8 (checks, docs, report, PR).
 
 ## Phase 29 run (owner, 2026-12-25)
 

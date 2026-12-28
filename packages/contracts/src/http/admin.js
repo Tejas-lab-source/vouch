@@ -220,6 +220,19 @@ export const VerificationReview = z.strictObject({
   confirmedCollegeId: Uuidv7.nullable()
     .optional()
     .describe('Phase 30: the college the moderator confirmed on approving a `face_upgrade`.'),
+  claimedCollegeName: z
+    .string()
+    .max(200)
+    .nullable()
+    .optional()
+    .describe('Phase 30: the name of `claimedCollegeId`, for the moderator.'),
+  confirmCollege: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 30: true for a pending `face_upgrade`, whose approval needs `confirmedCollegeId` ' +
+        '(the admin app shows the college picker instead of the plain Approve button).',
+    ),
   images: z
     .array(z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']))
     .optional()
@@ -291,6 +304,25 @@ export const listVerificationReviews = defineEndpoint({
   summary: 'ID-card fallback queue, oldest first.',
   query: z.strictObject({ ...PageQuery.shape, status: ReviewStatus.default('pending') }),
   response: { status: 200, schema: page(VerificationReview) },
+});
+
+/**
+ * Phase 30 (ADR 0140, correction A3): the colleges a moderator can confirm when approving a face
+ * account's student ID.
+ */
+export const listVerificationColleges = defineEndpoint({
+  id: 'adminListVerificationColleges',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-colleges',
+  auth: 'admin',
+  summary: 'Phase 30: active colleges, for confirming the college a student ID shows (moderator).',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z.array(z.strictObject({ id: Uuidv7, name: z.string().min(1).max(200) })).max(2000),
+    }),
+  },
 });
 
 export const decideVerification = defineEndpoint({
@@ -685,6 +717,12 @@ const PanelAction = z.strictObject({
     .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
     .optional()
     .describe('Shown only on rows where this field equals the value.'),
+  hideWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe(
+      'Phase 30: hidden on rows where this field equals the value (checked with showWhen).',
+    ),
   acknowledge: z
     .string()
     .min(1)
@@ -743,6 +781,14 @@ const PanelForm = z.strictObject({
   idField: FieldName.optional(),
   body: z.record(z.string(), z.unknown()).default({}).describe('Fixed body fields.'),
   fields: z.array(PanelFormField).min(1).max(12),
+  showWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe('Phase 30: a row form shown only on rows where this field equals the value.'),
+  hideWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe('Phase 30: a row form hidden on rows where this field equals the value.'),
 });
 
 /** One admin panel, declared by a module manifest (`admin.panels`) and rendered generically. */
@@ -2032,6 +2078,7 @@ export const adminEndpoints = [
   listFlags,
   putFlag,
   getFaceSignupStatus,
+  listVerificationColleges,
   listExperiments,
   startExperiment,
   stopExperiment,

@@ -340,10 +340,14 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {any} q */ (q) => moderation.listVerificationReviews(q),
   );
+  // Phase 30 (A3): the colleges a moderator can confirm when approving a face account's ID.
+  const listVerificationColleges = reader('listVerificationColleges', 'moderator', () =>
+    /** @type {any} */ (moderation).listVerificationColleges(),
+  );
   const decideVerification = action(
     'decideVerification',
     'moderator',
-    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input */
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true, confirmedCollegeId?: string }} input */
     async ({ id, ...body }, staff, trail) =>
       moderation.decideVerification(id, body, staff.id, trail),
   );
@@ -1139,6 +1143,7 @@ export function makeAdmin(deps) {
     addGossipBlocklistTerm,
     updateGossipBlocklistTerm,
     listGossipColleges,
+    listVerificationColleges,
     exportGossipCorpus,
     removeGossipBlocklistTerm,
     listBans,

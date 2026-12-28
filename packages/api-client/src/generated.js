@@ -798,6 +798,15 @@ export const adminListSearchAnomalies = (client, input = {}) =>
   client.call(ENDPOINTS.adminListSearchAnomalies, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/verification-colleges — Phase 30: active colleges, for confirming the college a student ID shows (moderator).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listVerificationColleges.response.schema>>}
+ */
+export const adminListVerificationColleges = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListVerificationColleges, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/verification-requests — Phase 15A: requests for a live face check sent to users, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listVerificationRequests.query>, signal?: AbortSignal }} [input]
@@ -3464,6 +3473,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminListSearchAnomalies',
     method: 'GET',
     path: '/v1/admin/search/anomalies',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminListVerificationColleges: {
+    id: 'adminListVerificationColleges',
+    method: 'GET',
+    path: '/v1/admin/verification-colleges',
     auth: 'admin',
     idempotency: 'none',
   },

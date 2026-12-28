@@ -7,7 +7,8 @@ import { useState } from 'react';
 import { FieldValue } from '../../entities/field/FieldValue.jsx';
 import { FlagToggle } from '../../features/flag-toggle/FlagToggle.jsx';
 import { ActionButton } from '../../features/panel-action/ActionButton.jsx';
-import { getPath, rowId } from '../../shared/lib/panels.js';
+import { FaceSignupStatus } from '../../features/face-signup-status/FaceSignupStatus.jsx';
+import { getPath, offeredOn, rowId } from '../../shared/lib/panels.js';
 import { SealedImages } from '../../features/sealed-images/SealedImages.jsx';
 import { ClubEvidence } from '../../features/club-evidence/ClubEvidence.jsx';
 import { OrganiserDocument } from '../../features/organiser-document/OrganiserDocument.jsx';
@@ -74,6 +75,7 @@ export function PanelView({ client, panel, role = 'moderator' }) {
         <PostAsVouch client={client} onDone={refresh} />
       ) : null}
       {panel.id === 'gossip.review' && role === 'admin' ? <CorpusExport client={client} /> : null}
+      {panel.id === 'admin.flags' ? <FaceSignupStatus client={client} /> : null}
       {(panel.forms ?? []).some((f) => f.target === 'panel') ? (
         <div className="a-row">
           {(panel.forms ?? [])
@@ -144,7 +146,7 @@ export function PanelView({ client, panel, role = 'moderator' }) {
                       />
                     ))}
                     {(panel.forms ?? [])
-                      .filter((f) => f.target === 'row')
+                      .filter((f) => f.target === 'row' && offeredOn(row, f))
                       .map((f) => (
                         <PanelForm key={f.id} client={client} form={f} row={row} onDone={refresh} />
                       ))}
