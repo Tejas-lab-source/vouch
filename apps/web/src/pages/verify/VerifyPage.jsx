@@ -2,13 +2,14 @@
 import { isOtp } from '@vouch/domain';
 import {
   errorKey,
+  faceSignupDone,
   nextVerificationStep,
   safeReturnTo,
   useVerification,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Input, OtpInput, Skeleton } from '@vouch/ui-web';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
 
@@ -33,11 +34,17 @@ export function VerifyPage() {
       ? /** @type {const} */ (['phone', 'reference', 'face'])
       : /** @type {const} */ (['phone', 'reference', 'face', 'id']);
   const index = /** @type {readonly string[]} */ (steps).indexOf(step);
+  // A face sign-up that is now active enters the app (onboarding next), with fresh queries.
+  const enter = faceSignupDone(v.status.data, { upgrade });
+  useEffect(() => {
+    if (!enter) return;
+    void v.enterApp().then(() => navigate(returnTo ?? '/', { replace: true }));
+  }, [enter]);
   return (
     <main className="w-page w-auth">
       <section className="w-auth__card" aria-labelledby="verify-title">
         <h1 id="verify-title" className="w-title">
-          {t('verify.title')}
+          {t(faceSignup && !upgrade ? 'face.verify.title' : 'verify.title')}
         </h1>
         {index >= 0 ? (
           <p className="w-muted">{t('verify.progress', { n: index + 1, total: steps.length })}</p>
@@ -65,7 +72,9 @@ export function VerifyPage() {
         {step === 'waiting' ? (
           <p role="status">{t(upgrade ? 'student.idWaiting' : 'verify.waiting')}</p>
         ) : null}
-        {step === 'done' ? <p role="status">{t('verify.done')}</p> : null}
+        {step === 'done' ? (
+          <p role="status">{t(enter ? 'face.verify.done' : 'verify.done')}</p>
+        ) : null}
         {returnTo ? <Link to={returnTo}>{t('privacy.verifyBack')}</Link> : null}
       </section>
     </main>

@@ -738,3 +738,41 @@ declarations (D9). ADRs 0132–0137; plan and checklist in `docs/radar-2-impleme
 
 - Liking back the last person in Incoming Likes no longer drops the match dialog (found by the
   new web e2e).
+
+## Phase 30 — Phone + face sign-up (second sign-up route)
+
+Behind `auth.face_signup.v1` (off by default and in production; ADRs 0138–0143).
+
+### Added
+
+- Phone-first sign-up for students without a college email: SMS code → one-time signup ticket,
+  any email checked by code, details with a separate biometric consent, sealed reference photo,
+  live check (liveness, match, duplicate and banned-face search, age estimate). Clear passes
+  activate automatically; anything unclear goes to a moderator, without telling the member why.
+- One combined availability check (flag, SMS, FACE, minimum app version 1.1.0), used by the
+  routes, `/v1/config` and a new admin status panel; production refuses to start with the flag
+  on while SMS or FACE is off.
+- Student-verified rule on the server: face accounts can use profile, Discover, likes, matches,
+  chat, safety and settings; Clubs/Feed, College Hub, Events, Gossip, Radar and People Search
+  stay locked until a student ID is approved ("Upload student ID" in the apps).
+- "Face verified" badge; no college chip for face accounts.
+- "Only show verified students" setting (both ways, off by default) and a one-time notice before
+  a student first sees a face account.
+- Student-ID upgrade for face accounts (fresh live check + ID); the moderator confirms the
+  college, and a correction is audited.
+- Web and mobile flows (en + hi, progress steps, resend timer, change number, camera help,
+  "Continue on your phone"), lazy-loaded; admin panels for face reviews and the status.
+- Drafts: privacy notice for the new route (pending legal review) and the "verified students"
+  claims inventory with replacements (launch blocker).
+- Browser test of the whole face route and of the unchanged college route.
+
+### Changed
+
+- The admin app reports version 1.1.0, so a minimum app version of 1.1.0 does not block staff.
+- The logger also redacts phone numbers, signup tickets, device ids and face images and scores.
+
+### Fixed
+
+- After the live check passed, the verify page stayed on "You are ID verified" because the access
+  token still said "waiting for review": the apps now wait for activation, refresh the session
+  and enter onboarding, with face-specific wording.

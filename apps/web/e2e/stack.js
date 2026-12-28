@@ -91,6 +91,10 @@ export async function startStack() {
     CDN_BASE_URL: storage.publicBaseUrl,
     CORS_ORIGINS: `http://127.0.0.1:${webPort},http://127.0.0.1:${adminPort},http://127.0.0.1:${mobilePort}`,
     MODERATION_PROVIDER: 'dev',
+    // Phase 30: the first app version that shows face accounts. Face sign-up stays off here by
+    // default (as in production); e2e/face-signup.spec.js turns the stored flag on and off.
+    APP_MIN_SUPPORTED_VERSION: '1.1.0',
+    FACE_SIGNUP_ENABLED: 'false',
     // Phase 18: Radar is on for the e2e stack (it is off in production); no wait between pings.
     RADAR_ENABLED: 'true',
     RADAR_PING_MIN_SECONDS: '0',

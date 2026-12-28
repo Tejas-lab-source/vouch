@@ -2,6 +2,7 @@
 import { isOtp } from '@vouch/domain';
 import {
   errorKey,
+  faceSignupDone,
   nextVerificationStep,
   safeReturnTo,
   useVerification,
@@ -10,7 +11,7 @@ import { t } from '@vouch/i18n';
 import { Button, Input, OtpInput, Skeleton, Text, icons, useTheme } from '@vouch/ui-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { FaceCheck } from '../../features/face-check/FaceCheck.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
@@ -32,9 +33,16 @@ export function VerifyScreen() {
   // then the ID). A face sign-up stops after the live check.
   const upgrade = (Array.isArray(params.upgrade) ? params.upgrade[0] : params.upgrade) === '1';
   const step = nextVerificationStep(v.status.data, { upgrade });
+  const faceSignup = v.status.data?.accountCheck !== undefined;
+  // A face sign-up that is now active enters the app (onboarding next), with fresh queries.
+  const enter = faceSignupDone(v.status.data, { upgrade });
+  useEffect(() => {
+    if (!enter) return;
+    void v.enterApp().then(() => router.replace(/** @type {any} */ (returnTo ?? '/')));
+  }, [enter]);
   return (
     <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4] }}>
-      <ScreenHeader title={t('verify.title')} />
+      <ScreenHeader title={t(faceSignup && !upgrade ? 'face.verify.title' : 'verify.title')} />
       {step === 'loading' ? <Skeleton height={44} /> : null}
       {step === 'phone' ? <PhoneStep v={v} /> : null}
       {step === 'reference' ? <ReferenceStep v={v} /> : null}
@@ -58,7 +66,9 @@ export function VerifyScreen() {
       {step === 'waiting' ? (
         <Text accessibilityRole="alert">{t(upgrade ? 'student.idWaiting' : 'verify.waiting')}</Text>
       ) : null}
-      {step === 'done' ? <Text accessibilityRole="alert">{t('verify.done')}</Text> : null}
+      {step === 'done' ? (
+        <Text accessibilityRole="alert">{t(enter ? 'face.verify.done' : 'verify.done')}</Text>
+      ) : null}
       {returnTo ? (
         <Button
           variant="secondary"

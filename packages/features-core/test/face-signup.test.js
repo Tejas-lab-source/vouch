@@ -6,6 +6,8 @@ import {
   collegeChip,
   createAuthFlow,
   errorKey,
+  faceSignupDone,
+  isActivating,
   nextVerificationStep,
   studentLocked,
   verificationKey,
@@ -236,5 +238,28 @@ describe('camera help (Phase 30)', () => {
     expect(cameraHelpKey({ state: 'SERVER_ERROR' })).toBeNull();
     expect(cameraHelpKey(new Error('boom'))).toBeNull();
     expect(cameraHelpKey(null)).toBeNull();
+  });
+});
+
+describe('face sign-up: entering the app after the live check', () => {
+  const base = { phoneVerified: true, referencePhoto: true, idCard: 'none' };
+  it('polls only while the account is being activated', () => {
+    expect(isActivating({ ...base, faceCheck: 'passed', accountCheck: 'none' })).toBe(true);
+    expect(isActivating({ ...base, faceCheck: 'passed', accountCheck: 'passed' })).toBe(false);
+    expect(isActivating({ ...base, faceCheck: 'passed', accountCheck: 'checking' })).toBe(false);
+    expect(isActivating({ ...base, faceCheck: 'passed' })).toBe(false);
+    expect(isActivating(undefined)).toBe(false);
+  });
+  it('enters the app once active, never while waiting for review or a student ID, never when upgrading', () => {
+    expect(faceSignupDone({ ...base, faceCheck: 'passed', accountCheck: 'passed' })).toBe(true);
+    expect(faceSignupDone({ ...base, faceCheck: 'passed', accountCheck: 'checking' })).toBe(false);
+    expect(
+      faceSignupDone({ ...base, faceCheck: 'passed', accountCheck: 'passed', idCard: 'pending' }),
+    ).toBe(false);
+    expect(
+      faceSignupDone({ ...base, faceCheck: 'passed', accountCheck: 'passed' }, { upgrade: true }),
+    ).toBe(false);
+    // The college and student-ID routes have no accountCheck: they never take this exit.
+    expect(faceSignupDone({ ...base, faceCheck: 'passed', idCard: 'approved' })).toBe(false);
   });
 });

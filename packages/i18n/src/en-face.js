@@ -6,6 +6,8 @@
  */
 export const enFace = Object.freeze({
   'face.title': 'Sign up with your phone',
+  'face.verify.title': 'Check it’s you',
+  'face.verify.done': 'You are face verified. Taking you in…',
   'face.intro':
     'For students without a college email: your phone, any email, a photo of your face and a short live check.',
   'face.notice.title': 'Before you start',

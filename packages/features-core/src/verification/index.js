@@ -21,11 +21,15 @@ import { useServices } from '../react.jsx';
 export const VERIFICATION_KEY = /** @type {const} */ (['vouch', 'verification']);
 
 /**
+ * @typedef {{ phoneVerified: boolean, referencePhoto: boolean, faceCheck: string, idCard: string, accountCheck?: 'none' | 'checking' | 'passed' }} VerificationStatus
+ */
+
+/**
  * The next Path 2 step from the server's status, so web and mobile show the same order.
  * Phase 30 (ADR 0140): a face sign-up (`accountCheck` present) stops after the live check: it is
  * then active (`done`) or held for a person (`waiting`, "We're checking your account"). With
  * `upgrade`, an active face account sends its student ID: a fresh live check, then the ID.
- * @param {{ phoneVerified: boolean, referencePhoto: boolean, faceCheck: string, idCard: string, accountCheck?: 'none' | 'checking' | 'passed' } | undefined} status
+ * @param {VerificationStatus | undefined} status
  * @param {{ upgrade?: boolean }} [options]
  * @returns {'loading' | 'phone' | 'reference' | 'face' | 'id' | 'waiting' | 'rejected' | 'done'}
  */
@@ -37,12 +41,28 @@ export function nextVerificationStep(status, { upgrade = false } = {}) {
     if (status.accountCheck === 'checking') return 'waiting';
     if (status.accountCheck === 'passed' && !upgrade) return 'done';
     // A face sign-up whose check passed is being activated (a moment): nothing to do.
-    if (status.accountCheck === 'none' && status.faceCheck === 'passed') return 'waiting';
+    if (isActivating(status)) return 'waiting';
   }
   if (!status.phoneVerified) return 'phone';
   if (!status.referencePhoto) return 'reference';
   if (status.faceCheck !== 'passed') return status.idCard === 'rejected' ? 'rejected' : 'face';
   return 'id';
+}
+
+/**
+ * True while a face sign-up's live check has passed and the account is being activated.
+ * @param {VerificationStatus | undefined} status
+ */
+export function isActivating(status) {
+  return status?.accountCheck === 'none' && status.faceCheck === 'passed';
+}
+
+/**
+ * True when a face sign-up has nothing left to do here and should enter the app.
+ * @param {VerificationStatus | undefined} status @param {{ upgrade?: boolean }} [options]
+ */
+export function faceSignupDone(status, { upgrade = false } = {}) {
+  return !upgrade && status?.accountCheck === 'passed' && status.idCard !== 'pending';
 }
 
 /**
@@ -63,12 +83,15 @@ const asImageFile = (/** @type {FileLike} */ f) => ({
 
 /** Path 2 steps as hooks. Every step refreshes the status, which drives the screen. */
 export function useVerification() {
-  const { client } = useServices();
+  const { client, session } = useServices();
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: VERIFICATION_KEY });
   const status = useQuery({
     queryKey: VERIFICATION_KEY,
     queryFn: () => getVerificationStatus(client),
+    // Phase 30: a face sign-up whose live check passed is activated in a moment; look again
+    // until it is (no polling otherwise).
+    refetchInterval: (query) => (isActivating(query.state.data) ? 2000 : false),
   });
   return {
     status,
@@ -100,6 +123,16 @@ export function useVerification() {
       onSuccess: refresh,
     }),
     webLink: useMutation({ mutationFn: () => createFaceCheckWebLink(client, { body: {} }) }),
+    /**
+     * Phase 30: once a face sign-up is active, the session is refreshed first (the access token
+     * still says "waiting for review" until then; the new one is issued from the live status),
+     * then every cached answer from while it was waiting (for example `ACCOUNT_PENDING_REVIEW`
+     * from onboarding) is dropped, so nothing sends the member back here.
+     */
+    enterApp: async () => {
+      await session.refresh();
+      await queryClient.resetQueries();
+    },
     uploadId: useMutation({
       /** @param {{ front: Blob & FileLike, back: Blob & FileLike }} files */
       mutationFn: async ({ front, back }) => {

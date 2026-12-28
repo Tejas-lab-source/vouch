@@ -3,7 +3,7 @@
 /** @type {Record<string, string | undefined>} */
 const env = /** @type {any} */ (import.meta).env ?? {};
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 /**
  * The API's own origin (Phase 15), for example `https://api.example.app`. The admin app is on
  * its own subdomain and sends a bearer token (no cookies), so the API only needs this app's

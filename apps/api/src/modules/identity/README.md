@@ -132,3 +132,16 @@ campuses, needsCampus, label }` for other modules (not gated; callers check thei
 - `scripts/campus-backfill.js` sets the campus of existing students at one-campus colleges
   (idempotent). Rollback: the two Phase 26A migrations' down sections drop the column, the request
   table and `platform.campuses`; nothing older is changed.
+
+## Phase 30: phone + face sign-up (ADRs 0138, 0141)
+
+- `POST /v1/auth/signup/phone/code` and `/verify`: the phone first; returns a signup ticket
+  (hashed, 30 minutes, bound to the install id). The phone is attached when the ticket is used.
+- A face account is created `pending_review` with `verification_method = 'face'`, a claimed
+  college (internal, general pool only) and a graduation year.
+- `identity.student_status_v` is the one student-verified rule. `platform/student-status.js`
+  looks it up for locked routes; the token's `sv` claim is only a hint.
+- `platform/face-signup.js`: the combined availability check (flag, SMS, FACE, app version).
+- Consumers: `verification.face_passed.v1` activates a face account; on
+  `verification.student_confirmed.v1` it becomes student-verified (the moderator may correct
+  the college, audited).
