@@ -227,7 +227,7 @@ discovery pool only (A3).
     `verification: 'face'` and the ticket; neutral errors for PHONE_IN_USE, CAPTCHA_FAILED,
     FEATURE_DISABLED, TEMPORARILY_UNAVAILABLE. Student hooks (`useStudentStatus`,
     `studentLocked`, `STUDENT_LOCKED_TABS`, `needsStudentId`), `nextVerificationStep(status,
-    { upgrade })`, `cameraHelpKey`, `useResendCountdown`, "Face verified" badge key and no
+{ upgrade })`, `cameraHelpKey`, `useResendCountdown`, "Face verified" badge key and no
     college chip for face cards.
   - i18n: lazy catalog `en-face.js` (`@vouch/i18n/face`, 41 keys, out of the first web
     download), core keys for the badge, the switch, the notice and the lock; Hindi in
