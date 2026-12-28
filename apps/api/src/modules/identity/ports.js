@@ -17,7 +17,7 @@
  * @property {Date | null} deletedAt
  * @property {string | null} [campusId]  Phase 26: null until chosen (multi-campus colleges).
  * @property {string | null} [inviteCodeId]  The invite code that admitted the account (Phase 15).
- * @property {'college_email' | 'id_card'} [verificationMethod]  How the account proved it is a student (Phase 15A).
+ * @property {'college_email' | 'id_card' | 'face'} [verificationMethod]  How the account proved it is a student (Phase 15A); `face` (Phase 30) is not yet a verified student.
  * @property {'ok' | 'due_soon' | 'lapsed'} [graduationStatus]  Phase 15A (ADR 0038).
  * @property {Buffer | null} [emailEnc]  The email, sealed (ADR 0030); null until the next sign-in for older accounts.
  */
@@ -58,7 +58,7 @@
  *   findById(id: string): Promise<UserRecord | null>,
  *   findManyByIds(ids: readonly string[]): Promise<UserRecord[]>,
  *   findManyByPublicIds(publicIds: readonly string[]): Promise<UserRecord[]>,
- *   insert(user: { id: string, publicId: string, collegeId: string, emailHmac: Buffer, status: 'active' | 'pending_review', birthDate: string, gradYear: number | null, createdAt: Date, inviteCodeId?: string | null, verificationMethod?: 'college_email' | 'id_card', emailEnc?: Buffer | null }): Promise<void>,
+ *   insert(user: { id: string, publicId: string, collegeId: string, emailHmac: Buffer, status: 'active' | 'pending_review', birthDate: string, gradYear: number | null, createdAt: Date, inviteCodeId?: string | null, verificationMethod?: 'college_email' | 'id_card' | 'face', emailEnc?: Buffer | null }): Promise<void>,
  *   setEmailEnc(id: string, emailEnc: Buffer): Promise<void>,
  *   setSecurityReverify(id: string, at: Date): Promise<void>,
  *   findByPhoneHmac(phoneHmac: Buffer): Promise<UserRecord | null>,
@@ -236,6 +236,28 @@
  * @property {number} phoneOtpHour  SMS codes per number per hour (Phase 15A).
  * @property {number} phoneOtpDay  SMS codes per number, and per account, per day.
  * @property {number} smsDailyCap  All SMS per day; past it, sending fails closed.
+ * @property {number} [signupPhoneIpHour]  Phase 30: sign-up SMS codes per IP per hour.
+ * @property {number} [signupPhoneDeviceHour]  Phase 30: sign-up SMS codes per device per hour.
+ */
+
+/**
+ * Phase 30 (ADR 0138): a phone verified before the account exists. Only the ticket's SHA-256 is
+ * the key; the number is sealed with the PII key.
+ * @typedef {object} SignupTicket
+ * @property {string} phoneHmac  hex
+ * @property {string} phoneEnc  base64 of the sealed E.164 number
+ * @property {string} deviceHash  hex SHA-256 of the device id the phone was verified on
+ * @property {string} createdAt  ISO
+ */
+
+/**
+ * Phase 30: sign-up tickets in Redis (`identity:signup:{sha256}`). Every method throws when
+ * Redis is unavailable (callers fail closed).
+ * @typedef {object} SignupTicketStore
+ * @property {(hash: string, ticket: SignupTicket, ttlMs: number) => Promise<void>} save
+ * @property {(hash: string) => Promise<SignupTicket | null>} peek  Reads without using it up.
+ * @property {(hash: string) => Promise<SignupTicket | null>} claim  Atomic: one caller gets it.
+ * @property {(hash: string, ticket: SignupTicket, ttlMs: number) => Promise<void>} restore  Puts a claimed ticket back (only when account creation failed before commit).
  */
 
 /**
@@ -256,6 +278,9 @@
  * @property {() => string} newId
  * @property {string} privacyNoticeVersion
  * @property {boolean} idCardFallback  Sign-up with any email plus a reviewed student ID (Phase 10).
+ * @property {SignupTicketStore} [signupTickets]  Phase 30: phone-first sign-up tickets.
+ * @property {number} [signupTicketTtlMs]  Phase 30: how long a sign-up ticket lives.
+ * @property {(subject?: object) => Promise<{ available: boolean }>} [faceSignup]  Phase 30: the combined face sign-up check (ADR 0138).
  * @property {(subject: { userId: string, collegeId: string }) => Promise<boolean>} [collegeHubOn]  Phase 26: the `college_hub.v1` flag.
  * @property {(collegeId: string) => Promise<boolean>} inviteOnly  Whether new sign-ups at this college need an invite code (the `beta.invite_only` flag, Phase 15).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters

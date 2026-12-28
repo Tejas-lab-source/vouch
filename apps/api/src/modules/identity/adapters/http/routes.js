@@ -9,6 +9,8 @@ import {
   requestOtp,
   revokeDevice,
   requestPhoneOtp,
+  requestSignupPhoneOtp,
+  verifySignupPhone,
   requestReverifyOtp,
   reverify,
   securityNotMe,
@@ -70,6 +72,8 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} reverify
  * @property {import('../../../../platform/use-case.js').Handler} requestPhoneOtp
  * @property {import('../../../../platform/use-case.js').Handler} verifyPhone
+ * @property {import('../../../../platform/use-case.js').Handler} requestSignupPhoneOtp  Phase 30
+ * @property {import('../../../../platform/use-case.js').Handler} verifySignupPhone  Phase 30
  */
 
 /**
@@ -254,6 +258,17 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(verifyPhone, async (request) =>
         handlers.verifyPhone(request.body, contextOf(request)),
+      ),
+    );
+    // Phase 30 (ADR 0138): phone first, before an account exists.
+    app.route(
+      contractRoute(requestSignupPhoneOtp, async (request) =>
+        handlers.requestSignupPhoneOtp(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(verifySignupPhone, async (request) =>
+        handlers.verifySignupPhone(request.body, contextOf(request)),
       ),
     );
   };

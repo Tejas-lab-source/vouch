@@ -115,6 +115,28 @@ discovery pool only (A3).
   - Checks: contracts 2068/2068; platform unit tests pass except `env-usage` (the three new
     rate-limit/ticket/session vars are read in Stages 2–3); migrations + roles 40/40;
     typecheck and lint clean.
+- Stage 2 (phone-first backend): done.
+  - `identity/application/signup-phone.js`: `POST /v1/auth/signup/phone/otp` never looks the
+    number up (same answer, work and SMS for new, registered and banned numbers); Turnstile,
+    limits per number, IP and device, the daily SMS cap, all failing closed; FEATURE_DISABLED
+    while the combined check refuses. `POST /v1/auth/signup/phone/verify` tells PHONE_IN_USE
+    ("sign in with your email") or ACCOUNT_BANNED only after a correct code, then returns a
+    random ticket; only its SHA-256 is the Redis key (`identity:signup:*`, 30 min), the
+    number sealed with the PII key, bound to the device.
+  - `verifyOtp` with `verification: 'face'`: every check (ticket + device, banned or taken
+    phone, notice, age, consent, college, grad year, invite) runs before the email code or the
+    ticket is used; then the ticket is claimed (GETDEL) and one transaction creates the user
+    (`pending_review`, method `face`), its phone and consents; a phone race gives PHONE_IN_USE;
+    a failure before commit puts the ticket back. Existing email → normal sign-in, phone never
+    attached; college-domain email → college-email rules, phone not attached.
+  - `requestOtp` with `verification: 'face'`: any email while sign-up is available; otherwise
+    a code only to an existing account's address, and always `{ sent: true }`.
+  - Tests: `test/modules/phase30/signup.integration.test.js` 16/16 (happy path, enumeration,
+    wrong codes, device binding, ticket reuse/theft/expiry/forgery, hash-only storage, failed
+    checks burn nothing, phone race, existing email, college email, banned email, captcha,
+    device limit, config + staff status, flag off keeps existing face sign-in). Regression:
+    identity + phase10 + phase15a + platform 397 passed, 2 skipped; only `env-usage` fails
+    (`FACE_SESSIONS_PER_DAY`, read in Stage 3).
 
 ### Decisions made without owner
 
@@ -122,6 +144,13 @@ discovery pool only (A3).
   safest default; `.env.example` and the test env turn it on explicitly.
 - Local `.env.example` sets `APP_MIN_SUPPORTED_VERSION=1.1.0` so the combined check can pass
   locally; web and mobile now send 1.1.0, as does `scripts/smoke.js`.
+- While face sign-up is unavailable, `requestOtp` with `verification: 'face'` sends a code only
+  to an address that already has an account (existing face accounts keep signing in; nobody
+  can use it to email strangers), still answering `{ sent: true }` to everyone.
+- Sign-up SMS codes are keyed by number AND device, so a code only works on the device that
+  asked for it; the ticket is bound to the same device.
+- For a face sign-up, the privacy-notice and age checks run before the email code is used (the
+  college-email route keeps its existing order, unchanged).
 - `identity.student_status_v` is published for SQL readers, so every module uses the same
   "student verified" rule (active AND college_email or id_card).
 
@@ -131,10 +160,11 @@ discovery pool only (A3).
 
 ### Next step
 
-- Stage 2: phone-first backend. Exact next step: add `requestSignupPhoneOtp` /
-  `verifySignupPhone` to `identity/application/phone.js` (public, ticket in Redis
-  `identity:signup:<sha256>`), routes in `identity/adapters/http`, then `verifyOtp` with
-  `verification: 'face'` + `signupTicket`.
+- Stage 3: face flow and activation. Exact next step: in `safety/application/path2.js` accept
+  method `face` in signup mode, add `detectAge` to the face port (dev + rekognition), count
+  provider errors toward FACE_SESSIONS_PER_DAY but not the 3 attempts, then emit
+  `verification.face_passed.v1` (new contract) and consume it in identity (activate) and safety
+  (index template); duplicate / banned face / under age / no age → review path `face`.
 
 ## Phase 29 run (owner, 2026-12-25)
 

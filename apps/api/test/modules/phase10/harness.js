@@ -21,7 +21,7 @@ export const COLLEGE_ID = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e5f';
 const CLUSTER_ID = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e60';
 export const ADMIN_TOTP_KEY = Buffer.alloc(32, 7).toString('base64');
 export const WAIT_MS = 45_000;
-const H = { 'x-app-version': '1.0.0' };
+const DEFAULT_APP_VERSION = '1.0.0';
 export const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
@@ -36,6 +36,8 @@ export const SIGNUP = {
  * @param {{ logStream?: import('pino').DestinationStream }} [options]  Captures every log line at debug level (Radar's sentinel scan).
  */
 export async function startBackend(env = {}, options = {}) {
+  // Phase 30: the apps send the minimum supported version when a test raises it.
+  const H = { 'x-app-version': env.APP_MIN_SUPPORTED_VERSION ?? DEFAULT_APP_VERSION };
   const [infra, s3] = await Promise.all([startInfra(), startTestStorage()]);
   const keys = await makeKeys({ kid: 'active-1' });
   await infra.admin`INSERT INTO platform.campus_clusters (id, name, city) VALUES (${CLUSTER_ID}, 'Test', 'Pune')`;
@@ -218,6 +220,63 @@ export async function startBackend(env = {}, options = {}) {
       await infra.admin`SELECT id FROM identity.users WHERE public_id = ${verified.body.user.userId}`;
     return {
       email,
+      token: /** @type {string} */ (verified.body.tokens.accessToken),
+      refreshToken: /** @type {string} */ (verified.body.tokens.refreshToken),
+      publicId: /** @type {string} */ (verified.body.user.userId),
+      id: /** @type {string} */ (row.id),
+      status: verified.body.user.status,
+    };
+  }
+
+  /**
+   * Phase 30: the phone-first face sign-up up to the account (`pending_review`, method `face`).
+   * @param {{ email?: string, phone?: string, deviceId?: string, collegeId?: string, signup?: Record<string, unknown> }} [opts]
+   */
+  async function signUpFace(opts = {}) {
+    const deviceId = opts.deviceId ?? randomUUID();
+    const phone = opts.phone ?? `9${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`;
+    const sent = await call('POST', '/v1/auth/signup/phone/otp', {
+      body: { phone, turnstileToken: 'dev', deviceId },
+    });
+    if (sent.status !== 200)
+      throw new Error(`phone otp ${sent.status} ${JSON.stringify(sent.body)}`);
+    const smsCode = sms.filter((m) => m.to.endsWith(phone.slice(-10))).at(-1)?.code;
+    const ticket = await call('POST', '/v1/auth/signup/phone/verify', {
+      body: { phone, code: smsCode, deviceId },
+    });
+    if (ticket.status !== 200)
+      throw new Error(`phone verify ${ticket.status} ${JSON.stringify(ticket.body)}`);
+    const email = opts.email ?? `face-${++n}-${randomUUID().slice(0, 8)}@gmail.example`;
+    const otp = await call('POST', '/v1/auth/otp', {
+      body: { email, turnstileToken: 'dev', verification: 'face' },
+    });
+    if (otp.status !== 200) throw new Error(`otp ${otp.status} ${JSON.stringify(otp.body)}`);
+    const code = mail.filter((m) => m.to === email.toLowerCase()).at(-1)?.code;
+    const verified = await call('POST', '/v1/auth/verify', {
+      body: {
+        email,
+        code,
+        device: { platform: 'ios' },
+        verification: 'face',
+        signup: {
+          ...SIGNUP,
+          collegeId: opts.collegeId ?? COLLEGE_ID,
+          biometricConsent: true,
+          signupTicket: ticket.body.signupTicket,
+          signupDeviceId: deviceId,
+          ...opts.signup,
+        },
+      },
+    });
+    if (verified.status !== 200) {
+      throw new Error(`verify ${verified.status} ${JSON.stringify(verified.body)}`);
+    }
+    const [row] =
+      await infra.admin`SELECT id FROM identity.users WHERE public_id = ${verified.body.user.userId}`;
+    return {
+      email,
+      phone,
+      deviceId,
       token: /** @type {string} */ (verified.body.tokens.accessToken),
       refreshToken: /** @type {string} */ (verified.body.tokens.refreshToken),
       publicId: /** @type {string} */ (verified.body.user.userId),
@@ -493,6 +552,7 @@ export async function startBackend(env = {}, options = {}) {
     auth,
     call,
     signUp,
+    signUpFace,
     tokenFor,
     uploadPhoto,
     uploadReaches,
