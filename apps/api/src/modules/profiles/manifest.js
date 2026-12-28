@@ -73,6 +73,8 @@ export default defineModule({
       handlerFor(ctx, 'user.biometric_withdrawn.v1'),
     'verification.decided.v1': (/** @type {any} */ ctx) =>
       handlerFor(ctx, 'verification.decided.v1'),
+    'verification.face_passed.v1': (/** @type {any} */ ctx) =>
+      handlerFor(ctx, 'verification.face_passed.v1'),
     'user.erasure_deferred.v1': (/** @type {any} */ ctx) =>
       handlerFor(ctx, 'user.erasure_deferred.v1'),
     'profile.privacy_changed.v1': (/** @type {any} */ ctx) =>

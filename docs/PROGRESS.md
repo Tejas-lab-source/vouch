@@ -138,6 +138,37 @@ discovery pool only (A3).
     identity + phase10 + phase15a + platform 397 passed, 2 skipped; only `env-usage` fails
     (`FACE_SESSIONS_PER_DAY`, read in Stage 3).
 
+- Stage 3 (face flow, activation, review, lifecycle): done.
+  - `safety/application/path2.js`: method `face` + `pending_review` takes the Path 2 steps;
+    a passed check with nothing to look at records `decision = auto_approved` on the face check
+    (the record of the automatic decision) and emits the new `verification.face_passed.v1`
+    through the outbox; identity activates (idempotent, `pending_review` + `face` only, method
+    stays `face`), safety indexes the template and deletes the frame. `verification.decided.v1`
+    is never emitted for it.
+  - D3: a possible duplicate, a banned face, an estimated minor (`detectAge`, new optional port
+    method; dev + Rekognition `DetectFaces` AGE_RANGE; off adapter refuses) or no age estimate
+    → `decision = manual_review`, a `verification_reviews` row with path `face` and
+    `review_reason`; the account stays pending; the user sees only `accountCheck: 'checking'`
+    ("We're checking your account"); no new check while it is pending. Ban-evasion override
+    rules apply unchanged.
+  - A5: age failure, IAM denial or no estimate → the first is a provider error (no attempt used,
+    no frame kept); a second within 24 hours → manual review `age_unavailable`. Provider errors
+    never count towards the 3 attempts; every session counts towards `FACE_SESSIONS_PER_DAY`
+    (10). Provider error or expiry never activates.
+  - Lifecycle: biometric withdrawal sends an active face account back to `pending_review`
+    (signed out, as ID accounts); unban sends a face account to `pending_review` to redo the
+    live check (decision 8; the template went with the ban); deletion and export use the
+    existing paths (export lists reviews by status and dates only, never the reason);
+    moderator face-check requests use the face account's sealed reference photo.
+  - Cover-face rule: a face account whose main photo is not its verified face is hidden
+    (`face_photo`, shown as `use_own_main_photo` with the `add_photos` action, app 1.1.0+);
+    checked on every photo change and again when the face check passes or a review approves.
+  - Staff view: `VerificationReview.path` adds `face` / `face_upgrade`, `reviewReason` (staff only).
+  - Tests: `test/modules/phase30/face.integration.test.js` 11/11. Regression: phase30 +
+    phase15a + identity + profiles + privacy + safety + platform + db + phase24: 638 passed,
+    3 skipped (env-usage passes now); contracts 2071; i18n 28; features-core 146; typecheck
+    and lint clean.
+
 ### Decisions made without owner
 
 - `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
@@ -154,17 +185,29 @@ discovery pool only (A3).
 - `identity.student_status_v` is published for SQL readers, so every module uses the same
   "student verified" rule (active AND college_email or id_card).
 
+- The automatic face approval is recorded on the face check row (decision, reason, scores,
+  time), not in `admin.audit_log`, which holds staff actions only (its actor is a staff id).
+- A second age failure within 24 hours goes to a person (`age_unavailable`); the first is a
+  provider error the user can retry without using an attempt.
+- A face account's main photo is checked against its face template (`face_photo` hide reason);
+  a provider error hides it too (fail closed) until a check succeeds.
+- An unbanned face account returns to `pending_review` (not active) until it passes a new
+  live check; withdrawing biometric consent does the same.
+- Dev-only simulations `minor` and `no_age` added to the face check result request (ignored
+  outside the dev provider, which production refuses).
+
 ### Not tested
 
 - (filled in as stages finish)
 
 ### Next step
 
-- Stage 3: face flow and activation. Exact next step: in `safety/application/path2.js` accept
-  method `face` in signup mode, add `detectAge` to the face port (dev + rekognition), count
-  provider errors toward FACE_SESSIONS_PER_DAY but not the 3 attempts, then emit
-  `verification.face_passed.v1` (new contract) and consume it in identity (activate) and safety
-  (index template); duplicate / banned face / under age / no age → review path `face`.
+- Stage 4: student-verified rule and locks. Exact next step: add `platform/student-status.js`
+  (server lookup on `identity.student_status_v`, cached briefly; an `sv` claim on new tokens
+  is a hint only, A2), then guard clubs/feed, college hub, events, gossip, radar and people
+  search (routes, sockets, notifications, direct-ID lookups) with STUDENT_VERIFICATION_REQUIRED;
+  then the `face_upgrade` ID path with the moderator's confirmed college (A3), cards
+  (`face` badge, no college chip) and the "Only show verified students" setting + notice (A4).
 
 ## Phase 29 run (owner, 2026-12-25)
 

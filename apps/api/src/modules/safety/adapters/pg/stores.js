@@ -277,18 +277,18 @@ export function createSafetyStores(tx) {
     verifications: {
       forUser: async (userId) =>
         /** @type {any} */ (
-          await tx`SELECT status, submitted_at, decided_at FROM safety.verification_reviews
+          await tx`SELECT status, submitted_at, decided_at, path, review_reason FROM safety.verification_reviews
             WHERE user_id = ${userId} ORDER BY submitted_at`
         ),
       insert: async (v) =>
         (
           await tx`INSERT INTO safety.verification_reviews (id, user_id, id_image_key, selfie_image_key,
               submitted_at, path, id_back_image_key, liveness_frame_key, face_check_id,
-              face_similarity, liveness_confidence, dedupe_hits, images_sealed)
-            VALUES (${v.id}, ${v.userId}, ${v.idImageKey}, ${v.selfieImageKey ?? null}, ${v.submittedAt},
+              face_similarity, liveness_confidence, dedupe_hits, images_sealed, review_reason)
+            VALUES (${v.id}, ${v.userId}, ${v.idImageKey ?? null}, ${v.selfieImageKey ?? null}, ${v.submittedAt},
               ${v.path ?? 'id_card'}, ${v.idBackImageKey ?? null}, ${v.livenessFrameKey ?? null},
               ${v.faceCheckId ?? null}, ${v.faceSimilarity ?? null}, ${v.livenessConfidence ?? null},
-              ${tx.json(v.dedupeHits ?? [])}, ${v.imagesSealed ?? false})
+              ${tx.json(v.dedupeHits ?? [])}, ${v.imagesSealed ?? false}, ${v.reviewReason ?? null})
             ON CONFLICT (id) DO NOTHING`
         ).count === 1,
       find: async (id) =>
@@ -659,11 +659,23 @@ export function createSafetyStores(tx) {
         /** @type {any} */ (
           (await tx`SELECT * FROM safety.face_checks WHERE id = ${id} FOR UPDATE`)[0]
         ) ?? null,
-      faceChecksSince: async (userId, since) =>
+      // Phase 30 (owner correction A5): `attemptsOnly` leaves out provider errors, which do not
+      // use up the daily attempts (they still count as sessions).
+      faceChecksSince: async (userId, since, { attemptsOnly = false } = {}) =>
         Number(
           (
             await tx`SELECT count(*)::int AS n FROM safety.face_checks
-              WHERE user_id = ${userId} AND created_at >= ${since}`
+              WHERE user_id = ${userId} AND created_at >= ${since}
+                AND (${!attemptsOnly} OR failure IS DISTINCT FROM 'provider')`
+          )[0]?.n ?? 0,
+        ),
+      /** Phase 30: provider errors of the age estimate since a time (retry once, then review). */
+      ageFailuresSince: async (userId, since) =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.face_checks
+              WHERE user_id = ${userId} AND created_at >= ${since}
+                AND failure = 'provider' AND review_reason = 'age_unavailable'`
           )[0]?.n ?? 0,
         ),
       latestFaceCheck: async (userId) =>
@@ -678,7 +690,8 @@ export function createSafetyStores(tx) {
         (
           await tx`UPDATE safety.face_checks SET status = ${f.status}, failure = ${f.failure},
               liveness_confidence = ${f.livenessConfidence}, similarity = ${f.similarity},
-              frame_key = ${f.frameKey}, dedupe_hits = ${tx.json(f.dedupeHits)}, completed_at = ${f.at}
+              frame_key = ${f.frameKey}, dedupe_hits = ${tx.json(f.dedupeHits)}, completed_at = ${f.at},
+              decision = ${f.decision ?? null}, review_reason = ${f.reviewReason ?? null}
             WHERE id = ${id} AND status = 'started'`
         ).count === 1,
       /** The passed check's frame moves to the review; the check no longer owns it. */

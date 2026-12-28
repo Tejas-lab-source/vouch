@@ -6522,7 +6522,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -6533,7 +6534,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -7665,7 +7667,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -7676,7 +7679,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -8734,7 +8738,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -8745,7 +8750,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -10209,7 +10215,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -10220,7 +10227,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -11102,7 +11110,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -11113,7 +11122,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -24427,6 +24437,15 @@
                         "dev",
                         "rekognition"
                       ]
+                    },
+                    "accountCheck": {
+                      "description": "Phase 30 (ADR 0140): face sign-ups only. `checking`: held for a person to check (\"We're checking your account\"; the reason is never shown); `passed`: active.",
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "checking",
+                        "passed"
+                      ]
                     }
                   },
                   "required": [
@@ -25196,12 +25215,14 @@
                 "type": "object",
                 "properties": {
                   "simulate": {
-                    "description": "Development provider only (ignored otherwise): what the simulated check shows.",
+                    "description": "Development provider only (ignored otherwise): what the simulated check shows. Phase 30: `minor` (an under-18 age estimate) and `no_age` (no estimate) for face sign-ups.",
                     "type": "string",
                     "enum": [
                       "pass",
                       "spoof",
-                      "other_face"
+                      "other_face",
+                      "minor",
+                      "no_age"
                     ]
                   }
                 },
@@ -25737,12 +25758,14 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   },
                   "simulate": {
-                    "description": "Development provider only (ignored otherwise): what the simulated check shows.",
+                    "description": "Development provider only (ignored otherwise): what the simulated check shows. Phase 30: `minor` (an under-18 age estimate) and `no_age` (no estimate) for face sign-ups.",
                     "type": "string",
                     "enum": [
                       "pass",
                       "spoof",
-                      "other_face"
+                      "other_face",
+                      "minor",
+                      "no_age"
                     ]
                   }
                 },
@@ -88639,10 +88662,30 @@
                             ]
                           },
                           "path": {
+                            "description": "Phase 30 (ADR 0140): `face` is a face sign-up held for a person (see reviewReason); `face_upgrade` is a face account sending its student ID.",
                             "type": "string",
                             "enum": [
                               "id_card",
-                              "path2"
+                              "path2",
+                              "face",
+                              "face_upgrade"
+                            ]
+                          },
+                          "reviewReason": {
+                            "description": "Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "duplicate",
+                                  "banned_face",
+                                  "under_age",
+                                  "age_unavailable"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           },
                           "images": {
@@ -89058,10 +89101,30 @@
                       ]
                     },
                     "path": {
+                      "description": "Phase 30 (ADR 0140): `face` is a face sign-up held for a person (see reviewReason); `face_upgrade` is a face account sending its student ID.",
                       "type": "string",
                       "enum": [
                         "id_card",
-                        "path2"
+                        "path2",
+                        "face",
+                        "face_upgrade"
+                      ]
+                    },
+                    "reviewReason": {
+                      "description": "Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "duplicate",
+                            "banned_face",
+                            "under_age",
+                            "age_unavailable"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "images": {

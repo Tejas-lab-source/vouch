@@ -43,8 +43,8 @@ export function makeBiometricConsent(deps) {
 
   /**
    * Withdraws the biometric consent (owner decision: a warning first, in the app). Safety then
-   * deletes the face template, reference photo and face checks. A student-ID account goes back
-   * to pending review and is signed out everywhere, to verify again.
+   * deletes the face template, reference photo and face checks. A student-ID or (Phase 30) face
+   * account goes back to pending review and is signed out everywhere, to verify again.
    */
   const withdrawBiometricConsent = useCase(
     'identity.withdrawBiometricConsent',
@@ -57,8 +57,9 @@ export function makeBiometricConsent(deps) {
       const reverify = await uow.run(async ({ stores, emit }) => {
         await stores.consents.withdrawPurpose(userId, 'biometric', at, newId);
         const user = await stores.users.findById(userId);
-        const toReview =
-          (user?.verificationMethod ?? 'college_email') === 'id_card' && user?.status === 'active';
+        // Phase 30: a face account rests on its face check alone, so it goes back too.
+        const method = user?.verificationMethod ?? 'college_email';
+        const toReview = (method === 'id_card' || method === 'face') && user?.status === 'active';
         if (toReview) {
           await stores.users.setStatus(userId, 'pending_review');
           revoked = await stores.sessions.revokeAllForUser(userId, at, 'reverify');

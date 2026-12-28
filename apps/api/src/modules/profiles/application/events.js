@@ -193,7 +193,21 @@ export function makeProfileConsumers(deps) {
       if (decision !== 'approved') return;
       if (!(await scope.stores.profiles.findForUpdate(userId))) return;
       await applyHidden(scope, userId, { remove: ['reverification'] });
-      scope.afterCommit(() => cards.invalidate(userId));
+      scope.afterCommit(async () => {
+        await cards.invalidate(userId);
+        // Phase 30: an approved face review adds a face template: check the main photo again.
+        deps.enqueueReconcile?.(userId);
+      });
+    },
+
+    /**
+     * `verification.face_passed.v1` (Phase 30, ADR 0140): the face template now exists, so the
+     * main photo is checked against it again (a face account's main photo must match).
+     * @param {{ userId: string }} payload
+     * @param {Scope} scope
+     */
+    async onFacePassed({ userId }, scope) {
+      scope.afterCommit(() => deps.enqueueReconcile?.(userId));
     },
 
     /**

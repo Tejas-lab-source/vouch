@@ -81,7 +81,7 @@ describe('endpoint definitions', () => {
 });
 
 describe('events', () => {
-  it('defines the 60 v1 events, all named noun.verb.vN', () => {
+  it('defines the 61 v1 events, all named noun.verb.vN', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(
       [
         'appeal.decided.v1',
@@ -145,6 +145,7 @@ describe('events', () => {
         'user.signed_in.v1',
         'user.unbanned.v1',
         'verification.decided.v1',
+        'verification.face_passed.v1',
       ].sort(),
     );
     for (const name of Object.keys(EVENTS)) expect(name).toMatch(EVENT_NAME);

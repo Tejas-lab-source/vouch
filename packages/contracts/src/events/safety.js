@@ -85,6 +85,24 @@ export const verificationDecided = defineEvent({
   }),
 });
 
+/**
+ * Phase 30 (ADR 0140): a face sign-up passed its live face check with nothing for a person to
+ * look at (no possible duplicate or banned face, an adult age estimate). Identity activates the
+ * `pending_review` face account; the account stays method `face` (not a verified student).
+ * Never emitted for a provider error, an expired check or a check held for review.
+ */
+export const verificationFacePassed = defineEvent({
+  name: 'verification.face_passed.v1',
+  producer: 'safety',
+  description:
+    'Phase 30: a face sign-up passed the live face check automatically. Identity activates the account.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    faceCheckId: Uuidv7,
+    decidedAt: Timestamp,
+  }),
+});
+
 export const reportContentDisabled = defineEvent({
   name: 'report.content_disabled.v1',
   producer: 'safety',
@@ -169,4 +187,5 @@ export const safetyEvents = [
   featureRestricted,
   featureRestrictionLifted,
   verificationDecided,
+  verificationFacePassed,
 ];

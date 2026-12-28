@@ -54,6 +54,9 @@ export function makePrivacyUseCases(deps, helpers) {
         p.key1080 &&
         (p.faceMatch === null ||
           p.faceMatch === undefined ||
+          // Phase 30: no template yet is a database look-up, not a provider call: ask again
+          // every time, so a face check that has just passed counts at once.
+          p.faceMatch === 'no_template' ||
           (p.faceMatch !== 'match' &&
             (!p.faceCheckedAt || now.getTime() - p.faceCheckedAt.getTime() >= recheckMs))),
     );
@@ -333,6 +336,13 @@ export function makePrivacyUseCases(deps, helpers) {
     }));
     if (!before.profile) return { moves: false };
     if (before.profile.visibilityMode === 'private') await checkPhotos(userId, before.photos);
+    // Phase 30 (ADR 0140): a face account's main photo must be its verified face.
+    const faceAccount =
+      (await deps.identity.getUsersByIds([userId]))[0]?.verificationMethod === 'face';
+    if (faceAccount && before.profile.visibilityMode !== 'private') {
+      const main = mainPhotoOf(before.photos);
+      if (main) await checkPhotos(userId, [main]);
+    }
     return uow.run(async (scope) => {
       const { stores, emit } = scope;
       const profile = await stores.profiles.findForUpdate(userId);
@@ -373,6 +383,18 @@ export function makePrivacyUseCases(deps, helpers) {
       } else if (hiddenNow) {
         await helpers.applyHidden(scope, userId, { remove: ['no_cover'] });
       }
+      if (faceAccount) {
+        // Fail closed: no answer yet (a provider error) hides the profile too, until it matches.
+        const main = mainPhotoOf(photos);
+        const wrongFace = Boolean(main && main.faceMatch !== 'match');
+        const faceHidden =
+          (profile.hiddenReasons ?? []).includes('face_photo') && profile.status === 'hidden';
+        if (wrongFace && !faceHidden) {
+          await helpers.applyHidden(scope, userId, { add: 'face_photo' });
+        } else if (!wrongFace && faceHidden) {
+          await helpers.applyHidden(scope, userId, { remove: ['face_photo'] });
+        }
+      }
       return { moves };
     });
   }
@@ -388,4 +410,16 @@ export function makePrivacyUseCases(deps, helpers) {
     coverCandidates,
     ownPrivacy: (/** @type {string} */ userId) => current(userId),
   };
+}
+
+/**
+ * Phase 30: the main photo (the first approved, visible one by position), or null.
+ * @param {readonly import('../ports.js').PhotoRecord[]} photos
+ */
+function mainPhotoOf(photos) {
+  return (
+    [...photos]
+      .filter((p) => p.status === 'approved' && !p.disabled && p.key1080)
+      .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0] ?? null
+  );
 }

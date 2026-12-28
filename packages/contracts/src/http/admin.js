@@ -197,7 +197,20 @@ export const VerificationReview = z.strictObject({
   decidedAt: Timestamp.nullable(),
   // Phase 15A (ADR 0032): Path 2 reviews. Images are encrypted: fetch each with
   // adminGetVerificationImage (every view is logged).
-  path: z.enum(['id_card', 'path2']).optional(),
+  path: z
+    .enum(['id_card', 'path2', 'face', 'face_upgrade'])
+    .optional()
+    .describe(
+      'Phase 30 (ADR 0140): `face` is a face sign-up held for a person (see reviewReason); ' +
+        '`face_upgrade` is a face account sending its student ID.',
+    ),
+  reviewReason: z
+    .enum(['duplicate', 'banned_face', 'under_age', 'age_unavailable'])
+    .nullable()
+    .optional()
+    .describe(
+      'Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.',
+    ),
   images: z
     .array(z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']))
     .optional()

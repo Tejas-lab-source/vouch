@@ -52,6 +52,8 @@ const HIDDEN_PRIORITY = /** @type {const} */ ([
   ['graduation', 'reverify_student'],
   ['reverification', 'reverify_student'],
   ['no_cover', 'choose_cover_photo'],
+  // Phase 30 (ADR 0140): a face account's main photo must be the face that passed the check.
+  ['face_photo', 'use_own_main_photo'],
   ['profile_upgrade', 'update_profile'],
 ]);
 
@@ -61,6 +63,7 @@ const HIDDEN_ACTION = Object.freeze({
   complete_verification: 'open_verification',
   reverify_student: 'open_reverification',
   choose_cover_photo: 'choose_cover_photo',
+  use_own_main_photo: 'add_photos',
   update_profile: 'open_completion',
 });
 

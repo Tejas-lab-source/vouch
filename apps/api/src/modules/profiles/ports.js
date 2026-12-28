@@ -43,7 +43,7 @@
  * @property {Date | null} [activationSeenAt]  Phase 24: the success screen was seen.
  */
 
-/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover'} HiddenReason */
+/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover' | 'face_photo'} HiddenReason */
 
 /**
  * @typedef {object} PhotoRecord

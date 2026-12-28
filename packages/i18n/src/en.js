@@ -890,6 +890,9 @@ export const en = Object.freeze({
   'profileState.action.openReverification': 'Confirm',
   'profileState.action.chooseCoverPhoto': 'Choose a photo',
   'profileState.action.openCompletion': 'Update profile',
+  'profileState.hidden.useOwnMainPhoto':
+    'Make your main photo a clear photo of you, the same face as your face check, to show your profile again.',
+  'profileState.action.addPhotos': 'Change photos',
   'profileState.item.name': 'Your first name',
   'profileState.item.gender': 'Your gender',
   'profileState.item.interestedIn': 'Who you want to meet',

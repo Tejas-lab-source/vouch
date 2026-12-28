@@ -596,6 +596,16 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.verification.face_passed.v1': {
+    valid: [
+      envelope('verification.face_passed.v1', 1, {
+        userId: s.ID,
+        faceCheckId: s.ID2,
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [envelope('verification.face_passed.v1', 1, { userId: s.ID, decidedAt: s.TS })],
+  },
 };
 
 // Phase 15B: club events, added to the event fixtures below.

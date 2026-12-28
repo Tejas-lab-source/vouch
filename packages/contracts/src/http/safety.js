@@ -166,9 +166,12 @@ const FaceCheckResult = z.strictObject({
   attemptsLeftToday: z.int().min(0),
 });
 const DevSimulation = z
-  .enum(['pass', 'spoof', 'other_face'])
+  .enum(['pass', 'spoof', 'other_face', 'minor', 'no_age'])
   .optional()
-  .describe('Development provider only (ignored otherwise): what the simulated check shows.');
+  .describe(
+    'Development provider only (ignored otherwise): what the simulated check shows. Phase 30: ' +
+      '`minor` (an under-18 age estimate) and `no_age` (no estimate) for face sign-ups.',
+  );
 
 export const createIdDocumentUploads = defineEndpoint({
   id: 'createIdDocumentUploads',
@@ -215,6 +218,13 @@ export const getVerificationStatus = defineEndpoint({
       faceChecksLeftToday: z.int().min(0),
       idCard: z.enum(['none', 'pending', 'approved', 'rejected']),
       provider: z.enum(['dev', 'rekognition']),
+      accountCheck: z
+        .enum(['none', 'checking', 'passed'])
+        .optional()
+        .describe(
+          'Phase 30 (ADR 0140): face sign-ups only. `checking`: held for a person to check ' +
+            '("We\'re checking your account"; the reason is never shown); `passed`: active.',
+        ),
     }),
   },
 });

@@ -1,9 +1,9 @@
 // @ts-check
 import { createHash, randomUUID } from 'node:crypto';
 
-import { DEV_OTHER_FACE } from '../../domain/face.js';
+import { DEV_MINOR_FACE, DEV_NO_AGE_FACE, DEV_OTHER_FACE } from '../../domain/face.js';
 
-export { DEV_OTHER_FACE };
+export { DEV_MINOR_FACE, DEV_NO_AGE_FACE, DEV_OTHER_FACE };
 
 /**
  * The development `FaceVerification` (ADR 0032): deterministic, no network, no AWS account.
@@ -12,6 +12,8 @@ export { DEV_OTHER_FACE };
  *   button sends the user's own reference photo), so the 1:1 match succeeds.
  * - Two images are the same face when their bytes match, unless one contains
  *   `DEV_OTHER_FACE`.
+ * - Age (Phase 30): 25–32, unless the image contains `DEV_MINOR_FACE` (14–17) or
+ *   `DEV_NO_AGE_FACE` (no estimate).
  * - The collection is in memory, per process.
  * Refused in production by the env contract.
  * @returns {import('../../ports.js').FaceVerification & { simulate: (sessionId: string, result: { spoof?: boolean, image?: Buffer }) => void }}
@@ -21,10 +23,19 @@ export function createDevFaceVerification() {
   const sessions = new Map();
   /** @type {Map<string, { externalId: string, digest: string }>} */
   const faces = new Map();
+  /** Phase 30: the age markers are not part of the face. @param {Buffer} image */
+  const face = (image) => {
+    for (const marker of [DEV_MINOR_FACE, DEV_NO_AGE_FACE]) {
+      const at = image.indexOf(marker);
+      if (at >= 0)
+        return Buffer.concat([image.subarray(0, at), image.subarray(at + marker.length)]);
+    }
+    return image;
+  };
   const digest = (/** @type {Buffer} */ image) =>
     image.includes(DEV_OTHER_FACE)
       ? `other:${createHash('sha256').update(image).digest('hex')}`
-      : createHash('sha256').update(image).digest('hex');
+      : createHash('sha256').update(face(image)).digest('hex');
 
   return {
     name: 'dev',
@@ -44,6 +55,11 @@ export function createDevFaceVerification() {
       if (session.spoof)
         return { status: 'SUCCEEDED', confidence: 12, referenceImage: session.image };
       return { status: 'SUCCEEDED', confidence: 99.2, referenceImage: session.image };
+    },
+    async detectAge(image) {
+      if (image.includes(DEV_NO_AGE_FACE)) return null;
+      if (image.includes(DEV_MINOR_FACE)) return { ageLow: 14, ageHigh: 17 };
+      return { ageLow: 25, ageHigh: 32 };
     },
     async compareFaces(source, target) {
       return { similarity: digest(source) === digest(target) ? 99.5 : 3 };

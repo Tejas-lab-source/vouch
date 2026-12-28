@@ -275,9 +275,17 @@ export const ProfileState = z.strictObject({
         'reverify_student',
         'choose_cover_photo',
         'update_profile',
+        // Phase 30 (ADR 0140): face accounts only (app 1.1.0 and later).
+        'use_own_main_photo',
       ]),
       action: z
-        .enum(['open_verification', 'open_reverification', 'choose_cover_photo', 'open_completion'])
+        .enum([
+          'open_verification',
+          'open_reverification',
+          'choose_cover_photo',
+          'open_completion',
+          'add_photos',
+        ])
         .nullable(),
     })
     .nullable(),

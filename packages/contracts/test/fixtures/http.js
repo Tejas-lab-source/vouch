@@ -1016,7 +1016,13 @@ export const httpFixtures = {
     invalid: [{ phone: '9876543210', code: '123456' }],
   },
   'verifySignupPhone.response': {
-    valid: [{ signupTicket: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', expiresAt: s.TS, phone: '+91 ••••• •3210' }],
+    valid: [
+      {
+        signupTicket: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        expiresAt: s.TS,
+        phone: '+91 ••••• •3210',
+      },
+    ],
     invalid: [{ signupTicket: 'short', expiresAt: s.TS, phone: '+91 ••••• •3210' }],
   },
   'adminGetFaceSignupStatus.response': {
@@ -1046,6 +1052,15 @@ export const httpFixtures = {
         faceChecksLeftToday: 2,
         idCard: 'pending',
         provider: 'dev',
+      },
+      {
+        phoneVerified: true,
+        referencePhoto: true,
+        faceCheck: 'passed',
+        faceChecksLeftToday: 3,
+        idCard: 'none',
+        provider: 'rekognition',
+        accountCheck: 'checking',
       },
     ],
     invalid: [
