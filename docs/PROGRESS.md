@@ -256,6 +256,22 @@ discovery pool only (A3).
     are lazy). Typecheck, lint, boundaries, secrets scan clean; contracts diff: no breaking
     changes.
 
+- Stage 7 (privacy and claims): done.
+  - `docs/legal/privacy-notice-face-signup-draft.md` ("2026-12-draft-5", DRAFT, pending lawyer
+    review): the phone + face route, "Face verified" vs verified students, the age estimate and
+    manual review, the upgrade, retention additions, store-label additions, Hindi to follow.
+    `PRIVACY_NOTICE_VERSION` stays `2026-12-draft-4` (`.env.example` fixed in Stage 1).
+  - A4: `docs/legal/verified-students-claims.md` lists every claim (i18n en + hi, landing, web
+    meta, notice, store labels, store listings): 13 that become false with face sign-up, each
+    with an English and Hindi replacement, and the ones that stay true (features locked to
+    verified students). Launch blocker: apply before the flag goes on.
+  - Logging audit of Phase 30 code: no phone, email, code, ticket, image or score is logged
+    (four `logger.warn/error` calls carry only ids and the error); the dev SMS adapter prints
+    the code by design (development only; production refuses `SMS_PROVIDER=dev`). Defence in
+    depth: the logger now also redacts `phone`, `signupTicket`, `ticket`, `deviceId`, face
+    images and scores (test `platform/logger.test.js`). Error reports (API and apps) already
+    drop request bodies and query strings.
+
 ### Decisions made without owner
 
 - `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
@@ -305,6 +321,10 @@ discovery pool only (A3).
 - The sign-up steps and their strings load as their own chunk on the web (budget headroom
   2.9 KB); the core strings for the badge, lock and notice are in the first download because
   Discover and the tabs need them.
+- Claims (A4): the live texts are not changed yet, because they are true while the flag is off;
+  the replacements are ready and listed as a launch blocker. The privacy notice change is a
+  draft document only; the in-app notice version is not bumped (that would ask every user to
+  accept an unreviewed text).
 
 ### Not tested
 
@@ -316,11 +336,11 @@ discovery pool only (A3).
 
 ### Next step
 
-- Stage 7: privacy and claims. Exact next step: write `docs/legal/privacy-notice` draft-5 for
-  the phone + face route (marked for legal review), list every "verified students only" claim
-  (web, mobile, landing, store text, notices; en + hi) with replacements, audit logs for
-  phones, emails, codes, tickets, images and scores, then Stage 8 (e2e, all checks, docs,
-  report, PR).
+- Stage 8: verification and report. Exact next step: add the Playwright face sign-up spec
+  (dev providers, app version 1.1.0) and a college-email regression assertion, run the full
+  API suite, web/mobile/admin/features-core/i18n/contracts tests, Playwright, bundle, contracts
+  diff, boundaries and secrets scan; then CHANGELOG, ADRs 0138–0143, module READMEs,
+  `docs/phases/PHASE-30.md`, one PR (never merged).
 
 ## Phase 29 run (owner, 2026-12-25)
 
