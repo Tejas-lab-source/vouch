@@ -706,6 +706,114 @@
       ]
     },
     {
+      "uid": "vouch-face-template-failed",
+      "title": "Face templates not saved after every retry",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "5m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "critical",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "Approved face sign-ups are waiting because their face template could not be saved. Check the face provider, then Admin: Face templates not saved, Retry now (docs/runbooks/face-signup.md).",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-face-template-failed"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_face_templates_failed{job=\"vouch-production\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [0]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "uid": "vouch-face-template-pending",
+      "title": "Face templates waiting above 20 for 30 minutes",
+      "ruleGroup": "vouch-production",
+      "folderUID": "vouch",
+      "condition": "C",
+      "for": "30m",
+      "noDataState": "OK",
+      "execErrState": "Error",
+      "labels": {
+        "severity": "warning",
+        "service": "vouch"
+      },
+      "annotations": {
+        "summary": "Many approved face sign-ups are waiting for their face template (retries running). The face provider may be failing or throttled.",
+        "runbook_url": "https://github.com/Tejas-lab-source/vouch/blob/main/docs/OPERATIONS.md#vouch-face-template-pending"
+      },
+      "notification_settings": {
+        "receiver": "${CONTACT_POINT}"
+      },
+      "data": [
+        {
+          "refId": "A",
+          "datasourceUid": "${PROMETHEUS_UID}",
+          "relativeTimeRange": {
+            "from": 600,
+            "to": 0
+          },
+          "model": {
+            "refId": "A",
+            "expr": "max(vouch_face_templates_pending{job=\"vouch-production\"})",
+            "instant": true,
+            "range": false
+          }
+        },
+        {
+          "refId": "C",
+          "datasourceUid": "__expr__",
+          "model": {
+            "refId": "C",
+            "type": "threshold",
+            "expression": "A",
+            "conditions": [
+              {
+                "evaluator": {
+                  "type": "gt",
+                  "params": [20]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "uid": "vouch-search-people-p95",
       "title": "Search p95 above 800 ms",
       "ruleGroup": "vouch-production",

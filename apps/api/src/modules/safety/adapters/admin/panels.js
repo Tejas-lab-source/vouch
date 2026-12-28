@@ -188,6 +188,26 @@ export const safetyPanels = [
     detail: null,
     actions: [],
   },
+  // Phase 30 (ADR 0140, owner fix 1): automatic face approvals whose face template failed
+  // every retry. The account stays "checking" until the template is saved; Retry is safe to
+  // repeat (one template per account; a duplicate found then goes to Verification reviews).
+  {
+    id: 'safety.face-templates',
+    module: 'safety',
+    title: 'Face templates not saved',
+    roles: ['moderator', 'admin'],
+    list: {
+      endpoint: 'adminListFaceTemplateFailures',
+      columns: [
+        { field: 'approvedAt', label: 'Approved', kind: 'timestamp' },
+        { field: 'userPublicId', label: 'User', kind: 'user' },
+        { field: 'attempts', label: 'Tries' },
+        { field: 'error', label: 'Last error' },
+      ],
+    },
+    detail: null,
+    actions: [{ id: 'retry', label: 'Retry now', endpoint: 'adminRetryFaceTemplate', body: {} }],
+  },
   // Phase 15A (ADR 0035): ban appeals, decided by someone other than whoever banned.
   {
     id: 'safety.appeals',

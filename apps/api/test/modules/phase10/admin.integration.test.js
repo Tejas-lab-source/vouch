@@ -101,6 +101,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
       'safety.chat-rules',
       'safety.priority-cases',
       'safety.verification-requests',
+      // Phase 30 (owner fix 1): face templates that failed every retry.
+      'safety.face-templates',
     ];
     // Phase 15B added club access requests (moderators) and clubs and posters (admins).
     const CLUBS = [

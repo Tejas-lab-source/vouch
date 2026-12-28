@@ -4,6 +4,12 @@ import { recordAudit } from '../../../platform/uow.js';
 import { DEV_MINOR_FACE, DEV_NO_AGE_FACE, DEV_OTHER_FACE } from '../domain/face.js';
 
 const DAY_MS = 24 * 3600 * 1000;
+/** Owner fix 1: tries to save a face template before staff are alerted, and the first wait. */
+const TEMPLATE_MAX_ATTEMPTS = 6;
+const TEMPLATE_BACKOFF_MS = 60_000;
+/** How often, and how long apart, a saver tries the template lock before leaving it to the tick. */
+const TEMPLATE_LOCK_TRIES = 20;
+const TEMPLATE_LOCK_WAIT_MS = 250;
 const UPLOAD_TTL_S = 3600;
 const EXTENSIONS = new Map([
   ['image/jpeg', 'jpg'],
@@ -27,6 +33,7 @@ export const AAD = Object.freeze({
  * @property {number} attemptsPerDay  FACE_CHECK_ATTEMPTS_PER_DAY.
  * @property {number} [sessionsPerDay]  Phase 30: FACE_SESSIONS_PER_DAY, provider errors included.
  * @property {number} [minorAge]  Phase 30: MODERATION_MINOR_AGE; a lower age estimate is held for review.
+ * @property {number} [faceSignupMinAgeLow]  Owner fix 3: FACE_SIGNUP_MIN_AGE_LOW; a face sign-up whose estimated age range starts lower goes to a person.
  * @property {number} webLinkTtlMinutes  FACE_WEB_FALLBACK_TTL_MINUTES.
  * @property {number} pendingFrameMaxDays  PENDING_FRAME_MAX_DAYS.
  * @property {number} uploadMaxBytes
@@ -218,7 +225,7 @@ export function makePath2(deps) {
                 ? 'passed'
                 : history.some(
                       (/** @type {any} */ r) => r.path === 'face' && r.status === 'pending',
-                    )
+                    ) || (await read((stores) => stores.path2.pendingTemplateOf(userId)))
                   ? 'checking'
                   : 'none'
             ),
@@ -415,7 +422,15 @@ export function makePath2(deps) {
               outcome.failure = 'provider';
               outcome.reviewReason = 'age_unavailable';
             } else age = 'unavailable';
-          } else age = estimate.ageHigh < (settings.minorAge ?? 18) ? 'minor' : 'ok';
+          } else {
+            // Owner fix 3: the whole estimated range must be adult. A range that reaches under
+            // FACE_SIGNUP_MIN_AGE_LOW (14–20, 17–25) goes to a person, never refused here.
+            age =
+              estimate.ageHigh < (settings.minorAge ?? 18) ||
+              estimate.ageLow < (settings.faceSignupMinAgeLow ?? 18)
+                ? 'minor'
+                : 'ok';
+          }
         }
         if (outcome.failure === null) {
           const hits = (await face.searchFace(frame, settings.duplicateSimilarity)).filter(
@@ -465,18 +480,15 @@ export function makePath2(deps) {
       }
     }
     const now = clock.now();
-    const recorded = await uow.run(async ({ stores, emit }) => {
+    const recorded = await uow.run(async ({ stores }) => {
       const done = await stores.path2.completeFaceCheck(faceCheckId, { ...outcome, at: now });
       if (!done || outcome.status !== 'passed' || !faceSignup) return done;
       // The decision's record is the face check row itself (decision, reason, scores, time),
       // kept with the account; the staff audit log holds staff actions only.
       if (outcome.decision === 'auto_approved') {
-        // Identity activates the account from the outbox (exactly once, retried).
-        await emit(verificationFacePassed, {
-          userId,
-          faceCheckId,
-          decidedAt: now.toISOString(),
-        });
+        // Owner fix 1: the account is activated only once its face template is saved
+        // (`saveTemplate`, retried by the minute tick); the sealed frame stays until then.
+        await stores.path2.markTemplatePending(faceCheckId, now);
       } else {
         // Held for a person: the frame moves onto the review; the account stays pending.
         await stores.verifications
@@ -507,11 +519,9 @@ export function makePath2(deps) {
       const stored = await read((stores) => stores.path2.faceCheck(faceCheckId));
       return { status: stored.status, attemptsLeftToday: await attemptsLeft(userId) };
     }
-    if (recorded && faceSignup && outcome.decision === 'auto_approved' && outcome.frameKey) {
-      // One face, one account: the template joins the collection now; the frame goes.
-      await indexFrame(userId, outcome.frameKey, faceCheckId).catch((/** @type {unknown} */ err) =>
-        deps.logger.error({ err, faceCheckId }, 'face template step after auto approval failed'),
-      );
+    if (recorded && faceSignup && outcome.decision === 'auto_approved') {
+      // First try now; a failure is recorded and retried by the tick (never lost).
+      await saveTemplate(faceCheckId);
     }
     if (known.mode === 'request' && outcome.status === 'passed') {
       // Path 2: the request is met and the profile is shown again. Path 1: the frame waits for
@@ -856,27 +866,197 @@ export function makePath2(deps) {
   }
 
   /**
-   * Phase 30: indexes the face of an automatically approved face sign-up and deletes its frame.
-   * Idempotent: an account that already has a template keeps the one it has.
-   * @param {string} userId @param {string} frameKey @param {string} faceCheckId
+   * Phase 30 (ADR 0140, owner fix 1): saves the face template of an automatically approved
+   * face sign-up, then activates the account (`verification.face_passed.v1` in the same
+   * transaction). Durable and idempotent:
+   * - The state is on the face check row (`template_status`), so a crash at any point leaves
+   *   it `pending` and the minute tick tries again; the sealed frame is kept until the template
+   *   is saved.
+   * - One saver at a time, for every account (an advisory lock held while the collection is
+   *   searched and the face is indexed), so two accounts with the same face finishing at the
+   *   same moment cannot both be activated: the second finds the first and goes to a person.
+   * - A face already in the collection under this account (indexed, then a crash before the
+   *   row was written) is adopted, never indexed twice: one template per account.
+   * - A failure is recorded with a backoff; after the last try the check is `failed`, staff
+   *   are alerted (`vouch_face_templates_failed`) and can retry from the admin panel.
+   * @param {string} faceCheckId
+   * @returns {Promise<'saved' | 'review' | 'retry' | 'failed' | 'skipped'>}
    */
-  async function indexFrame(userId, frameKey, faceCheckId) {
-    const existing = await read((stores) => stores.path2.templatesOf(userId));
-    if (existing.length === 0) {
-      const frame = await open(frameKey, AAD.frame(userId), {
+  async function saveTemplate(faceCheckId) {
+    const head = await read((stores) => stores.path2.faceCheck(faceCheckId));
+    if (!head || head.templateStatus !== 'pending' || !head.frameKey) return 'skipped';
+    const userId = /** @type {string} */ (head.userId);
+    try {
+      // Opened before the transaction: opening logs the access in its own transaction, which
+      // must not wait behind the lock below.
+      const frame = await open(head.frameKey, AAD.frame(userId), {
         subjectId: userId,
         kind: 'liveness_frame',
         purpose: 'face_match',
         actorType: 'system',
         reference: faceCheckId,
       });
-      const { faceId } = await face.indexFace(frame, userId);
+      /** @type {'saved' | 'review' | 'skipped' | 'busy'} */
+      let result = 'busy';
+      for (let tries = 0; tries < TEMPLATE_LOCK_TRIES && result === 'busy'; tries += 1) {
+        if (tries > 0) await new Promise((r) => setTimeout(r, TEMPLATE_LOCK_WAIT_MS));
+        result = await uow.run(async ({ stores, emit }) => {
+          // One saver at a time; never waits inside the database (no timeouts, no pile-up).
+          if (!(await stores.path2.tryLockTemplates())) return 'busy';
+          const check = await stores.path2.templateCheckForUpdate(faceCheckId);
+          if (!check || check.templateStatus !== 'pending' || check.frameKey !== head.frameKey) {
+            return 'skipped';
+          }
+          const kept = await stores.path2.templatesOf(userId);
+          const hits = await face.searchFace(frame, settings.duplicateSimilarity);
+          const own = hits.filter((h) => h.externalId === userId);
+          const others = hits.filter((h) => h.externalId !== userId);
+          if (kept.length === 0 && others.length > 0) {
+            // Another account with this face was saved first: a person decides (never refused).
+            const ids = [...new Set(others.map((h) => h.externalId))];
+            const banned = new Set(await stores.bans.activeAmong(ids, clock.now()));
+            const dedupeHits = others.map((h) => ({
+              userId: h.externalId,
+              similarity: h.similarity,
+              banned: banned.has(h.externalId),
+            }));
+            const reviewReason = dedupeHits.some((h) => h.banned) ? 'banned_face' : 'duplicate';
+            await stores.verifications
+              .insert({
+                id: newId(),
+                userId,
+                path: 'face',
+                reviewReason,
+                livenessFrameKey: check.frameKey,
+                faceCheckId,
+                faceSimilarity: check.similarity,
+                livenessConfidence: check.livenessConfidence,
+                dedupeHits,
+                imagesSealed: true,
+                submittedAt: clock.now(),
+              })
+              .catch((/** @type {any} */ err) => {
+                if (err?.code !== '23505') throw err;
+              });
+            await stores.path2.templateDropped(faceCheckId, reviewReason);
+            await stores.path2.releaseFrame(faceCheckId);
+            return 'review';
+          }
+          if (kept.length === 0) {
+            // Adopt a face indexed before a crash; otherwise index it now (once).
+            const faceId = own[0]?.faceId ?? (await face.indexFace(frame, userId)).faceId;
+            await stores.path2.insertTemplate({ faceId, userId, at: clock.now() });
+            for (const extra of own.slice(1)) await face.deleteFace(extra.faceId);
+          }
+          await stores.path2.templateSaved(faceCheckId);
+          // Identity activates the account; profiles re-checks the main photo (outbox, once).
+          await emit(verificationFacePassed, {
+            userId,
+            faceCheckId,
+            decidedAt: new Date(check.completedAt ?? clock.now()).toISOString(),
+          });
+          return 'saved';
+        });
+      }
+      // Still busy: another saver held the lock throughout; the tick tries again (not a failure).
+      if (result === 'busy') return 'retry';
+      if (result === 'saved') {
+        // The template is saved: the frame goes (retention removes it if this fails).
+        await media.privateObjects
+          .remove([head.frameKey])
+          .then(() => uow.run(({ stores }) => stores.path2.releaseFrame(faceCheckId)))
+          .catch((/** @type {unknown} */ err) =>
+            deps.logger.warn({ err, faceCheckId }, 'face frame removal after template failed'),
+          );
+      }
+      return result;
+    } catch (err) {
+      const attempts = Number(head.templateAttempts ?? 0) + 1;
+      const failed = attempts >= TEMPLATE_MAX_ATTEMPTS;
+      const nextAt = new Date(clock.now().getTime() + TEMPLATE_BACKOFF_MS * 2 ** (attempts - 1));
+      const name = err instanceof Error ? err.name : 'Error';
       await uow.run(({ stores }) =>
-        stores.path2.insertTemplate({ faceId, userId, at: clock.now() }),
+        stores.path2.templateFailed(faceCheckId, { error: name.slice(0, 200), nextAt, failed }),
       );
+      deps.logger[failed ? 'error' : 'warn'](
+        { err, faceCheckId, attempts },
+        failed ? 'face template not saved; staff alerted' : 'face template not saved; will retry',
+      );
+      return failed ? 'failed' : 'retry';
     }
-    await media.privateObjects.remove([frameKey]);
-    await uow.run(({ stores }) => stores.path2.releaseFrame(faceCheckId));
+  }
+
+  /**
+   * The minute tick (owner fix 1): saves due templates and publishes the alert gauges.
+   * @returns {Promise<{ tried: number, saved: number, pending: number, failed: number }>}
+   */
+  async function templateTick() {
+    const due = await read((stores) => stores.path2.templatesDue(clock.now(), 50));
+    let saved = 0;
+    for (const id of due) if ((await saveTemplate(id)) === 'saved') saved += 1;
+    const counts = await read((stores) => stores.path2.templateCounts());
+    const metrics = /** @type {any} */ (deps).metrics;
+    metrics?.setGauge(
+      'vouch_face_templates_pending',
+      'Phase 30: approved face sign-ups waiting for their face template (account not active yet).',
+      {},
+      counts.pending,
+    );
+    metrics?.setGauge(
+      'vouch_face_templates_failed',
+      'Phase 30: face templates that failed every retry; staff must retry them (alert).',
+      {},
+      counts.failed,
+    );
+    return { tried: due.length, saved, ...counts };
+  }
+
+  /**
+   * Staff: the face checks whose template failed every retry (no images, no personal data).
+   * @param {{ limit?: number }} [q]
+   */
+  async function listFailedTemplates(q = {}) {
+    const rows = await read((stores) => stores.path2.failedTemplates(q.limit ?? 50));
+    const users = await /** @type {any} */ (identity).getUsersByIds?.(
+      rows.map((/** @type {any} */ r) => r.userId),
+    );
+    const publicIds = new Map(
+      (users ?? []).map((/** @type {any} */ u) => [u.id, u.publicId ?? null]),
+    );
+    return {
+      items: rows.map((/** @type {any} */ r) => ({
+        faceCheckId: r.id,
+        userPublicId: publicIds.get(r.userId) ?? null,
+        attempts: Number(r.templateAttempts),
+        error: r.templateError ?? null,
+        approvedAt: new Date(r.completedAt).toISOString(),
+      })),
+    };
+  }
+
+  /**
+   * Staff: tries a failed template again (now, then the usual retries). Safe to repeat.
+   * @param {string} faceCheckId @param {any} [trail]  The staff audit trail.
+   */
+  async function retryFailedTemplate(faceCheckId, trail) {
+    const reset = await uow.run(async ({ stores, emit }) => {
+      const done = await stores.path2.retryTemplate(faceCheckId, clock.now());
+      if (done && trail) {
+        await recordAudit(emit, trail, {
+          action: 'verification.face_template_retried',
+          targetType: 'verification',
+          targetId: faceCheckId,
+        });
+      }
+      return done;
+    });
+    if (!reset) {
+      const check = await read((stores) => stores.path2.faceCheck(faceCheckId));
+      if (!check?.templateStatus) throw new ServiceError('NOT_FOUND');
+      return { status: /** @type {string} */ (check.templateStatus) };
+    }
+    const result = await saveTemplate(faceCheckId);
+    return { status: result === 'saved' ? 'saved' : result === 'review' ? 'review' : 'pending' };
   }
 
   /** `user.unbanned.v1`: a lifted ban (or a won appeal) deletes the kept face templates. @param {{ userId: string }} payload */
@@ -943,6 +1123,11 @@ export function makePath2(deps) {
     onBiometricWithdrawn,
     deleteFaces,
     path2Retention: retention,
+    // Owner fix 1: the face template of an automatic approval, saved before activation.
+    saveTemplate,
+    templateTick,
+    listFailedTemplates,
+    retryFailedTemplate,
   };
 }
 

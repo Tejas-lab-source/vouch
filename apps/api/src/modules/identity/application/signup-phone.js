@@ -3,6 +3,7 @@ import { ServiceError } from '@vouch/contracts';
 import { judgeAttempt } from '../domain/otp.js';
 import { maskPhone, normaliseIndianMobile } from '../domain/phone.js';
 import { orUnavailable } from './errors.js';
+import { makeSmsBudget } from './sms-budget.js';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -31,6 +32,8 @@ export const ticketAad = (/** @type {string} */ ticketHash) => `identity.signup:
  */
 export function makeSignupPhone(deps) {
   const { useCase, read, crypto, otpStore, sms, rateLimiter, limits, clock, pii } = deps;
+  // Owner fix 2: the same daily SMS cap and `vouch_sms_cap_reached` alert as the Path 2 step.
+  const smsBudget = makeSmsBudget(/** @type {any} */ (deps));
 
   async function assertAvailable() {
     const result = deps.faceSignup ? await deps.faceSignup({}) : { available: false };
@@ -73,19 +76,8 @@ export function makeSignupPhone(deps) {
       );
       if (!(await deps.captcha.verify(input.turnstileToken, ctx.ip ?? '')))
         throw new ServiceError('CAPTCHA_FAILED');
-      await rateLimiter
-        .hit([{ key: 'identity:sms:all', max: limits.smsDailyCap, windowMs: 24 * HOUR }], {
-          failClosed: true,
-        })
-        .catch((/** @type {any} */ err) => {
-          if (err?.code === 'RATE_LIMITED') {
-            deps.logger?.warn({ cap: limits.smsDailyCap }, 'SMS daily cap reached');
-            throw new ServiceError('TEMPORARILY_UNAVAILABLE', {
-              message: 'Phone codes are paused for today. Try again tomorrow.',
-            });
-          }
-          throw err;
-        });
+      // The service-wide daily SMS budget (fails closed; owner fix 2: the same alert).
+      await smsBudget.take();
       const code = crypto.randomCode();
       await orUnavailable(() =>
         otpStore.save(
@@ -95,6 +87,7 @@ export function makeSignupPhone(deps) {
         ),
       );
       await orUnavailable(() => sms.sendOtp({ to: e164, code }));
+      smsBudget.sent();
       return { sent: /** @type {const} */ (true) };
     },
     { authz: 'public', idempotent: true },

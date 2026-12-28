@@ -1036,6 +1036,35 @@ export const httpFixtures = {
     valid: [{ items: [{ id: s.ID, name: 'Northfield Institute of Technology' }] }, { items: [] }],
     invalid: [{ items: [{ id: s.ID, name: '' }] }],
   },
+  // Phase 30 (owner fix 1): failed face templates.
+  'adminListFaceTemplateFailures.response': {
+    valid: [
+      {
+        items: [
+          {
+            faceCheckId: s.ID,
+            userPublicId: 'u_abc123',
+            attempts: 6,
+            error: 'ThrottlingException',
+            approvedAt: s.TS,
+          },
+        ],
+      },
+      { items: [] },
+    ],
+    invalid: [
+      {
+        items: [
+          { faceCheckId: s.ID, userPublicId: null, attempts: -1, error: null, approvedAt: s.TS },
+        ],
+      },
+    ],
+  },
+  'adminRetryFaceTemplate.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminRetryFaceTemplate.response': {
+    valid: [{ status: 'saved' }, { status: 'review' }, { status: 'pending' }],
+    invalid: [{ status: 'done' }],
+  },
   // Phase 15A, Path 2
   'requestPhoneOtp.body': { valid: [{ phone: '+91 98765 43210' }], invalid: [{ phone: '12' }] },
   'requestPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },

@@ -79,6 +79,11 @@ export default defineModule({
         const { slaTick } = await handlersOf(ctx);
         return () => slaTick();
       },
+      // Phase 30 (owner fix 1): saves due face templates (retries) and sets the alert gauges.
+      'safety.faceTemplateTick': async (/** @type {any} */ ctx) => {
+        const { templateTick } = await handlersOf(ctx);
+        return () => templateTick();
+      },
       'safety.retentionTick': async (/** @type {any} */ ctx) => {
         const { retention, path2Retention, grievanceRetention } = await handlersOf(ctx);
         return async () => {
@@ -93,6 +98,7 @@ export default defineModule({
     { id: 'safety.retention-tick', cron: '7 4 * * *', job: 'safety.retentionTick' },
     // Phase 15A (ADR 0033): SLA alerts, disable retries, request expiry.
     { id: 'safety.sla-tick', cron: '*/5 * * * *', job: 'safety.slaTick' },
+    { id: 'safety.face-template-tick', cron: '* * * * *', job: 'safety.faceTemplateTick' },
   ],
   admin: {
     panels: async () => (await import('./adapters/admin/panels.js')).safetyPanels,

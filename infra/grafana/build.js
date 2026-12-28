@@ -993,6 +993,30 @@ export const ALERTS = [
     summary:
       'Automatic Radar restrictions are waiting for a moderator (Admin: Restrictions to review).',
   },
+  // Phase 30 (ADR 0140, owner fix 1): an approved face sign-up is activated only once its face
+  // template is saved; a template that failed every retry waits for staff.
+  {
+    uid: 'vouch-face-template-failed',
+    title: 'Face templates not saved after every retry',
+    expr: `max(vouch_face_templates_failed{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '5m',
+    severity: 'critical',
+    summary:
+      'Approved face sign-ups are waiting because their face template could not be saved. Check the face provider, then Admin: Face templates not saved, Retry now (docs/runbooks/face-signup.md).',
+  },
+  {
+    uid: 'vouch-face-template-pending',
+    title: 'Face templates waiting above 20 for 30 minutes',
+    expr: `max(vouch_face_templates_pending{${P}})`,
+    op: 'gt',
+    threshold: 20,
+    for: '30m',
+    severity: 'warning',
+    summary:
+      'Many approved face sign-ups are waiting for their face template (retries running). The face provider may be failing or throttled.',
+  },
   // Phase 21 (ADRs 0092, 0094): Search writes no request logs, so these are how we notice trouble.
   {
     uid: 'vouch-search-people-p95',

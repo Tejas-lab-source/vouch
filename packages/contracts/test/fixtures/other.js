@@ -1020,6 +1020,7 @@ export const jobFixtures = {
     invalid: [envelope('user.erasure_deferred.v1', 1, { userId: 'u1', deletedAt: s.TS })],
   },
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.safety.faceTemplateTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.search.tick': { valid: [{}], invalid: [{ x: 1 }] },

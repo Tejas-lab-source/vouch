@@ -325,6 +325,53 @@ export const listVerificationColleges = defineEndpoint({
   },
 });
 
+/**
+ * Phase 30 (ADR 0140, owner fix 1): automatically approved face sign-ups whose face template
+ * failed every retry. The account stays pending ("checking") until the template is saved.
+ */
+export const listFaceTemplateFailures = defineEndpoint({
+  id: 'adminListFaceTemplateFailures',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/face-templates/failed',
+  auth: 'admin',
+  summary: 'Phase 30: face templates that failed every retry (moderator; no images).',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z
+        .array(
+          z.strictObject({
+            faceCheckId: Uuidv7,
+            userPublicId: z.string().min(1).max(64).nullable(),
+            attempts: z.number().int().min(0),
+            error: z.string().max(200).nullable(),
+            approvedAt: z.string().datetime({ offset: true }),
+          }),
+        )
+        .max(200),
+    }),
+  },
+});
+
+export const retryFaceTemplate = defineEndpoint({
+  id: 'adminRetryFaceTemplate',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/face-templates/{id}/retry',
+  auth: 'admin',
+  summary: 'Phase 30: try a failed face template again (moderator, audited). Safe to repeat.',
+  description:
+    'Saves the template now (then the usual retries). `saved`: the account is activated; ' +
+    '`review`: another account with this face exists, so a person decides; `pending`: it failed ' +
+    'again and will be retried.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ status: z.enum(['saved', 'review', 'pending', 'failed']) }),
+  },
+});
+
 export const decideVerification = defineEndpoint({
   id: 'adminDecideVerification',
   module: 'admin',
@@ -2079,6 +2126,8 @@ export const adminEndpoints = [
   putFlag,
   getFaceSignupStatus,
   listVerificationColleges,
+  listFaceTemplateFailures,
+  retryFaceTemplate,
   listExperiments,
   startExperiment,
   stopExperiment,

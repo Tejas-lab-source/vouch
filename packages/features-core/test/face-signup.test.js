@@ -9,6 +9,7 @@ import {
   faceSignupDone,
   isActivating,
   nextVerificationStep,
+  pollInterval,
   studentLocked,
   verificationKey,
 } from '../src/index.js';
@@ -261,5 +262,12 @@ describe('face sign-up: entering the app after the live check', () => {
     ).toBe(false);
     // The college and student-ID routes have no accountCheck: they never take this exit.
     expect(faceSignupDone({ ...base, faceCheck: 'passed', idCard: 'approved' })).toBe(false);
+  });
+  it('polls quickly while activating, slowly while checking, and not otherwise', () => {
+    expect(pollInterval({ ...base, faceCheck: 'passed', accountCheck: 'none' })).toBe(2000);
+    expect(pollInterval({ ...base, faceCheck: 'passed', accountCheck: 'checking' })).toBe(30_000);
+    expect(pollInterval({ ...base, faceCheck: 'passed', accountCheck: 'passed' })).toBe(false);
+    expect(pollInterval({ ...base, faceCheck: 'none' })).toBe(false);
+    expect(pollInterval(undefined)).toBe(false);
   });
 });

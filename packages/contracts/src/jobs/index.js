@@ -179,6 +179,15 @@ export const JOBS = Object.freeze(
         payload: z.strictObject({}),
       }),
       defineJob({
+        name: 'safety.faceTemplateTick',
+        queue: 'bulk',
+        description:
+          'Every minute (Phase 30, ADR 0140): save the face templates of automatically approved ' +
+          'face sign-ups that are due a retry (the account activates once saved), and publish ' +
+          'the pending and failed counts (alert).',
+        payload: z.strictObject({}),
+      }),
+      defineJob({
         name: 'identity.graduationTick',
         queue: 'bulk',
         description:

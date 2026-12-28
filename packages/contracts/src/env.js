@@ -576,6 +576,18 @@ export const EnvSchema = z
         'Face-check sessions a day, including ones that end in a provider error (those do not use ' +
           'up the FACE_CHECK_ATTEMPTS_PER_DAY attempts).',
       ),
+    FACE_SIGNUP_MIN_AGE_LOW: z.coerce
+      .number()
+      .int()
+      .min(13)
+      .max(30)
+      .default(18)
+      .describe(
+        'Face sign-up only (owner fix 3): an account is activated automatically only when the ' +
+          'low end of the estimated age range is at least this; otherwise a person reviews it ' +
+          '(never refused automatically, the estimate is never shown). Photo moderation is not ' +
+          'affected.',
+      ),
     PENDING_FRAME_MAX_DAYS: z.coerce
       .number()
       .int()

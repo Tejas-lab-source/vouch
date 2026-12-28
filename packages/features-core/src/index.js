@@ -252,6 +252,7 @@ export {
   cameraHelpKey,
   faceSignupDone,
   isActivating,
+  pollInterval,
   nextVerificationStep,
   RESEND_SECONDS,
   useResendCountdown,

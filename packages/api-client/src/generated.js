@@ -636,6 +636,15 @@ export const adminListExperiments = (client, input = {}) =>
   client.call(ENDPOINTS.adminListExperiments, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/face-templates/failed — Phase 30: face templates that failed every retry (moderator; no images).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listFaceTemplateFailures.response.schema>>}
+ */
+export const adminListFaceTemplateFailures = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListFaceTemplateFailures, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/flags — List every feature flag with its rules.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -949,6 +958,15 @@ export const adminRestrictGossipAuthor = (client, input) =>
  */
 export const adminRetireGamePrompt = (client, input) =>
   client.call(ENDPOINTS.adminRetireGamePrompt, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/face-templates/{id}/retry — Phase 30: try a failed face template again (moderator, audited). Safe to repeat.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').retryFaceTemplate.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').retryFaceTemplate.response.schema>>}
+ */
+export const adminRetryFaceTemplate = (client, input) =>
+  client.call(ENDPOINTS.adminRetryFaceTemplate, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/gossip/posts/{id}/author — Phase 19: who wrote a post (admin only, with a reason; always logged).
@@ -3350,6 +3368,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListFaceTemplateFailures: {
+    id: 'adminListFaceTemplateFailures',
+    method: 'GET',
+    path: '/v1/admin/face-templates/failed',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListFlags: {
     id: 'adminListFlags',
     method: 'GET',
@@ -3594,6 +3619,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/games/prompts/{id}/retire',
     auth: 'admin',
     idempotency: 'path',
+  },
+  adminRetryFaceTemplate: {
+    id: 'adminRetryFaceTemplate',
+    method: 'POST',
+    path: '/v1/admin/face-templates/{id}/retry',
+    auth: 'admin',
+    idempotency: 'header',
   },
   adminRevealGossipAuthor: {
     id: 'adminRevealGossipAuthor',

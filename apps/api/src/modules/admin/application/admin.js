@@ -344,6 +344,16 @@ export function makeAdmin(deps) {
   const listVerificationColleges = reader('listVerificationColleges', 'moderator', () =>
     /** @type {any} */ (moderation).listVerificationColleges(),
   );
+  // Phase 30 (owner fix 1): face templates that failed every retry, and a staff retry.
+  const listFaceTemplateFailures = reader('listFaceTemplateFailures', 'moderator', () =>
+    /** @type {any} */ (moderation).listFaceTemplateFailures(),
+  );
+  const retryFaceTemplate = action(
+    'retryFaceTemplate',
+    'moderator',
+    /** @param {{ id: string }} input  The face check. */
+    async ({ id }, _staff, trail) => /** @type {any} */ (moderation).retryFaceTemplate(id, trail),
+  );
   const decideVerification = action(
     'decideVerification',
     'moderator',
@@ -1144,6 +1154,8 @@ export function makeAdmin(deps) {
     updateGossipBlocklistTerm,
     listGossipColleges,
     listVerificationColleges,
+    listFaceTemplateFailures,
+    retryFaceTemplate,
     exportGossipCorpus,
     removeGossipBlocklistTerm,
     listBans,

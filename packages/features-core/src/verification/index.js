@@ -82,6 +82,19 @@ const asImageFile = (/** @type {FileLike} */ f) => ({
 });
 
 /** Path 2 steps as hooks. Every step refreshes the status, which drives the screen. */
+/**
+ * Phase 30: how often to look at the status again. A face sign-up whose live check passed is
+ * activated in a moment (every 2 s); one being checked (its face template still being saved,
+ * or a person reviewing it) can take longer, so every 30 s, and the app moves on by itself
+ * once it is active. No polling otherwise.
+ * @param {VerificationStatus | undefined} status
+ * @returns {number | false}
+ */
+export function pollInterval(status) {
+  if (isActivating(status)) return 2000;
+  return status?.accountCheck === 'checking' ? 30_000 : false;
+}
+
 export function useVerification() {
   const { client, session } = useServices();
   const queryClient = useQueryClient();
@@ -89,9 +102,7 @@ export function useVerification() {
   const status = useQuery({
     queryKey: VERIFICATION_KEY,
     queryFn: () => getVerificationStatus(client),
-    // Phase 30: a face sign-up whose live check passed is activated in a moment; look again
-    // until it is (no polling otherwise).
-    refetchInterval: (query) => (isActivating(query.state.data) ? 2000 : false),
+    refetchInterval: (query) => pollInterval(query.state.data),
   });
   return {
     status,

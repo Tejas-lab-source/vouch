@@ -16,7 +16,10 @@ const MODULE_GAUGES = new Map([
   ['vouch_photo_reviews_overdue', '../../src/modules/media/application/review.js'],
   ['vouch_ncii_cases_overdue', '../../src/modules/safety/application/cases.js'],
   ['vouch_ncii_disable_pending', '../../src/modules/safety/application/cases.js'],
-  ['vouch_sms_cap_reached', '../../src/modules/identity/application/phone.js'],
+  ['vouch_sms_cap_reached', '../../src/modules/identity/application/sms-budget.js'],
+  // Phase 30 (owner fix 1)
+  ['vouch_face_templates_pending', '../../src/modules/safety/application/path2.js'],
+  ['vouch_face_templates_failed', '../../src/modules/safety/application/path2.js'],
   ['vouch_grievances_overdue', '../../src/modules/safety/application/grievances.js'],
   // Phase 16 (ADRs 0054, 0055)
   ['vouch_interactions_written_total', '../../src/modules/discovery/application/interactions.js'],

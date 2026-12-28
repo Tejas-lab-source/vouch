@@ -707,8 +707,88 @@ export function createSafetyStores(tx) {
       staleFrames: async (before, limit) =>
         /** @type {any} */ (
           await tx`SELECT id, frame_key FROM safety.face_checks
-            WHERE frame_key IS NOT NULL AND created_at < ${before} ORDER BY created_at LIMIT ${limit}`
+            WHERE frame_key IS NOT NULL AND created_at < ${before}
+              AND template_status IS DISTINCT FROM 'pending'
+              AND template_status IS DISTINCT FROM 'failed'
+            ORDER BY created_at LIMIT ${limit}`
         ),
+      // Phase 30 (ADR 0140, owner fix 1): the template of an automatically approved face
+      // sign-up is saved before the account is activated, with retries.
+      /** Marks a passed check as waiting for its template (in the approval transaction). */
+      markTemplatePending: async (id, at) => {
+        await tx`UPDATE safety.face_checks SET template_status = 'pending', template_attempts = 0,
+            template_next_at = ${at}, template_error = NULL WHERE id = ${id}`;
+      },
+      /** Locks the check while its template is saved (one saver at a time). */
+      templateCheckForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.face_checks WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      /** A failed try: the next one is due at `nextAt`; `failed` once the tries are used up. */
+      templateFailed: async (id, { error, nextAt, failed }) => {
+        await tx`UPDATE safety.face_checks SET template_attempts = template_attempts + 1,
+            template_error = ${error}, template_next_at = ${nextAt},
+            template_status = ${failed ? 'failed' : 'pending'}
+          WHERE id = ${id} AND template_status IN ('pending', 'failed')`;
+      },
+      /**
+       * The template is saved. The frame key stays until the object is deleted (then
+       * `releaseFrame`); if that delete fails, retention finds and removes it.
+       */
+      templateSaved: async (id) => {
+        await tx`UPDATE safety.face_checks SET template_status = 'saved', template_next_at = NULL,
+            template_error = NULL WHERE id = ${id}`;
+      },
+      /** One template saver at a time, for every account (released at commit); false if busy. */
+      tryLockTemplates: async () =>
+        Boolean(
+          (
+            await tx`SELECT pg_try_advisory_xact_lock(hashtextextended('safety:face-templates', 0)) AS ok`
+          )[0]?.ok,
+        ),
+      /** The check became a manual review (a duplicate or banned face found while saving). */
+      templateDropped: async (id, reason) => {
+        await tx`UPDATE safety.face_checks SET template_status = NULL, template_next_at = NULL,
+            decision = 'manual_review', review_reason = ${reason} WHERE id = ${id}`;
+      },
+      /** Staff retry: the tries start again now. */
+      retryTemplate: async (id, at) =>
+        (
+          await tx`UPDATE safety.face_checks SET template_status = 'pending', template_attempts = 0,
+              template_next_at = ${at}, template_error = NULL
+            WHERE id = ${id} AND template_status = 'failed'`
+        ).count === 1,
+      /** Checks whose template try is due (pending only; failed ones wait for staff). */
+      templatesDue: async (at, limit) =>
+        (
+          await tx`SELECT id FROM safety.face_checks
+            WHERE template_status = 'pending' AND template_next_at <= ${at}
+            ORDER BY template_next_at LIMIT ${limit}`
+        ).map((r) => /** @type {string} */ (r.id)),
+      /** Counts for the metrics: waiting, and failed (staff alerted). */
+      templateCounts: async () => {
+        const [row] = await tx`SELECT
+            count(*) FILTER (WHERE template_status = 'pending')::int AS pending,
+            count(*) FILTER (WHERE template_status = 'failed')::int AS failed
+          FROM safety.face_checks WHERE template_status IN ('pending', 'failed')`;
+        return { pending: Number(row?.pending ?? 0), failed: Number(row?.failed ?? 0) };
+      },
+      /** Failed template saves, for staff (no images, no personal data). */
+      failedTemplates: async (limit) =>
+        /** @type {any} */ (
+          await tx`SELECT id, user_id, template_attempts, template_error, completed_at
+            FROM safety.face_checks WHERE template_status = 'failed'
+            ORDER BY completed_at LIMIT ${limit}`
+        ),
+      /** The user's face check waiting for its template, if any. */
+      pendingTemplateOf: async (userId) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT id, template_status FROM safety.face_checks
+              WHERE user_id = ${userId} AND template_status IN ('pending', 'failed')
+              ORDER BY completed_at DESC LIMIT 1`
+          )[0]
+        ) ?? null,
       insertTemplate: async ({ faceId, userId, at }) => {
         await tx`INSERT INTO safety.face_templates (face_id, user_id, created_at)
           VALUES (${faceId}, ${userId}, ${at}) ON CONFLICT DO NOTHING`;
