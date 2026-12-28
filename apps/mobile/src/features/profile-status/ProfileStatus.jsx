@@ -2,8 +2,10 @@
 import {
   completionRows,
   stateCodeKey,
+  studentLocked,
   useMarkActivationSeen,
   useMyProfile,
+  useStudentStatus,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, Card, Icon, Sheet, Text, icons, useTheme } from '@vouch/ui-native';
@@ -169,4 +171,40 @@ export function PendingLocked() {
 export function usePendingProfile() {
   const profile = useMyProfile();
   return profile.data?.profileState?.status === 'pending';
+}
+
+/**
+ * Phase 30 (D1, ADR 0139): shown in place of Clubs, the Feed, the College Hub, Events, Gossip,
+ * Radar and People Search for a face-verified account. "Upload student ID" starts the upgrade
+ * (a fresh live check, then the ID). The server refuses those features as well.
+ */
+export function StudentLocked() {
+  const router = useRouter();
+  const { space } = useTheme();
+  return (
+    <View style={{ padding: space[4] }}>
+      <Card>
+        <View style={{ gap: space[3] }} accessibilityRole="summary">
+          <Text variant="h2" accessibilityRole="header">
+            {t('student.required.title')}
+          </Text>
+          <Text>{t('student.required.body')}</Text>
+          <Button
+            title={t('student.required.action')}
+            onPress={() => router.push('/verify?upgrade=1')}
+          />
+        </View>
+      </Card>
+    </View>
+  );
+}
+
+/**
+ * Phase 30 (D1): wraps a students-only screen. Renders it while loading or on an error (the
+ * server still refuses); shows the explanation once the server says "not a verified student".
+ * @param {{ children: import('react').ReactNode }} props
+ */
+export function StudentOnly({ children }) {
+  const student = useStudentStatus();
+  return studentLocked(student.data) ? <StudentLocked /> : <>{children}</>;
 }

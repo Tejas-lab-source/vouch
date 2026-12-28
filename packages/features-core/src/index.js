@@ -249,7 +249,10 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./chat/persist.js').KeyValueStorage} KeyValueStorage
  */
 export {
+  cameraHelpKey,
   nextVerificationStep,
+  RESEND_SECONDS,
+  useResendCountdown,
   openFaceCheckOnWeb,
   putToTarget,
   runNativeFaceCheck,
@@ -405,3 +408,10 @@ export {
   useUpdateEvent,
   useUpdateEventSettings,
 } from './hosted-events/index.js';
+export {
+  needsStudentId,
+  STUDENT_LOCKED_TABS,
+  STUDENT_STATUS_KEY,
+  studentLocked,
+  useStudentStatus,
+} from './student/index.js';

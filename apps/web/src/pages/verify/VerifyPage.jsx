@@ -22,9 +22,17 @@ export function VerifyPage() {
   const [params] = useSearchParams();
   // Where to go after the check (for example Settings → Privacy); never an outside address.
   const returnTo = safeReturnTo(params.get('returnTo'));
-  const step = nextVerificationStep(v.status.data);
-  const steps = /** @type {const} */ (['phone', 'reference', 'face', 'id']);
-  const index = steps.indexOf(/** @type {any} */ (step));
+  // Phase 30: `?upgrade=1` is a face-verified member adding a student ID (a fresh live check,
+  // then the ID). A face sign-up (the status has `accountCheck`) stops after the live check.
+  const upgrade = params.get('upgrade') === '1';
+  const step = nextVerificationStep(v.status.data, { upgrade });
+  const faceSignup = v.status.data?.accountCheck !== undefined;
+  const steps = upgrade
+    ? /** @type {const} */ (['face', 'id'])
+    : faceSignup
+      ? /** @type {const} */ (['phone', 'reference', 'face'])
+      : /** @type {const} */ (['phone', 'reference', 'face', 'id']);
+  const index = /** @type {readonly string[]} */ (steps).indexOf(step);
   return (
     <main className="w-page w-auth">
       <section className="w-auth__card" aria-labelledby="verify-title">
@@ -49,11 +57,14 @@ export function VerifyPage() {
               onPassed={() => {
                 if (returnTo) navigate(returnTo);
               }}
+              phoneLink={() => v.webLink.mutateAsync()}
             />
           </>
         ) : null}
         {step === 'id' ? <IdStep v={v} /> : null}
-        {step === 'waiting' ? <p role="status">{t('verify.waiting')}</p> : null}
+        {step === 'waiting' ? (
+          <p role="status">{t(upgrade ? 'student.idWaiting' : 'verify.waiting')}</p>
+        ) : null}
         {step === 'done' ? <p role="status">{t('verify.done')}</p> : null}
         {returnTo ? <Link to={returnTo}>{t('privacy.verifyBack')}</Link> : null}
       </section>

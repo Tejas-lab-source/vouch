@@ -220,6 +220,42 @@ discovery pool only (A3).
     (with the review flag, names and colleges endpoint), admin/safety/platform/phase14 298,
     contracts 2080; typecheck, lint, boundaries clean; contracts diff: no breaking changes.
 
+- Stage 6 (web + mobile clients): done.
+  - features-core: `auth.requestPhoneCode` / `verifyPhoneCode` (states `phoneCodeSent`,
+    `faceEmail`; the ticket lives only in component state, bound to the installation id; no
+    installation id → refused before any request); `requestCode` / `verify` with `face` send
+    `verification: 'face'` and the ticket; neutral errors for PHONE_IN_USE, CAPTCHA_FAILED,
+    FEATURE_DISABLED, TEMPORARILY_UNAVAILABLE. Student hooks (`useStudentStatus`,
+    `studentLocked`, `STUDENT_LOCKED_TABS`, `needsStudentId`), `nextVerificationStep(status,
+    { upgrade })`, `cameraHelpKey`, `useResendCountdown`, "Face verified" badge key and no
+    college chip for face cards.
+  - i18n: lazy catalog `en-face.js` (`@vouch/i18n/face`, 41 keys, out of the first web
+    download), core keys for the badge, the switch, the notice and the lock; Hindi in
+    `hi-face.js` (NEEDS REVIEW), with a parity test (same keys and placeholders).
+  - Web: "No college email? Sign up with your phone" (only while `auth.face_signup.v1` is true)
+    lazy-loads the FaceSignup chunk: a short notice before the phone; phone (Indian mobile
+    check, masked on screen) → SMS code (30 s resend timer, "Change number") → any email → code
+    → details (first name, 18+, claimed college with "never shown" hint, graduation year,
+    invite, notice consent, separate biometric consent); 5-step progress. The verify page skips
+    the ID step for face sign-ups, has `?upgrade=1` (fresh live check, then the ID), camera
+    help (denied, no camera, busy, poor light) and "Continue on your phone" (the existing
+    one-time link). Students-only tabs and pages (Feed/Clubs, College Hub, Events, Gossip,
+    Radar, Search, club pages) show "Upload student ID" for face accounts. Discover shows the
+    one-time notice with both choices; Settings has "Only show verified students" (verified
+    students only, off by default). Cards: "Face verified", no college chip; Matches subtitle
+    likewise.
+  - Mobile: the same sign-up, verify upgrade mode, camera help (native errors mapped), locks on
+    the tabs and stack routes, the notice and the switch.
+  - Server: `GET /v1/verification/status` reports `faceCheck: 'none'` for an active face
+    account whose last check was consumed, so the upgrade starts with a fresh live check.
+  - Development "simulate" buttons appear only when the server reports the development face
+    provider, which production refuses to start with (`FACE_PROVIDER=dev` fails the env check).
+  - Tests: features-core 155 (face flow, steps, badge, lock, camera help), i18n 29, web 79 (10
+    new), mobile 62 (6 new), admin 24, domain 37; API phase30 44 (status steps asserted).
+    Bundle: web initial JS 197.1 KB of 200 KB (+1.7 KB; the sign-up steps and their strings
+    are lazy). Typecheck, lint, boundaries, secrets scan clean; contracts diff: no breaking
+    changes.
+
 ### Decisions made without owner
 
 - `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
@@ -262,20 +298,29 @@ discovery pool only (A3).
   accounts keep today's rule (no lapse), so nobody already on the app is affected.
 - Admin: a face account's student ID can only be approved through the form that names the
   college; the plain Approve button is hidden on those rows. Admin strings stay English only.
+- Clients: the "Only show verified students" switch is offered to verified students only (a
+  face account cannot use it); the one-time notice offers both choices and either one marks it
+  seen. "Continue on your phone" reuses the existing one-time web link (15 minutes, one
+  attempt). The phone number is masked on screen after the code is sent.
+- The sign-up steps and their strings load as their own chunk on the web (budget headroom
+  2.9 KB); the core strings for the badge, lock and notice are in the first download because
+  Discover and the tabs need them.
 
 ### Not tested
 
-- (filled in as stages finish)
+- Real SMS (MSG91 + TRAI DLT templates), real AWS Rekognition (liveness, CompareFaces,
+  SearchFaces, DetectFaces age), real Turnstile: all tests use the dev/fake providers.
+- Real devices: the native liveness module, camera permission flows and the "Continue on your
+  phone" hand-off were not run on iOS or Android hardware; mobile screens are tested by
+  static rendering with stubbed React Native.
 
 ### Next step
 
-- Stage 6: web + mobile clients. Exact next step: in `packages/features-core`, add the
-  phone-first sign-up hooks (`requestSignupPhoneOtp`, `verifySignupPhone`, ticket kept in
-  memory only) and the student-status hook (`GET /v1/me/student-status`, refresh on
-  `STUDENT_VERIFICATION_REQUIRED`); then the lazy web steps (phone → email → details → reference
-  photo → live check), the locked-feature screen with "Upload student ID", the verified-only
-  notice + switch, the "Face verified" badge, and the same on mobile; en + hi (`hi-face.js`).
-  Then Stage 7 (privacy notice + claims list), Stage 8 (checks, docs, report, PR).
+- Stage 7: privacy and claims. Exact next step: write `docs/legal/privacy-notice` draft-5 for
+  the phone + face route (marked for legal review), list every "verified students only" claim
+  (web, mobile, landing, store text, notices; en + hi) with replacements, audit logs for
+  phones, emails, codes, tickets, images and scores, then Stage 8 (e2e, all checks, docs,
+  report, PR).
 
 ## Phase 29 run (owner, 2026-12-25)
 

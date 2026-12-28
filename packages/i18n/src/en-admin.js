@@ -119,10 +119,10 @@ export const enAdmin = Object.freeze({
   'admin.faceSignup.title': 'Phone + face sign-up',
   'admin.faceSignup.available': 'available',
   'admin.faceSignup.unavailable': 'not available',
-  'admin.faceSignup.block.flag_off': 'The auth.face_signup.v1 flag is off.',
-  'admin.faceSignup.block.sms_off': 'SMS is off (SMS_PROVIDER).',
-  'admin.faceSignup.block.face_off': 'Face checks are off (FACE_PROVIDER).',
-  'admin.faceSignup.block.app_version':
+  'admin.faceSignup.block.flagOff': 'The auth.face_signup.v1 flag is off.',
+  'admin.faceSignup.block.smsOff': 'SMS is off (SMS_PROVIDER).',
+  'admin.faceSignup.block.faceOff': 'Face checks are off (FACE_PROVIDER).',
+  'admin.faceSignup.block.appVersion':
     'The minimum app version ({minAppVersion}) is below 1.1.0 (APP_MIN_SUPPORTED_VERSION).',
   // Phase 24: the user's discovery settings, for staff.
   'admin.discovery.clusters': 'Home cluster: {home} · Discovering in: {discovering}',

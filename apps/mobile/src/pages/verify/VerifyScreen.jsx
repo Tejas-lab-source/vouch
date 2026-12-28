@@ -28,7 +28,10 @@ export function VerifyScreen() {
   const returnTo = safeReturnTo(
     Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo,
   );
-  const step = nextVerificationStep(v.status.data);
+  // Phase 30: `?upgrade=1` is a face-verified member adding a student ID (a fresh live check,
+  // then the ID). A face sign-up stops after the live check.
+  const upgrade = (Array.isArray(params.upgrade) ? params.upgrade[0] : params.upgrade) === '1';
+  const step = nextVerificationStep(v.status.data, { upgrade });
   return (
     <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4] }}>
       <ScreenHeader title={t('verify.title')} />
@@ -52,7 +55,9 @@ export function VerifyScreen() {
         </View>
       ) : null}
       {step === 'id' ? <IdStep v={v} /> : null}
-      {step === 'waiting' ? <Text accessibilityRole="alert">{t('verify.waiting')}</Text> : null}
+      {step === 'waiting' ? (
+        <Text accessibilityRole="alert">{t(upgrade ? 'student.idWaiting' : 'verify.waiting')}</Text>
+      ) : null}
       {step === 'done' ? <Text accessibilityRole="alert">{t('verify.done')}</Text> : null}
       {returnTo ? (
         <Button

@@ -192,7 +192,17 @@ export function makePath2(deps) {
     return {
       phoneVerified: Boolean(known?.phoneVerified),
       referencePhoto: Boolean(reference),
-      faceCheck: latest ? latest.status : 'none',
+      // Phase 30 (ADR 0141): an active face account adding its student ID needs a fresh live
+      // check (the sign-up frame is gone), so its old pass does not count here.
+      faceCheck:
+        known?.status === 'active' &&
+        known?.verificationMethod === 'face' &&
+        latest?.status === 'passed' &&
+        !latest.frameKey
+          ? 'none'
+          : latest
+            ? latest.status
+            : 'none',
       faceChecksLeftToday: await attemptsLeft(userId),
       // A review withdrawn with the biometric consent counts as none: verify again.
       idCard:

@@ -5,6 +5,18 @@ import { useQuery } from '@tanstack/react-query';
 
 /** @typedef {'flag_off' | 'sms_off' | 'face_off' | 'app_version'} Block */
 
+/** Each block's explanation. */
+const BLOCK_KEYS = new Map(
+  Object.entries(
+    /** @type {const} */ ({
+      flag_off: 'admin.faceSignup.block.flagOff',
+      sms_off: 'admin.faceSignup.block.smsOff',
+      face_off: 'admin.faceSignup.block.faceOff',
+      app_version: 'admin.faceSignup.block.appVersion',
+    }),
+  ),
+);
+
 /**
  * Phase 30 (ADR 0138, owner correction A1): whether new phone + face sign-ups are available and,
  * if not, everything that blocks them. Turning the `auth.face_signup.v1` flag on is not enough:
@@ -29,7 +41,9 @@ export function FaceSignupStatus({ client }) {
       {blocks.length > 0 ? (
         <ul>
           {blocks.map((block) => (
-            <li key={block}>{t(`admin.faceSignup.block.${block}`, { minAppVersion })}</li>
+            <li key={block}>
+              {t(BLOCK_KEYS.get(block) ?? 'admin.faceSignup.block.flagOff', { minAppVersion })}
+            </li>
           ))}
         </ul>
       ) : null}

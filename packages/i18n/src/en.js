@@ -122,6 +122,22 @@ export const en = Object.freeze({
   'student.required.body':
     'This part of Vouch is for verified students. Upload your student ID to unlock it.',
   'student.required.action': 'Upload student ID',
+  // Phase 30 (ADR 0139, D4, A4): face-verified accounts.
+  'card.verified.face': 'Face verified',
+  'auth.face.switch': 'No college email? Sign up with your phone',
+  'auth.face.phoneInUse': 'This number already has an account. Sign in with your email instead.',
+  'auth.face.captcha': 'We could not check that you are human. Try again.',
+  'auth.face.unavailable': 'Phone sign-up is not available right now.',
+  'auth.face.tryLater': 'Something went wrong on our side. Try again in a few minutes.',
+  'student.notice.title': 'Some members are face verified',
+  'student.notice.body':
+    'Some members joined with a live face check instead of a college email. Their college is not confirmed until they upload a student ID, so it is never shown. You can choose to see verified students only.',
+  'student.notice.everyone': 'Show everyone',
+  'student.notice.only': 'Verified students only',
+  'student.verifiedOnly.label': 'Only show verified students',
+  'student.verifiedOnly.hint':
+    'Hide face-verified members, and hide your profile from them. You can change this any time.',
+  'student.idWaiting': 'Your student ID is being checked. We will let you know.',
   'auth.rateLimited': 'Too many attempts. Wait a few minutes and try again.',
 
   // Home shell

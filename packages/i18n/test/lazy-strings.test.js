@@ -7,6 +7,7 @@ import { enGames } from '../src/en-games.js';
 import { enGossip } from '../src/en-gossip.js';
 import { enRadar } from '../src/en-radar.js';
 import { enSearch } from '../src/en-search.js';
+import { enFace } from '../src/en-face.js';
 import { tx } from '../src/index.js';
 
 const FEATURES = {
@@ -16,6 +17,7 @@ const FEATURES = {
   events: enEvents,
   games: enGames,
   admin: enAdmin,
+  face: enFace,
 };
 
 describe('feature strings load with their feature (bundle budget)', () => {

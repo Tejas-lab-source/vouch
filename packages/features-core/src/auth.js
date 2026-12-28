@@ -1,5 +1,11 @@
 // @ts-check
-import { ApiError, requestOtp, verifyOtp } from '@vouch/api-client';
+import {
+  ApiError,
+  requestOtp,
+  requestSignupPhoneOtp,
+  verifyOtp,
+  verifySignupPhone,
+} from '@vouch/api-client';
 
 /**
  * The sign-in flow as a small state machine, shared by web and mobile (Phase 11).
@@ -8,8 +14,18 @@ import { ApiError, requestOtp, verifyOtp } from '@vouch/api-client';
  *                                 │  └─SIGNUP_DETAILS_REQUIRED─▶ needsDetails ──verify(+details)──▶ signedIn
  *                                 └─wrong / expired code: stays, with an error key
  *
+ * Phase 30 (ADR 0138), phone + face sign-up for people without a college email:
+ *
+ *   signedOut ──requestPhoneCode──▶ phoneCodeSent ──verifyPhoneCode──▶ faceEmail (ticket)
+ *     ──requestCode(face)──▶ codeSent ──verify(face)──▶ needsDetails ──verify(+details)──▶ signedIn
+ *
+ * The single-use ticket lives only in this state (memory): never stored, logged or sent anywhere
+ * but the sign-up request. The account starts `pending_review`; the reference photo and live check
+ * follow on the verify screen.
+ *
  * Errors become i18n keys, so screens never show server text they do not control.
- * @typedef {{ step: 'signedOut' } | { step: 'codeSent', email: string } | { step: 'needsDetails', email: string, code: string, college?: { name: string, shortName: string | null } } | { step: 'signedIn' }} AuthState
+ * @typedef {{ ticket: string, deviceId: string, expiresAt: string, phone: string }} FaceTicket
+ * @typedef {{ step: 'signedOut' } | { step: 'phoneCodeSent', phone: string } | { step: 'faceEmail', face: FaceTicket } | { step: 'codeSent', email: string, face?: FaceTicket } | { step: 'needsDetails', email: string, code: string, face?: FaceTicket, college?: { name: string, shortName: string | null } } | { step: 'signedIn' }} AuthState
  */
 
 /** Server error codes → i18n keys shown to the user. */
@@ -29,6 +45,10 @@ const ERROR_KEYS = new Map([
   // Phase 30 (ADR 0138): the phone check expired or was used; verify the number again.
   ['SIGNUP_TICKET_INVALID', 'auth.face.ticketInvalid'],
   ['STUDENT_VERIFICATION_REQUIRED', 'student.required.body'],
+  ['PHONE_IN_USE', 'auth.face.phoneInUse'],
+  ['CAPTCHA_FAILED', 'auth.face.captcha'],
+  ['FEATURE_DISABLED', 'auth.face.unavailable'],
+  ['TEMPORARILY_UNAVAILABLE', 'auth.face.tryLater'],
   ['RATE_LIMITED', 'auth.rateLimited'],
   ['NETWORK', 'common.offline'],
 ]);
@@ -55,30 +75,74 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
     const id = installId ? await installId() : null;
     return { platform, appVersion, ...(id ? { installId: id } : {}) };
   }
+  /** The id the phone check is bound to: the installation id (a random UUID). */
+  async function signupDeviceId() {
+    const id = installId ? await installId() : null;
+    if (!id)
+      throw new ApiError({
+        code: 'VALIDATION_FAILED',
+        message: 'No installation id.',
+        status: 400,
+      });
+    return id;
+  }
   return {
     /**
-     * `idCard` (Phase 15A, Path 2): a personal email, for students without a college email.
-     * @param {string} email @param {{ idCard?: boolean }} [options] @returns {Promise<AuthState>}
+     * Phase 30: sends an SMS code to the phone number (the server always answers "sent").
+     * @param {string} phone @returns {Promise<AuthState>}
      */
-    async requestCode(email, { idCard = false } = {}) {
+    async requestPhoneCode(phone) {
+      await requestSignupPhoneOtp(client, {
+        body: { phone, turnstileToken: await captchaToken(), deviceId: await signupDeviceId() },
+      });
+      return { step: 'phoneCodeSent', phone };
+    },
+    /**
+     * Phase 30: confirms the SMS code; the ticket it returns is kept in the flow's state only.
+     * @param {string} phone @param {string} code @returns {Promise<AuthState>}
+     */
+    async verifyPhoneCode(phone, code) {
+      const deviceId = await signupDeviceId();
+      const result = await verifySignupPhone(client, { body: { phone, code, deviceId } });
+      return {
+        step: 'faceEmail',
+        face: {
+          ticket: result.signupTicket,
+          deviceId,
+          expiresAt: result.expiresAt,
+          phone: result.phone,
+        },
+      };
+    },
+    /**
+     * `idCard` (Phase 15A, Path 2): a personal email, for students without a college email.
+     * `face` (Phase 30): any email, after the phone check.
+     * @param {string} email @param {{ idCard?: boolean, face?: FaceTicket }} [options] @returns {Promise<AuthState>}
+     */
+    async requestCode(email, { idCard = false, face } = {}) {
       await requestOtp(client, {
         body: {
           email,
           turnstileToken: await captchaToken(),
-          ...(idCard ? { verification: /** @type {const} */ ('id_card') } : {}),
+          ...(face
+            ? { verification: /** @type {const} */ ('face') }
+            : idCard
+              ? { verification: /** @type {const} */ ('id_card') }
+              : {}),
         },
       });
-      return { step: 'codeSent', email };
+      return face ? { step: 'codeSent', email, face } : { step: 'codeSent', email };
     },
     /**
      * Verifies the code. A new account answers SIGNUP_DETAILS_REQUIRED (the code is kept) and
      * the flow asks for the birth date, consent and (at invite-only colleges) an invite code.
      * An invite error keeps the step: the code is still valid, so the user fixes the invite.
      * Path 2 (`idCard`) sign-ups add the college and the separate biometric consent.
-     * @param {{ email: string, code: string, idCard?: boolean, signup?: { birthDate: string, gradYear?: number, inviteCode?: string, collegeId?: string, biometricConsent?: true, consent: { noticeVersion: string, purposes: string[] } } }} input
+     * Phase 30 (`face`): the ticket and its device id go with the sign-up details.
+     * @param {{ email: string, code: string, idCard?: boolean, face?: FaceTicket, signup?: { birthDate: string, firstName?: string, gradYear?: number, inviteCode?: string, collegeId?: string, biometricConsent?: true, consent: { noticeVersion: string, purposes: string[] } } }} input
      * @returns {Promise<AuthState>}
      */
-    async verify({ email, code, signup, idCard = false }) {
+    async verify({ email, code, signup, idCard = false, face }) {
       try {
         const result = await verifyOtp(client, {
           body: {
@@ -86,8 +150,18 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
             code,
             device: await deviceInfo(),
             tokenTransport: session.transport,
-            ...(signup ? { signup } : {}),
-            ...(idCard ? { verification: /** @type {const} */ ('id_card') } : {}),
+            ...(signup
+              ? {
+                  signup: face
+                    ? { ...signup, signupTicket: face.ticket, signupDeviceId: face.deviceId }
+                    : signup,
+                }
+              : {}),
+            ...(face
+              ? { verification: /** @type {const} */ ('face') }
+              : idCard
+                ? { verification: /** @type {const} */ ('id_card') }
+                : {}),
           },
         });
         await session.accept(result.tokens);
@@ -99,6 +173,8 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
             /** @type {{ collegeName?: unknown, collegeShortName?: unknown } | undefined} */ (
               error.details
             );
+          // Phase 30: a face sign-up never shows a college as verified (it is only claimed).
+          if (face) return { step: 'needsDetails', email, code, face };
           return typeof details?.collegeName === 'string'
             ? {
                 step: 'needsDetails',

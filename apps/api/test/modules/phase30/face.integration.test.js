@@ -379,8 +379,12 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
       body: { photo: { contentType: 'image/jpeg', sizeBytes: 1000 } },
     });
     expect(replace.status).toBe(403);
+    // Stage 6: the apps read the status to pick the step. An active face account has no fresh
+    // check yet ("none" → the live check), then one ("passed" → the ID).
+    expect(await status(user)).toMatchObject({ accountCheck: 'passed', faceCheck: 'none' });
     const check = await faceCheck(user, 'pass');
     expect(check.result).toMatchObject({ status: 'passed' });
+    expect(await status(user)).toMatchObject({ faceCheck: 'passed', idCard: 'none' });
     await submitId(user);
     const review = await reviewOf(user.publicId);
     expect(review).toMatchObject({

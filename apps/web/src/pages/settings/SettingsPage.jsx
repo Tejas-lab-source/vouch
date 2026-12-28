@@ -19,6 +19,7 @@ import { BlockedUsers } from '../../features/blocked-users/BlockedUsers.jsx';
 import { CampusSetting } from '../../features/campus/CampusSetting.jsx';
 import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSetting.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
+import { VerifiedOnlySetting } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { WhoCanSeeSetting } from '../../features/college-privacy/WhoCanSeeSetting.jsx';
 import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
@@ -63,6 +64,7 @@ export function SettingsPage() {
         ) : (
           <OnlyMyCollegeSetting />
         )}
+        <VerifiedOnlySetting />
         <PersonalisationSettings />
         <CampusSetting />
       </Card>

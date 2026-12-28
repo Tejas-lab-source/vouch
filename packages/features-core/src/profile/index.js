@@ -100,15 +100,23 @@ export function useUpdateProfile() {
 
 /**
  * What a card's verification badge says (Phase 15A, ADR 0029), as an i18n key.
- * @param {{ verification?: 'college' | 'id' }} card
- * @returns {'card.verified.college' | 'card.verified.id'}
+ * @param {{ verification?: 'college' | 'id' | 'face' }} card
+ * @returns {'card.verified.college' | 'card.verified.id' | 'card.verified.face'}
  */
 export function verificationKey(card) {
+  // Phase 30 (D4): a face-verified account says "Face verified", never "College/ID verified".
+  if (card.verification === 'face') return 'card.verified.face';
   return card.verification === 'id' ? 'card.verified.id' : 'card.verified.college';
 }
 
-/** The college chip's text: the short name when there is one. @param {{ collegeName: string, collegeShortName?: string }} card */
-export const collegeChip = (card) => card.collegeShortName ?? card.collegeName;
+/**
+ * The college chip's text: the short name when there is one. Phase 30 (D4, A3): none for a
+ * face-verified account, whose college is only claimed and never shown.
+ * @param {{ collegeName: string, collegeShortName?: string | null, verification?: 'college' | 'id' | 'face' }} card
+ * @returns {string | null}
+ */
+export const collegeChip = (card) =>
+  card.verification === 'face' ? null : (card.collegeShortName ?? card.collegeName);
 
 /**
  * Which graduation notice to show, or null (ADR 0038): ask for the year, remind before the

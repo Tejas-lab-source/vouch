@@ -1,0 +1,240 @@
+// @ts-check
+import { createApiClient, createSession } from '@vouch/api-client';
+import { describe, expect, it } from 'vitest';
+import {
+  cameraHelpKey,
+  collegeChip,
+  createAuthFlow,
+  errorKey,
+  nextVerificationStep,
+  studentLocked,
+  verificationKey,
+} from '../src/index.js';
+
+const DEVICE = '0193a2b4-0000-7000-8000-000000000001';
+const TICKET = 'T'.repeat(43);
+
+/** A fake API that records each call. @param {Record<string, (body: any) => [number, unknown]>} routes */
+function setup(routes, { installId = /** @type {(() => string) | null} */ (() => DEVICE) } = {}) {
+  /** @type {{ path: string, body: any }[]} */
+  const calls = [];
+  const fetch = /** @type {any} */ (
+    async (/** @type {string} */ url, /** @type {any} */ init) => {
+      const path = new URL(url).pathname;
+      const body = init.body ? JSON.parse(init.body) : undefined;
+      calls.push({ path, body });
+      const handler = new Map(Object.entries(routes)).get(`${init.method} ${path}`);
+      const [status, reply] = handler ? handler(body) : [404, {}];
+      return new Response(JSON.stringify(reply), {
+        status,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+  );
+  const session = createSession({
+    transport: 'cookie',
+    baseUrl: 'http://api',
+    appVersion: '1.1.0',
+    fetch,
+  });
+  const client = createApiClient({
+    baseUrl: 'http://api',
+    appVersion: '1.1.0',
+    fetch,
+    tokens: { get: () => session.accessToken(), refresh: () => session.refresh() },
+  });
+  const auth = createAuthFlow({
+    client,
+    session,
+    platform: 'web',
+    appVersion: '1.1.0',
+    captchaToken: async () => 'dev',
+    ...(installId ? { installId } : {}),
+  });
+  return { auth, calls };
+}
+
+describe('phone + face sign-up flow (Phase 30)', () => {
+  it('phone code → ticket (kept in state only) → face email → details with the ticket', async () => {
+    const { auth, calls } = setup({
+      'POST /v1/auth/signup/phone/otp': () => [200, { sent: true }],
+      'POST /v1/auth/signup/phone/verify': () => [
+        200,
+        { signupTicket: TICKET, expiresAt: '2026-12-28T10:30:00Z', phone: '+91 ••••• •3210' },
+      ],
+      'POST /v1/auth/otp': () => [200, { sent: true }],
+      'POST /v1/auth/verify': (body) =>
+        body.signup
+          ? [
+              200,
+              {
+                tokens: { accessToken: 'a', refreshToken: null, expiresIn: 900 },
+                user: { userId: 'u_x', status: 'pending_review' },
+              },
+            ]
+          : [
+              400,
+              {
+                error: {
+                  code: 'SIGNUP_DETAILS_REQUIRED',
+                  message: 'details',
+                  details: { collegeName: 'Northfield' },
+                },
+              },
+            ],
+    });
+    expect(await auth.requestPhoneCode('9876543210')).toEqual({
+      step: 'phoneCodeSent',
+      phone: '9876543210',
+    });
+    expect(calls.at(-1)?.body).toEqual({
+      phone: '9876543210',
+      turnstileToken: 'dev',
+      deviceId: DEVICE,
+    });
+
+    const ticketed = await auth.verifyPhoneCode('9876543210', '123456');
+    expect(ticketed).toEqual({
+      step: 'faceEmail',
+      face: {
+        ticket: TICKET,
+        deviceId: DEVICE,
+        expiresAt: '2026-12-28T10:30:00Z',
+        phone: '+91 ••••• •3210',
+      },
+    });
+    const face = /** @type {any} */ (ticketed).face;
+
+    expect(await auth.requestCode('me@gmail.example', { face })).toMatchObject({
+      step: 'codeSent',
+      face,
+    });
+    expect(calls.at(-1)?.body).toMatchObject({ email: 'me@gmail.example', verification: 'face' });
+
+    // A face sign-up never shows a college as verified, even if one is named.
+    const details = await auth.verify({ email: 'me@gmail.example', code: '111111', face });
+    expect(details).toEqual({
+      step: 'needsDetails',
+      email: 'me@gmail.example',
+      code: '111111',
+      face,
+    });
+
+    await auth.verify({
+      email: 'me@gmail.example',
+      code: '111111',
+      face,
+      signup: {
+        birthDate: '2004-01-01',
+        collegeId: '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e70',
+        gradYear: 2027,
+        biometricConsent: true,
+        consent: { noticeVersion: '2026-12-draft-5', purposes: ['matching'] },
+      },
+    });
+    expect(calls.at(-1)?.body).toMatchObject({
+      verification: 'face',
+      signup: {
+        signupTicket: TICKET,
+        signupDeviceId: DEVICE,
+        biometricConsent: true,
+        gradYear: 2027,
+      },
+    });
+  });
+
+  it('the college-email route is unchanged: no verification field, no ticket', async () => {
+    const { auth, calls } = setup({ 'POST /v1/auth/otp': () => [200, { sent: true }] });
+    expect(await auth.requestCode('a@northfield.edu')).toEqual({
+      step: 'codeSent',
+      email: 'a@northfield.edu',
+    });
+    expect(calls.at(-1)?.body).toEqual({ email: 'a@northfield.edu', turnstileToken: 'dev' });
+  });
+
+  it('refuses to start without an installation id (the ticket is bound to it)', async () => {
+    const { auth, calls } = setup({}, { installId: null });
+    await expect(auth.requestPhoneCode('9876543210')).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it('maps the new errors to neutral messages', async () => {
+    const { auth } = setup({
+      'POST /v1/auth/signup/phone/verify': () => [
+        409,
+        { error: { code: 'PHONE_IN_USE', message: 'x' } },
+      ],
+    });
+    const error = await auth.verifyPhoneCode('9876543210', '123456').catch((e) => e);
+    expect(errorKey(error)).toBe('auth.face.phoneInUse');
+  });
+});
+
+describe('face accounts on screen (Phase 30)', () => {
+  const base = { phoneVerified: true, referencePhoto: true, faceCheck: 'none', idCard: 'none' };
+
+  it('a face sign-up stops after the live check: active → done, held → waiting', () => {
+    expect(nextVerificationStep({ ...base, accountCheck: 'none' })).toBe('face');
+    expect(nextVerificationStep({ ...base, faceCheck: 'passed', accountCheck: 'none' })).toBe(
+      'waiting',
+    );
+    expect(nextVerificationStep({ ...base, faceCheck: 'passed', accountCheck: 'checking' })).toBe(
+      'waiting',
+    );
+    expect(nextVerificationStep({ ...base, faceCheck: 'passed', accountCheck: 'passed' })).toBe(
+      'done',
+    );
+    // Never asks a face sign-up for its ID on the way in.
+    expect(nextVerificationStep({ ...base, faceCheck: 'passed', accountCheck: 'passed' })).not.toBe(
+      'id',
+    );
+  });
+
+  it('upgrading to a student ID: a fresh live check, then the ID, then waiting', () => {
+    const active = { ...base, accountCheck: /** @type {const} */ ('passed') };
+    expect(nextVerificationStep(active, { upgrade: true })).toBe('face');
+    expect(nextVerificationStep({ ...active, faceCheck: 'passed' }, { upgrade: true })).toBe('id');
+    expect(
+      nextVerificationStep(
+        { ...active, faceCheck: 'passed', idCard: 'pending' },
+        { upgrade: true },
+      ),
+    ).toBe('waiting');
+    expect(nextVerificationStep({ ...active, idCard: 'rejected' }, { upgrade: true })).toBe(
+      'rejected',
+    );
+  });
+
+  it('cards: "Face verified" and no college chip; others unchanged', () => {
+    const face = { collegeName: 'Face verified', verification: /** @type {const} */ ('face') };
+    expect(verificationKey(face)).toBe('card.verified.face');
+    expect(collegeChip(face)).toBeNull();
+    expect(verificationKey({ verification: 'college' })).toBe('card.verified.college');
+    expect(
+      collegeChip({ collegeName: 'Northfield Institute', collegeShortName: 'Northfield' }),
+    ).toBe('Northfield');
+    expect(verificationKey({ verification: 'id' })).toBe('card.verified.id');
+  });
+
+  it('the student lock shows only when the server says so', () => {
+    expect(studentLocked({ studentVerified: false })).toBe(true);
+    expect(studentLocked({ studentVerified: true })).toBe(false);
+    expect(studentLocked(undefined)).toBe(false);
+  });
+});
+
+describe('camera help (Phase 30)', () => {
+  it('names denied, missing, busy and poor-light cameras, and nothing else', () => {
+    expect(cameraHelpKey({ name: 'NotAllowedError' })).toBe('face.camera.denied');
+    expect(cameraHelpKey({ state: 'CAMERA_ACCESS_ERROR' })).toBe('face.camera.denied');
+    expect(cameraHelpKey({ name: 'NotFoundError' })).toBe('face.camera.none');
+    expect(cameraHelpKey({ name: 'NotReadableError' })).toBe('face.camera.busy');
+    expect(cameraHelpKey({ state: 'CAMERA_FRAMERATE_ERROR' })).toBe('face.camera.light');
+    expect(cameraHelpKey({ state: 'FACE_DISTANCE_ERROR' })).toBe('face.camera.light');
+    expect(cameraHelpKey({ state: 'SERVER_ERROR' })).toBeNull();
+    expect(cameraHelpKey(new Error('boom'))).toBeNull();
+    expect(cameraHelpKey(null)).toBeNull();
+  });
+});

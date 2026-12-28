@@ -33,7 +33,8 @@ describe('Face accounts in Discover (Phase 30)', () => {
     // are built with its card as a face account.
     face = await b.signUp();
     await b.completeProfile(face, { name: 'Faiza' });
-    await b.infra.admin`UPDATE identity.users SET verification_method = 'face' WHERE id = ${face.id}`;
+    await b.infra
+      .admin`UPDATE identity.users SET verification_method = 'face' WHERE id = ${face.id}`;
     a = await b.signUp();
     c = await b.signUp();
     for (const user of [a, c]) await b.completeProfile(user);

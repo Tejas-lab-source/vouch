@@ -24,6 +24,7 @@ import { ReadReceiptsSetting } from '../../features/chat-privacy/ReadReceiptsSet
 import { ProfilePrivacySettings } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PersonalisationSettings } from '../../features/recommendations-privacy/PersonalisationSettings.jsx';
 import { OnlyMyCollegeSetting } from '../../features/college-privacy/OnlyMyCollegeSetting.jsx';
+import { VerifiedOnlySetting } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { WhoCanSeeSetting } from '../../features/college-privacy/WhoCanSeeSetting.jsx';
 import { NotificationSettings } from '../../features/notification-settings/NotificationSettings.jsx';
 
@@ -97,6 +98,7 @@ export function SettingsScreen() {
         ) : (
           <OnlyMyCollegeSetting />
         )}
+        <VerifiedOnlySetting />
         <PersonalisationSettings />
         <CampusSetting />
       </Card>

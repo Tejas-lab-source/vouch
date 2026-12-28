@@ -13,6 +13,7 @@ import {
   submitReferencePhoto,
   verifyPhone,
 } from '@vouch/api-client';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServices } from '../react.jsx';
 
@@ -21,13 +22,23 @@ export const VERIFICATION_KEY = /** @type {const} */ (['vouch', 'verification'])
 
 /**
  * The next Path 2 step from the server's status, so web and mobile show the same order.
- * @param {{ phoneVerified: boolean, referencePhoto: boolean, faceCheck: string, idCard: string } | undefined} status
+ * Phase 30 (ADR 0140): a face sign-up (`accountCheck` present) stops after the live check: it is
+ * then active (`done`) or held for a person (`waiting`, "We're checking your account"). With
+ * `upgrade`, an active face account sends its student ID: a fresh live check, then the ID.
+ * @param {{ phoneVerified: boolean, referencePhoto: boolean, faceCheck: string, idCard: string, accountCheck?: 'none' | 'checking' | 'passed' } | undefined} status
+ * @param {{ upgrade?: boolean }} [options]
  * @returns {'loading' | 'phone' | 'reference' | 'face' | 'id' | 'waiting' | 'rejected' | 'done'}
  */
-export function nextVerificationStep(status) {
+export function nextVerificationStep(status, { upgrade = false } = {}) {
   if (!status) return 'loading';
   if (status.idCard === 'approved') return 'done';
   if (status.idCard === 'pending') return 'waiting';
+  if (status.accountCheck !== undefined) {
+    if (status.accountCheck === 'checking') return 'waiting';
+    if (status.accountCheck === 'passed' && !upgrade) return 'done';
+    // A face sign-up whose check passed is being activated (a moment): nothing to do.
+    if (status.accountCheck === 'none' && status.faceCheck === 'passed') return 'waiting';
+  }
   if (!status.phoneVerified) return 'phone';
   if (!status.referencePhoto) return 'reference';
   if (status.faceCheck !== 'passed') return status.idCard === 'rejected' ? 'rejected' : 'face';
@@ -133,7 +144,9 @@ export function useFaceCheckLink(token) {
  *   finish: (input: { id: string }) => Promise<{ status: 'passed' | 'failed', attemptsLeftToday: number }>,
  *   nativeModule: null | { start: (input: any) => Promise<{ status: 'done' | 'cancelled' }> },
  * }} deps
- * @returns {Promise<{ kind: 'dev', started: any } | { kind: 'fallback', reason: 'missing' | 'error' } | { kind: 'cancelled' } | { kind: 'passed' } | { kind: 'failed', attemptsLeftToday: number }>}
+ * Phase 30: a native error also carries `help`, the camera-help key when the camera was the
+ * cause (denied, missing, busy, poor light), so the screen can say what to fix.
+ * @returns {Promise<{ kind: 'dev', started: any } | { kind: 'fallback', reason: 'missing' | 'error', help?: NonNullable<ReturnType<typeof cameraHelpKey>> } | { kind: 'cancelled' } | { kind: 'passed' } | { kind: 'failed', attemptsLeftToday: number }>}
  */
 export async function runNativeFaceCheck({ start, finish, nativeModule }) {
   if (!nativeModule) return { kind: 'fallback', reason: 'missing' };
@@ -142,8 +155,9 @@ export async function runNativeFaceCheck({ start, finish, nativeModule }) {
   let outcome;
   try {
     outcome = await nativeModule.start({ sessionId: started.sessionId, ...started.credentials });
-  } catch {
-    return { kind: 'fallback', reason: 'error' };
+  } catch (error) {
+    const help = cameraHelpKey(error);
+    return { kind: 'fallback', reason: 'error', ...(help ? { help } : {}) };
   }
   if (outcome.status === 'cancelled') return { kind: 'cancelled' };
   const result = await finish({ id: started.faceCheckId });
@@ -160,4 +174,63 @@ export async function openFaceCheckOnWeb({ webLink, openUrl }) {
   const { url } = await webLink();
   await openUrl(url);
   return url;
+}
+
+/**
+ * Phase 30: what to tell someone whose camera did not work for the live check, as an i18n key
+ * (`@vouch/i18n/face`), or null for any other error. Reads browser `getUserMedia` errors, the
+ * AWS liveness component's error states and the native modules' codes; never shows raw text.
+ * @param {unknown} error
+ * @returns {'face.camera.denied' | 'face.camera.none' | 'face.camera.busy' | 'face.camera.light' | null}
+ */
+export function cameraHelpKey(error) {
+  const e =
+    /** @type {{ name?: unknown, state?: unknown, code?: unknown, error?: unknown } | null} */ (
+      error && typeof error === 'object' ? error : null
+    );
+  const inner = /** @type {{ name?: unknown } | null} */ (
+    e?.error && typeof e.error === 'object' ? e.error : null
+  );
+  const names = [e?.name, e?.state, e?.code, inner?.name].filter((v) => typeof v === 'string');
+  for (const name of names) {
+    if (/NotAllowed|Permission|Security|CAMERA_ACCESS|denied/i.test(String(name))) {
+      return 'face.camera.denied';
+    }
+    if (/NotFound|Overconstrained|DevicesNotFound|no_camera|NO_CAMERA/i.test(String(name))) {
+      return 'face.camera.none';
+    }
+    if (/NotReadable|TrackStart|AbortError|in_use|busy/i.test(String(name))) {
+      return 'face.camera.busy';
+    }
+    if (/FRAMERATE|FACE_DISTANCE|LIGHT|FRESHNESS|MULTIPLE_FACES|low_light/i.test(String(name))) {
+      return 'face.camera.light';
+    }
+  }
+  return null;
+}
+
+/** Seconds before a new code may be asked for (the server's own limit is the real one). */
+export const RESEND_SECONDS = 30;
+
+/**
+ * Phase 30: a countdown for "Send a new code in 30s". `restart()` after each send; `left` is 0
+ * when a new code may be asked for.
+ * @param {number} [seconds]
+ */
+export function useResendCountdown(seconds = RESEND_SECONDS) {
+  const [until, setUntil] = useState(() => Date.now() + seconds * 1000);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (now >= until) return undefined;
+    const timer = setTimeout(() => setNow(Date.now()), 1000);
+    return () => clearTimeout(timer);
+  }, [now, until]);
+  return {
+    left: Math.max(0, Math.ceil((until - now) / 1000)),
+    restart: () => {
+      const at = Date.now();
+      setNow(at);
+      setUntil(at + seconds * 1000);
+    },
+  };
 }
