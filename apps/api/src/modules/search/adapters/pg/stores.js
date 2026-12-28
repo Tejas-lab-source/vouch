@@ -87,6 +87,8 @@ export function createSearchStores(tx) {
             FROM search.settings d
             JOIN profiles.search_people_v s ON s.user_id = d.user_id
             JOIN identity.search_users_v u ON u.id = s.user_id
+            -- Phase 30 (ADR 0141): only verified students are found (never a claimed college).
+            JOIN identity.student_status_v st ON st.id = s.user_id AND st.student_verified
             WHERE d.discoverability IN ('my_college', 'all_colleges')
               AND s.user_id <> ${viewerId}
               AND s.cluster_id = ${clusterId}

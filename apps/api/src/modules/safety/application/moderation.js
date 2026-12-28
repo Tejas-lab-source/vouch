@@ -6,6 +6,7 @@ import {
   userBanned,
   userUnbanned,
   verificationDecided,
+  verificationStudentConfirmed,
 } from '@vouch/contracts';
 import {
   ERASED_PUBLIC_ID,
@@ -454,6 +455,22 @@ export function makeModeration(deps) {
     }
   }
 
+  /**
+   * Phase 30: only an active, face-verified account adds a student ID this way, one at a time.
+   * @param {string} userId
+   */
+  async function assertCanUpgrade(userId) {
+    const user = await identity.getUser(userId);
+    if (user?.status !== 'active' || user.verificationMethod !== 'face') {
+      throw new ServiceError('FORBIDDEN', {
+        message: 'Adding a student ID is for face-verified accounts.',
+      });
+    }
+    if (await read((stores) => stores.verifications.pendingFor(userId))) {
+      throw new ServiceError('CONFLICT', { message: 'Your ID is already being reviewed.' });
+    }
+  }
+
   /** @param {{ contentType: string, sizeBytes: number }} file */
   const checkFile = (file) => {
     if (file.sizeBytes > settings.uploadMaxBytes) throw new ServiceError('FILE_TOO_LARGE');
@@ -513,10 +530,15 @@ export function makeModeration(deps) {
       const raw = await redis.get(`safety:idcard:${input.submissionId}`);
       const submission = raw ? JSON.parse(raw) : null;
       if (!submission || submission.userId !== userId) throw new ServiceError('NOT_FOUND');
-      await assertAwaitingReview(userId);
+      if (submission.path === 'face_upgrade') {
+        // Phase 30 (ADR 0141): an active face account adding its student ID.
+        await assertCanUpgrade(userId);
+      } else {
+        await assertAwaitingReview(userId);
+      }
       /** @type {Record<string, unknown>} */
       let fields;
-      if (submission.path === 'path2') {
+      if (submission.path === 'path2' || submission.path === 'face_upgrade') {
         // Phase 15A: both sides of the ID are sealed; the face check's evidence moves over.
         fields = await /** @type {any} */ (deps).path2Flow.sealSubmission(submission);
       } else {
@@ -587,7 +609,10 @@ export function makeModeration(deps) {
    * needs `overrideBanEvasion` and a written reason, kept on the review and audited. Nothing is
    * ever rejected automatically (twins, false matches).
    * @param {string} id
-   * @param {{ decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input
+   * Phase 30 (ADR 0141, A3): approving a `face_upgrade` needs `confirmedCollegeId`; the
+   * account then becomes a verified student (`verification.student_confirmed.v1`), with its
+   * college corrected when the ID shows another one. Both are audited.
+   * @param {{ decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true, confirmedCollegeId?: string }} input
    * @param {string} actorId
    * @param {import('../../../platform/uow.js').AuditTrail | null} [trail]
    */
@@ -598,6 +623,23 @@ export function makeModeration(deps) {
       if (!found) throw new ServiceError('NOT_FOUND');
       if (found.status !== 'pending') throw new ServiceError('CONFLICT');
       const status = input.decision === 'approve' ? 'approved' : 'rejected';
+      /** @type {{ collegeId: string, collegeCorrected: boolean } | null} */
+      let confirmed = null;
+      if (found.path === 'face_upgrade' && status === 'approved') {
+        const collegeId = input.confirmedCollegeId;
+        if (!collegeId || !(await stores.path2.collegeName(collegeId))) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Choose the college the student ID shows.',
+          });
+        }
+        const user = await identity.getUser(found.userId);
+        if (user?.status !== 'active' || user.verificationMethod !== 'face') {
+          throw new ServiceError('CONFLICT', {
+            message: 'This account can no longer add a student ID.',
+          });
+        }
+        confirmed = { collegeId, collegeCorrected: collegeId !== user.collegeId };
+      }
       const others = (found.dedupeHits ?? []).map((/** @type {any} */ h) => h.userId);
       const evasion = others.length > 0 && (await stores.bans.activeAmong(others, now)).length > 0;
       const reason = input.reason?.trim() ?? '';
@@ -622,6 +664,24 @@ export function makeModeration(deps) {
         decision: status,
         decidedAt: now.toISOString(),
       });
+      if (confirmed) {
+        await stores.verifications.confirmCollege(id, confirmed.collegeId);
+        await emit(verificationStudentConfirmed, {
+          userId: found.userId,
+          reviewId: id,
+          collegeId: confirmed.collegeId,
+          collegeCorrected: confirmed.collegeCorrected,
+          decidedAt: now.toISOString(),
+        });
+        if (confirmed.collegeCorrected) {
+          // The claimed college was wrong: the correction is its own audited action.
+          await recordAudit(emit, trail, {
+            action: 'verification.correct_college',
+            targetType: 'verification',
+            targetId: id,
+          });
+        }
+      }
       // The override's reason is on the review; audit details never hold notes.
       await recordAudit(emit, trail, {
         action:

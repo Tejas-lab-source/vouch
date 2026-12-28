@@ -520,6 +520,28 @@ export const giveBiometricConsent = defineEndpoint({
   errors: ['VALIDATION_FAILED'],
 });
 
+export const getStudentStatus = defineEndpoint({
+  id: 'getStudentStatus',
+  module: 'identity',
+  method: 'GET',
+  path: '/v1/me/student-status',
+  auth: 'user',
+  summary: 'Phase 30: whether this account can use the student-only features.',
+  description:
+    'Clubs and the feed, the College Hub, events, gossip, Radar and People Search need a ' +
+    'verified student (a college email or an approved student ID). A face-verified account ' +
+    'gets `upload_student_id`. Looked up on the server: a token is never trusted for this.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      studentVerified: z.boolean(),
+      verificationMethod: VerificationMethod,
+      action: z.enum(['upload_student_id']).nullable(),
+    }),
+  },
+  errors: ['UNAUTHENTICATED'],
+});
+
 export const withdrawBiometricConsent = defineEndpoint({
   id: 'withdrawBiometricConsent',
   module: 'identity',
@@ -639,6 +661,7 @@ export const identityEndpoints = [
   getNoticeConsent,
   acceptNotice,
   withdrawBiometricConsent,
+  getStudentStatus,
   giveBiometricConsent,
   giveRadarConsent,
   withdrawRadarConsent,

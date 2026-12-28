@@ -315,6 +315,11 @@ export function createSafetyStores(tx) {
             decision_reason = ${reason}, decided_at = ${at}
           WHERE id = ${id} AND status = 'pending'`;
       },
+      /** Phase 30 (A3): the college a moderator confirmed on approving a face upgrade. */
+      confirmCollege: async (id, collegeId) => {
+        await tx`UPDATE safety.verification_reviews SET confirmed_college_id = ${collegeId}
+          WHERE id = ${id}`;
+      },
       /** Phase 15A: the moderator's written override of a possible ban evasion. */
       recordBanEvasionOverride: async (id, { by, reason }) => {
         await tx`UPDATE safety.verification_reviews SET ban_evasion_override_by = ${by},

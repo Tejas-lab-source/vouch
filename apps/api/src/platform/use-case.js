@@ -2,6 +2,7 @@
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { AUDIENCE } from './auth.js';
 import { AppError } from './errors.js';
+import { isStudentOnly } from './student-status.js';
 
 /**
  * @typedef {object} CallContext
@@ -46,6 +47,7 @@ export const compose =
  *   metrics: import('./metrics.js').Metrics,
  *   flags: Pick<import('./flags.js').Flags, 'isEnabled'>,
  *   idempotency: import('./idempotency.js').IdempotencyStore,
+ *   studentStatus?: Pick<import('./student-status.js').StudentStatusService, 'require'>,
  *   now?: () => number,
  * }} deps
  */
@@ -53,6 +55,7 @@ export function createUseCaseFactory({
   metrics,
   flags,
   idempotency,
+  studentStatus,
   now = () => performance.now(),
 }) {
   const tracer = trace.getTracer('vouch.usecase');
@@ -96,6 +99,22 @@ export function createUseCaseFactory({
     return next(input, ctx);
   };
 
+  /**
+   * Phase 30 (ADR 0141): the student-ID lock, one rule for every locked use case. Only users
+   * are checked (staff and in-process system calls are not); the status is looked up on the
+   * server, never read from the token.
+   * @param {string} name @returns {Decorator}
+   */
+  const withStudentLock = (name) => {
+    const locked = isStudentOnly(name);
+    return (next) => async (input, ctx) => {
+      if (locked && studentStatus && ctx.actor?.audience === AUDIENCE.USER && ctx.actor.userId) {
+        await studentStatus.require(ctx.actor.userId);
+      }
+      return next(input, ctx);
+    };
+  };
+
   /** @param {import('zod').ZodType | undefined} schema @returns {Decorator} */
   const withValidation = (schema) => (next) => async (input, ctx) => {
     if (!schema) return next(input, ctx);
@@ -137,6 +156,7 @@ export function createUseCaseFactory({
       withTracing(name),
       withMetrics(name),
       withAuthz(opts.authz ?? 'user'),
+      withStudentLock(name),
       withValidation(opts.input),
       withFlag(opts.flag),
       withIdempotency(name, opts.idempotent),

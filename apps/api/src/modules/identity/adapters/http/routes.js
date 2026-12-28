@@ -27,6 +27,7 @@ import {
   cancelCampusChange,
   getNoticeConsent,
   acceptNotice,
+  getStudentStatus,
   verifyOtp,
   verifyPhone,
 } from '@vouch/contracts';
@@ -60,6 +61,7 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} getNoticeConsent
  * @property {import('../../../../platform/use-case.js').Handler} acceptNotice
  * @property {import('../../../../platform/use-case.js').Handler} withdrawBiometricConsent
+ * @property {import('../../../../platform/use-case.js').Handler} getStudentStatus
  * @property {import('../../../../platform/use-case.js').Handler} giveRadarConsent
  * @property {import('../../../../platform/use-case.js').Handler} withdrawRadarConsent
  * @property {import('../../../../platform/use-case.js').Handler} giveGossipConsent
@@ -114,6 +116,12 @@ function deliverTokens(reply, tokens, transport) {
 export function identityRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
+    app.route(
+      contractRoute(getStudentStatus, async (request) =>
+        handlers.getStudentStatus(undefined, contextOf(request)),
+      ),
+    );
+
     app.route(
       contractRoute(requestOtp, async (request) =>
         handlers.requestOtp(request.body, contextOf(request)),

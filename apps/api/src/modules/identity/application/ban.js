@@ -83,6 +83,19 @@ export function makeOnVerificationDecided() {
 }
 
 /**
+ * Handles `verification.student_confirmed.v1` (Phase 30, ADR 0141, A3): a moderator approved a
+ * face account's student ID and confirmed its college. The method becomes `id_card` and the
+ * college is the confirmed one. Idempotent; an account no longer `face` is left alone.
+ * @returns {(payload: { userId: string, collegeId: string }, stores: import('../ports.js').IdentityStores) => Promise<void>}
+ */
+export function makeOnStudentConfirmed() {
+  return async ({ userId, collegeId }, stores) => {
+    const user = await stores.users.findById(userId);
+    if (user?.verificationMethod === 'face') await stores.users.confirmStudent(userId, collegeId);
+  };
+}
+
+/**
  * Handles `verification.face_passed.v1` (Phase 30, ADR 0140): a `pending_review` face account
  * whose live face check passed automatically becomes active. Idempotent (a replay finds it
  * active); any other account is left alone, so the event can never change a method or reach an

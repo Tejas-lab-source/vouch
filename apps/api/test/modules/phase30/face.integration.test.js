@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS, eventually } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
-import { startBackend, WAIT_MS } from '../phase10/harness.js';
+import { COLLEGE_ID, startBackend, WAIT_MS } from '../phase10/harness.js';
 
 /**
  * Phase 30, Stage 3 (ADR 0140): the face sign-up after the account exists. Reference photo →
@@ -345,5 +345,170 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
     });
     const s = await status(student);
     expect(s.accountCheck).toBeUndefined();
+  });
+  // --- Stage 4: a face account adds its student ID (ADR 0141, owner correction A3) --------
+
+  /** @param {any} user */
+  async function submitId(user) {
+    const front = await jpegWithGps({ width: 640, height: 400 + (++width % 50) });
+    const back = await jpegWithGps({ width: 641, height: 400 + (width % 50) });
+    const created = await b.call('POST', '/v1/verification/id-documents/uploads', {
+      token: user.token,
+      body: {
+        front: { contentType: 'image/jpeg', sizeBytes: front.length },
+        back: { contentType: 'image/jpeg', sizeBytes: back.length },
+      },
+    });
+    expect(created.status).toBe(201);
+    await put(created.body.front, front);
+    await put(created.body.back, back);
+    const submitted = await b.call('POST', '/v1/verification/id-card', {
+      token: user.token,
+      body: { submissionId: created.body.submissionId },
+    });
+    expect(submitted.body).toEqual({ status: 'pending' });
+  }
+
+  /** An active face account that took a fresh live check and sent its student ID. */
+  async function upgradeSubmitted() {
+    const user = await ready();
+    await approvedFace(user);
+    // The sealed reference photo cannot be replaced to pass the new check.
+    const replace = await b.call('POST', '/v1/verification/reference-photo/uploads', {
+      token: user.token,
+      body: { photo: { contentType: 'image/jpeg', sizeBytes: 1000 } },
+    });
+    expect(replace.status).toBe(403);
+    const check = await faceCheck(user, 'pass');
+    expect(check.result).toMatchObject({ status: 'passed' });
+    await submitId(user);
+    const review = await reviewOf(user.publicId);
+    expect(review).toMatchObject({
+      path: 'face_upgrade',
+      status: 'pending',
+      claimedCollegeId: COLLEGE_ID,
+      confirmedCollegeId: null,
+    });
+    return { user, review };
+  }
+
+  /** @param {any} user */
+  const locked = async (user) =>
+    (await b.call('GET', '/v1/club-directory', { token: user.token })).body?.error?.code ===
+    'STUDENT_VERIFICATION_REQUIRED';
+
+  /** @param {string} reviewId @param {Record<string, unknown>} body */
+  const decide = (reviewId, body) =>
+    b.call('POST', `/v1/admin/verification-reviews/${reviewId}/decision`, {
+      token: moderator,
+      body,
+    });
+
+  it('approving a student ID needs the confirmed college; the account becomes id_card and unlocks', async () => {
+    const { user, review } = await upgradeSubmitted();
+    expect(await locked(user)).toBe(true);
+
+    const missing = await decide(review.reviewId, { decision: 'approve' });
+    expect(missing.status).toBe(400);
+    expect(missing.body.error.code).toBe('VALIDATION_FAILED');
+    expect((await reviewOf(user.publicId)).status).toBe('pending');
+
+    const approved = await decide(review.reviewId, {
+      decision: 'approve',
+      confirmedCollegeId: COLLEGE_ID,
+    });
+    expect(approved.status).toBe(200);
+    expect(approved.body).toMatchObject({ status: 'approved', confirmedCollegeId: COLLEGE_ID });
+    await eventually(
+      async () => ((await accountOf(user.id)).verification_method === 'id_card' ? true : null),
+      WAIT_MS,
+    );
+    // The server rule unlocks at once; a refreshed token carries the new hint (A2).
+    expect(await locked(user)).toBe(false);
+    const refreshed = await b.call('POST', '/v1/auth/refresh', {
+      body: { refreshToken: user.refreshToken },
+    });
+    const claims = JSON.parse(
+      Buffer.from(refreshed.body.tokens.accessToken.split('.')[1], 'base64url').toString(),
+    );
+    expect(claims.sv).toBe(true);
+    const mine = await b.call('GET', '/v1/me/student-status', {
+      token: refreshed.body.tokens.accessToken,
+    });
+    expect(mine.body).toEqual({
+      studentVerified: true,
+      verificationMethod: 'id_card',
+      action: null,
+    });
+    // Same college: nothing to correct, so no correction is audited.
+    const audit = await b.infra.admin`SELECT action FROM admin.audit_log
+      WHERE target_id = ${review.reviewId}`;
+    expect(audit.map((r) => r.action)).not.toContain('verification.correct_college');
+  });
+
+  it('a different college on the ID is corrected (audited) everywhere before unlocking', async () => {
+    const clusterId = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e60';
+    const otherCollege = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e61';
+    await b.infra.admin`INSERT INTO platform.campus_clusters (id, name, city)
+      VALUES (${clusterId}, 'Other', 'Mumbai') ON CONFLICT DO NOTHING`;
+    await b.infra.admin`INSERT INTO platform.colleges (id, name, email_domains, cluster_id, city)
+      VALUES (${otherCollege}, 'Harbour College', ${['harbour.example.in']}, ${clusterId}, 'Mumbai')
+      ON CONFLICT DO NOTHING`;
+    const { user, review } = await upgradeSubmitted();
+
+    const approved = await decide(review.reviewId, {
+      decision: 'approve',
+      confirmedCollegeId: otherCollege,
+    });
+    expect(approved.status).toBe(200);
+    await eventually(async () => {
+      const [account] = await b.infra.admin`SELECT college_id, campus_id, verification_method
+        FROM identity.users WHERE id = ${user.id}`;
+      const [profile] = await b.infra.admin`SELECT college_id, cluster_id
+        FROM profiles.profiles WHERE user_id = ${user.id}`;
+      return account.verification_method === 'id_card' &&
+        account.college_id === otherCollege &&
+        account.campus_id === null &&
+        profile.college_id === otherCollege &&
+        profile.cluster_id === clusterId
+        ? true
+        : null;
+    }, WAIT_MS);
+    await eventually(async () => {
+      const audit = await b.infra.admin`SELECT action FROM admin.audit_log
+        WHERE target_id = ${review.reviewId}`;
+      const actions = audit.map((r) => r.action);
+      return actions.includes('verification.correct_college') &&
+        actions.includes('verification.approve')
+        ? true
+        : null;
+    }, WAIT_MS);
+    expect(await locked(user)).toBe(false);
+  });
+
+  it('a rejected student ID leaves the account face-verified and locked', async () => {
+    const { user, review } = await upgradeSubmitted();
+    const rejected = await decide(review.reviewId, {
+      decision: 'reject',
+      reason: 'The photo is unreadable.',
+    });
+    expect(rejected.status).toBe(200);
+    expect((await accountOf(user.id)).verification_method).toBe('face');
+    expect((await accountOf(user.id)).status).toBe('active');
+    expect(await locked(user)).toBe(true);
+    // The account can try again with a fresh live check.
+    expect((await status(user)).idCard).toBe('rejected');
+  });
+
+  it('only a face account adds a student ID this way', async () => {
+    const student = await b.signUp();
+    const created = await b.call('POST', '/v1/verification/id-documents/uploads', {
+      token: student.token,
+      body: {
+        front: { contentType: 'image/jpeg', sizeBytes: 1000 },
+        back: { contentType: 'image/jpeg', sizeBytes: 1000 },
+      },
+    });
+    expect(created.status).toBe(403);
   });
 });

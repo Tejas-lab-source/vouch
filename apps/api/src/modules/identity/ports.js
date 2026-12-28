@@ -17,6 +17,7 @@
  * @property {Date | null} deletedAt
  * @property {string | null} [campusId]  Phase 26: null until chosen (multi-campus colleges).
  * @property {string | null} [inviteCodeId]  The invite code that admitted the account (Phase 15).
+ * @property {Date | null} [faceUpgradedAt]  Phase 30: a face account whose student ID was approved.
  * @property {'college_email' | 'id_card' | 'face'} [verificationMethod]  How the account proved it is a student (Phase 15A); `face` (Phase 30) is not yet a verified student.
  * @property {'ok' | 'due_soon' | 'lapsed'} [graduationStatus]  Phase 15A (ADR 0038).
  * @property {Buffer | null} [emailEnc]  The email, sealed (ADR 0030); null until the next sign-in for older accounts.
@@ -69,6 +70,7 @@
  *   markDeleted(id: string, at: Date, retainUntil?: Date | null): Promise<void>,
  *   setErasureDeferred(id: string, at: Date | null): Promise<void>,
  *   setStatus(id: string, status: UserRecord['status']): Promise<void>,
+ *   confirmStudent(id: string, collegeId: string): Promise<void>,
  * }} users
  * @property {{
  *   insert(session: { id: string, userId: string, deviceId: string, familyId: string, tokenHash: Buffer, createdAt: Date, expiresAt: Date }): Promise<void>,
@@ -188,6 +190,7 @@
  * @property {(address: string) => Buffer} hmacEmail  HMAC-SHA256 with the server secret.
  * @property {(emailHmac: Buffer, code: string) => string} hashCode
  * @property {(token: string) => Buffer} hashToken  SHA-256 of a refresh token or a normalised invite code.
+ * @property {(text: string) => string} sha256Hex  Phase 30: SHA-256 (hex) of a sign-up ticket or device id.
  * @property {(a: string, b: string) => boolean} safeEqual  Constant-time comparison.
  * @property {() => string} randomCode  6 digits from `crypto.randomInt`.
  * @property {() => string} randomToken  32 random bytes, base64url.
@@ -198,7 +201,7 @@
 
 /**
  * @typedef {object} TokenIssuer
- * @property {(claims: { userId: string, sessionId: string, familyId?: string, pendingReview?: boolean }) => Promise<{ token: string, expiresAt: Date }>} issueAccessToken
+ * @property {(claims: { userId: string, sessionId: string, familyId?: string, pendingReview?: boolean, studentVerified?: boolean }) => Promise<{ token: string, expiresAt: Date }>} issueAccessToken
  */
 
 /**

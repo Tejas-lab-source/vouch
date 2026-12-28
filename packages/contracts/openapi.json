@@ -632,6 +632,149 @@
         }
       }
     },
+    "/v1/me/student-status": {
+      "get": {
+        "operationId": "getStudentStatus",
+        "summary": "Phase 30: whether this account can use the student-only features.",
+        "description": "Clubs and the feed, the College Hub, events, gossip, Radar and People Search need a verified student (a college email or an approved student ID). A face-verified account gets `upload_student_id`. Looked up on the server: a token is never trusted for this.",
+        "tags": [
+          "identity"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 30: whether this account can use the student-only features.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "studentVerified": {
+                      "type": "boolean"
+                    },
+                    "verificationMethod": {
+                      "type": "string",
+                      "enum": [
+                        "college_email",
+                        "id_card",
+                        "face"
+                      ],
+                      "description": "Omitted means college_email. Phase 30 (ADR 0139): `face` is the phone + face sign-up for people without a college email (any email, a verified phone, a live face check)."
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "upload_student_id"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "studentVerified",
+                    "verificationMethod",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/consents/radar": {
       "post": {
         "operationId": "giveRadarConsent",
@@ -13291,6 +13434,14 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "verifiedStudentsOnly": {
+                      "description": "Phase 30 (ADR 0139): \"Only show verified students\" (college email or student ID). Off by default; works both ways: with it on you see only verified students, and only verified students see you.",
+                      "type": "boolean"
+                    },
+                    "faceNoticeDue": {
+                      "description": "Phase 30 (correction A4): show the one-time notice about face-verified accounts (with the switch) now. Until it is seen, face-verified accounts are kept out of Discover.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -13374,7 +13525,7 @@
       "put": {
         "operationId": "putDiscoverySettings",
         "summary": "Change the discovery cluster, college filter or college visibility (Phase 24).",
-        "description": "Send any of them. `clusterId: null` returns home. Leaving home turns the `my_college` filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, `COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs an active profile), `RATE_LIMITED`. Repeating a request is safe.",
+        "description": "Send any of them. `clusterId: null` returns home. Leaving home turns the `my_college` filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, `COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs an active profile), `RATE_LIMITED`. Repeating a request is safe. Phase 30: a face-verified account cannot choose `my_college` (`STUDENT_VERIFICATION_REQUIRED`): a claimed college never counts as theirs.",
         "tags": [
           "profiles"
         ],
@@ -13391,6 +13542,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "STUDENT_VERIFICATION_REQUIRED",
           "COLLEGE_FILTER_NOT_AVAILABLE",
           "DISCOVERY_CLUSTER_UNAVAILABLE",
           "DISCOVERY_FILTER_LOCKED",
@@ -13443,6 +13595,15 @@
                       "my_college",
                       "all_colleges"
                     ]
+                  },
+                  "verifiedStudentsOnly": {
+                    "description": "Phase 30 (ADR 0139).",
+                    "type": "boolean"
+                  },
+                  "faceNoticeSeen": {
+                    "description": "Phase 30 (A4): the one-time notice about face-verified accounts was shown.",
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "additionalProperties": false
@@ -13584,6 +13745,14 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "verifiedStudentsOnly": {
+                      "description": "Phase 30 (ADR 0139): \"Only show verified students\" (college email or student ID). Off by default; works both ways: with it on you see only verified students, and only verified students see you.",
+                      "type": "boolean"
+                    },
+                    "faceNoticeDue": {
+                      "description": "Phase 30 (correction A4): show the one-time notice about face-verified accounts (with the switch) now. Until it is seen, face-verified accounts are kept out of Discover.",
+                      "type": "boolean"
+                    },
                     "autoChanged": {
                       "type": "array",
                       "items": {
@@ -13633,7 +13802,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, STUDENT_VERIFICATION_REQUIRED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -88688,6 +88857,32 @@
                               }
                             ]
                           },
+                          "claimedCollegeId": {
+                            "description": "Phase 30: the college a face account claimed (never shown as fact). For `face_upgrade`, the moderator confirms it, or picks the college the ID shows, when approving.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmedCollegeId": {
+                            "description": "Phase 30: the college the moderator confirmed on approving a `face_upgrade`.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "images": {
                             "description": "Which encrypted images this review still has.",
                             "type": "array",
@@ -88943,7 +89138,7 @@
       "post": {
         "operationId": "adminDecideVerification",
         "summary": "Approve (activates the user) or reject an ID-card verification.",
-        "description": "Phase 15A: a review marked `possibleBanEvasion` is approved only with `overrideBanEvasion: true` and a written `reason` (audited); it is never rejected automatically.",
+        "description": "Phase 15A: a review marked `possibleBanEvasion` is approved only with `overrideBanEvasion: true` and a written `reason` (audited); it is never rejected automatically. Phase 30: approving a `face_upgrade` review (a face-verified account adding its student ID) needs `confirmedCollegeId`, the college the ID shows; when it differs from the claimed college the account is corrected (audited) before the student features unlock.",
         "tags": [
           "admin"
         ],
@@ -89022,6 +89217,11 @@
                   "overrideBanEvasion": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "confirmedCollegeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   }
                 },
                 "required": [
@@ -89121,6 +89321,32 @@
                             "under_age",
                             "age_unavailable"
                           ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "claimedCollegeId": {
+                      "description": "Phase 30: the college a face account claimed (never shown as fact). For `face_upgrade`, the moderator confirms it, or picks the college the ID shows, when approving.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmedCollegeId": {
+                      "description": "Phase 30: the college the moderator confirmed on approving a `face_upgrade`.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                         },
                         {
                           "type": "null"

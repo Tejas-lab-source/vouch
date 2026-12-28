@@ -14,7 +14,7 @@ export function createProfilesStores(tx) {
     home_state, height_cm, course, dealbreakers, onboarding_step, onboarding_completed_at,
     visibility_mode, privacy_chosen_at, visible_fields, cover_photo_id, privacy_prompt_snoozed_until,
     college_filter, college_visibility, discovery_cluster_id, discovery_settings_version,
-    activated_at, activation_seen_at`;
+    activated_at, activation_seen_at, verified_students_only, face_notice_seen_at`;
   const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at,
     (disabled_at IS NOT NULL) AS disabled, location, target_location, face_match, face_checked_at`;
   /** @param {any[]} rows */
@@ -88,6 +88,23 @@ export function createProfilesStores(tx) {
           RETURNING discovery_settings_version`;
         return Number(row?.discoverySettingsVersion ?? 0);
       },
+      // Phase 30 (ADR 0139): "Only show verified students" and the one-time notice. A change of
+      // the setting bumps the settings version, so decks built before it are discarded.
+      setStudentSettings: async (userId, d, at) => {
+        const [row] = await tx`UPDATE profiles.profiles SET
+            verified_students_only = COALESCE(${d.verifiedStudentsOnly ?? null}::boolean,
+              verified_students_only),
+            face_notice_seen_at = COALESCE(face_notice_seen_at, ${d.noticeSeenAt ?? null}),
+            discovery_settings_version = discovery_settings_version
+              + CASE WHEN ${d.verifiedStudentsOnly ?? null}::boolean IS DISTINCT FROM NULL
+                  AND ${d.verifiedStudentsOnly ?? null}::boolean IS DISTINCT FROM verified_students_only
+                  OR (${d.noticeSeenAt ?? null}::timestamptz IS NOT NULL AND face_notice_seen_at IS NULL)
+                THEN 1 ELSE 0 END,
+            updated_at = ${at}
+          WHERE user_id = ${userId}
+          RETURNING discovery_settings_version`;
+        return Number(row?.discoverySettingsVersion ?? 0);
+      },
       // Phase 24 (ADR 0118): the first activation, once.
       markActivated: async (userId, at) =>
         (
@@ -115,6 +132,19 @@ export function createProfilesStores(tx) {
       markActivationSeen: async (userId, at) => {
         await tx`UPDATE profiles.profiles SET activation_seen_at = COALESCE(activation_seen_at, ${at})
           WHERE user_id = ${userId}`;
+      },
+      // Phase 30 (ADR 0141, A3): a moderator corrected a face account's college on approving its
+      // student ID. Returns null when nothing changed (a replay).
+      setCollege: async (userId, collegeId, clusterId, at) => {
+        const [row] = await tx`UPDATE profiles.profiles SET college_id = ${collegeId},
+            cluster_id = ${clusterId},
+            discovery_cluster_id = CASE WHEN discovery_cluster_id = ${clusterId} THEN NULL
+              ELSE discovery_cluster_id END,
+            discovery_settings_version = discovery_settings_version + 1,
+            updated_at = ${at}
+          WHERE user_id = ${userId} AND college_id <> ${collegeId}
+          RETURNING status, discovery_settings_version`;
+        return row ? { status: row.status, version: Number(row.discoverySettingsVersion) } : null;
       },
       // Phase 24 (D15): a college moved to another cluster; its students' home cluster follows.
       // A discovery cluster equal to the new home is cleared. Returns the ids that changed.

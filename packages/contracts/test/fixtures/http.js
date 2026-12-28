@@ -1338,8 +1338,11 @@ export const httpFixtures = {
   },
   'adminDecideVerification.params': { valid: [{ id: s.ID }], invalid: [{ id: null }] },
   'adminDecideVerification.body': {
-    valid: [{ decision: 'approve' }],
-    invalid: [{ decision: 'approve', extra: 1 }],
+    valid: [{ decision: 'approve' }, { decision: 'approve', confirmedCollegeId: s.ID }],
+    invalid: [
+      { decision: 'approve', extra: 1 },
+      { decision: 'approve', confirmedCollegeId: 'x' },
+    ],
   },
   'adminDecideVerification.response': {
     valid: [{ ...s.review, status: 'approved', decidedAt: s.TS }],
@@ -2514,6 +2517,13 @@ export const httpFixtures = {
   'withdrawBiometricConsent.response': {
     valid: [{ biometricConsent: false, reverify: true }],
     invalid: [{ biometricConsent: true, reverify: false }],
+  },
+  'getStudentStatus.response': {
+    valid: [
+      { studentVerified: true, verificationMethod: 'college_email', action: null },
+      { studentVerified: false, verificationMethod: 'face', action: 'upload_student_id' },
+    ],
+    invalid: [{ studentVerified: 'yes', verificationMethod: 'face', action: null }],
   },
   'submitGrievance.body': {
     valid: [

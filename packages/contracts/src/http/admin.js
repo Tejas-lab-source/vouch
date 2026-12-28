@@ -211,6 +211,15 @@ export const VerificationReview = z.strictObject({
     .describe(
       'Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.',
     ),
+  claimedCollegeId: Uuidv7.nullable()
+    .optional()
+    .describe(
+      'Phase 30: the college a face account claimed (never shown as fact). For `face_upgrade`, ' +
+        'the moderator confirms it, or picks the college the ID shows, when approving.',
+    ),
+  confirmedCollegeId: Uuidv7.nullable()
+    .optional()
+    .describe('Phase 30: the college the moderator confirmed on approving a `face_upgrade`.'),
   images: z
     .array(z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']))
     .optional()
@@ -294,12 +303,15 @@ export const decideVerification = defineEndpoint({
   description:
     'Phase 15A: a review marked `possibleBanEvasion` is approved only with ' +
     '`overrideBanEvasion: true` and a written `reason` (audited); it is never rejected ' +
-    'automatically.',
+    'automatically. Phase 30: approving a `face_upgrade` review (a face-verified account adding ' +
+    'its student ID) needs `confirmedCollegeId`, the college the ID shows; when it differs from ' +
+    'the claimed college the account is corrected (audited) before the student features unlock.',
   params: z.strictObject({ id: ReviewId }),
   body: z.strictObject({
     decision: z.enum(['approve', 'reject']),
     reason: z.string().max(500).optional(),
     overrideBanEvasion: z.literal(true).optional(),
+    confirmedCollegeId: Uuidv7.optional(),
   }),
   response: { status: 200, schema: VerificationReview },
   errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],

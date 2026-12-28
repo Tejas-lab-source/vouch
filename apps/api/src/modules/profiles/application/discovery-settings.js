@@ -102,8 +102,9 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
    * @param {Awaited<ReturnType<typeof clustersFor>>} clusters
    * @param {boolean} on
    * @param {'cluster_reset' | null} notice
+   * @param {boolean} verified  Phase 30: the server's student status.
    */
-  function viewOf(profile, clusters, on, notice) {
+  function viewOf(profile, clusters, on, notice, verified) {
     const e = effectiveSettings(profile, on);
     return {
       homeCluster: clusters.home,
@@ -117,7 +118,20 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
       clusterSwitchAllowed: on && profile.status === 'active' && !e.locked,
       notice,
       version: profile.discoverySettingsVersion ?? 0,
+      verifiedStudentsOnly: profile.verifiedStudentsOnly ?? false,
+      faceNoticeDue: verified && !profile.faceNoticeSeenAt,
     };
+  }
+
+  /**
+   * Phase 30 (ADR 0141): whether the account is a verified student, from identity (never a
+   * token). Fails closed: an unknown account is not.
+   * @param {string} userId
+   */
+  async function studentVerified(userId) {
+    const [user] = await deps.identity.getUsersByIds([userId]);
+    const method = user?.verificationMethod ?? 'college_email';
+    return user?.status === 'active' && (method === 'college_email' || method === 'id_card');
   }
 
   /**
@@ -182,6 +196,7 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       await ensureProfile(userId);
       const on = await clustersOn(userId);
+      const verified = await studentVerified(userId);
       return uow.run(async (scope) => {
         let profile = await scope.stores.profiles.findForUpdate(userId);
         if (!profile) throw new ServiceError('NOT_FOUND');
@@ -203,18 +218,28 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
           );
           notice = 'cluster_reset';
         }
-        return viewOf(profile, clusters, on, notice);
+        return viewOf(profile, clusters, on, notice, verified);
       });
     },
   );
 
   const putDiscoverySettings = useCase(
     'profiles.putDiscoverySettings',
-    /** @param {{ clusterId?: string | null, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting }} input */
+    /** @param {{ clusterId?: string | null, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting, verifiedStudentsOnly?: boolean, faceNoticeSeen?: true }} input */
     async (input, ctx) => {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       await ensureProfile(userId);
       const on = await clustersOn(userId);
+      const verified = await studentVerified(userId);
+      // Phase 30 (A3): a claimed college never counts as the account's own college.
+      if (
+        !verified &&
+        (input.collegeFilter === 'my_college' || input.collegeVisibility === 'my_college')
+      ) {
+        throw new ServiceError('STUDENT_VERIFICATION_REQUIRED', {
+          details: { action: 'upload_student_id' },
+        });
+      }
       const result = await uow.run(async (scope) => {
         const profile = await scope.stores.profiles.findForUpdate(userId);
         if (!profile) throw new ServiceError('NOT_FOUND');
@@ -285,17 +310,49 @@ export function makeDiscoverySettings(deps, { ensureProfile }) {
         if (visibility !== (profile.collegeVisibility ?? 'all_colleges')) {
           changed.push('collegeVisibility');
         }
-        if (changed.length === 0) {
-          return { view: viewOf(profile, clusters, on, null), autoChanged: [], changed };
+        let next =
+          changed.length === 0
+            ? profile
+            : await save(
+                scope,
+                profile,
+                {
+                  discoveryClusterId: cluster,
+                  collegeFilter: filter,
+                  collegeVisibility: visibility,
+                },
+                changed,
+                clock.now(),
+              );
+        // Phase 30 (ADR 0139, A4): "Only show verified students" and the one-time notice.
+        if (input.verifiedStudentsOnly !== undefined || input.faceNoticeSeen) {
+          const at = clock.now();
+          const version = await scope.stores.profiles.setStudentSettings(
+            userId,
+            {
+              ...(input.verifiedStudentsOnly === undefined
+                ? {}
+                : { verifiedStudentsOnly: input.verifiedStudentsOnly }),
+              ...(input.faceNoticeSeen ? { noticeSeenAt: at } : {}),
+            },
+            at,
+          );
+          if (version !== (next.discoverySettingsVersion ?? 0)) {
+            await scope.emit(discoverySettingsChanged, {
+              userId,
+              version,
+              changed: ['verifiedStudents'],
+              changedAt: at.toISOString(),
+            });
+          }
+          next = {
+            ...next,
+            discoverySettingsVersion: version,
+            verifiedStudentsOnly: input.verifiedStudentsOnly ?? next.verifiedStudentsOnly ?? false,
+            faceNoticeSeenAt: next.faceNoticeSeenAt ?? (input.faceNoticeSeen ? at : null),
+          };
         }
-        const next = await save(
-          scope,
-          profile,
-          { discoveryClusterId: cluster, collegeFilter: filter, collegeVisibility: visibility },
-          changed,
-          clock.now(),
-        );
-        return { view: viewOf(next, clusters, on, null), autoChanged, changed };
+        return { view: viewOf(next, clusters, on, null, verified), autoChanged, changed };
       });
       if (result.changed.includes('discoveryCluster')) {
         metrics?.count('vouch_discovery_cluster_switches_total', 'Discovery cluster changes.', {

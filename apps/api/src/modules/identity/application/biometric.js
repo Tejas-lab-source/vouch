@@ -1,6 +1,6 @@
 // @ts-check
 import { ServiceError, userBiometricWithdrawn } from '@vouch/contracts';
-import { makeSessionGuard } from './sessions.js';
+import { makeSessionGuard, studentVerifiedOf } from './sessions.js';
 
 /**
  * Biometric consent (Phase 15A, ADRs 0032 and 0035): a separate, recorded consent for the
@@ -133,5 +133,26 @@ export function makeBiometricConsent(deps) {
     },
   );
 
-  return { giveBiometricConsent, withdrawBiometricConsent, getNoticeConsent, acceptNotice };
+  /**
+   * Phase 30 (ADR 0141): the caller's student status, from the server rule.
+   */
+  const getStudentStatus = useCase('identity.getStudentStatus', async (_input, ctx) => {
+    const userId = /** @type {string} */ (ctx.actor?.userId);
+    const user = await deps.read((stores) => stores.users.findById(userId));
+    if (!user) throw new ServiceError('UNAUTHENTICATED');
+    const verified = studentVerifiedOf(user);
+    return {
+      studentVerified: verified,
+      verificationMethod: user.verificationMethod ?? 'college_email',
+      action: verified || user.verificationMethod !== 'face' ? null : 'upload_student_id',
+    };
+  });
+
+  return {
+    giveBiometricConsent,
+    withdrawBiometricConsent,
+    getNoticeConsent,
+    acceptNotice,
+    getStudentStatus,
+  };
 }

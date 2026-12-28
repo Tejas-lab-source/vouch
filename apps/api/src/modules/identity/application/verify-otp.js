@@ -6,9 +6,9 @@ import { normaliseInviteCode } from '../domain/invite.js';
 import { acceptableGradYear } from '../domain/graduation.js';
 import { judgeAttempt } from '../domain/otp.js';
 import { orUnavailable } from './errors.js';
-import { sha256Hex, ticketAad } from './signup-phone.js';
+import { ticketAad } from './signup-phone.js';
 import { afterSignIn, signIn } from './sign-in.js';
-import { tokenPair } from './sessions.js';
+import { studentVerifiedOf, tokenPair } from './sessions.js';
 
 const MINUTE = 60 * 1000;
 
@@ -109,10 +109,10 @@ export function makeVerifyOtp(deps) {
     if (!signup.signupTicket || !signup.signupDeviceId) {
       throw new ServiceError('SIGNUP_TICKET_INVALID');
     }
-    const hash = sha256Hex(signup.signupTicket);
+    const hash = crypto.sha256Hex(signup.signupTicket);
     const tickets = /** @type {import('../ports.js').SignupTicketStore} */ (deps.signupTickets);
     const ticket = await orUnavailable(() => tickets.peek(hash));
-    if (!ticket || !crypto.safeEqual(ticket.deviceHash, sha256Hex(signup.signupDeviceId))) {
+    if (!ticket || !crypto.safeEqual(ticket.deviceHash, crypto.sha256Hex(signup.signupDeviceId))) {
       throw new ServiceError('SIGNUP_TICKET_INVALID');
     }
     const phoneHmac = Buffer.from(ticket.phoneHmac, 'hex');
@@ -276,6 +276,7 @@ export function makeVerifyOtp(deps) {
             userId: existing.id,
             ...session,
             pendingReview: existing.status === 'pending_review',
+            studentVerified: studentVerifiedOf(existing),
           }),
           user: { userId: existing.publicId, status: existing.status, newUser: false },
         };
@@ -381,6 +382,7 @@ export function makeVerifyOtp(deps) {
           userId,
           ...session,
           pendingReview: status === 'pending_review',
+          studentVerified: studentVerifiedOf({ status, verificationMethod: method }),
         }),
         user: { userId: publicId, status, newUser: true },
       };

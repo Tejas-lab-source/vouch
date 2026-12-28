@@ -17,6 +17,7 @@ export function buildNotificationDeps(ctx) {
   const overrides = ctx.overrides?.notifications ?? {};
   return {
     useCase: ctx.useCase,
+    studentStatus: ctx.studentStatus,
     uow: ctx.unitOfWork('notifications', createNotificationStores),
     read: (fn) =>
       db.read('notifications', (/** @type {any} */ tx) => fn(createNotificationStores(tx))),

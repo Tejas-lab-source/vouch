@@ -39,13 +39,27 @@ export async function startSession(
  * `pendingReview` (Phase 10) marks the access token of an account waiting for ID-card review:
  * the platform then allows only the routes such an account may use.
  * `familyId` (Phase 15A) is the `fid` claim: revocation markers and socket rooms are per family.
- * @param {{ userId: string, sessionId: string, familyId?: string, refreshToken: string, refreshTokenExpiresAt: Date, pendingReview?: boolean }} session
+ * @param {{ userId: string, sessionId: string, familyId?: string, refreshToken: string, refreshTokenExpiresAt: Date, pendingReview?: boolean, studentVerified?: boolean }} session
  */
 export async function tokenPair(
   tokens,
-  { userId, sessionId, familyId, refreshToken, refreshTokenExpiresAt, pendingReview = false },
+  {
+    userId,
+    sessionId,
+    familyId,
+    refreshToken,
+    refreshTokenExpiresAt,
+    pendingReview = false,
+    studentVerified,
+  },
 ) {
-  const access = await tokens.issueAccessToken({ userId, sessionId, familyId, pendingReview });
+  const access = await tokens.issueAccessToken({
+    userId,
+    sessionId,
+    familyId,
+    pendingReview,
+    ...(studentVerified === undefined ? {} : { studentVerified }),
+  });
   return {
     accessToken: access.token,
     accessTokenExpiresAt: access.expiresAt.toISOString(),
@@ -85,3 +99,12 @@ export function makeSessionGuard({ read }) {
     );
   return { requireLiveSession, sensitive };
 }
+
+/**
+ * Phase 30 (ADR 0141): the `sv` hint of a new access token. The server never trusts it: every
+ * locked surface looks the status up (platform/student-status.js).
+ * @param {{ status: string, verificationMethod?: string | null }} user
+ */
+export const studentVerifiedOf = (user) =>
+  user.status === 'active' &&
+  ['college_email', 'id_card'].includes(user.verificationMethod ?? 'college_email');

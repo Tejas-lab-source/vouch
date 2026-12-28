@@ -29,7 +29,9 @@ export function reasonsFor(viewer, candidate, { now, newUserDays }) {
   }
   const lifestyle = sameLifestyleFields(viewer, candidate);
   if (lifestyle.length > 0) found.push({ kind: 'shared_lifestyle', fields: lifestyle });
-  if (viewer.collegeId && viewer.collegeId === candidate.collegeId)
+  // Phase 30 (A3): a claimed college (a face-verified account) is never a reason or a label.
+  const bothStudents = viewer.studentVerified !== false && candidate.studentVerified !== false;
+  if (bothStudents && viewer.collegeId && viewer.collegeId === candidate.collegeId)
     found.push({ kind: 'same_college' });
   const ageDays = (now.getTime() - Date.parse(candidate.createdAt)) / 86_400_000;
   if (ageDays < newUserDays) found.push({ kind: 'new_here' });
@@ -37,7 +39,7 @@ export function reasonsFor(viewer, candidate, { now, newUserDays }) {
   // viewer who is visiting) is not on the same campus.
   const sameHome =
     !viewer.clusterId || !candidate.clusterId || viewer.clusterId === candidate.clusterId;
-  if (found.length === 0 && sameHome) found.push({ kind: 'same_campus' });
+  if (found.length === 0 && sameHome && bothStudents) found.push({ kind: 'same_campus' });
   return found.slice(0, 2);
 }
 

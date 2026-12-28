@@ -169,6 +169,42 @@ discovery pool only (A3).
     3 skipped (env-usage passes now); contracts 2071; i18n 28; features-core 146; typecheck
     and lint clean.
 
+- Stage 4 (student-verified rule, locks, ID upgrade, cards, Discover setting): done.
+  - One server rule (`platform/student-status.js`, reading `identity.student_status_v`: active
+    AND method `college_email` or `id_card`), looked up on every request (no cache). The
+    `useCase` chain checks it after authz for every user action of clubs (incl. feed), events,
+    gossip, radar, people search and the campus/College Hub use cases →
+    403 `STUDENT_VERIFICATION_REQUIRED` with `details.action = 'upload_student_id'`. Exempt:
+    `radar.disablePresence`, `radar.stopSession` (turning things off), `events.config`.
+    Notifications for club notices and radar likes check it too; people-search candidates join
+    the view (direct-ID lookups go through the guarded use cases). Only chat has socket
+    handlers, and chat stays open (D1).
+  - A2: new tokens carry `sv` as a hint for apps only; the server never trusts it (tests: old
+    tokens without `sv` and forged `sv` for college_email, id_card and face). New
+    `GET /v1/me/student-status`. Unlock is immediate after approval; the app refreshes.
+  - A3: an active face account can submit a student ID (`face_upgrade` review; a fresh live
+    check, the sealed reference photo is not replaced). Approval requires the moderator's
+    `confirmedCollegeId`; identity sets method `id_card` (and `face_upgraded_at`), a different
+    college is corrected in identity (campus cleared) and profiles (college, cluster, version,
+    cards) with audit `verification.correct_college`, through the new
+    `verification.student_confirmed.v1`. Rejection keeps `face` (active, locked).
+  - Discover (A3/A4, shared `studentRulesAllow` in `packages/domain/src/visibility.js`, the same
+    rule in SQL in candidates, eligibleAmong and readCheck): a verified student sees no face
+    account until the one-time notice was shown (`faceNoticeDue`, `faceNoticeSeen: true`);
+    "Only show verified students" (`verifiedStudentsOnly`, off by default) works both ways;
+    a claimed college never satisfies "only my college" or "my college only" visibility (face
+    accounts get 403 for either) and is never a reason (`same_college`/`same_campus` need both
+    verified). Migration `profiles_candidates_v3` (view, with a down path).
+  - Cards (D4): `verification: 'face'`, `collegeName: 'Face verified'`, no `collegeShortName`.
+  - Graduation (D6, decision 3): the lapse applies to face accounts once their student ID is
+    approved (`identity.users.face_upgraded_at`, expand-only); other ID accounts unchanged.
+  - Boundaries fix from Stage 2: the identity application layer no longer imports
+    `node:crypto` (`sha256Hex` moved to the identity crypto port).
+  - Tests: `phase30/student-lock` 8, `phase30/face` 15, `phase30/discovery` 5, graduation unit +2
+    cases. Regression (db, phase15a/17/24/27/30, discovery, profiles, identity, safety,
+    platform): 797 passed, 12 skipped, 0 failed; contracts 2077; domain 37; typecheck, lint,
+    boundaries, secrets scan clean; contracts diff: no breaking changes.
+
 ### Decisions made without owner
 
 - `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
@@ -195,6 +231,20 @@ discovery pool only (A3).
   live check; withdrawing biometric consent does the same.
 - Dev-only simulations `minor` and `no_age` added to the face check result request (ignored
   outside the dev provider, which production refuses).
+- Student status is looked up on the server for every request, never cached and never taken
+  from the token (`sv` is a hint for apps); `GET /v1/me/student-status` added for apps.
+- Turning things off stays open to face accounts (`radar.disablePresence`, `radar.stopSession`)
+  and `events.config` stays readable; everything else in the locked modules is locked.
+- A face account's student-ID upgrade needs a fresh live check and keeps the sealed reference
+  photo; it cannot replace it.
+- Approving a face upgrade requires the moderator to pick the college the ID shows; a different
+  college is corrected (audited `verification.correct_college`) and the campus is cleared.
+- A face account itself is never shown the notice (it is not a verified student), and it cannot
+  choose "my college" for the filter or visibility (403 with the upload-ID action).
+- Cards of face accounts say "Face verified" in `collegeName` (a required field) with no short
+  name, so older apps show no college either.
+- Graduation lapse: college-email accounts and upgraded face accounts only; existing ID-card
+  accounts keep today's rule (no lapse), so nobody already on the app is affected.
 
 ### Not tested
 
@@ -202,12 +252,12 @@ discovery pool only (A3).
 
 ### Next step
 
-- Stage 4: student-verified rule and locks. Exact next step: add `platform/student-status.js`
-  (server lookup on `identity.student_status_v`, cached briefly; an `sv` claim on new tokens
-  is a hint only, A2), then guard clubs/feed, college hub, events, gossip, radar and people
-  search (routes, sockets, notifications, direct-ID lookups) with STUDENT_VERIFICATION_REQUIRED;
-  then the `face_upgrade` ID path with the moderator's confirmed college (A3), cards
-  (`face` badge, no college chip) and the "Only show verified students" setting + notice (A4).
+- Stage 5: admin panels. Exact next step: in `apps/admin`, show the face review reasons
+  (staff-only `reviewReason`) and path `face` / `face_upgrade` in the verification queue, add the
+  confirmed-college picker for `face_upgrade` approvals (sends `confirmedCollegeId`), and the
+  face sign-up status page (`GET /v1/admin/face-signup/status`, why it is unavailable). Then
+  Stage 6 (web + mobile clients), Stage 7 (privacy notice + claims list), Stage 8 (checks,
+  docs, report, PR).
 
 ## Phase 29 run (owner, 2026-12-25)
 

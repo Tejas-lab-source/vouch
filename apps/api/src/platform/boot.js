@@ -26,6 +26,7 @@ import { createRateLimiter } from './rate-limit.js';
 import { createRedis } from './redis.js';
 import { bootModules, capabilitiesOf } from './registry.js';
 import { createUnitOfWork } from './uow.js';
+import { createStudentStatus } from './student-status.js';
 import { createUseCaseFactory } from './use-case.js';
 import { createSocketEmitter, createSocketGateway } from './ws.js';
 
@@ -73,7 +74,9 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
   const idempotency = createIdempotencyStore({ redis: redis.command });
   const pipelines = createPipelines({ logger });
   const rateLimiter = createRateLimiter({ redis: redis.command, logger });
-  const useCase = createUseCaseFactory({ metrics, flags, idempotency });
+  // Phase 30 (ADR 0141): one server rule for "student verified", used by every locked surface.
+  const studentStatus = createStudentStatus({ db });
+  const useCase = createUseCaseFactory({ metrics, flags, idempotency, studentStatus });
   const verifier = await createTokenVerifier({ keys: config.jwtKeys, clock });
 
   return {
@@ -88,6 +91,7 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     flags,
     /** Phase 30 (ADR 0138): the one combined check for new face sign-ups (owner correction A1). */
     faceSignup: createFaceSignupAvailability({ config, flags }),
+    studentStatus,
     idempotency,
     pipelines,
     rateLimiter,

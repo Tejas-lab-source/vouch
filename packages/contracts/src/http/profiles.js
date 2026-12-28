@@ -333,6 +333,21 @@ export const DiscoverySettings = z.strictObject({
     .nullable()
     .describe('`cluster_reset`: the cluster you chose is gone, so you are back home.'),
   version: z.int().min(0),
+  verifiedStudentsOnly: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 30 (ADR 0139): "Only show verified students" (college email or student ID). Off by ' +
+        'default; works both ways: with it on you see only verified students, and only verified ' +
+        'students see you.',
+    ),
+  faceNoticeDue: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 30 (correction A4): show the one-time notice about face-verified accounts (with ' +
+        'the switch) now. Until it is seen, face-verified accounts are kept out of Discover.',
+    ),
 });
 
 export const listDiscoveryClusters = defineEndpoint({
@@ -372,11 +387,18 @@ export const putDiscoverySettings = defineEndpoint({
     'filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and ' +
     'locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, ' +
     '`COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs ' +
-    'an active profile), `RATE_LIMITED`. Repeating a request is safe.',
+    'an active profile), `RATE_LIMITED`. Repeating a request is safe. Phase 30: a face-verified ' +
+    'account cannot choose `my_college` (`STUDENT_VERIFICATION_REQUIRED`): a claimed college ' +
+    'never counts as theirs.',
   body: z.strictObject({
     clusterId: Uuidv7.nullable().optional(),
     collegeFilter: CollegeSetting.optional(),
     collegeVisibility: CollegeSetting.optional(),
+    verifiedStudentsOnly: z.boolean().optional().describe('Phase 30 (ADR 0139).'),
+    faceNoticeSeen: z
+      .literal(true)
+      .optional()
+      .describe('Phase 30 (A4): the one-time notice about face-verified accounts was shown.'),
   }),
   response: {
     status: 200,
@@ -391,6 +413,7 @@ export const putDiscoverySettings = defineEndpoint({
     'FEATURE_DISABLED',
     'PROFILE_INCOMPLETE',
     'RATE_LIMITED',
+    'STUDENT_VERIFICATION_REQUIRED',
   ],
 });
 

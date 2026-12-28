@@ -61,6 +61,11 @@ export const Candidate = z.strictObject({
   course: z.int().nullable().optional(),
   dealbreakers: z.array(Dealbreaker).max(3).optional(),
   relationshipStyle: RelationshipStyle.nullable().optional(),
+  // Phase 30 (ADR 0139): the server's student status (absent = an older source: a student),
+  // "Only show verified students" and whether the one-time notice about face accounts was seen.
+  studentVerified: z.boolean().optional(),
+  verifiedStudentsOnly: z.boolean().optional(),
+  faceNoticeSeen: z.boolean().optional(),
 });
 
 /** Every v1 pipeline (extension point: other modules add steps without editing the owner). */

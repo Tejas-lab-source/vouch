@@ -1,5 +1,4 @@
 // @ts-check
-import { createHash } from 'node:crypto';
 import { ServiceError } from '@vouch/contracts';
 import { judgeAttempt } from '../domain/otp.js';
 import { maskPhone, normaliseIndianMobile } from '../domain/phone.js';
@@ -8,9 +7,6 @@ import { orUnavailable } from './errors.js';
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const OTP_TTL_MS = 10 * MINUTE;
-
-/** @param {string} text */
-export const sha256Hex = (text) => createHash('sha256').update(text).digest('hex');
 
 /** The OTP key of a sign-up phone code: per number and device (no account yet). */
 const signupPhoneKey = (/** @type {Buffer} */ phoneHmac, /** @type {string} */ deviceHash) =>
@@ -57,7 +53,7 @@ export function makeSignupPhone(deps) {
       await assertAvailable();
       const { e164, phoneHmac } = parse(input.phone);
       const hex = phoneHmac.toString('hex');
-      const deviceHash = sha256Hex(input.deviceId);
+      const deviceHash = crypto.sha256Hex(input.deviceId);
       await rateLimiter.hit(
         [
           { key: `identity:sms:phoneHour:${hex}`, max: limits.phoneOtpHour, windowMs: HOUR },
@@ -120,7 +116,7 @@ export function makeSignupPhone(deps) {
         ],
         { failClosed: true },
       );
-      const deviceHash = sha256Hex(input.deviceId);
+      const deviceHash = crypto.sha256Hex(input.deviceId);
       const key = signupPhoneKey(phoneHmac, deviceHash);
       const saved = await orUnavailable(() => otpStore.get(key));
       if (!saved) throw new ServiceError('OTP_EXPIRED');
@@ -146,7 +142,7 @@ export function makeSignupPhone(deps) {
       const tickets = /** @type {import('../ports.js').SignupTicketStore} */ (deps.signupTickets);
       const ttlMs = deps.signupTicketTtlMs ?? 30 * MINUTE;
       const signupTicket = crypto.randomToken();
-      const hash = sha256Hex(signupTicket);
+      const hash = crypto.sha256Hex(signupTicket);
       const now = clock.now();
       await orUnavailable(() =>
         tickets.save(

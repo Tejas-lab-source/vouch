@@ -1,4 +1,5 @@
 // @ts-check
+import { discoverySettingsChanged, profileUpdated } from '@vouch/contracts';
 import { checkProfileText } from '../domain/text.js';
 import { nextPhotoPosition } from '../domain/profile.js';
 import { applyChange } from './changes.js';
@@ -208,6 +209,42 @@ export function makeProfileConsumers(deps) {
      */
     async onFacePassed({ userId }, scope) {
       scope.afterCommit(() => deps.enqueueReconcile?.(userId));
+    },
+
+    /**
+     * `verification.student_confirmed.v1` (Phase 30, ADR 0141, A3): a face account became a
+     * verified student. When the moderator corrected its college, the profile follows it (home
+     * cluster, a discovery cluster equal to the new home cleared) and decks are rebuilt. The
+     * main-photo rule for face accounts no longer applies, so the profile is reconciled.
+     * @param {{ userId: string, collegeId: string, collegeCorrected: boolean }} payload
+     * @param {Scope} scope
+     */
+    async onStudentConfirmed({ userId, collegeId, collegeCorrected }, scope) {
+      if (collegeCorrected) {
+        const [college] = await scope.stores.colleges.byIds([collegeId]);
+        const at = clock.now();
+        const moved = college
+          ? await scope.stores.profiles.setCollege(userId, collegeId, college.clusterId, at)
+          : null;
+        if (moved) {
+          await scope.emit(profileUpdated, {
+            userId,
+            status: moved.status,
+            changed: ['discoveryCluster'],
+            updatedAt: at.toISOString(),
+          });
+          await scope.emit(discoverySettingsChanged, {
+            userId,
+            version: moved.version,
+            changed: ['discoveryCluster'],
+            changedAt: at.toISOString(),
+          });
+        }
+      }
+      scope.afterCommit(async () => {
+        await cards.invalidate(userId);
+        deps.enqueueReconcile?.(userId);
+      });
     },
 
     /**

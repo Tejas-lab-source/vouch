@@ -34,12 +34,15 @@ export function createIdentityStores(tx) {
           graduation_verified_at = COALESCE(${verifiedAt}, graduation_verified_at), updated_at = now()
           WHERE id = ${id}`;
       },
-      // College-email accounts whose reminder window has begun and that are not lapsed yet.
+      // College-email accounts (and, Phase 30, face accounts whose student ID was approved)
+      // whose reminder window has begun and that are not lapsed yet.
       graduationCandidates: async (now, rules, limit) => {
         const [month, day] = rules.date.split('-').map(Number);
         return (
           await tx`SELECT * FROM identity.users
-            WHERE verification_method = 'college_email' AND status = 'active'
+            WHERE (verification_method = 'college_email'
+                OR (verification_method = 'id_card' AND face_upgraded_at IS NOT NULL))
+              AND status = 'active'
               AND grad_year IS NOT NULL AND graduation_status <> 'lapsed'
               AND (make_date(grad_year, ${month}, ${day})::timestamp AT TIME ZONE 'Asia/Kolkata')
                 - make_interval(days => ${rules.reminderDays}) <= ${now}
@@ -90,6 +93,15 @@ export function createIdentityStores(tx) {
       },
       setStatus: async (id, status) => {
         await tx`UPDATE identity.users SET status = ${status}, updated_at = now() WHERE id = ${id}`;
+      },
+      // Phase 30 (ADR 0141, A3): a face account becomes a verified student. A corrected college
+      // clears the campus (it belonged to the claimed college).
+      confirmStudent: async (id, collegeId) => {
+        await tx`UPDATE identity.users SET verification_method = 'id_card',
+            face_upgraded_at = COALESCE(face_upgraded_at, now()),
+            campus_id = CASE WHEN college_id = ${collegeId} THEN campus_id ELSE NULL END,
+            college_id = ${collegeId}, updated_at = now()
+          WHERE id = ${id} AND verification_method = 'face'`;
       },
     },
     sessions: {

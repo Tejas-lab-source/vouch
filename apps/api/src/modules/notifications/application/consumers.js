@@ -7,6 +7,13 @@
  */
 export function makeNotificationConsumers(deps) {
   const { queue, cancelBetween, chat, redis, settings, email, storesFor, logger } = deps;
+  /**
+   * Phase 30 (ADR 0141): club and Radar notices go to verified students only (the one server
+   * rule), whatever produced them.
+   * @param {string} userId
+   */
+  const studentOnly = async (userId) =>
+    deps.studentStatus ? (await deps.studentStatus.of(userId)).studentVerified : true;
 
   return {
     /**
@@ -38,6 +45,7 @@ export function makeNotificationConsumers(deps) {
      * @param {{ tx: import('postgres').TransactionSql }} context
      */
     async onRadarLikeReceived(payload, { tx }) {
+      if (!(await studentOnly(payload.targetId))) return;
       await queue(
         {
           userId: payload.targetId,
@@ -220,6 +228,7 @@ export function makeNotificationConsumers(deps) {
      * @param {{ tx: import('postgres').TransactionSql }} context
      */
     async onClubNotice(template, userId, params, dedupeKey, { tx }) {
+      if (!(await studentOnly(userId))) return;
       await queue({ userId, template, params, dedupeKey }, { stores: storesFor(tx) });
     },
 

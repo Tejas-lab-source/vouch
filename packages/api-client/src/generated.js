@@ -1779,6 +1779,15 @@ export const getSearchSettings = (client, input = {}) =>
   client.call(ENDPOINTS.getSearchSettings, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/student-status — Phase 30: whether this account can use the student-only features.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getStudentStatus.response.schema>>}
+ */
+export const getStudentStatus = (client, input = {}) =>
+  client.call(ENDPOINTS.getStudentStatus, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/verification/status — Phase 15A: where a Path 2 sign-up stands, step by step.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -4206,6 +4215,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getSearchSettings',
     method: 'GET',
     path: '/v1/me/search-settings',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getStudentStatus: {
+    id: 'getStudentStatus',
+    method: 'GET',
+    path: '/v1/me/student-status',
     auth: 'user',
     idempotency: 'none',
   },

@@ -127,6 +127,8 @@ const EXPECTED_MIGRATIONS = [
   '20270101100000_identity_face_signup',
   '20270101100100_safety_face_signup',
   '20270101100200_profiles_verified_only',
+  '20270101100300_profiles_candidates_v3',
+  '20270101100400_identity_face_upgrade',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

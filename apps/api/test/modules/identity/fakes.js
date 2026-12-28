@@ -132,6 +132,8 @@ export function fakeDeps({
         });
       },
       setStatus: async (id, status) => void Object.assign(state.users.get(id), { status }),
+      confirmStudent: async (id, collegeId) =>
+        void Object.assign(state.users.get(id), { verificationMethod: 'id_card', collegeId }),
       setErasureDeferred: async (id, at) =>
         void Object.assign(state.users.get(id), { erasureDeferredAt: at }),
       deletedBefore: async (cutoff, limit) =>

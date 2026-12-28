@@ -1,7 +1,7 @@
 // @ts-check
 import { ServiceError } from '@vouch/contracts';
 import { judgeRefresh } from '../domain/session.js';
-import { startSession, tokenPair } from './sessions.js';
+import { startSession, studentVerifiedOf, tokenPair } from './sessions.js';
 
 const HOUR = 3600 * 1000;
 
@@ -80,6 +80,7 @@ export function makeRefresh(deps) {
           userId: session.userId,
           ...next,
           pendingReview: user.status === 'pending_review',
+          studentVerified: studentVerifiedOf(user),
         };
       });
 

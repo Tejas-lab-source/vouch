@@ -81,6 +81,16 @@ export function makePath2(deps) {
           matchPath: /** @type {'path1' | 'path2'} */ (reference ? 'path2' : 'path1'),
         };
       }
+      // Phase 30 (ADR 0141): a face account adding its student ID takes a fresh live check,
+      // matched against its sealed reference photo, then sends both sides of the ID.
+      if (known.verificationMethod === 'face') {
+        return {
+          ...known,
+          mode: /** @type {const} */ ('upgrade'),
+          request: null,
+          matchPath: /** @type {'path1' | 'path2'} */ ('path2'),
+        };
+      }
     }
     // Phase 30 (ADR 0140): a face sign-up (method `face`) takes the same steps up to the face
     // check, whose pass then activates it (or holds it for a person to check).
@@ -218,7 +228,9 @@ export function makePath2(deps) {
       const known = await facts(userId);
       // The reference photo is the one a moderator checked against the ID: it cannot be
       // replaced to pass a moderator's face check request.
-      if (known.mode === 'request') throw new ServiceError('FORBIDDEN');
+      if (known.mode === 'request' || known.mode === 'upgrade') {
+        throw new ServiceError('FORBIDDEN');
+      }
       if (!known.biometricConsent) throw missing('Agree to the live face check first.');
       if (!known.phoneVerified) throw missing('Verify your phone number first.');
       checkFile(input.photo);
@@ -244,7 +256,8 @@ export function makePath2(deps) {
     /** @param {{ uploadId: string }} input */
     async (input, ctx) => {
       const userId = userIdOf(ctx);
-      if ((await facts(userId)).mode === 'request') throw new ServiceError('FORBIDDEN');
+      const mode = (await facts(userId)).mode;
+      if (mode === 'request' || mode === 'upgrade') throw new ServiceError('FORBIDDEN');
       const raw = await redis.get(`safety:ref:${input.uploadId}`);
       const upload = raw ? JSON.parse(raw) : null;
       if (!upload || upload.userId !== userId) throw new ServiceError('NOT_FOUND');
@@ -593,7 +606,8 @@ export function makePath2(deps) {
     /** @param {{ front: { contentType: string, sizeBytes: number }, back: { contentType: string, sizeBytes: number } }} input */
     async (input, ctx) => {
       const userId = userIdOf(ctx);
-      await facts(userId);
+      const known = await facts(userId);
+      if (known.mode === 'request') throw new ServiceError('FORBIDDEN');
       const latest = await read((stores) => stores.path2.latestFaceCheck(userId));
       if (latest?.status !== 'passed' || !latest.frameKey) {
         throw missing('Finish the live face check first.');
@@ -612,7 +626,13 @@ export function makePath2(deps) {
       const back = await target(backKey, input.back);
       await redis.set(
         `safety:idcard:${submissionId}`,
-        JSON.stringify({ userId, idKey, backKey, path: 'path2', faceCheckId: latest.id }),
+        JSON.stringify({
+          userId,
+          idKey,
+          backKey,
+          path: known.mode === 'upgrade' ? 'face_upgrade' : 'path2',
+          faceCheckId: latest.id,
+        }),
         'EX',
         UPLOAD_TTL_S,
       );
@@ -628,7 +648,7 @@ export function makePath2(deps) {
   /**
    * The review row of a Path 2 submission: seals both sides of the ID and moves the passed
    * check's frame and scores onto the review. Called by `submitIdCard`.
-   * @param {{ userId: string, idKey: string, backKey: string, faceCheckId: string }} submission
+   * @param {{ userId: string, idKey: string, backKey: string, faceCheckId: string, path?: string }} submission
    */
   async function sealSubmission(submission) {
     const { userId } = submission;
@@ -640,7 +660,7 @@ export function makePath2(deps) {
       throw missing('Finish the live face check first.');
     }
     return {
-      path: 'path2',
+      path: submission.path === 'face_upgrade' ? 'face_upgrade' : 'path2',
       idImageKey: await seal(submission.idKey, AAD.idFront(userId)),
       idBackImageKey: await seal(submission.backKey, AAD.idBack(userId)),
       selfieImageKey: null,
@@ -656,7 +676,7 @@ export function makePath2(deps) {
 
   /** What the moderator sees for a Path 2 review (no images; those are fetched one by one). @param {any} row */
   async function reviewExtras(row) {
-    if (row.path !== 'path2' && row.path !== 'face') {
+    if (row.path !== 'path2' && row.path !== 'face' && row.path !== 'face_upgrade') {
       return {
         path: /** @type {const} */ ('id_card'),
         images: /** @type {const} */ ([
@@ -694,8 +714,15 @@ export function makePath2(deps) {
         )
       : null;
     return {
-      path: /** @type {'path2' | 'face'} */ (row.path),
+      path: /** @type {'path2' | 'face' | 'face_upgrade'} */ (row.path),
       ...(row.path === 'face' ? { reviewReason: row.reviewReason ?? null } : {}),
+      // Phase 30 (A3): the claimed college is for the moderator to confirm, never shown as fact.
+      ...(row.path === 'face' || row.path === 'face_upgrade'
+        ? {
+            claimedCollegeId: known?.collegeId ?? null,
+            confirmedCollegeId: row.confirmedCollegeId ?? null,
+          }
+        : {}),
       images: [
         ...(row.idImageKey ? ['id_front'] : []),
         ...(row.idBackImageKey ? ['id_back'] : []),
@@ -789,8 +816,12 @@ export function makePath2(deps) {
    */
   async function afterDecision(row, status) {
     // Phase 30: a face sign-up held for review is indexed on approval too.
-    if ((row.path !== 'path2' && row.path !== 'face') || !row.livenessFrameKey) return;
-    if (status === 'approved') {
+    if (!['path2', 'face', 'face_upgrade'].includes(row.path) || !row.livenessFrameKey) return;
+    // A face upgrade's account already has its template (one face, one account).
+    const hasTemplate =
+      row.path === 'face_upgrade' &&
+      (await read((stores) => stores.path2.templatesOf(row.userId))).length > 0;
+    if (status === 'approved' && !hasTemplate) {
       const frame = await open(row.livenessFrameKey, AAD.frame(row.userId), {
         subjectId: row.userId,
         kind: 'liveness_frame',

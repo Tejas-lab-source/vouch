@@ -103,6 +103,26 @@ export const verificationFacePassed = defineEvent({
   }),
 });
 
+/**
+ * Phase 30 (ADR 0141, owner correction A3): a moderator approved the student ID of a
+ * face-verified account and confirmed its college. Identity makes the method `id_card` and,
+ * when the confirmed college differs from the claimed one, corrects it (and clears the campus);
+ * profiles follows the college. Emitted with `verification.decided.v1`, in the same transaction.
+ */
+export const verificationStudentConfirmed = defineEvent({
+  name: 'verification.student_confirmed.v1',
+  producer: 'safety',
+  description:
+    'Phase 30: a face account became a verified student (student ID approved, college confirmed).',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    reviewId: Uuidv7,
+    collegeId: Uuidv7,
+    collegeCorrected: z.boolean(),
+    decidedAt: Timestamp,
+  }),
+});
+
 export const reportContentDisabled = defineEvent({
   name: 'report.content_disabled.v1',
   producer: 'safety',
@@ -188,4 +208,5 @@ export const safetyEvents = [
   featureRestrictionLifted,
   verificationDecided,
   verificationFacePassed,
+  verificationStudentConfirmed,
 ];
