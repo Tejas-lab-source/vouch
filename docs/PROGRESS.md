@@ -37,7 +37,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
-| 30  | Phone + face sign-up (second sign-up route; flag off)                             | In progress                                   | 2026-12-28               | —                          | phases/PHASE-30.md                                   |
+| 30  | Phone + face sign-up (second sign-up route; flag off)                             | Report sent                                   | 2026-12-28               | —                          | phases/phase-30-face-signup-completion-report.md     |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -272,6 +272,22 @@ discovery pool only (A3).
     images and scores (test `platform/logger.test.js`). Error reports (API and apps) already
     drop request bodies and query strings.
 
+- Stage 8 (verification, docs, report, PR): done.
+  - New browser test `apps/web/e2e/face-signup.spec.js`: the whole phone + face route with the
+    stored flag turned on and off (A1), the old ID-first entry hidden (decision 4), the account
+    active with method `face`; and the college-email route unchanged. The e2e stack uses
+    `APP_MIN_SUPPORTED_VERSION=1.1.0` (chat spec header 1.1.0).
+  - Bug found by it and fixed: after the live check passed, the verify page stayed on "You are ID
+    verified" (the access token still said "waiting for review"). features-core now polls while
+    activating, then `enterApp()` refreshes the session and resets cached queries; face-specific
+    title and text (en + hi). Unit tests for `isActivating` / `faceSignupDone`.
+  - Found in older code: the admin app reported 1.0.0, so a 1.1.0 minimum would have locked staff
+    out; raised to 1.1.0.
+  - Flaky test fixed at its cause: `phase30/signup` checked a ban before the outbox consumer had
+    recorded the banned phone; it now waits for the row (assertion unchanged).
+  - ADRs 0138–0143, CHANGELOG, module READMEs (identity, safety, profiles, features-core), launch
+    checklist section 5a, report `docs/phases/phase-30-face-signup-completion-report.md`.
+
 ### Decisions made without owner
 
 - `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
@@ -321,6 +337,9 @@ discovery pool only (A3).
 - The sign-up steps and their strings load as their own chunk on the web (budget headroom
   2.9 KB); the core strings for the badge, lock and notice are in the first download because
   Discover and the tabs need them.
+- The e2e stack keeps `FACE_SIGNUP_ENABLED=false`; the face spec turns the stored flag on and off,
+  so the old ID-first spec still runs unchanged.
+- The admin app reports 1.1.0 (otherwise a 1.1.0 minimum would lock staff out).
 - Claims (A4): the live texts are not changed yet, because they are true while the flag is off;
   the replacements are ready and listed as a launch blocker. The privacy notice change is a
   draft document only; the in-app notice version is not bumped (that would ask every user to
@@ -336,11 +355,9 @@ discovery pool only (A3).
 
 ### Next step
 
-- Stage 8: verification and report. Exact next step: add the Playwright face sign-up spec
-  (dev providers, app version 1.1.0) and a college-email regression assertion, run the full
-  API suite, web/mobile/admin/features-core/i18n/contracts tests, Playwright, bundle, contracts
-  diff, boundaries and secrets scan; then CHANGELOG, ADRs 0138–0143, module READMEs,
-  `docs/phases/PHASE-30.md`, one PR (never merged).
+- Phase 30 is complete on the branch and waits for the owner. Exact next step: the owner reviews
+  the PR and the report, then replies "Approved: Phase 30 complete" (or asks for changes). Do not
+  turn on `auth.face_signup.v1` until `docs/runbooks/launch-checklist.md` section 5a is done.
 
 ## Phase 29 run (owner, 2026-12-25)
 

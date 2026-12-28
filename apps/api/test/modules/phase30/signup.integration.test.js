@@ -2,8 +2,8 @@
 import { randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
-import { COLLEGE_ID, DOMAIN, SIGNUP, startBackend } from '../phase10/harness.js';
+import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
+import { COLLEGE_ID, DOMAIN, SIGNUP, startBackend, WAIT_MS } from '../phase10/harness.js';
 
 /**
  * Phase 30, Stage 2 (ADR 0138): the phone-first face sign-up on the real stack: phone → SMS
@@ -142,10 +142,18 @@ describe('face sign-up, phone first (Phase 30)', () => {
     expect(JSON.stringify(right.body)).toMatch(/email/i);
 
     const banned = await b.signUpFace();
-    await b.call('POST', '/v1/admin/bans', {
+    const ban = await b.call('POST', '/v1/admin/bans', {
       token: adminToken,
       body: { userId: banned.publicId, reason: 'spam' },
     });
+    expect(ban.status).toBe(201);
+    // The ban reaches identity through the outbox (the banned phone is recorded by a consumer),
+    // so wait for it before asking: the race made this test flaky under load.
+    await eventually(async () => {
+      const rows = await b.infra
+        .admin`SELECT 1 FROM identity.banned_phones WHERE ban_id = ${ban.body.banId}`;
+      return rows.length > 0 ? true : null;
+    }, WAIT_MS);
     const res = await ticketFor(banned.phone, randomUUID());
     expect(JSON.stringify(res.body)).toContain('ACCOUNT_BANNED');
   });
