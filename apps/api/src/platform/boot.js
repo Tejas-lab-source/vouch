@@ -8,6 +8,7 @@ import { createDbPressureGauge } from './db-pressure.js';
 import { createConsumer } from './events/consume.js';
 import { EVENT_RETENTION, purgeEvents } from './events/retention.js';
 import { createRelay, eventQueueName } from './events/relay.js';
+import { createFaceSignupAvailability } from './face-signup.js';
 import { createFlags } from './flags.js';
 import { createReadiness } from './health.js';
 import { createPressureGauge } from './pressure.js';
@@ -85,6 +86,8 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     metrics,
     jobs,
     flags,
+    /** Phase 30 (ADR 0138): the one combined check for new face sign-ups (owner correction A1). */
+    faceSignup: createFaceSignupAvailability({ config, flags }),
     idempotency,
     pipelines,
     rateLimiter,
@@ -304,6 +307,7 @@ export async function startRole({
               config,
               db: platform.db,
               flags: platform.flags,
+              faceSignup: platform.faceSignup,
               apis: boot.apis,
               sections: boot.sections,
             }),

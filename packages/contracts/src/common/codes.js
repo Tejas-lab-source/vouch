@@ -96,6 +96,13 @@ export const ImageContentType = z.enum(['image/jpeg', 'image/png', 'image/webp']
 /** Maximum photo upload size: 10 MB. */
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+/**
+ * Phase 30 (ADR 0142): the first app version that understands face-verified accounts (the
+ * "Face verified" badge, no college chip). Face sign-up is available only while
+ * `APP_MIN_SUPPORTED_VERSION` is at least this, so older apps are asked to update first.
+ */
+export const FACE_SIGNUP_MIN_APP_VERSION = '1.1.0';
+
 /** Age bounds for preferences (users themselves must be 18+). */
 export const AGE = Object.freeze({ MIN: 18, MAX: 99 });
 

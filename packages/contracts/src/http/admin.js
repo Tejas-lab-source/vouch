@@ -541,6 +541,27 @@ export const listFlags = defineEndpoint({
   response: { status: 200, schema: z.strictObject({ items: z.array(Flag) }) },
 });
 
+/**
+ * Phase 30 (ADR 0138, owner correction A1): whether new phone + face sign-ups are available and,
+ * if not, why. The `auth.face_signup.v1` flag alone never turns them on.
+ */
+export const getFaceSignupStatus = defineEndpoint({
+  id: 'adminGetFaceSignupStatus',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/face-signup',
+  auth: 'admin',
+  summary: 'Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      available: z.boolean(),
+      blocks: z.array(z.enum(['flag_off', 'sms_off', 'face_off', 'app_version'])),
+      minAppVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+    }),
+  },
+});
+
 export const putFlag = defineEndpoint({
   id: 'adminPutFlag',
   module: 'admin',
@@ -1985,6 +2006,7 @@ export const adminEndpoints = [
   listAuditLog,
   listFlags,
   putFlag,
+  getFaceSignupStatus,
   listExperiments,
   startExperiment,
   stopExperiment,

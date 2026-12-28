@@ -30,7 +30,7 @@ describe('endpoint definitions', () => {
     // Phase 29A: +3 (get, enable and disable Radar presence).
     // Phase 29C: +5 (search, campus map, and the three campus-area staff routes).
     // Phase 29D: +2 (Radar Like/Pass and Incoming Likes).
-    expect(ENDPOINTS.length).toBe(312);
+    expect(ENDPOINTS.length).toBe(315);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);

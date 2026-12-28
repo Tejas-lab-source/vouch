@@ -117,6 +117,11 @@ export const en = Object.freeze({
   'auth.signup.invite.invalid': 'That invite code is not valid, has expired or has been used up.',
   'auth.banned': 'This account has been suspended.',
   'auth.pendingReview': 'Your account is being reviewed. We will let you know soon.',
+  'auth.face.ticketInvalid': 'Your phone check has expired. Verify your phone number again.',
+  'student.required.title': 'For verified students',
+  'student.required.body':
+    'This part of Vouch is for verified students. Upload your student ID to unlock it.',
+  'student.required.action': 'Upload student ID',
   'auth.rateLimited': 'Too many attempts. Wait a few minutes and try again.',
 
   // Home shell

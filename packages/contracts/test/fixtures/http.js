@@ -1005,6 +1005,27 @@ export const httpFixtures = {
     valid: [{ reportId: s.ID, status: 'open' }],
     invalid: [{ reportId: s.ID, status: 'closed' }],
   },
+  // Phase 30: phone-first face sign-up
+  'requestSignupPhoneOtp.body': {
+    valid: [{ phone: '+91 98765 43210', turnstileToken: 't', deviceId: s.ID }],
+    invalid: [{ phone: '+91 98765 43210', turnstileToken: 't' }],
+  },
+  'requestSignupPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
+  'verifySignupPhone.body': {
+    valid: [{ phone: '9876543210', code: '123456', deviceId: s.ID }],
+    invalid: [{ phone: '9876543210', code: '123456' }],
+  },
+  'verifySignupPhone.response': {
+    valid: [{ signupTicket: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', expiresAt: s.TS, phone: '+91 ••••• •3210' }],
+    invalid: [{ signupTicket: 'short', expiresAt: s.TS, phone: '+91 ••••• •3210' }],
+  },
+  'adminGetFaceSignupStatus.response': {
+    valid: [
+      { available: true, blocks: [], minAppVersion: '1.1.0' },
+      { available: false, blocks: ['flag_off', 'app_version'], minAppVersion: '1.1.0' },
+    ],
+    invalid: [{ available: false, blocks: ['nope'], minAppVersion: '1.1.0' }],
+  },
   // Phase 15A, Path 2
   'requestPhoneOtp.body': { valid: [{ phone: '+91 98765 43210' }], invalid: [{ phone: '12' }] },
   'requestPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },

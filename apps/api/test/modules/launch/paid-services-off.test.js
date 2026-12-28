@@ -34,6 +34,7 @@ function launchEnv(overrides = {}) {
     SMS_PROVIDER: 'off',
     FACE_PROVIDER: 'off',
     ID_CARD_FALLBACK: 'false',
+    FACE_SIGNUP_ENABLED: 'false',
     ...overrides,
   });
 }
@@ -54,6 +55,26 @@ describe('production before the paid services are bought', () => {
   it('refuses to start with the ID-card sign-up on while SMS or face checks are off', () => {
     expect(() => loadConfig(clean(launchEnv({ ID_CARD_FALLBACK: 'true' })))).toThrow(
       /ID_CARD_FALLBACK/,
+    );
+  });
+
+  it('refuses to start with face sign-up on while SMS or face checks are off (Phase 30, A1)', () => {
+    expect(() => loadConfig(clean(launchEnv({ FACE_SIGNUP_ENABLED: 'true' })))).toThrow(
+      /FACE_SIGNUP_ENABLED/,
+    );
+  });
+
+  it('refuses to start with face sign-up on while old apps are still allowed (Phase 30, A1)', () => {
+    const paid = {
+      SMS_PROVIDER: 'msg91',
+      MSG91_AUTH_KEY: 'k',
+      MSG91_TEMPLATE_ID: 't',
+      FACE_PROVIDER: 'rekognition',
+      FACE_AWS_ACCESS_KEY_ID: 'AKIA',
+      FACE_AWS_SECRET_ACCESS_KEY: 's',
+    };
+    expect(() => loadConfig(clean(launchEnv({ ...paid, FACE_SIGNUP_ENABLED: 'true' })))).toThrow(
+      /APP_MIN_SUPPORTED_VERSION 1\.1\.0/,
     );
   });
 

@@ -321,6 +321,15 @@ export const adminGetClubRequestEvidence = (client, input) =>
   client.call(ENDPOINTS.adminGetClubRequestEvidence, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/face-signup — Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFaceSignupStatus.response.schema>>}
+ */
+export const adminGetFaceSignupStatus = (client, input = {}) =>
+  client.call(ENDPOINTS.adminGetFaceSignupStatus, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/recommendations/fairness — Phase 17: monthly fairness reports (exposure and like distribution, new profiles, gender in aggregate). Never religion, caste, language, home state or diet.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2418,6 +2427,15 @@ export const requestReverifyOtp = (client, input) =>
   client.call(ENDPOINTS.requestReverifyOtp, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/auth/signup/phone/otp — Phase 30: send an SMS code to a phone number before signing up (face sign-up).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestSignupPhoneOtp.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').requestSignupPhoneOtp.response.schema>>}
+ */
+export const requestSignupPhoneOtp = (client, input) =>
+  client.call(ENDPOINTS.requestSignupPhoneOtp, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/recommendations/reset — Forget everything learned from the student’s swipes (Phase 17, ADR 0060).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2778,6 +2796,15 @@ export const verifyPhone = (client, input) =>
   client.call(ENDPOINTS.verifyPhone, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/auth/signup/phone/verify — Phase 30: confirm the SMS code and get a sign-up ticket for the email step.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').verifySignupPhone.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').verifySignupPhone.response.schema>>}
+ */
+export const verifySignupPhone = (client, input) =>
+  client.call(ENDPOINTS.verifySignupPhone, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/radar/waves — Phase 18: wave at someone you see on Radar.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').waveAtRadarCard.body>, signal?: AbortSignal }} input
@@ -3057,6 +3084,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminGetClubRequestEvidence',
     method: 'GET',
     path: '/v1/admin/club-requests/{id}/evidence',
+    auth: 'admin',
+    idempotency: 'none',
+  },
+  adminGetFaceSignupStatus: {
+    id: 'adminGetFaceSignupStatus',
+    method: 'GET',
+    path: '/v1/admin/face-signup',
     auth: 'admin',
     idempotency: 'none',
   },
@@ -4679,6 +4713,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  requestSignupPhoneOtp: {
+    id: 'requestSignupPhoneOtp',
+    method: 'POST',
+    path: '/v1/auth/signup/phone/otp',
+    auth: 'public',
+    idempotency: 'header',
+  },
   resetRecommendations: {
     id: 'resetRecommendations',
     method: 'POST',
@@ -4951,6 +4992,13 @@ export const ENDPOINTS = Object.freeze({
     method: 'POST',
     path: '/v1/auth/phone/verify',
     auth: 'user',
+    idempotency: 'header',
+  },
+  verifySignupPhone: {
+    id: 'verifySignupPhone',
+    method: 'POST',
+    path: '/v1/auth/signup/phone/verify',
+    auth: 'public',
     idempotency: 'header',
   },
   waveAtRadarCard: {

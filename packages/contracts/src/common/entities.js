@@ -78,11 +78,13 @@ export const ProfileCard = z.strictObject({
   photos: z.array(PhotoUrls).min(1).max(6),
   sections: z.array(SectionEntry),
   verification: z
-    .enum(['college', 'id'])
+    .enum(['college', 'id', 'face'])
     .optional()
     .describe(
       'Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a ' +
-        'student ID reviewed by staff. Shown as "College verified" / "ID verified".',
+        'student ID reviewed by staff. Shown as "College verified" / "ID verified". Phase 30 ' +
+        '(ADR 0142): `face` = a live face check only, shown as "Face verified" with no college ' +
+        'chip; only apps from 1.1.0 receive it (older apps must update first).',
     ),
   collegeShortName: z
     .string()

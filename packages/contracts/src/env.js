@@ -14,6 +14,20 @@ const csv = z.string().transform((value) =>
     .filter(Boolean),
 );
 
+/**
+ * Is version `a` at least `b` (both `x.y.z`)? @param {string} a @param {string} b
+ * @returns {boolean}
+ */
+const versionAtLeast = (a, b) => {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < 3; i += 1) {
+    const diff = (pa.at(i) ?? 0) - (pb.at(i) ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return true;
+};
+
 const postgresUrl = z.url({ protocol: /^postgres(ql)?$/ });
 const secret = z.string().min(32).describe('Random secret, at least 32 characters.');
 
@@ -533,6 +547,35 @@ export const EnvSchema = z
     LIVENESS_MIN_CONFIDENCE: z.coerce.number().min(50).max(100).default(90),
     FACE_CHECK_ATTEMPTS_PER_DAY: z.coerce.number().int().min(1).max(20).default(3),
     FACE_WEB_FALLBACK_TTL_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
+    // Phase 30 (ADRs 0138 to 0143): phone + face sign-up for people without a college email.
+    FACE_SIGNUP_ENABLED: z
+      .stringbool()
+      .default(false)
+      .describe(
+        'Default of the auth.face_signup.v1 flag while no flag is stored. Off unless set; ' +
+          '.env.example (local development) and the test harness set it to true. ' +
+          'Face sign-up is available only when this flag is on AND SMS_PROVIDER and FACE_PROVIDER ' +
+          'are not off AND APP_MIN_SUPPORTED_VERSION is at least 1.1.0.',
+      ),
+    SIGNUP_TICKET_TTL_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(5)
+      .max(60)
+      .default(30)
+      .describe('How long a verified phone waits for the email step (single-use ticket).'),
+    RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: z.coerce.number().int().min(1).default(10),
+    RATE_LIMIT_SIGNUP_PHONE_DEVICE_HOUR: z.coerce.number().int().min(1).default(5),
+    FACE_SESSIONS_PER_DAY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(50)
+      .default(10)
+      .describe(
+        'Face-check sessions a day, including ones that end in a provider error (those do not use ' +
+          'up the FACE_CHECK_ATTEMPTS_PER_DAY attempts).',
+      ),
     PENDING_FRAME_MAX_DAYS: z.coerce
       .number()
       .int()
@@ -1205,6 +1248,12 @@ export const EnvSchema = z
     if (env.FACE_PROVIDER === 'dev') fail('FACE_PROVIDER', 'dev is development-only');
     if (env.SMS_ENDPOINT) fail('SMS_ENDPOINT', 'the endpoint override is test-only');
     if (env.FACE_ENDPOINT) fail('FACE_ENDPOINT', 'the endpoint override is test-only');
+    // Phase 30 (ADR 0138): a face sign-up needs both services and apps that show face accounts
+    // correctly. The same rule is checked again at run time (a stored flag can override this).
+    if (env.FACE_SIGNUP_ENABLED && (env.SMS_PROVIDER === 'off' || env.FACE_PROVIDER === 'off'))
+      fail('FACE_SIGNUP_ENABLED', 'must be false while SMS_PROVIDER or FACE_PROVIDER is off');
+    if (env.FACE_SIGNUP_ENABLED && !versionAtLeast(env.APP_MIN_SUPPORTED_VERSION, '1.1.0'))
+      fail('FACE_SIGNUP_ENABLED', 'needs APP_MIN_SUPPORTED_VERSION 1.1.0 or later');
   });
 
 /** @typedef {z.output<typeof EnvSchema>} Env */

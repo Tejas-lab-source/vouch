@@ -1,5 +1,5 @@
 // @ts-check
-import { AdminPanel, ServiceError } from '@vouch/contracts';
+import { AdminPanel, FACE_SIGNUP_MIN_APP_VERSION, ServiceError } from '@vouch/contracts';
 import { createAuditTrail } from '../../../platform/uow.js';
 import { verifyTotp } from '../domain/totp.js';
 import { makeLawful } from './lawful.js';
@@ -1002,6 +1002,14 @@ export function makeAdmin(deps) {
     return { items: [...stored, ...missing] };
   });
 
+  // Phase 30 (ADR 0138): why new face sign-ups are (un)available; never the raw flag alone.
+  const getFaceSignupStatus = reader('getFaceSignupStatus', 'admin', async () => {
+    const result = deps.faceSignup
+      ? await deps.faceSignup({})
+      : { available: false, blocks: ['flag_off'] };
+    return { ...result, minAppVersion: FACE_SIGNUP_MIN_APP_VERSION };
+  });
+
   const putFlag = action(
     'putFlag',
     'admin',
@@ -1143,6 +1151,7 @@ export function makeAdmin(deps) {
     reviewRestriction,
     listAuditLog,
     listFlags,
+    getFaceSignupStatus,
     putFlag,
     listExperiments,
     startExperiment,

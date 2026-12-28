@@ -127,6 +127,8 @@ export function testEnv(overrides = {}) {
     R2_SECRET_ACCESS_KEY: 'vouch-local-secret',
     R2_BUCKET: 'vouch',
     CDN_BASE_URL: 'http://127.0.0.1:8333/vouch',
+    // Phase 30: the face sign-up flag's default is on in tests (as in local development).
+    FACE_SIGNUP_ENABLED: 'true',
     ...overrides,
   };
 }

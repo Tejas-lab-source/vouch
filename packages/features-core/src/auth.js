@@ -26,6 +26,9 @@ const ERROR_KEYS = new Map([
   ['SIGNED_IN_ELSEWHERE', 'auth.signedInElsewhere'],
   ['SECURITY_LINK_INVALID', 'security.notMe.invalid'],
   ['ACCOUNT_PENDING_REVIEW', 'auth.pendingReview'],
+  // Phase 30 (ADR 0138): the phone check expired or was used; verify the number again.
+  ['SIGNUP_TICKET_INVALID', 'auth.face.ticketInvalid'],
+  ['STUDENT_VERIFICATION_REQUIRED', 'student.required.body'],
   ['RATE_LIMITED', 'auth.rateLimited'],
   ['NETWORK', 'common.offline'],
 ]);

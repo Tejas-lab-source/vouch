@@ -87,10 +87,43 @@ discovery pool only (A3).
   audit pass on Node 24.24.0 (`path2.integration` + `hardening.integration`: 11/11); the cause
   was the Node 22 runtime of the audit container (its bundled fetch rejects the presigned PUT's
   `content-length` header), not the code. All Phase 30 checks run on Node 24.
+- Stage 1 (contracts, env, combined check, migrations): done.
+  - Contracts (additive): `face` added to the verification method (request, `user.created.v1`)
+    and to `ProfileCard.verification`; `signupTicket` / `signupDeviceId` on sign-up details;
+    `requestSignupPhoneOtp`, `verifySignupPhone`, `adminGetFaceSignupStatus`; errors
+    `SIGNUP_TICKET_INVALID` (400) and `STUDENT_VERIFICATION_REQUIRED` (403);
+    `FACE_SIGNUP_MIN_APP_VERSION = '1.1.0'`. Contracts diff: enum additions only.
+  - Env: `FACE_SIGNUP_ENABLED` (default false; `.env.example` and the test env set it true),
+    `SIGNUP_TICKET_TTL_MINUTES`, `RATE_LIMIT_SIGNUP_PHONE_{IP,DEVICE}_HOUR`,
+    `FACE_SESSIONS_PER_DAY`. Production refuses to start with it on while SMS or FACE is off,
+    or while `APP_MIN_SUPPORTED_VERSION` < 1.1.0 (tests in `launch/paid-services-off.test.js`).
+  - A1: `platform/face-signup.js`, the one combined check (stored flag or env default, AND
+    SMS on, AND FACE on, AND min app version ≥ 1.1.0), with the reasons; used by
+    `GET /v1/config` (`auth.face_signup.v1`; `auth.id_card` hidden while it is available) and by
+    the staff endpoint `GET /v1/admin/face-signup`. Unit tests: `platform/face-signup.test.js`
+    (stored flag on + provider off → refused; stored flag on + min version 1.0.x → refused).
+  - Migrations (expand-only, each with a down path that refuses while face data exists):
+    identity method CHECK + `face` and view `identity.student_status_v`; safety review paths
+    `face`, `face_upgrade`, `review_reason`, `confirmed_college_id`, face check `decision`;
+    profiles `verified_students_only` (default false) and `face_notice_seen_at`.
+  - Web and mobile app version 1.1.0; `.env.example` `APP_MIN_SUPPORTED_VERSION=1.1.0` and
+    `PRIVACY_NOTICE_VERSION` fixed to `2026-12-draft-4` (was draft-2); render blueprints set
+    `FACE_SIGNUP_ENABLED=false`.
+  - Found in older code (Phase 29, on main): `test/db/migrations.test.js` failed on main (the
+    two Radar 2.0 migrations and `radar.campus_areas` were missing from its expected lists).
+    Fixed by adding them; recorded at the top of the report.
+  - Checks: contracts 2068/2068; platform unit tests pass except `env-usage` (the three new
+    rate-limit/ticket/session vars are read in Stages 2–3); migrations + roles 40/40;
+    typecheck and lint clean.
 
 ### Decisions made without owner
 
-- (none yet)
+- `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
+  safest default; `.env.example` and the test env turn it on explicitly.
+- Local `.env.example` sets `APP_MIN_SUPPORTED_VERSION=1.1.0` so the combined check can pass
+  locally; web and mobile now send 1.1.0, as does `scripts/smoke.js`.
+- `identity.student_status_v` is published for SQL readers, so every module uses the same
+  "student verified" rule (active AND college_email or id_card).
 
 ### Not tested
 
@@ -98,7 +131,10 @@ discovery pool only (A3).
 
 ### Next step
 
-- Stage 1: contracts, env (`FACE_SIGNUP_ENABLED`), one combined availability check, migrations.
+- Stage 2: phone-first backend. Exact next step: add `requestSignupPhoneOtp` /
+  `verifySignupPhone` to `identity/application/phone.js` (public, ticket in Redis
+  `identity:signup:<sha256>`), routes in `identity/adapters/http`, then `verifyOtp` with
+  `verification: 'face'` + `signupTicket`.
 
 ## Phase 29 run (owner, 2026-12-25)
 

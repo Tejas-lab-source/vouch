@@ -8,7 +8,7 @@ const expo =
   );
 
 /** The app version and the API URL (`extra.apiUrl`, per build profile in app.config.js). */
-export const APP_VERSION = expo.expoConfig?.version ?? '1.0.0';
+export const APP_VERSION = expo.expoConfig?.version ?? '1.1.0';
 export const API_URL = /** @type {string} */ (
   expo.expoConfig?.extra?.apiUrl ?? 'http://localhost:3000'
 );
