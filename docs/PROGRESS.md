@@ -37,6 +37,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
+| 30  | Phone + face sign-up (second sign-up route; flag off)                             | In progress                                   | 2026-12-28               | —                          | phases/PHASE-30.md                                   |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -55,6 +56,49 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 30 run (owner, 2026-12-28)
+
+**Owner approval (2026-12-28):** "Approved: start Phase 30", decisions 1–10 accepted as
+recommended in the Start Plan, with corrections A1–A5 (flag safety; old tokens without `sv`;
+claimed college; the "verified students only" promise; age and face failures). Phase 30 runs
+while Phase 29 stays open for its device test (owner override of ROADMAP A.2); Phase 29 is
+**not** approved. **Non-stop rule (owner, Phase 30 only):** work through all stages without
+stopping; record decisions under "Decisions made without owner"; record blocked items as
+"Not tested". Branch `claude/phase-30-face-signup-1798482894` (from `main` 654eb1b; the session
+branch's PR #59 is already merged and a force-push is forbidden). Flag `auth.face_signup.v1`
+(`FACE_SIGNUP_ENABLED`) stays **off**.
+
+Owner decisions (Start Plan): 1 "Only show verified students" setting, both ways, default OFF
+(A4: one-time notice with the switch, before any face account is seen); 2 the Feed tab is
+locked as part of Clubs; 3 graduation lapse applies when student verified and a year is set;
+4 the old student-ID-first entry is hidden while face sign-up is available; 5 a college-domain
+email with a ticket follows today's rules and the phone is not attached; 6 provider errors do
+not use up the 3 attempts, cap 10 face sessions a day (A5: errors count towards the 10);
+7 minimum app version required while face sign-up is available, "Face verified" and no college
+chip on cards; 8 an unbanned face account redoes the live check; 9 `rekognition:DetectFaces`
+added to the IAM checklist; 10 face accounts use the claimed college's cluster for the general
+discovery pool only (A3).
+
+### Phase 30 stage log
+
+- Stage 0: `pnpm audit --prod` fixed as its own commit (`f7ce9ef`: domutils ^4.1.2, node-forge
+  ^1.5.0 overrides; "No known vulnerabilities found"). The 6 upload tests that failed in the
+  audit pass on Node 24.24.0 (`path2.integration` + `hardening.integration`: 11/11); the cause
+  was the Node 22 runtime of the audit container (its bundled fetch rejects the presigned PUT's
+  `content-length` header), not the code. All Phase 30 checks run on Node 24.
+
+### Decisions made without owner
+
+- (none yet)
+
+### Not tested
+
+- (filled in as stages finish)
+
+### Next step
+
+- Stage 1: contracts, env (`FACE_SIGNUP_ENABLED`), one combined availability check, migrations.
 
 ## Phase 29 run (owner, 2026-12-25)
 
