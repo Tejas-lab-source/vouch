@@ -37,7 +37,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
-| 30  | Phone + face sign-up (second sign-up route; flag off)                             | Report sent                                   | 2026-12-28               | —                          | phases/phase-30-face-signup-completion-report.md     |
+| 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -63,7 +63,14 @@ These phases are merged to main with their flags off, but the owner has not yet 
 recommended in the Start Plan, with corrections A1–A5 (flag safety; old tokens without `sv`;
 claimed college; the "verified students only" promise; age and face failures). Phase 30 runs
 while Phase 29 stays open for its device test (owner override of ROADMAP A.2); Phase 29 is
-**not** approved. **Non-stop rule (owner, Phase 30 only):** work through all stages without
+**not** approved.
+
+**Owner approval (2026-12-29):** "Approved: Phase 30 complete" (after the five owner review fixes
+and green CI on `6e9d40c`). Recorded on the PR #60 branch; the owner merges. Not merged,
+not deployed, `auth.face_signup.v1` stays **off**, no other phase started. Phase 29 stays open
+for its device test.
+
+**Non-stop rule (owner, Phase 30 only):** work through all stages without
 stopping; record decisions under "Decisions made without owner"; record blocked items as
 "Not tested". Branch `claude/phase-30-face-signup-1798482894` (from `main` 654eb1b; the session
 branch's PR #59 is already merged and a force-push is forbidden). Flag `auth.face_signup.v1`
@@ -376,9 +383,10 @@ non-stop rule still on, flag off, no merge or deploy.
 
 ### Next step
 
-- Phase 30 is complete on the branch and waits for the owner. Exact next step: the owner reviews
-  the PR and the report, then replies "Approved: Phase 30 complete" (or asks for changes). Do not
-  turn on `auth.face_signup.v1` until `docs/runbooks/launch-checklist.md` section 5a is done.
+- Phase 30 is approved (2026-12-29). Exact next step: the owner merges PR #60. Do not turn on
+  `auth.face_signup.v1` until every line of `docs/runbooks/launch-checklist.md` section 5a is
+  done. Phase 29 stays open for its device test; no new phase starts without "Approved: start
+  Phase N".
 
 ## Phase 29 run (owner, 2026-12-25)
 
