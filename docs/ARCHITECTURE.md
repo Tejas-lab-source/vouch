@@ -694,7 +694,7 @@ Use two ioredis clients per process for Socket.IO (publisher and subscriber), an
 
 ### 7.6 Migrations: expand, migrate, contract
 
-Migrations live in each module's `migrations/` folder and are run by node-pg-migrate in timestamp order. A breaking change is spread over three deploys so old and new code can run together:
+Migrations live in each module's `migrations/` folder and are run by node-pg-migrate in timestamp order. A new migration's timestamp must be later than every migration already on `main` (a deployed database refuses an older one). The only exceptions are listed in `LATE_MIGRATIONS` in `apps/api/migrations/run.js`. A breaking change is spread over three deploys so old and new code can run together:
 
 1. **Expand.** Add the new column or table; the code writes both old and new.
 2. **Migrate.** Backfill in batches of 5,000 rows from a job; the code reads the new one.

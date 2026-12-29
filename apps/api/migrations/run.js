@@ -68,6 +68,65 @@ export function listMigrationNames() {
 }
 
 /**
+ * Migrations allowed to run after a later-dated one has already run. Phase 29 added these two
+ * with 25 December timestamps, after databases (production) had already run migrations dated up
+ * to 31 December, so the runner's strict order check refused to deploy. Both only add (a column,
+ * a table) and no later migration depends on them. Add a name here only after checking that.
+ */
+export const LATE_MIGRATIONS = Object.freeze([
+  '20261225100000_radar_presence',
+  '20261225110000_radar_campus_areas',
+]);
+
+/**
+ * The order check, replacing node-pg-migrate's `checkOrder` (which also compares the order the
+ * migrations ran in, so it would refuse every deploy after a late migration ran once):
+ * - every migration that has run must still be on disk;
+ * - a migration not run yet must not be older than one that has run, unless it is listed in
+ *   `allowed` (`LATE_MIGRATIONS`).
+ * Returns the problems; empty when the database may migrate.
+ * @param {readonly string[]} ranNames  Names recorded as run.
+ * @param {readonly string[]} fileNames  Names on disk, sorted.
+ * @param {readonly string[]} [allowed]
+ * @returns {string[]}
+ */
+export function orderProblems(ranNames, fileNames, allowed = LATE_MIGRATIONS) {
+  const onDisk = new Set(fileNames);
+  const ran = new Set(ranNames);
+  const ok = new Set(allowed);
+  const problems = ranNames
+    .filter((name) => !onDisk.has(name))
+    .map((name) => `Migration ${name} has run but its file is missing`);
+  let lastRan = -1;
+  fileNames.forEach((name, i) => {
+    if (ran.has(name)) lastRan = i;
+  });
+  for (const name of fileNames.slice(0, Math.max(lastRan, 0))) {
+    if (!ran.has(name) && !ok.has(name)) {
+      problems.push(`Not run migration ${name} is preceding already run migrations`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * Names recorded as run (none on a new database).
+ * @param {string} databaseUrl
+ * @returns {Promise<string[]>}
+ */
+async function ranMigrationNames(databaseUrl) {
+  const sql = postgres(databaseUrl, { max: 1, onnotice: () => {}, connect_timeout: 10 });
+  try {
+    const [table] = await sql`SELECT to_regclass(${`public.${MIGRATIONS_TABLE}`}) AS name`;
+    if (!table?.name) return [];
+    const rows = await sql`SELECT name FROM ${sql('public')}.${sql(MIGRATIONS_TABLE)}`;
+    return rows.map((r) => /** @type {string} */ (r.name));
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+/**
  * @typedef {object} MigrateOptions
  * @property {string} databaseUrl  Connection URL of a role allowed to create schemas and roles.
  * @property {'up' | 'down'} direction
@@ -81,6 +140,8 @@ export function listMigrationNames() {
  * @returns {Promise<string[]>} Names of the migrations that ran.
  */
 export async function migrate({ databaseUrl, direction, count, log = () => {} }) {
+  const problems = orderProblems(await ranMigrationNames(databaseUrl), listMigrationNames());
+  if (problems.length > 0) throw new Error(problems.join('; '));
   const ran = await runner({
     databaseUrl: { connectionString: databaseUrl, connectionTimeoutMillis: CONNECT_TIMEOUT_MS },
     dir: migrationDirs().map(migrationGlob),
@@ -89,7 +150,8 @@ export async function migrate({ databaseUrl, direction, count, log = () => {} })
     count: count ?? (direction === 'up' ? Infinity : 1),
     migrationsTable: MIGRATIONS_TABLE,
     migrationsSchema: 'public',
-    checkOrder: true,
+    // Checked above by `orderProblems` (it allows `LATE_MIGRATIONS`).
+    checkOrder: false,
     singleTransaction: true,
     logger: { debug: () => {}, info: log, warn: log, error: log },
   });
