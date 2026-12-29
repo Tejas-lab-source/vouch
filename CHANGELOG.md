@@ -806,3 +806,28 @@ Behind `auth.face_signup.v1` (off by default and in production; ADRs 0138–0143
   (`orderProblems`): every run migration must still exist, and an older not-yet-run migration
   is still refused unless it is listed in `LATE_MIGRATIONS` (only those two; they only add a
   column and a table). Test `test/db/migration-order.test.js` recreates the production state.
+
+## Phase 31 — Face sign-up without the phone (SMS) step
+
+Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED` (ADR 0144).
+
+### Added
+
+- `FACE_SIGNUP_PHONE_REQUIRED` (default `true`; `false` in `render.free.yaml`), reported by
+  `GET /v1/config` as `faceSignup.phoneRequired`. With `false`, face sign-up needs no SMS: notice →
+  any email → details → reference photo → live check, on web and mobile (4 steps, no phone text).
+- Limits for sign-ups without a phone: `RATE_LIMIT_FACE_SIGNUP_DEVICE_DAY` (3) and
+  `RATE_LIMIT_FACE_SIGNUP_IP_DAY` (20), failing closed.
+- Staff: the face sign-up status shows the phone step; verification reviews and the user view
+  show "Phone verified" / "Phone not verified" (`phoneVerified`, `verificationMethod`, additive).
+- Runbook `docs/runbooks/face-signup-phone.md`; both modes in the privacy-notice and claims drafts
+  (not published).
+
+### Changed
+
+- Availability and the production boot check ignore `SMS_PROVIDER` while the phone step is off.
+- The phone sign-up endpoints answer `FEATURE_DISABLED` while the phone step is off.
+- A face account never gets the phone step on the verify screen; the verify screen continues the
+  sign-up's step count. The face sign-up notice waits for the config before continuing.
+- Admin panel list columns: up to 16 (was 12; additive widening).
+- "Phone + face sign-up" status title → "Face sign-up"; neutral "not available" text.

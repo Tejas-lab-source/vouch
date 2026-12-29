@@ -1,6 +1,10 @@
 // @ts-check
 import { describe, expect, it } from 'vitest';
-import { createFaceSignupAvailability, faceSignupDefault } from '../../src/platform/face-signup.js';
+import {
+  createFaceSignupAvailability,
+  facePhoneRequired,
+  faceSignupDefault,
+} from '../../src/platform/face-signup.js';
 
 const READY = {
   FACE_SIGNUP_ENABLED: true,
@@ -24,7 +28,7 @@ const stored = (/** @type {boolean | undefined} */ value) => ({
 describe('face sign-up availability (Phase 30, owner correction A1)', () => {
   it('is available only when the flag, SMS, face and the minimum app version all allow it', async () => {
     const check = createFaceSignupAvailability({ config: READY, flags: stored(undefined) });
-    expect(await check({})).toEqual({ available: true, blocks: [] });
+    expect(await check({})).toEqual({ available: true, phoneRequired: true, blocks: [] });
   });
 
   it('refuses when a stored flag is on but a provider is off', async () => {
@@ -33,7 +37,7 @@ describe('face sign-up availability (Phase 30, owner correction A1)', () => {
       [{ ...READY, FACE_PROVIDER: 'off' }, 'face_off'],
     ])) {
       const check = createFaceSignupAvailability({ config, flags: stored(true) });
-      expect(await check({})).toEqual({ available: false, blocks: [block] });
+      expect(await check({})).toEqual({ available: false, phoneRequired: true, blocks: [block] });
     }
   });
 
@@ -43,7 +47,11 @@ describe('face sign-up availability (Phase 30, owner correction A1)', () => {
         config: { ...READY, APP_MIN_SUPPORTED_VERSION: version },
         flags: stored(true),
       });
-      expect(await check({})).toEqual({ available: false, blocks: ['app_version'] });
+      expect(await check({})).toEqual({
+        available: false,
+        phoneRequired: true,
+        blocks: ['app_version'],
+      });
     }
     const newer = createFaceSignupAvailability({
       config: { ...READY, APP_MIN_SUPPORTED_VERSION: '1.10.0' },
@@ -54,7 +62,7 @@ describe('face sign-up availability (Phase 30, owner correction A1)', () => {
 
   it('a stored flag overrides the env default both ways', async () => {
     const off = createFaceSignupAvailability({ config: READY, flags: stored(false) });
-    expect(await off({})).toEqual({ available: false, blocks: ['flag_off'] });
+    expect(await off({})).toEqual({ available: false, phoneRequired: true, blocks: ['flag_off'] });
     const on = createFaceSignupAvailability({
       config: { ...READY, FACE_SIGNUP_ENABLED: false },
       flags: stored(true),
@@ -69,6 +77,7 @@ describe('face sign-up availability (Phase 30, owner correction A1)', () => {
     });
     expect(await check()).toEqual({
       available: false,
+      phoneRequired: true,
       blocks: ['flag_off', 'sms_off', 'face_off', 'app_version'],
     });
   });
@@ -77,5 +86,46 @@ describe('face sign-up availability (Phase 30, owner correction A1)', () => {
     expect(faceSignupDefault({})).toBe(false);
     expect(faceSignupDefault({ FACE_SIGNUP_ENABLED: false })).toBe(false);
     expect(faceSignupDefault({ FACE_SIGNUP_ENABLED: true })).toBe(true);
+  });
+});
+
+describe('face sign-up without the phone step (Phase 31, ADR 0144)', () => {
+  const NO_PHONE = { ...READY, FACE_SIGNUP_PHONE_REQUIRED: false };
+
+  it('ignores SMS_PROVIDER when the phone step is not required', async () => {
+    const check = createFaceSignupAvailability({
+      config: { ...NO_PHONE, SMS_PROVIDER: 'off' },
+      flags: stored(undefined),
+    });
+    expect(await check({})).toEqual({ available: true, phoneRequired: false, blocks: [] });
+  });
+
+  it('still needs the flag, face checks and the minimum app version', async () => {
+    for (const [config, flag, block] of /** @type {const} */ ([
+      [{ ...NO_PHONE, SMS_PROVIDER: 'off' }, false, 'flag_off'],
+      [{ ...NO_PHONE, SMS_PROVIDER: 'off', FACE_PROVIDER: 'off' }, true, 'face_off'],
+      [
+        { ...NO_PHONE, SMS_PROVIDER: 'off', APP_MIN_SUPPORTED_VERSION: '1.0.0' },
+        true,
+        'app_version',
+      ],
+    ])) {
+      const check = createFaceSignupAvailability({ config, flags: stored(flag) });
+      expect(await check({})).toEqual({ available: false, phoneRequired: false, blocks: [block] });
+    }
+  });
+
+  it('refuses with SMS off while the phone step is required (the default)', async () => {
+    const check = createFaceSignupAvailability({
+      config: { ...READY, SMS_PROVIDER: 'off' },
+      flags: stored(true),
+    });
+    expect(await check({})).toEqual({ available: false, phoneRequired: true, blocks: ['sms_off'] });
+  });
+
+  it('requires the phone step unless FACE_SIGNUP_PHONE_REQUIRED is false', () => {
+    expect(facePhoneRequired({})).toBe(true);
+    expect(facePhoneRequired({ FACE_SIGNUP_PHONE_REQUIRED: true })).toBe(true);
+    expect(facePhoneRequired({ FACE_SIGNUP_PHONE_REQUIRED: false })).toBe(false);
   });
 });

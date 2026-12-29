@@ -377,7 +377,14 @@ describe('face sign-up, phone first (Phase 30)', () => {
     const config = await b.call('GET', '/v1/config');
     expect(config.body.flags).toMatchObject({ 'auth.face_signup.v1': true, 'auth.id_card': false });
     const status = await b.call('GET', '/v1/admin/face-signup', { token: adminToken });
-    expect(status.body).toEqual({ available: true, blocks: [], minAppVersion: '1.1.0' });
+    // Phase 31 (ADR 0144): the status also says whether the phone step is required (default yes).
+    expect(status.body).toEqual({
+      available: true,
+      blocks: [],
+      minAppVersion: '1.1.0',
+      phoneRequired: true,
+    });
+    expect(config.body.faceSignup).toEqual({ phoneRequired: true });
   });
 
   it('turned off: new sign-ups are refused, existing face accounts still sign in', async () => {

@@ -59,6 +59,16 @@ export function makePath2(deps) {
   const { hash, randomToken } = /** @type {NonNullable<typeof deps.tokens>} */ (deps.tokens);
 
   /**
+   * Phase 31 (ADR 0144): whether the phone step is done. A face account's phone rule was
+   * enforced when it was created (FACE_SIGNUP_PHONE_REQUIRED at that moment), so its later steps
+   * never ask for a phone: changing the setting never leaves anyone stuck. A student-ID (Path 2)
+   * sign-up still needs a verified phone.
+   * @param {{ phoneVerified?: boolean, verificationMethod?: string } | null | undefined} known
+   */
+  const phoneStepDone = (known) =>
+    Boolean(known?.phoneVerified) || known?.verificationMethod === 'face';
+
+  /**
    * The Path 2 account and its steps so far, or (Phase 15A, ADR 0035) an active account a
    * moderator asked for a face check. Owner rule: a requested check is never matched against
    * the profile photos (they need not show a face). A Path 2 account (`matchPath: 'path2'`) is
@@ -249,7 +259,7 @@ export function makePath2(deps) {
         throw new ServiceError('FORBIDDEN');
       }
       if (!known.biometricConsent) throw missing('Agree to the live face check first.');
-      if (!known.phoneVerified) throw missing('Verify your phone number first.');
+      if (!phoneStepDone(known)) throw missing('Verify your phone number first.');
       checkFile(input.photo);
       const uploadId = newId();
       const key = `verification/ref/${uploadId}.${EXTENSIONS.get(input.photo.contentType)}`;
@@ -303,7 +313,7 @@ export function makePath2(deps) {
     if (!known.biometricConsent) throw missing('Agree to the live face check first.');
     // A moderator's request needs no phone step and never a profile photo (ADR 0035).
     if (known.mode === 'signup') {
-      if (!known.phoneVerified) throw missing('Verify your phone number first.');
+      if (!phoneStepDone(known)) throw missing('Verify your phone number first.');
       if (!(await read((stores) => stores.path2.referencePhoto(userId)))) {
         throw missing('Add your reference photo first.');
       }
@@ -553,7 +563,7 @@ export function makePath2(deps) {
     const known = await facts(userId);
     if (!known.biometricConsent) throw missing('Agree to the live face check first.');
     // A moderator's request (an active account) needs no phone step (ADR 0035).
-    if (known.mode !== 'request' && !known.phoneVerified) {
+    if (known.mode !== 'request' && !phoneStepDone(known)) {
       throw missing('Verify your phone number first.');
     }
     if ((await attemptsLeft(userId)) === 0) throw new ServiceError('FACE_CHECK_LIMIT');

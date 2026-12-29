@@ -23,6 +23,13 @@ Searched: `packages/i18n/src` (all English and Hindi catalogs), `packages/i18n/s
 - The Hindi drafts follow the same rules and still need a native speaker's review. Nothing here
   is published until legal sign-off (see "How to apply").
 
+## Two modes (Phase 31, ADR 0144)
+
+With `FACE_SIGNUP_PHONE_REQUIRED=false` (the free plan today) a face sign-up has **no phone
+step**. Replacements that mention a phone (rows 5 and 9) then use the "phone step off" wording in
+the table at the end of this file. Every other replacement is the same in both modes. Not
+published; the same legal sign-off applies.
+
 ## Becomes false when face sign-up is on (replace)
 
 | #   | Where                                                                                                            | Current text                                                                                                               | Replacement (English)                                                                                                                                                                                                                                                      | Replacement (Hindi, NEEDS REVIEW)                                                                             |
@@ -58,9 +65,18 @@ server and see "Upload student ID"), or describe verified students explicitly:
 | `en.js` `student.*` (new)                                                         | For verified students; Only show verified students               | New Phase 30 texts, accurate by construction     |
 | Landing "College email verified" mock badge                                       | A badge on a college-email profile                               | Still the badge of a college-email account       |
 
+## Rows that differ when the phone step is off
+
+| #   | Replacement (English), phone step off                                                                                                                                                                                                            | Hindi                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| 5   | Vouch is a dating app for college life. Students join with their college email. No college email? Join with a live face check; your profile then says "Face verified", not student.                                                              | (English only)                                |
+| 9   | Anyone aged 18 or older. Students join with their official college email. Without one, you can join with a live face check: you are shown as "Face verified", and you become a verified student only after a moderator approves your student ID. | (English only)                                |
+| app | `auth.face.switchNoPhone` (sign-in button): "No college email? Sign up with a face check"                                                                                                                                                        | `hi-face.js` prepared; native review required |
+
 ## How to apply
 
-1. After legal sign-off, change rows 1–10 and 14 in one commit (English + reviewed Hindi),
+1. After legal sign-off, change rows 1–10 and 14 in one commit, using the wording for the mode
+   production runs in (phone step on or off, see above) (English + reviewed Hindi),
    together with the notice version (row 11) and store labels (row 12). Check every changed
    text against the wording rules above.
 2. Owner checks the live store listings (row 13).

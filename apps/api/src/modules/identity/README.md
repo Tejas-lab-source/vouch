@@ -149,3 +149,16 @@ campuses, needsCampus, label }` for other modules (not gated; callers check thei
 - **Daily SMS cap (owner fix 2):** `application/sms-budget.js` is shared by the Path 2 phone step
   and the phone-first sign-up: one `SMS_DAILY_CAP` budget, fails closed, sets
   `vouch_sms_cap_reached` to 1 at the cap and 0 after a sent code.
+
+## Phase 31: face sign-up without the phone step (ADR 0144)
+
+- `FACE_SIGNUP_PHONE_REQUIRED` (default `true`). With `false`, `platform/face-signup.js` ignores
+  SMS (`{ available, phoneRequired, blocks }`), `signup-phone.js` refuses both phone endpoints
+  (`FEATURE_DISABLED`, no SMS), and `verify-otp.js` creates the face account without a ticket.
+- The rule is applied once, in `verifyOtp`, when the account is created: phone required → ticket
+  required (`SIGNUP_TICKET_INVALID`, the email code is kept). Phone not required →
+  `signupDeviceId` required; a valid leftover ticket still attaches its phone, an invalid one is
+  ignored; banned or in-use phones are still refused.
+- Phone-less sign-ups count against `identity:facesignup:device:<sha256>` (3/day) and
+  `identity:facesignup:ip:<ip>` (20/day), failing closed, after every other check.
+- Runbook: `docs/runbooks/face-signup-phone.md`.

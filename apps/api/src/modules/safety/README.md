@@ -142,3 +142,11 @@ Moderation rejections (`photo.rejected.v1`, reason `moderation`) are counted per
   emits `verification.face_passed.v1` in the saving transaction. After 6 failed tries:
   `failed`, gauge `vouch_face_templates_failed` (alert), admin panel "Face templates not saved"
   with an audited Retry. Runbook: `docs/runbooks/face-signup.md`.
+
+## Phase 31: face accounts without a phone (ADR 0144)
+
+- `phoneStepDone` in `application/path2.js`: a face account passed the phone rule when it was
+  made, so the reference photo, the live check and the web fallback link never ask it for a phone
+  (changing `FACE_SIGNUP_PHONE_REQUIRED` never strands anyone). `getVerificationStatus` still
+  reports the real `phoneVerified`. The college-email ID path still needs its phone.
+- The verification reviews panel shows "Phone verified" / "Phone not verified".

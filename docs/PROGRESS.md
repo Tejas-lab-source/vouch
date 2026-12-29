@@ -38,6 +38,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
+| 31  | Face sign-up without phone OTP (setting; flag off)                                | Report sent                                   | 2026-12-29               | —                          | phases/phase-31-face-no-phone-completion-report.md   |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -56,6 +57,52 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 31 run (owner, 2026-12-29)
+
+**Owner approval (2026-12-29):** "Approved: start Phase 31: face sign-up without phone OTP (for
+now). Work without stopping for approval. Record your decisions in docs/PROGRESS.md. Phase 29
+stays open." PR #60 (Phase 30) was merged before the start (main `e471200`, after the migration
+order hotfix PR #61). Branch `claude/phase-31-face-no-phone-1798549285` from `e471200`.
+`auth.face_signup.v1` stays **off**; nothing merged or deployed. Phase 29 stays open for its
+device test. ADR 0144; runbook `docs/runbooks/face-signup-phone.md`.
+
+### Decisions made without the owner (non-stop rule)
+
+1. **One setting** `FACE_SIGNUP_PHONE_REQUIRED`, code default `true` (Phase 30 unchanged), `false`
+   in `render.free.yaml`; reported as `faceSignup.phoneRequired` in `GET /v1/config`.
+2. **Where the rule is enforced:** once, in `verifyOtp`, when the account is created. Later steps
+   (reference photo, live check, web link) treat a face account's phone step as done
+   (`phoneStepDone`), so changing the setting never strands or locks out anyone.
+3. **Leftover tickets with the phone step off:** a valid ticket still attaches its verified
+   phone; an invalid or expired one is ignored; a banned phone or a phone in use is still refused.
+4. **Replacement limits** for phone-less sign-ups: 3 per installation id and 20 per IP per 24 h
+   (`RATE_LIMIT_FACE_SIGNUP_DEVICE_DAY`, `RATE_LIMIT_FACE_SIGNUP_IP_DAY`), fail closed, counted
+   only after all other checks; the device id is hashed in the key. `signupDeviceId` is required.
+5. **Phone endpoints** answer `FEATURE_DISABLED` while the phone step is off (code kept).
+6. **Boot check:** production refuses `FACE_SIGNUP_ENABLED=true` with SMS off only while the phone
+   step is required. The FACE and app-version checks and the `ID_CARD_FALLBACK` check are
+   unchanged; `ID_CARD_FALLBACK` stays false.
+7. **Staff:** status title "Phone + face sign-up" → "Face sign-up", with a "Phone step" line;
+   "Phone verified / Phone not verified" in the reviews panel and the user view (`phoneVerified`,
+   `verificationMethod` added to the admin user view, additive). Panel list columns limit raised
+   12 → 16 (the reviews panel needed a 13th; additive widening, contracts diff clean).
+8. **Clients:** without the phone step the notice leads straight to the email (4 steps; no phone
+   or SMS text; sign-in button "No college email? Sign up with a face check"). The notice's
+   Continue waits for the config (found by a test: before it loaded, Phase 30 text showed and
+   Continue went to the phone). Mid-sign-up changes follow the server: `SIGNUP_TICKET_INVALID`
+   without a ticket → "Sign-up now starts with a phone check" and the phone step;
+   `FEATURE_DISABLED` on the phone step → carry on from the email.
+9. **Verify screen:** for face sign-ups it continues the sign-up's step count in both modes
+   (`faceSignupSteps`), a small display change to Phase 30 screens; `nextVerificationStep` never
+   returns `phone` for a face account.
+10. **Neutral text:** `auth.face.unavailable` → "This sign-up is not available right now." (en, hi).
+11. **Legal drafts:** both modes in `privacy-notice-face-signup-draft.md` (sections 1a, 2a, 5a) and
+    `verified-students-claims.md` (rows 5, 9 and the sign-in button). Not published.
+12. **Browser e2e:** the Playwright stack runs one API process (phone step required), so the
+    Phase 30 spec covers that mode in the browser; the phone-off mode is covered end to end on
+    the real API stack (`phase31/face-no-phone.integration.test.js`, 19 tests) and by the web and
+    mobile component tests. A second Playwright API process was not added (report, "Not tested").
 
 ## Phase 30 run (owner, 2026-12-28)
 

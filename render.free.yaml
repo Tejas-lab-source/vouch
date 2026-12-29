@@ -18,6 +18,8 @@
 # Paid services, off until bought (each one is switched on by changing its settings here):
 # - SMS_PROVIDER=off and FACE_PROVIDER=off: phone and face checks refuse (FEATURE_DISABLED), and
 #   the student-ID sign-up is off (ID_CARD_FALLBACK=false; the apps hide it).
+# - FACE_SIGNUP_PHONE_REQUIRED=false (Phase 31, ADR 0144): face sign-up needs no SMS, so it can
+#   open once FACE_PROVIDER is on; the phone step comes back by setting it to true with SMS on.
 # - MODERATION_PROVIDER=manual: every photo waits for a moderator in the admin panel.
 # - Gossip (OpenAI) and every other feature flag stay off, as in render.yaml.
 
@@ -64,6 +66,10 @@ services:
       - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
       # Phase 30 (ADR 0138): phone + face sign-up stays off until the owner's launch checklist.
       - { key: FACE_SIGNUP_ENABLED, value: 'false' }
+      # Phase 31 (ADR 0144): SMS is off on this plan, so a face sign-up starts at the email (no
+      # phone code). To bring the phone step back: SMS_PROVIDER=msg91 (+ its keys), then set this
+      # to true (docs/runbooks/face-signup-phone.md). No code change is needed.
+      - { key: FACE_SIGNUP_PHONE_REQUIRED, value: 'false' }
       # Photos: Cloudflare R2 (free up to 10 GB; needs a card). Without a card, use Supabase Storage:
       # leave R2_ACCOUNT_ID empty and set R2_ENDPOINT + R2_REGION (docs/infrastructure.md).
       - { key: R2_ACCOUNT_ID, sync: false }

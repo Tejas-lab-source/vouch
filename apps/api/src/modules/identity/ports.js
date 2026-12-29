@@ -241,6 +241,8 @@
  * @property {number} smsDailyCap  All SMS per day; past it, sending fails closed.
  * @property {number} [signupPhoneIpHour]  Phase 30: sign-up SMS codes per IP per hour.
  * @property {number} [signupPhoneDeviceHour]  Phase 30: sign-up SMS codes per device per hour.
+ * @property {number} [faceSignupDeviceDay]  Phase 31: face sign-ups without a phone, per device per day.
+ * @property {number} [faceSignupIpDay]  Phase 31: face sign-ups without a phone, per IP per day.
  */
 
 /**
@@ -283,7 +285,7 @@
  * @property {boolean} idCardFallback  Sign-up with any email plus a reviewed student ID (Phase 10).
  * @property {SignupTicketStore} [signupTickets]  Phase 30: phone-first sign-up tickets.
  * @property {number} [signupTicketTtlMs]  Phase 30: how long a sign-up ticket lives.
- * @property {(subject?: object) => Promise<{ available: boolean }>} [faceSignup]  Phase 30: the combined face sign-up check (ADR 0138).
+ * @property {(subject?: object) => Promise<{ available: boolean, phoneRequired?: boolean }>} [faceSignup]  Phase 30: the combined face sign-up check (ADR 0138). Phase 31 (ADR 0144): `phoneRequired` false = no phone step.
  * @property {(subject: { userId: string, collegeId: string }) => Promise<boolean>} [collegeHubOn]  Phase 26: the `college_hub.v1` flag.
  * @property {(collegeId: string) => Promise<boolean>} inviteOnly  Whether new sign-ups at this college need an invite code (the `beta.invite_only` flag, Phase 15).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters

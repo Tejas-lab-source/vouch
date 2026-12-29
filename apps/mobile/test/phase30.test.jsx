@@ -186,3 +186,33 @@ describe('Phase 30 on mobile', () => {
     ).toBe('');
   });
 });
+
+describe('Phase 31 on mobile: face sign-up without the phone step (ADR 0144)', () => {
+  /** @param {boolean} phoneRequired */
+  const configSeed = (phoneRequired) =>
+    /** @type {Array<[readonly unknown[], unknown]>} */ ([
+      [
+        ['vouch', 'config', false],
+        {
+          privacyNoticeVersion: '2026-12-draft-4',
+          colleges: [],
+          flags: { 'auth.face_signup.v1': true },
+          faceSignup: { phoneRequired },
+        },
+      ],
+    ]);
+
+  it('the notice leads to the email and says nothing about a phone or an SMS code', () => {
+    const html = inApp(<FaceSignup onBack={() => {}} />, configSeed(false));
+    expect(html).toContain('Before you start');
+    expect(html).toContain('any email, a photo of your face and a short live check');
+    expect(html).toContain('I understand, continue');
+    expect(html).not.toMatch(/phone|SMS/i);
+  });
+
+  it('with the phone step required, the notice is the Phase 30 one', () => {
+    const html = inApp(<FaceSignup onBack={() => {}} />, configSeed(true));
+    expect(html).toContain('your phone, any email');
+    expect(html).not.toContain('Mobile number');
+  });
+});

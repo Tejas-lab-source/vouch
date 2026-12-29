@@ -6376,6 +6376,20 @@
                       "minLength": 1,
                       "maxLength": 30
                     },
+                    "faceSignup": {
+                      "description": "Phase 31 (ADR 0144): how the face sign-up runs (FACE_SIGNUP_PHONE_REQUIRED). With `phoneRequired: false` the apps skip the phone steps and start at the email. Whether face sign-up is open at all is the `auth.face_signup.v1` flag.",
+                      "type": "object",
+                      "properties": {
+                        "phoneRequired": {
+                          "type": "boolean",
+                          "description": "Whether the face sign-up starts by verifying a phone by SMS."
+                        }
+                      },
+                      "required": [
+                        "phoneRequired"
+                      ],
+                      "additionalProperties": false
+                    },
                     "sectionTypes": {
                       "type": "array",
                       "items": {
@@ -85650,7 +85664,7 @@
                               },
                               "columns": {
                                 "minItems": 1,
-                                "maxItems": 12,
+                                "maxItems": 16,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
@@ -89904,6 +89918,19 @@
                       "minLength": 1,
                       "maxLength": 200
                     },
+                    "verificationMethod": {
+                      "description": "Phase 31: how the account joined.",
+                      "type": "string",
+                      "enum": [
+                        "college_email",
+                        "id_card",
+                        "face"
+                      ]
+                    },
+                    "phoneVerified": {
+                      "description": "Phase 31 (ADR 0144): false for a face account made without the phone step; features that need a verified phone still ask for one.",
+                      "type": "boolean"
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time",
@@ -93108,7 +93135,7 @@
     "/v1/admin/face-signup": {
       "get": {
         "operationId": "adminGetFaceSignupStatus",
-        "summary": "Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?",
+        "summary": "Is face sign-up available, does it need a phone, and what blocks it (flag, SMS, face, app version)?",
         "tags": [
           "admin"
         ],
@@ -93144,7 +93171,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?",
+            "description": "Is face sign-up available, does it need a phone, and what blocks it (flag, SMS, face, app version)?",
             "content": {
               "application/json": {
                 "schema": {
@@ -93164,6 +93191,10 @@
                           "app_version"
                         ]
                       }
+                    },
+                    "phoneRequired": {
+                      "description": "Phase 31 (ADR 0144): FACE_SIGNUP_PHONE_REQUIRED. False: sign-up starts at the email, SMS is not needed and no SMS is sent.",
+                      "type": "boolean"
                     },
                     "minAppVersion": {
                       "type": "string",

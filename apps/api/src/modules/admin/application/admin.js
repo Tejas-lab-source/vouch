@@ -244,15 +244,23 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {{ userId: string }} input */ async ({ userId }) => {
       const user = await userIdOf(userId);
-      const [profileStatus, profileVisibility, searchDiscoverability, college, facts, discovery] =
-        await Promise.all([
-          profiles.statusOf(user.id),
-          profiles.visibilityOf?.(user.id) ?? null,
-          /** @type {any} */ (deps).search?.discoverabilityOf?.(user.id) ?? null,
-          read((stores) => stores.platform.collegeName(user.collegeId)),
-          moderation.userFacts(user.id),
-          /** @type {any} */ (profiles).discoveryOf?.(user.id) ?? null,
-        ]);
+      const [
+        profileStatus,
+        profileVisibility,
+        searchDiscoverability,
+        college,
+        facts,
+        discovery,
+        verification,
+      ] = await Promise.all([
+        profiles.statusOf(user.id),
+        profiles.visibilityOf?.(user.id) ?? null,
+        /** @type {any} */ (deps).search?.discoverabilityOf?.(user.id) ?? null,
+        read((stores) => stores.platform.collegeName(user.collegeId)),
+        moderation.userFacts(user.id),
+        /** @type {any} */ (profiles).discoveryOf?.(user.id) ?? null,
+        /** @type {any} */ (identity).verificationFacts?.(user.id) ?? null,
+      ]);
       return {
         userId: user.publicId,
         status: user.status,
@@ -261,6 +269,13 @@ export function makeAdmin(deps) {
         searchDiscoverability,
         ...(discovery ? { discovery } : {}),
         collegeName: college ?? 'Unknown college',
+        // Phase 31 (ADR 0144): moderators see "Phone not verified" for these accounts.
+        ...(verification
+          ? {
+              verificationMethod: verification.verificationMethod,
+              phoneVerified: verification.phoneVerified,
+            }
+          : {}),
         createdAt: user.createdAt.toISOString(),
         ...facts,
       };

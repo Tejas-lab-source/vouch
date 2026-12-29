@@ -78,6 +78,37 @@ describe('production before the paid services are bought', () => {
     );
   });
 
+  it('starts face sign-up with SMS off when the phone step is off (Phase 31, ADR 0144)', () => {
+    const face = {
+      FACE_PROVIDER: 'rekognition',
+      FACE_AWS_ACCESS_KEY_ID: 'AKIA',
+      FACE_AWS_SECRET_ACCESS_KEY: 's',
+      FACE_LIVENESS_CLIENT_ROLE_ARN: 'arn:aws:iam::123456789012:role/vouch-liveness',
+      APP_MIN_SUPPORTED_VERSION: '1.1.0',
+    };
+    // SMS off and the phone step required (the default): refused, as in Phase 30.
+    expect(() => loadConfig(clean(launchEnv({ ...face, FACE_SIGNUP_ENABLED: 'true' })))).toThrow(
+      /FACE_SIGNUP_ENABLED.*SMS_PROVIDER/,
+    );
+    // SMS off and the phone step off: starts, and the ID-card route stays off.
+    const config = loadConfig(
+      clean(
+        launchEnv({ ...face, FACE_SIGNUP_ENABLED: 'true', FACE_SIGNUP_PHONE_REQUIRED: 'false' }),
+      ),
+    );
+    expect(config.FACE_SIGNUP_PHONE_REQUIRED).toBe(false);
+    expect(config.SMS_PROVIDER).toBe('off');
+    expect(config.ID_CARD_FALLBACK).toBe(false);
+    // Face checks are still needed.
+    expect(() =>
+      loadConfig(
+        clean(launchEnv({ FACE_SIGNUP_ENABLED: 'true', FACE_SIGNUP_PHONE_REQUIRED: 'false' })),
+      ),
+    ).toThrow(/FACE_SIGNUP_ENABLED.*FACE_PROVIDER/);
+    // The phone step is required unless set otherwise.
+    expect(loadConfig(clean(launchEnv())).FACE_SIGNUP_PHONE_REQUIRED).toBe(true);
+  });
+
   it('still refuses the development providers in production', () => {
     expect(() => loadConfig(clean(launchEnv({ MODERATION_PROVIDER: 'dev' })))).toThrow(
       /MODERATION_PROVIDER/,

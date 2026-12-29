@@ -130,6 +130,8 @@ export async function buildIdentityDeps(ctx) {
       smsDailyCap: config.SMS_DAILY_CAP ?? 2000,
       signupPhoneIpHour: config.RATE_LIMIT_SIGNUP_PHONE_IP_HOUR ?? 10,
       signupPhoneDeviceHour: config.RATE_LIMIT_SIGNUP_PHONE_DEVICE_HOUR ?? 5,
+      faceSignupDeviceDay: config.RATE_LIMIT_FACE_SIGNUP_DEVICE_DAY ?? 3,
+      faceSignupIpDay: config.RATE_LIMIT_FACE_SIGNUP_IP_DAY ?? 20,
     },
     clock,
     newId: ctx.newId,

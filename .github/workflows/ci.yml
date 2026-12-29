@@ -25,7 +25,9 @@ jobs:
     name: Lint, format, boundaries, tests
     runs-on: ubuntu-latest
     # 15 min for headroom: the job took 8–9 min after Phase 15B (10 min was hit twice).
-    timeout-minutes: 15
+    # Phase 31: it now takes 13–15 min (Phases 29–31 integration suites) and hit 15 min twice
+    # (PR #61 and PR #62 push runs), so 25 min.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:

@@ -23,14 +23,29 @@ const PrivacyNoticeText = lazy(async () => ({
   default: (await import('../../entities/privacy-notice/PrivacyNoticeText.jsx')).PrivacyNoticeText,
 }));
 
-/** The five steps, in order (the photo and live check follow on /verify after sign-up). */
+/** The steps, in order (the photo and live check follow on /verify after sign-up). */
 const STEPS = /** @type {const} */ (['phone', 'email', 'details', 'photo', 'live']);
+/** Phase 31 (ADR 0144): without the phone step (`faceSignup.phoneRequired: false`). */
+const STEPS_NO_PHONE = /** @type {const} */ (['email', 'details', 'photo', 'live']);
+
+/**
+ * The progress step of a sign-up state.
+ * @param {string} step @returns {'phone' | 'email' | 'details'}
+ */
+function faceStepOf(step) {
+  if (step === 'signedOut' || step === 'phoneCodeSent') return 'phone';
+  return step === 'needsDetails' ? 'details' : 'email';
+}
 
 /**
  * Phase 30 (ADR 0138): sign-up with a phone and a face, for students without a college email.
  * Its own chunk with its own strings (`@vouch/i18n/face`), loaded only when picked. A short
  * notice comes first; then phone → SMS code → any email → email code → details. The signup
  * ticket lives only in this component's state: never stored, never logged.
+ * Phase 31 (ADR 0144): while `GET /v1/config` says `faceSignup.phoneRequired: false`, the phone
+ * steps are skipped (notice → any email → email code → details) and no text mentions a phone
+ * code. If the setting changes mid-sign-up, the flow follows the server: a refused phone step
+ * continues without it, and a missing phone check goes back to the phone step.
  * @param {{ onBack: () => void }} props
  */
 export function FaceSignup({ onBack }) {
@@ -44,6 +59,8 @@ export function FaceSignup({ onBack }) {
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
   const countdown = useResendCountdown();
+  const phoneRequired = config.data?.faceSignup?.phoneRequired !== false;
+  const steps = phoneRequired ? STEPS : STEPS_NO_PHONE;
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -57,38 +74,63 @@ export function FaceSignup({ onBack }) {
       }
       return true;
     } catch (e) {
+      const code = /** @type {any} */ (e)?.code;
+      // Phase 31: the phone step was turned off mid-sign-up; carry on from the email.
+      if (code === 'FEATURE_DISABLED' && state.step === 'phoneCodeSent') {
+        const fresh = await config.refetch();
+        if (fresh.data?.faceSignup?.phoneRequired === false) {
+          setState(await auth.startFaceWithoutPhone());
+          return false;
+        }
+      }
+      // An expired ticket starts again from the phone; so does a sign-up that now needs one.
+      if (code === 'SIGNUP_TICKET_INVALID') {
+        const hadPhone = Boolean(state.face?.ticket);
+        setError(t(hadPhone ? errorKey(e) : 'auth.face.phoneNowRequired'));
+        if (!hadPhone) await config.refetch();
+        setState({ step: 'signedOut' });
+        return false;
+      }
       setError(t(errorKey(e)));
-      // An expired ticket starts again from the phone.
-      if (/** @type {any} */ (e)?.code === 'SIGNUP_TICKET_INVALID') setState({ step: 'signedOut' });
       return false;
     } finally {
       setBusy(false);
     }
   };
 
-  const stepIndex =
-    state.step === 'signedOut' || state.step === 'phoneCodeSent'
-      ? 0
-      : state.step === 'needsDetails'
-        ? 2
-        : 1;
+  const current = faceStepOf(state.step);
+  const stepIndex = Math.max(0, /** @type {readonly string[]} */ (steps).indexOf(current));
   const progress = (
     <p className="w-muted" aria-live="polite">
-      {t('face.progress', { n: stepIndex + 1, total: STEPS.length })} ·{' '}
-      {t(`face.step.${STEPS.at(stepIndex) ?? 'phone'}`)}
+      {t('face.progress', { n: stepIndex + 1, total: steps.length })} ·{' '}
+      {t(`face.step.${steps.at(stepIndex) ?? 'email'}`)}
     </p>
   );
 
-  if (!noticeRead) {
+  // Without the phone step, the notice leads straight to the email.
+  if (!noticeRead || (!phoneRequired && state.step === 'signedOut')) {
     return (
       <section aria-labelledby="face-notice-title">
         <h2 id="face-notice-title" className="w-title">
           {t('face.notice.title')}
         </h2>
-        <p className="w-muted">{t('face.intro')}</p>
-        <p>{t('face.notice.body')}</p>
+        <p className="w-muted">{t(phoneRequired ? 'face.intro' : 'face.intro.noPhone')}</p>
+        <p>{t(phoneRequired ? 'face.notice.body' : 'face.notice.body.noPhone')}</p>
         <NoticeLink version={config.data?.privacyNoticeVersion ?? null} />
-        <Button block onClick={() => setNoticeRead(true)}>
+        {error ? (
+          <p className="v-field__error" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <Button
+          block
+          // Wait for the config: it decides whether the phone step comes first.
+          loading={busy || config.isPending}
+          onClick={() => {
+            setNoticeRead(true);
+            if (!phoneRequired) void run(() => auth.startFaceWithoutPhone());
+          }}
+        >
           {t('face.notice.continue')}
         </Button>
         <Button variant="ghost" block onClick={onBack}>
@@ -194,9 +236,11 @@ export function FaceSignup({ onBack }) {
       >
         <h2 className="w-title">{t('face.email.title')}</h2>
         {progress}
-        <p className="w-muted" role="note">
-          {t('face.email.phoneVerified', { phone: state.face.phone })}
-        </p>
+        {state.face.phone ? (
+          <p className="w-muted" role="note">
+            {t('face.email.phoneVerified', { phone: state.face.phone })}
+          </p>
+        ) : null}
         {sent ? (
           <>
             <p className="w-muted">{t('auth.code.sent', { email: state.email })}</p>

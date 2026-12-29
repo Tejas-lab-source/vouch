@@ -19,12 +19,16 @@ import {
  *   signedOut ──requestPhoneCode──▶ phoneCodeSent ──verifyPhoneCode──▶ faceEmail (ticket)
  *     ──requestCode(face)──▶ codeSent ──verify(face)──▶ needsDetails ──verify(+details)──▶ signedIn
  *
+ * Phase 31 (ADR 0144): while `GET /v1/config` says `faceSignup.phoneRequired: false`, the phone
+ * steps are skipped: `startFaceWithoutPhone()` goes straight to `faceEmail`, with no ticket.
+ *
  * The single-use ticket lives only in this state (memory): never stored, logged or sent anywhere
  * but the sign-up request. The account starts `pending_review`; the reference photo and live check
  * follow on the verify screen.
  *
  * Errors become i18n keys, so screens never show server text they do not control.
- * @typedef {{ ticket: string, deviceId: string, expiresAt: string, phone: string }} FaceTicket
+ * @typedef {{ ticket: string | null, deviceId: string, expiresAt: string | null, phone: string | null }} FaceTicket
+ *   `ticket` and `phone` are null when the sign-up has no phone step (Phase 31).
  * @typedef {{ step: 'signedOut' } | { step: 'phoneCodeSent', phone: string } | { step: 'faceEmail', face: FaceTicket } | { step: 'codeSent', email: string, face?: FaceTicket } | { step: 'needsDetails', email: string, code: string, face?: FaceTicket, college?: { name: string, shortName: string | null } } | { step: 'signedIn' }} AuthState
  */
 
@@ -115,6 +119,17 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
       };
     },
     /**
+     * Phase 31 (ADR 0144): a face sign-up without the phone step (no SMS). The device id still
+     * goes with the sign-up (the server limits sign-ups per device).
+     * @returns {Promise<AuthState>}
+     */
+    async startFaceWithoutPhone() {
+      return {
+        step: 'faceEmail',
+        face: { ticket: null, deviceId: await signupDeviceId(), expiresAt: null, phone: null },
+      };
+    },
+    /**
      * `idCard` (Phase 15A, Path 2): a personal email, for students without a college email.
      * `face` (Phase 30): any email, after the phone check.
      * @param {string} email @param {{ idCard?: boolean, face?: FaceTicket }} [options] @returns {Promise<AuthState>}
@@ -125,7 +140,7 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
           email,
           turnstileToken: await captchaToken(),
           ...(face
-            ? { verification: /** @type {const} */ ('face') }
+            ? { verification: /** @type {const} */ ('face'), deviceId: face.deviceId }
             : idCard
               ? { verification: /** @type {const} */ ('id_card') }
               : {}),
@@ -153,7 +168,11 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
             ...(signup
               ? {
                   signup: face
-                    ? { ...signup, signupTicket: face.ticket, signupDeviceId: face.deviceId }
+                    ? {
+                        ...signup,
+                        ...(face.ticket ? { signupTicket: face.ticket } : {}),
+                        signupDeviceId: face.deviceId,
+                      }
                     : signup,
                 }
               : {}),
