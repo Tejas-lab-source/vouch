@@ -19,18 +19,18 @@ Phase 31", under the non-stop rule. Decisions are in `docs/PROGRESS.md` ("Phase 
 
 ### What was built
 
-| Owner item                   | Where                                                                                                                                                                                                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Setting + config           | `FACE_SIGNUP_PHONE_REQUIRED` (env schema, default `true`; `false` in `render.free.yaml`; `.env.example`); `GET /v1/config` → `faceSignup.phoneRequired` (additive)                                                                                  |
-| 2 Availability, boot, status | `platform/face-signup.js` skips `sms_off` when not required and returns `phoneRequired`; the production boot check needs SMS only when the phone step is required; the admin status shows "Phone step: required/off"                               |
-| 2 Clients                    | web + mobile `FaceSignup`: the notice leads to the email, with 4 steps and no phone/SMS text; the sign-in button reads "Sign up with a face check"; the verify screen continues the count (`faceSignupSteps`)                                      |
-| 2 verifyOtp, phone endpoints | the account is made without a ticket or phone (device id required); `signup/phone/otp` and `/verify` answer `FEATURE_DISABLED`, so no SMS is sent                                                                                                 |
-| 3 Phase 30 unchanged         | with `true`, every Phase 30 test passes unchanged; the Phase 30 browser e2e passes                                                                                                                                                                 |
-| 4 Server rule, no lock-out   | the rule is applied in `verifyOtp` only; `phoneStepDone` in `safety/path2.js` and `nextVerificationStep` treat a face account's phone step as done                                                                                                 |
-| 5 "Phone not verified"       | verification reviews panel column; admin user view (`phoneVerified`, `verificationMethod`); features that need a verified phone still need one                                                                                                    |
-| 6 Protections                | all kept. New limits for phone-less sign-ups: 3 per device and 20 per IP per day, fail closed                                                                                                                                                      |
-| 7 Legal drafts               | both modes in `privacy-notice-face-signup-draft.md` (1a, 2a, 5a) and `verified-students-claims.md`; not published                                                                                                                                  |
-| 8 Untouched                  | college-email and student-ID routes unchanged; `ID_CARD_FALLBACK=false`                                                                                                                                                                            |
+| Owner item                   | Where                                                                                                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Setting + config           | `FACE_SIGNUP_PHONE_REQUIRED` (env schema, default `true`; `false` in `render.free.yaml`; `.env.example`); `GET /v1/config` → `faceSignup.phoneRequired` (additive)                                                   |
+| 2 Availability, boot, status | `platform/face-signup.js` skips `sms_off` when not required and returns `phoneRequired`; the production boot check needs SMS only when the phone step is required; the admin status shows "Phone step: required/off" |
+| 2 Clients                    | web + mobile `FaceSignup`: the notice leads to the email, with 4 steps and no phone/SMS text; the sign-in button reads "Sign up with a face check"; the verify screen continues the count (`faceSignupSteps`)        |
+| 2 verifyOtp, phone endpoints | the account is made without a ticket or phone (device id required); `signup/phone/otp` and `/verify` answer `FEATURE_DISABLED`, so no SMS is sent                                                                    |
+| 3 Phase 30 unchanged         | with `true`, every Phase 30 test passes unchanged; the Phase 30 browser e2e passes                                                                                                                                   |
+| 4 Server rule, no lock-out   | the rule is applied in `verifyOtp` only; `phoneStepDone` in `safety/path2.js` and `nextVerificationStep` treat a face account's phone step as done                                                                   |
+| 5 "Phone not verified"       | verification reviews panel column; admin user view (`phoneVerified`, `verificationMethod`); features that need a verified phone still need one                                                                       |
+| 6 Protections                | all kept. New limits for phone-less sign-ups: 3 per device and 20 per IP per day, fail closed                                                                                                                        |
+| 7 Legal drafts               | both modes in `privacy-notice-face-signup-draft.md` (1a, 2a, 5a) and `verified-students-claims.md`; not published                                                                                                    |
+| 8 Untouched                  | college-email and student-ID routes unchanged; `ID_CARD_FALLBACK=false`                                                                                                                                              |
 
 ### Tests added (none skipped, none weakened)
 
@@ -74,7 +74,33 @@ Phase 31", under the non-stop rule. Decisions are in `docs/PROGRESS.md` ("Phase 
 
 ### Checks (Node 24)
 
-RESULTS
+- **API suite** (real Postgres, Redis and S3): 1709 passed, 13 skipped, 0 failed.
+  - The first full run had 1708 passed and 1 failed: the Phase 30 status test compared the staff
+    status reply exactly, and the reply has the new additive `phoneRequired` field.
+  - Its expectation now includes `phoneRequired: true` and checks `faceSignup` in the config. The
+    file passes (16/16).
+- **Playwright:** 32 passed, 1 skipped (the perf test), including both Phase 30 face specs.
+- **Contracts:** 2090 passed. The generated files are up to date, and the contracts diff shows no
+  breaking changes against `origin/main`.
+- **Client suites:**
+
+  | Suite         | Passed |
+  | ------------- | ------ |
+  | features-core | 162    |
+  | web           | 84     |
+  | mobile        | 70     |
+  | admin         | 28     |
+  | i18n          | 29     |
+  | ui-web        | 25     |
+  | ui-native     | 3      |
+  | api-client    | 13     |
+  | domain        | 37     |
+  | realtime      | 14     |
+
+- **Other checks:** typecheck 0 errors; lint 15/15; format clean; boundaries clean; secrets scan
+  clean; `pnpm audit --prod` found no known vulnerabilities.
+- **Bundle:** web initial JS is 197.2 KB of the 200 KB budget.
+- **CI:** see the PR.
 
 ### Not tested
 
