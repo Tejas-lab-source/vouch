@@ -100,7 +100,13 @@ Phase 31", under the non-stop rule. Decisions are in `docs/PROGRESS.md` ("Phase 
 - **Other checks:** typecheck 0 errors; lint 15/15; format clean; boundaries clean; secrets scan
   clean; `pnpm audit --prod` found no known vulnerabilities.
 - **Bundle:** web initial JS is 197.2 KB of the 200 KB budget.
-- **CI:** see the PR.
+- **CI:** the first run on `84c1820` had two problems that predate Phase 31:
+  - **Job time limit.** "Lint, format, boundaries, tests" was stopped at its 15-minute limit on
+    the push run. It already takes 13–15 minutes and hit the limit on PR #61 too. The limit is
+    now 25 minutes in `.github/workflows/ci.yml`, as Phase 30 did for the e2e job.
+  - **Chat timing test.** `chat-load-smoke` (Phase 9) measured delivery p95 at 1093 ms against
+    its 1000 ms target on the pull_request run. The same job passed on the push run of the same
+    commit, and Phase 31 changes no chat code.
 
 ### Not tested
 
