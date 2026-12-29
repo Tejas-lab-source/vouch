@@ -793,3 +793,16 @@ Behind `auth.face_signup.v1` (off by default and in production; ADRs 0138–0143
   - **Claim wording:** replacements in `docs/legal/verified-students-claims.md` say what was
     checked and never suggest a face check proves student status (English and Hindi drafts;
     not published). Runbook `docs/runbooks/face-signup.md`.
+
+## Hotfix — migration order on deployed databases (2026-12-29)
+
+### Fixed
+
+- The API failed to start on Render after the Phase 30 merge: "Not run migration
+  20261225100000_radar_presence is preceding already run migration
+  20261225100100_platform_campus_clusters_v". Phase 29 added two radar migrations dated
+  25 December after production had already run migrations dated up to 31 December, and the
+  strict order check refused them. `apps/api/migrations/run.js` now does its own order check
+  (`orderProblems`): every run migration must still exist, and an older not-yet-run migration
+  is still refused unless it is listed in `LATE_MIGRATIONS` (only those two; they only add a
+  column and a table). Test `test/db/migration-order.test.js` recreates the production state.
