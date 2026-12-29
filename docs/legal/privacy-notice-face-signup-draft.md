@@ -12,7 +12,7 @@
 
 ## What changes and why
 
-Phase 30 adds a second way to join Vouch for students who do not have a college email: a
+Phase 30 adds a second way to join Vouch for people who do not have a college email: a
 mobile number, any email address, a photo of their face and a short live face check. Such an
 account is shown as **"Face verified"**. Its college is only **claimed** (chosen by the person)
 and is **not confirmed** until a student ID is approved by a moderator. Until then the account
@@ -35,10 +35,12 @@ Feed, the College Hub, Events, Gossip, Radar or People Search.
 > If you join with your phone and your face, the live face check is part of joining. We ask for
 > a separate consent first; if you refuse, you can join with a college email instead. The check
 > is compared with your reference photo, and an estimate of your age range is made from it, to
-> confirm you are a real adult person. The age estimate and the comparison scores are kept with
+> check that you are a real, live person and an adult. A face check does not show that you are a
+> student. The age estimate and the comparison scores are kept with
 > the record of the check (not shown to you or to other members) **[confirm retention: proposed
 > "while your account exists, and 1 year after deletion for safety and legal claims"]**. If the
-> check cannot confirm you automatically (for example the age estimate is unclear, or your face
+> check cannot confirm you automatically (for example any part of the estimated age range is
+> under 18, there is no estimate, or your face
 > looks like another account's), a trained moderator looks at it and decides. We never refuse an
 > account automatically because of an age estimate; a person decides.
 

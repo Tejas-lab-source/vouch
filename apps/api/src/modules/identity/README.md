@@ -145,3 +145,7 @@ campuses, needsCampus, label }` for other modules (not gated; callers check thei
 - Consumers: `verification.face_passed.v1` activates a face account; on
   `verification.student_confirmed.v1` it becomes student-verified (the moderator may correct
   the college, audited).
+
+- **Daily SMS cap (owner fix 2):** `application/sms-budget.js` is shared by the Path 2 phone step
+  and the phone-first sign-up: one `SMS_DAILY_CAP` budget, fails closed, sets
+  `vouch_sms_cap_reached` to 1 at the cap and 0 after a sent code.

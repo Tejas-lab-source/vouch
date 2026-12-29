@@ -776,3 +776,20 @@ Behind `auth.face_signup.v1` (off by default and in production; ADRs 0138–0143
 - After the live check passed, the verify page stayed on "You are ID verified" because the access
   token still said "waiting for review": the apps now wait for activation, refresh the session
   and enter onboarding, with face-specific wording.
+- Owner review fixes (before approval):
+  - **Face template before activation:** an automatic approval no longer activates the account
+    while the face template step can fail silently. The template is saved durably (face check
+    `template_status`, minute job `safety.faceTemplateTick` with backoff, frame kept until saved),
+    idempotently (global try-lock, a face indexed before a crash is adopted, never two
+    templates), and a same-face race goes to a person. Activation (`verification.face_passed.v1`)
+    is written with the template, so the main photo is re-checked then. After 6 failed tries:
+    gauge `vouch_face_templates_failed`, Grafana alerts, admin panel "Face templates not saved"
+    with an audited Retry (`GET /v1/admin/face-templates/failed`,
+    `POST /v1/admin/face-templates/{id}/retry`). Apps poll every 30 s while "checking".
+  - **SMS cap alert:** the phone-first sign-up now sets `vouch_sms_cap_reached` like the Path 2
+    phone step (shared `sms-budget.js`).
+  - **Age rule:** new `FACE_SIGNUP_MIN_AGE_LOW` (default 18): a face sign-up whose estimated age
+    range starts lower goes to manual review (never refused, never shown).
+  - **Claim wording:** replacements in `docs/legal/verified-students-claims.md` say what was
+    checked and never suggest a face check proves student status (English and Hindi drafts;
+    not published). Runbook `docs/runbooks/face-signup.md`.

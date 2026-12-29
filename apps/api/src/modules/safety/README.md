@@ -132,6 +132,13 @@ Moderation rejections (`photo.rejected.v1`, reason `moderation`) are counted per
 - The live check of a face account: liveness, `CompareFaces` with the sealed reference photo,
   `SearchFacesByImage` (duplicates and banned faces) and `DetectFaces` (age range).
 - Automatic pass only with liveness ≥ 90, match ≥ 95, no face ≥ 90 elsewhere, no banned face and
-  a clear 18+ estimate. Everything else → manual review (admin panel "Face sign-up reviews");
+  the whole estimated age range at least 18 (`ageLow` ≥ `FACE_SIGNUP_MIN_AGE_LOW`). Everything else → manual review (admin panel "Face sign-up reviews");
   the member never sees the score, the age estimate or the reason.
 - Provider errors do not use attempts; 3 failed attempts and 10 sessions a day.
+- **Face template before activation (owner fix 1):** an automatic pass marks the check
+  `template_status = 'pending'` and keeps the sealed frame; `saveTemplate` (now, then the
+  `safety.faceTemplateTick` minute job with backoff) saves the template under a global try-lock,
+  adopts a face already indexed under the account, sends a same-face race to manual review, and
+  emits `verification.face_passed.v1` in the saving transaction. After 6 failed tries:
+  `failed`, gauge `vouch_face_templates_failed` (alert), admin panel "Face templates not saved"
+  with an audited Retry. Runbook: `docs/runbooks/face-signup.md`.
