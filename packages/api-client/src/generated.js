@@ -321,7 +321,7 @@ export const adminGetClubRequestEvidence = (client, input) =>
   client.call(ENDPOINTS.adminGetClubRequestEvidence, /** @type {CallInput} */ (input));
 
 /**
- * GET /v1/admin/face-signup — Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?
+ * GET /v1/admin/face-signup — Is face sign-up available, does it need a phone, and what blocks it (flag, SMS, face, app version)?
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
  * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFaceSignupStatus.response.schema>>}

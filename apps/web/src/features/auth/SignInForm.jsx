@@ -149,7 +149,10 @@ export function SignInForm() {
               setError(null);
             }}
           >
-            {t('auth.face.switch')}
+            {/* Phase 31 (ADR 0144): no mention of a phone while the phone step is off. */}
+            {config.data?.faceSignup?.phoneRequired === false
+              ? t('auth.face.switchNoPhone')
+              : t('auth.face.switch')}
           </Button>
         ) : null}
         {idCardOffered ? (

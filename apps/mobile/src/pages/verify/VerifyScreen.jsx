@@ -3,6 +3,7 @@ import { isOtp } from '@vouch/domain';
 import {
   errorKey,
   faceSignupDone,
+  faceSignupSteps,
   nextVerificationStep,
   safeReturnTo,
   useVerification,
@@ -34,6 +35,10 @@ export function VerifyScreen() {
   const upgrade = (Array.isArray(params.upgrade) ? params.upgrade[0] : params.upgrade) === '1';
   const step = nextVerificationStep(v.status.data, { upgrade });
   const faceSignup = v.status.data?.accountCheck !== undefined;
+  // Phase 31 (ADR 0144): a face sign-up continues the sign-up's count (one step fewer without
+  // the phone step); it never shows the phone step.
+  const faceSteps = faceSignupSteps(v.status.data);
+  const faceIndex = /** @type {readonly string[]} */ (faceSteps).indexOf(step);
   // A face sign-up that is now active enters the app (onboarding next), with fresh queries.
   const enter = faceSignupDone(v.status.data, { upgrade });
   useEffect(() => {
@@ -43,6 +48,9 @@ export function VerifyScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: space[4], gap: space[4] }}>
       <ScreenHeader title={t(faceSignup && !upgrade ? 'face.verify.title' : 'verify.title')} />
+      {faceSignup && !upgrade && faceIndex >= 0 ? (
+        <Text muted>{t('verify.progress', { n: faceIndex + 1, total: faceSteps.length })}</Text>
+      ) : null}
       {step === 'loading' ? <Skeleton height={44} /> : null}
       {step === 'phone' ? <PhoneStep v={v} /> : null}
       {step === 'reference' ? <ReferenceStep v={v} /> : null}

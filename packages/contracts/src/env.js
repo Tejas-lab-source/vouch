@@ -557,6 +557,18 @@ export const EnvSchema = z
           'Face sign-up is available only when this flag is on AND SMS_PROVIDER and FACE_PROVIDER ' +
           'are not off AND APP_MIN_SUPPORTED_VERSION is at least 1.1.0.',
       ),
+    // Phase 31 (ADR 0144): whether a face sign-up starts with a verified phone. While SMS is off
+    // (it is paid), the free plan sets it to false: any email + code → details → photo → live
+    // check. Turning it back to true (with SMS_PROVIDER on) restores the Phase 30 phone step; no
+    // code change is needed either way.
+    FACE_SIGNUP_PHONE_REQUIRED: z
+      .stringbool()
+      .default(true)
+      .describe(
+        'Whether a new face sign-up must verify a phone by SMS first. Default true (Phase 30). ' +
+          'With false, SMS_PROVIDER may be off; the phone sign-up endpoints refuse and no SMS is ' +
+          'sent. Checked when the account is created; existing accounts are never affected.',
+      ),
     SIGNUP_TICKET_TTL_MINUTES: z.coerce
       .number()
       .int()
@@ -566,6 +578,19 @@ export const EnvSchema = z
       .describe('How long a verified phone waits for the email step (single-use ticket).'),
     RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: z.coerce.number().int().min(1).default(10),
     RATE_LIMIT_SIGNUP_PHONE_DEVICE_HOUR: z.coerce.number().int().min(1).default(5),
+    // Phase 31 (ADR 0144): without the phone step, face sign-ups are limited per device and IP.
+    RATE_LIMIT_FACE_SIGNUP_DEVICE_DAY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(3)
+      .describe('Face sign-ups without a phone, per device per day (fails closed).'),
+    RATE_LIMIT_FACE_SIGNUP_IP_DAY: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .default(20)
+      .describe('Face sign-ups without a phone, per IP per day (fails closed).'),
     FACE_SESSIONS_PER_DAY: z.coerce
       .number()
       .int()
@@ -1262,8 +1287,14 @@ export const EnvSchema = z
     if (env.FACE_ENDPOINT) fail('FACE_ENDPOINT', 'the endpoint override is test-only');
     // Phase 30 (ADR 0138): a face sign-up needs both services and apps that show face accounts
     // correctly. The same rule is checked again at run time (a stored flag can override this).
-    if (env.FACE_SIGNUP_ENABLED && (env.SMS_PROVIDER === 'off' || env.FACE_PROVIDER === 'off'))
-      fail('FACE_SIGNUP_ENABLED', 'must be false while SMS_PROVIDER or FACE_PROVIDER is off');
+    // Phase 31 (ADR 0144): SMS is needed only while the phone step is required.
+    if (env.FACE_SIGNUP_ENABLED && env.FACE_PROVIDER === 'off')
+      fail('FACE_SIGNUP_ENABLED', 'must be false while FACE_PROVIDER is off');
+    if (env.FACE_SIGNUP_ENABLED && env.FACE_SIGNUP_PHONE_REQUIRED && env.SMS_PROVIDER === 'off')
+      fail(
+        'FACE_SIGNUP_ENABLED',
+        'must be false while SMS_PROVIDER is off, unless FACE_SIGNUP_PHONE_REQUIRED is false',
+      );
     if (env.FACE_SIGNUP_ENABLED && !versionAtLeast(env.APP_MIN_SUPPORTED_VERSION, '1.1.0'))
       fail('FACE_SIGNUP_ENABLED', 'needs APP_MIN_SUPPORTED_VERSION 1.1.0 or later');
   });

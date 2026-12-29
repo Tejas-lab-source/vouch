@@ -48,12 +48,21 @@ const config = {
   flags: { 'auth.face_signup.v1': true },
 };
 
+/** Presses "I understand, continue" once the config has loaded (Phase 31: it waits for it). */
+async function continueNotice() {
+  const button = /** @type {HTMLButtonElement} */ (
+    await screen.findByRole('button', { name: 'I understand, continue' })
+  );
+  await waitFor(() => expect(button.disabled).toBe(false));
+  fireEvent.click(button);
+}
+
 describe('phone + face sign-up on the web (Phase 30)', () => {
-  it('shows the short notice before asking for the phone', () => {
+  it('shows the short notice before asking for the phone', async () => {
     wrap(<FaceSignup onBack={() => {}} />, { calls: { getConfig: () => config } });
     expect(screen.getByRole('heading', { name: 'Before you start' })).toBeTruthy();
     expect(screen.queryByLabelText('Mobile number')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'I understand, continue' }));
+    await continueNotice();
     expect(screen.getByLabelText('Mobile number')).toBeTruthy();
     expect(screen.getByText(/Step 1 of 5/)).toBeTruthy();
   });
@@ -66,7 +75,7 @@ describe('phone + face sign-up on the web (Phase 30)', () => {
       })),
     };
     wrap(<FaceSignup onBack={() => {}} />, { calls: { getConfig: () => config }, auth });
-    fireEvent.click(screen.getByRole('button', { name: 'I understand, continue' }));
+    await continueNotice();
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '12345' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
     expect(await screen.findByText('Enter a 10-digit Indian mobile number.')).toBeTruthy();
@@ -106,7 +115,7 @@ describe('phone + face sign-up on the web (Phase 30)', () => {
       face,
     });
     wrap(<FaceSignup onBack={() => {}} />, { calls: { getConfig: () => config }, auth });
-    fireEvent.click(screen.getByRole('button', { name: 'I understand, continue' }));
+    await continueNotice();
     fireEvent.change(screen.getByLabelText('Mobile number'), { target: { value: '9876543210' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
     /** @param {string} label */

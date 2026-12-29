@@ -100,6 +100,14 @@ export function UserLookup({ client, role }) {
           </p>
           <p>{t('admin.users.status', { status: user.status })}</p>
           <p>{t('admin.users.profile', { status: user.profileStatus ?? '—' })}</p>
+          {/* Phase 31 (ADR 0144): face accounts made without the phone step. */}
+          {user.phoneVerified !== undefined ? (
+            <p>
+              {user.phoneVerified
+                ? t('admin.users.phoneVerified')
+                : t('admin.users.phoneNotVerified')}
+            </p>
+          ) : null}
           {user.profileVisibility ? (
             <p>
               {t('admin.privacy.mode')}: {user.profileVisibility.mode ?? t('admin.privacy.none')}

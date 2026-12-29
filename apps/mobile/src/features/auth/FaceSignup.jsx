@@ -24,9 +24,15 @@ import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
 import { YearPicker } from '../../shared/ui/YearPicker.jsx';
 import { CollegePicker } from './CollegePicker.jsx';
 
-const TOTAL_STEPS = 5;
 const STEP_KEYS = /** @type {const} */ ([
   'face.step.phone',
+  'face.step.email',
+  'face.step.details',
+  'face.step.photo',
+  'face.step.live',
+]);
+/** Phase 31 (ADR 0144): without the phone step (`faceSignup.phoneRequired: false`). */
+const STEP_KEYS_NO_PHONE = /** @type {const} */ ([
   'face.step.email',
   'face.step.details',
   'face.step.photo',
@@ -38,6 +44,8 @@ const STEP_KEYS = /** @type {const} */ ([
  * college email. The same steps as the web: a short notice, phone → SMS code → any email →
  * email code → details; the photo and live check follow on the verify screen. The signup
  * ticket lives only in this component's state: never stored, never logged.
+ * Phase 31 (ADR 0144): with `faceSignup.phoneRequired: false` the phone steps are skipped and no
+ * text mentions a phone code; a setting changed mid-sign-up is followed as on the web.
  * @param {{ onBack: () => void }} props
  */
 export function FaceSignup({ onBack }) {
@@ -54,6 +62,8 @@ export function FaceSignup({ onBack }) {
   const [busy, setBusy] = useState(false);
   const countdown = useResendCountdown();
   const noticeVersion = config.data?.privacyNoticeVersion ?? null;
+  const phoneRequired = config.data?.faceSignup?.phoneRequired !== false;
+  const stepKeys = phoneRequired ? STEP_KEYS : STEP_KEYS_NO_PHONE;
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -67,8 +77,24 @@ export function FaceSignup({ onBack }) {
       }
       return true;
     } catch (e) {
+      const code = /** @type {any} */ (e)?.code;
+      // Phase 31: the phone step was turned off mid-sign-up; carry on from the email.
+      if (code === 'FEATURE_DISABLED' && state.step === 'phoneCodeSent') {
+        const fresh = await config.refetch();
+        if (fresh.data?.faceSignup?.phoneRequired === false) {
+          setState(await auth.startFaceWithoutPhone());
+          return false;
+        }
+      }
+      // An expired ticket starts again from the phone; so does a sign-up that now needs one.
+      if (code === 'SIGNUP_TICKET_INVALID') {
+        const hadPhone = Boolean(state.face?.ticket);
+        setError(t(hadPhone ? errorKey(e) : 'auth.face.phoneNowRequired'));
+        if (!hadPhone) await config.refetch();
+        setState({ step: 'signedOut' });
+        return false;
+      }
       setError(t(errorKey(e)));
-      if (/** @type {any} */ (e)?.code === 'SIGNUP_TICKET_INVALID') setState({ step: 'signedOut' });
       return false;
     } finally {
       setBusy(false);
@@ -76,15 +102,16 @@ export function FaceSignup({ onBack }) {
   };
 
   const e164 = normaliseIndianMobile(phone);
-  const index =
+  const current =
     state.step === 'signedOut' || state.step === 'phoneCodeSent'
-      ? 0
+      ? 'face.step.phone'
       : state.step === 'needsDetails'
-        ? 2
-        : 1;
+        ? 'face.step.details'
+        : 'face.step.email';
+  const index = Math.max(0, /** @type {readonly string[]} */ (stepKeys).indexOf(current));
   const progress = (
     <Text muted accessibilityLiveRegion="polite">
-      {`${t('face.progress', { n: index + 1, total: TOTAL_STEPS })} · ${t(STEP_KEYS.at(index) ?? 'face.step.phone')}`}
+      {`${t('face.progress', { n: index + 1, total: stepKeys.length })} · ${t(stepKeys.at(index) ?? 'face.step.email')}`}
     </Text>
   );
   const notice = (
@@ -117,16 +144,26 @@ export function FaceSignup({ onBack }) {
     />
   );
 
-  if (!noticeRead) {
+  // Without the phone step, the notice leads straight to the email.
+  if (!noticeRead || (!phoneRequired && state.step === 'signedOut')) {
     return (
       <View style={{ gap: space[3] }}>
         <Text variant="h2" accessibilityRole="header">
           {t('face.notice.title')}
         </Text>
-        <Text muted>{t('face.intro')}</Text>
-        <Text>{t('face.notice.body')}</Text>
+        <Text muted>{t(phoneRequired ? 'face.intro' : 'face.intro.noPhone')}</Text>
+        <Text>{t(phoneRequired ? 'face.notice.body' : 'face.notice.body.noPhone')}</Text>
         {notice}
-        <Button title={t('face.notice.continue')} onPress={() => setNoticeRead(true)} />
+        {error ? <Text accessibilityRole="alert">{error}</Text> : null}
+        <Button
+          title={t('face.notice.continue')}
+          // Wait for the config: it decides whether the phone step comes first.
+          loading={busy || config.isPending}
+          onPress={() => {
+            setNoticeRead(true);
+            if (!phoneRequired) void run(() => auth.startFaceWithoutPhone());
+          }}
+        />
         <Button variant="ghost" title={t('common.back')} onPress={onBack} />
       </View>
     );
@@ -205,7 +242,9 @@ export function FaceSignup({ onBack }) {
           {t('face.email.title')}
         </Text>
         {progress}
-        <Text muted>{t('face.email.phoneVerified', { phone: state.face.phone })}</Text>
+        {state.face.phone ? (
+          <Text muted>{t('face.email.phoneVerified', { phone: state.face.phone })}</Text>
+        ) : null}
         {sent ? (
           <>
             <Text muted>{t('auth.code.sent', { email: state.email })}</Text>

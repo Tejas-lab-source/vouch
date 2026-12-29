@@ -11,6 +11,7 @@ import { afterSignIn, signIn } from './sign-in.js';
 import { studentVerifiedOf, tokenPair } from './sessions.js';
 
 const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
 
 /**
  * @typedef {object} VerifyInput
@@ -26,6 +27,8 @@ const MINUTE = 60 * 1000;
  * @property {import('../ports.js').College} college
  * @property {boolean} viaIdCard
  * @property {boolean} viaFace  Phase 30: phone + face sign-up; the college is only claimed.
+ * @property {boolean} phoneRequired  Phase 31 (ADR 0144): a face sign-up needs a phone ticket
+ *   (FACE_SIGNUP_PHONE_REQUIRED, read now, when the account is created).
  * @property {Buffer | null} inviteHash  Set when the college is invite-only.
  */
 
@@ -77,9 +80,9 @@ export function makeVerifyOtp(deps) {
     // rules, even with a ticket; its phone is not attached.
     const viaFace = !byDomain && input.verification === 'face';
     if (viaIdCard && !idCardFallback) throw new ServiceError('FEATURE_DISABLED');
-    if (viaFace && !(deps.faceSignup && (await deps.faceSignup({})).available)) {
-      throw new ServiceError('FEATURE_DISABLED');
-    }
+    const availability = viaFace && deps.faceSignup ? await deps.faceSignup({}) : null;
+    if (viaFace && !availability?.available) throw new ServiceError('FEATURE_DISABLED');
+    const phoneRequired = viaFace && availability?.phoneRequired !== false;
     const college =
       byDomain ?? (viaIdCard || viaFace ? all.find((c) => c.id === signup.collegeId) : undefined);
     if (!college) {
@@ -88,7 +91,9 @@ export function makeVerifyOtp(deps) {
       }
       throw new ServiceError('EMAIL_DOMAIN_NOT_ALLOWED');
     }
-    if (!(await inviteOnly(college.id))) return { college, viaIdCard, viaFace, inviteHash: null };
+    if (!(await inviteOnly(college.id))) {
+      return { college, viaIdCard, viaFace, phoneRequired, inviteHash: null };
+    }
     if (!signup.inviteCode) throw new ServiceError('INVITE_CODE_REQUIRED');
     const normalisedCode = normaliseInviteCode(signup.inviteCode);
     const inviteHash = normalisedCode ? crypto.hashToken(normalisedCode) : null;
@@ -96,7 +101,7 @@ export function makeVerifyOtp(deps) {
       inviteHash &&
       (await read((stores) => stores.inviteCodes.findUsable(inviteHash, college.id, clock.now())));
     if (!inviteHash || !usable) throw new ServiceError('INVITE_CODE_INVALID');
-    return { college, viaIdCard, viaFace, inviteHash };
+    return { college, viaIdCard, viaFace, phoneRequired, inviteHash };
   };
 
   /**
@@ -125,6 +130,29 @@ export function makeVerifyOtp(deps) {
       });
     }
     return { hash, phoneHmac };
+  };
+
+  /**
+   * Phase 31 (ADR 0144): the phone rule, enforced here, when the account is created.
+   * - Phone required: the ticket is needed (SIGNUP_TICKET_INVALID without one), as Phase 30.
+   * - Not required: no ticket and no phone; the device id is still needed (the per-device limit).
+   *   A ticket made before the setting changed still brings its verified number, and an expired
+   *   one is ignored, so changing the setting mid-sign-up never leaves anyone stuck.
+   * @param {VerifyInput} input @param {Admission} admission
+   */
+  const faceTicketFor = async (input, admission) => {
+    const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
+    if (admission.phoneRequired) return ticketFor(input);
+    if (!signup.signupDeviceId) {
+      throw new ServiceError('VALIDATION_FAILED', { message: 'Update the app to continue.' });
+    }
+    if (!signup.signupTicket) return null;
+    try {
+      return await ticketFor(input);
+    } catch (error) {
+      if (error instanceof ServiceError && error.code === 'SIGNUP_TICKET_INVALID') return null;
+      throw error;
+    }
   };
 
   return useCase(
@@ -221,8 +249,8 @@ export function makeVerifyOtp(deps) {
       }
       // Phase 30: every check of a face sign-up runs before the email code or the ticket is used
       // up, so a failed check costs neither (the college-email route is unchanged).
-      const faceTicket = admission?.viaFace ? await ticketFor(input) : null;
-      if (faceTicket) {
+      const faceTicket = admission?.viaFace ? await faceTicketFor(input, admission) : null;
+      if (admission?.viaFace) {
         const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
         if (signup.consent.noticeVersion !== privacyNoticeVersion) {
           throw new ServiceError('VALIDATION_FAILED', {
@@ -230,6 +258,25 @@ export function makeVerifyOtp(deps) {
           });
         }
         if (!isAdult(signup.birthDate, clock.now())) throw new ServiceError('UNDERAGE');
+        // Phase 31 (ADR 0144): without the phone step, face sign-ups are limited per device and
+        // per IP (failing closed), counted only once every other check has passed.
+        if (!faceTicket) {
+          await rateLimiter.hit(
+            [
+              {
+                key: `identity:facesignup:device:${crypto.sha256Hex(/** @type {string} */ (signup.signupDeviceId))}`,
+                max: limits.faceSignupDeviceDay ?? 3,
+                windowMs: DAY,
+              },
+              {
+                key: `identity:facesignup:ip:${ctx.ip ?? 'unknown'}`,
+                max: limits.faceSignupIpDay ?? 20,
+                windowMs: DAY,
+              },
+            ],
+            { failClosed: true },
+          );
+        }
       }
       if (!(await orUnavailable(() => otpStore.consume(key))))
         throw new ServiceError('OTP_INVALID');

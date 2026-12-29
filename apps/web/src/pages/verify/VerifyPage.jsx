@@ -3,6 +3,7 @@ import { isOtp } from '@vouch/domain';
 import {
   errorKey,
   faceSignupDone,
+  faceSignupSteps,
   nextVerificationStep,
   safeReturnTo,
   useVerification,
@@ -28,10 +29,12 @@ export function VerifyPage() {
   const upgrade = params.get('upgrade') === '1';
   const step = nextVerificationStep(v.status.data, { upgrade });
   const faceSignup = v.status.data?.accountCheck !== undefined;
+  // Phase 31 (ADR 0144): a face sign-up continues the sign-up's count (photo, then live check);
+  // made without the phone step, it has one step fewer and never shows the phone step.
   const steps = upgrade
     ? /** @type {const} */ (['face', 'id'])
     : faceSignup
-      ? /** @type {const} */ (['phone', 'reference', 'face'])
+      ? faceSignupSteps(v.status.data)
       : /** @type {const} */ (['phone', 'reference', 'face', 'id']);
   const index = /** @type {readonly string[]} */ (steps).indexOf(step);
   // A face sign-up that is now active enters the app (onboarding next), with fresh queries.

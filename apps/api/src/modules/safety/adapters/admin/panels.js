@@ -428,6 +428,16 @@ export const safetyPanels = [
         // college a face account claimed (to confirm against the student ID, never as fact).
         { field: 'reviewReason', label: 'Held because', kind: 'status' },
         { field: 'claimedCollegeName', label: 'Claimed college', kind: 'text' },
+        // Phase 31 (ADR 0144): a face account made without the phone step.
+        {
+          field: 'phoneVerified',
+          label: 'Phone',
+          kind: 'text',
+          plainWhen: [
+            { field: 'phoneVerified', equals: 'true', text: 'Phone verified' },
+            { field: 'phoneVerified', equals: 'false', text: 'Phone not verified' },
+          ],
+        },
       ],
     },
     detail: null,

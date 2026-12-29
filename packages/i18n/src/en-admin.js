@@ -116,7 +116,7 @@ export const enAdmin = Object.freeze({
   'admin.flags.off': 'Off',
   'admin.flags.toggle': 'Turn {key} {state}',
   // Phase 30 (A1): why new phone + face sign-ups are not available.
-  'admin.faceSignup.title': 'Phone + face sign-up',
+  'admin.faceSignup.title': 'Face sign-up',
   'admin.faceSignup.available': 'available',
   'admin.faceSignup.unavailable': 'not available',
   'admin.faceSignup.block.flagOff': 'The auth.face_signup.v1 flag is off.',
@@ -124,6 +124,13 @@ export const enAdmin = Object.freeze({
   'admin.faceSignup.block.faceOff': 'Face checks are off (FACE_PROVIDER).',
   'admin.faceSignup.block.appVersion':
     'The minimum app version ({minAppVersion}) is below 1.1.0 (APP_MIN_SUPPORTED_VERSION).',
+  // Phase 31 (ADR 0144): FACE_SIGNUP_PHONE_REQUIRED.
+  'admin.faceSignup.phoneRequired':
+    'Phone step: required. Sign-up starts with an SMS code (FACE_SIGNUP_PHONE_REQUIRED=true).',
+  'admin.faceSignup.phoneNotRequired':
+    'Phone step: off. Sign-up starts at the email; SMS is not needed and none is sent (FACE_SIGNUP_PHONE_REQUIRED=false).',
+  'admin.users.phoneVerified': 'Phone verified',
+  'admin.users.phoneNotVerified': 'Phone not verified',
   // Phase 24: the user's discovery settings, for staff.
   'admin.discovery.clusters': 'Home cluster: {home} · Discovering in: {discovering}',
   'admin.discovery.college': 'College filter: {filter} · Who can see them: {visibility}',

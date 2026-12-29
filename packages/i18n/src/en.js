@@ -125,9 +125,13 @@ export const en = Object.freeze({
   // Phase 30 (ADR 0139, D4, A4): face-verified accounts.
   'card.verified.face': 'Face verified',
   'auth.face.switch': 'No college email? Sign up with your phone',
+  // Phase 31 (ADR 0144): the face sign-up without the phone step (FACE_SIGNUP_PHONE_REQUIRED=false).
+  'auth.face.switchNoPhone': 'No college email? Sign up with a face check',
+  'auth.face.phoneNowRequired':
+    'Sign-up now starts with a phone check. Verify your phone number to continue.',
   'auth.face.phoneInUse': 'This number already has an account. Sign in with your email instead.',
   'auth.face.captcha': 'We could not check that you are human. Try again.',
-  'auth.face.unavailable': 'Phone sign-up is not available right now.',
+  'auth.face.unavailable': 'This sign-up is not available right now.',
   'auth.face.tryLater': 'Something went wrong on our side. Try again in a few minutes.',
   'student.notice.title': 'Some members are face verified',
   'student.notice.body':

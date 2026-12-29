@@ -10,6 +10,11 @@ export const enFace = Object.freeze({
   'face.verify.done': 'You are face verified. Taking you in…',
   'face.intro':
     'For students without a college email: your phone, any email, a photo of your face and a short live check.',
+  // Phase 31 (ADR 0144): without the phone step. No mention of a phone or an SMS code.
+  'face.intro.noPhone':
+    'For students without a college email: any email, a photo of your face and a short live check.',
+  'face.notice.body.noPhone':
+    'The photo and live check confirm you are a real person and keep one account per person. The photo is sealed and never shown to anyone.',
   'face.notice.title': 'Before you start',
   'face.notice.body':
     'We use your phone number to keep one account per person and to keep Vouch safe. It is never shown on your profile. The photo and live check confirm you are a real person; the photo is sealed and never shown to anyone.',

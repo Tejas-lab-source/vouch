@@ -437,6 +437,17 @@ export const AdminUserView = z.strictObject({
         'and visibility, and when the profile first went live. Never a count.',
     ),
   collegeName: z.string().min(1).max(200),
+  verificationMethod: z
+    .enum(['college_email', 'id_card', 'face'])
+    .optional()
+    .describe('Phase 31: how the account joined.'),
+  phoneVerified: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 31 (ADR 0144): false for a face account made without the phone step; features ' +
+        'that need a verified phone still ask for one.',
+    ),
   createdAt: Timestamp,
   reportsReceived: z.int().min(0),
   activeBan: Ban.nullable(),
@@ -655,12 +666,20 @@ export const getFaceSignupStatus = defineEndpoint({
   method: 'GET',
   path: '/v1/admin/face-signup',
   auth: 'admin',
-  summary: 'Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?',
+  summary:
+    'Is face sign-up available, does it need a phone, and what blocks it (flag, SMS, face, app version)?',
   response: {
     status: 200,
     schema: z.strictObject({
       available: z.boolean(),
       blocks: z.array(z.enum(['flag_off', 'sms_off', 'face_off', 'app_version'])),
+      phoneRequired: z
+        .boolean()
+        .optional()
+        .describe(
+          'Phase 31 (ADR 0144): FACE_SIGNUP_PHONE_REQUIRED. False: sign-up starts at the email, ' +
+            'SMS is not needed and no SMS is sent.',
+        ),
       minAppVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
     }),
   },
@@ -846,7 +865,7 @@ export const AdminPanel = z.strictObject({
   roles: z.array(z.enum(['moderator', 'admin'])).min(1),
   list: z.strictObject({
     endpoint: z.string().regex(/^admin[A-Z][A-Za-z]{1,79}$/),
-    columns: z.array(PanelField).min(1).max(12),
+    columns: z.array(PanelField).min(1).max(16),
     query: z
       .record(z.string().regex(/^[a-z][A-Za-z]{0,39}$/), z.string().max(60))
       .optional()

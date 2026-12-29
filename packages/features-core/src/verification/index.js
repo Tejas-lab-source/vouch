@@ -43,10 +43,25 @@ export function nextVerificationStep(status, { upgrade = false } = {}) {
     // A face sign-up whose check passed is being activated (a moment): nothing to do.
     if (isActivating(status)) return 'waiting';
   }
-  if (!status.phoneVerified) return 'phone';
+  // Phase 31 (ADR 0144): a face account's phone rule was applied when it was created, so a face
+  // sign-up (or upgrade) never shows the phone step, even when it has no verified phone.
+  if (!status.phoneVerified && status.accountCheck === undefined) return 'phone';
   if (!status.referencePhoto) return 'reference';
   if (status.faceCheck !== 'passed') return status.idCard === 'rejected' ? 'rejected' : 'face';
   return 'id';
+}
+
+/**
+ * The progress steps of a face sign-up on the verify screen, continuing the sign-up's count:
+ * phone, email, details, then the photo and the live check. Phase 31 (ADR 0144): an account
+ * made without the phone step counts one step fewer.
+ * @param {VerificationStatus | undefined} status
+ * @returns {readonly ('phone' | 'email' | 'details' | 'reference' | 'face')[]}
+ */
+export function faceSignupSteps(status) {
+  return status?.phoneVerified
+    ? /** @type {const} */ (['phone', 'email', 'details', 'reference', 'face'])
+    : /** @type {const} */ (['email', 'details', 'reference', 'face']);
 }
 
 /**

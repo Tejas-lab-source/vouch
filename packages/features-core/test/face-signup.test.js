@@ -7,6 +7,7 @@ import {
   createAuthFlow,
   errorKey,
   faceSignupDone,
+  faceSignupSteps,
   isActivating,
   nextVerificationStep,
   pollInterval,
@@ -269,5 +270,81 @@ describe('face sign-up: entering the app after the live check', () => {
     expect(pollInterval({ ...base, faceCheck: 'passed', accountCheck: 'passed' })).toBe(false);
     expect(pollInterval({ ...base, faceCheck: 'none' })).toBe(false);
     expect(pollInterval(undefined)).toBe(false);
+  });
+});
+
+describe('face sign-up without the phone step (Phase 31, ADR 0144)', () => {
+  /** @returns {[number, unknown]} */
+  const signedUp = () => [
+    200,
+    {
+      tokens: { accessToken: 'a', refreshToken: null, expiresIn: 900 },
+      user: { userId: 'u_x', status: 'pending_review' },
+    },
+  ];
+
+  it('starts at the email with no ticket, sends the device id and never calls the phone endpoints', async () => {
+    const { auth, calls } = setup({
+      'POST /v1/auth/otp': () => [200, { sent: true }],
+      'POST /v1/auth/verify': signedUp,
+    });
+    const started = await auth.startFaceWithoutPhone();
+    expect(started).toEqual({
+      step: 'faceEmail',
+      face: { ticket: null, deviceId: DEVICE, expiresAt: null, phone: null },
+    });
+    const face = /** @type {any} */ (started).face;
+    await auth.requestCode('me@gmail.example', { face });
+    expect(calls.at(-1)?.body).toEqual({
+      email: 'me@gmail.example',
+      turnstileToken: 'dev',
+      verification: 'face',
+      deviceId: DEVICE,
+    });
+    await auth.verify({
+      email: 'me@gmail.example',
+      code: '111111',
+      face,
+      signup: {
+        birthDate: '2004-01-01',
+        collegeId: '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e70',
+        biometricConsent: true,
+        consent: { noticeVersion: '2026-12-draft-5', purposes: ['matching'] },
+      },
+    });
+    const body = calls.at(-1)?.body;
+    expect(body.signup.signupDeviceId).toBe(DEVICE);
+    expect(body.signup).not.toHaveProperty('signupTicket');
+    expect(calls.some((c) => c.path.startsWith('/v1/auth/signup/phone'))).toBe(false);
+  });
+
+  it('refuses to start without an installation id (the device limit needs it)', async () => {
+    const { auth } = setup({}, { installId: null });
+    await expect(auth.startFaceWithoutPhone()).rejects.toBeTruthy();
+  });
+
+  it('a face account never gets the phone step, with or without a verified phone', () => {
+    const noPhone = {
+      phoneVerified: false,
+      referencePhoto: false,
+      faceCheck: /** @type {const} */ ('none'),
+      idCard: /** @type {const} */ ('none'),
+      accountCheck: /** @type {const} */ ('none'),
+    };
+    expect(nextVerificationStep(noPhone)).toBe('reference');
+    expect(nextVerificationStep({ ...noPhone, referencePhoto: true })).toBe('face');
+    // The college-email ID path (no accountCheck) still asks for the phone, as before.
+    const { accountCheck: _drop, ...idPath } = noPhone;
+    expect(nextVerificationStep(idPath)).toBe('phone');
+  });
+
+  it('counts 4 steps without a phone and 5 with one', () => {
+    expect(faceSignupSteps(/** @type {any} */ ({ phoneVerified: false }))).toEqual([
+      'email',
+      'details',
+      'reference',
+      'face',
+    ]);
+    expect(faceSignupSteps(/** @type {any} */ ({ phoneVerified: true }))).toHaveLength(5);
   });
 });

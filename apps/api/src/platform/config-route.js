@@ -12,7 +12,7 @@ const BIO_MAX_LENGTH = 500;
  *   config: import('./config.js').Config,
  *   db: import('./db.js').Database,
  *   flags: { evaluateAll: (subject: import('./flags.js').FlagSubject) => Promise<Record<string, boolean>>, isEnabledOr?: (key: string, subject: import('./flags.js').FlagSubject, fallback: boolean) => Promise<boolean> },
- *   faceSignup?: (subject?: import('./flags.js').FlagSubject) => Promise<{ available: boolean }>,
+ *   faceSignup?: (subject?: import('./flags.js').FlagSubject) => Promise<{ available: boolean, phoneRequired?: boolean }>,
  *   apis: Map<string, any>,
  *   sections: Map<string, unknown>,
  * }} deps
@@ -199,6 +199,8 @@ export function configRoute({ config, db, flags, faceSignup, apis, sections }) {
               },
             };
           })()),
+          // Phase 31 (ADR 0144): whether the face sign-up starts with a phone step.
+          faceSignup: { phoneRequired: config.FACE_SIGNUP_PHONE_REQUIRED !== false },
           gossipName: config.GOSSIP_DISPLAY_NAME ?? 'Gossip',
           limits: {
             minPhotos: profiles?.minApprovedPhotos ?? 2,

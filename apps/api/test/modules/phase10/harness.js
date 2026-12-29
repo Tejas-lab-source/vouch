@@ -285,6 +285,53 @@ export async function startBackend(env = {}, options = {}) {
     };
   }
 
+  /**
+   * Phase 31 (ADR 0144): the face sign-up without the phone step (FACE_SIGNUP_PHONE_REQUIRED
+   * false): any email → code → details, with the device id and no ticket. `via` sends the
+   * requests through another instance (`startInstance`), e.g. one with other settings.
+   * @param {{ email?: string, deviceId?: string, collegeId?: string, signup?: Record<string, unknown>, via?: typeof call }} [opts]
+   */
+  async function signUpFaceNoPhone(opts = {}) {
+    const at = opts.via ?? call;
+    const deviceId = opts.deviceId ?? randomUUID();
+    const email = opts.email ?? `face-${++n}-${randomUUID().slice(0, 8)}@gmail.example`;
+    const otp = await at('POST', '/v1/auth/otp', {
+      body: { email, turnstileToken: 'dev', verification: 'face', deviceId },
+    });
+    if (otp.status !== 200) throw new Error(`otp ${otp.status} ${JSON.stringify(otp.body)}`);
+    const code = mail.filter((m) => m.to === email.toLowerCase()).at(-1)?.code;
+    const verified = await at('POST', '/v1/auth/verify', {
+      body: {
+        email,
+        code,
+        device: { platform: 'ios' },
+        verification: 'face',
+        signup: {
+          ...SIGNUP,
+          collegeId: opts.collegeId ?? COLLEGE_ID,
+          biometricConsent: true,
+          signupDeviceId: deviceId,
+          ...opts.signup,
+        },
+      },
+    });
+    if (verified.status !== 200) {
+      throw new Error(`verify ${verified.status} ${JSON.stringify(verified.body)}`);
+    }
+    const [row] =
+      await infra.admin`SELECT id FROM identity.users WHERE public_id = ${verified.body.user.userId}`;
+    return {
+      email,
+      phone: null,
+      deviceId,
+      token: /** @type {string} */ (verified.body.tokens.accessToken),
+      refreshToken: /** @type {string} */ (verified.body.tokens.refreshToken),
+      publicId: /** @type {string} */ (verified.body.user.userId),
+      id: /** @type {string} */ (row.id),
+      status: verified.body.user.status,
+    };
+  }
+
   /** A fresh access token for a user id (the test signing key). @param {string} id */
   const tokenFor = (id) => keys.sign({ sub: id, sid: randomUUID() });
 
@@ -553,6 +600,7 @@ export async function startBackend(env = {}, options = {}) {
     call,
     signUp,
     signUpFace,
+    signUpFaceNoPhone,
     tokenFor,
     uploadPhoto,
     uploadReaches,

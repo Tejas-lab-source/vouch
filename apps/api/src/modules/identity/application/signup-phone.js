@@ -35,9 +35,15 @@ export function makeSignupPhone(deps) {
   // Owner fix 2: the same daily SMS cap and `vouch_sms_cap_reached` alert as the Path 2 step.
   const smsBudget = makeSmsBudget(/** @type {any} */ (deps));
 
+  // Phase 31 (ADR 0144): open only while face sign-up is available AND its phone step is
+  // required; with FACE_SIGNUP_PHONE_REQUIRED=false both endpoints refuse and no SMS is sent.
   async function assertAvailable() {
-    const result = deps.faceSignup ? await deps.faceSignup({}) : { available: false };
-    if (!result.available) throw new ServiceError('FEATURE_DISABLED');
+    const result = deps.faceSignup
+      ? await deps.faceSignup({})
+      : { available: false, phoneRequired: true };
+    if (!result.available || result.phoneRequired === false) {
+      throw new ServiceError('FEATURE_DISABLED');
+    }
   }
 
   /** @param {string} input */

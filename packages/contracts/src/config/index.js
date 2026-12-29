@@ -75,6 +75,18 @@ export const ConfigResponse = z.strictObject({
     .max(30)
     .optional()
     .describe('Phase 19: what the apps call Gossip (GOSSIP_DISPLAY_NAME). The name may change.'),
+  faceSignup: z
+    .strictObject({
+      phoneRequired: z
+        .boolean()
+        .describe('Whether the face sign-up starts by verifying a phone by SMS.'),
+    })
+    .optional()
+    .describe(
+      'Phase 31 (ADR 0144): how the face sign-up runs (FACE_SIGNUP_PHONE_REQUIRED). With ' +
+        '`phoneRequired: false` the apps skip the phone steps and start at the email. Whether ' +
+        'face sign-up is open at all is the `auth.face_signup.v1` flag.',
+    ),
   sectionTypes: z.array(z.string()).describe('Registered profile section types (empty in v1).'),
   colleges: z
     .array(

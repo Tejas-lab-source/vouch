@@ -128,7 +128,12 @@ export function SignInForm() {
         {faceOffered && !idCard ? (
           <Button
             variant="ghost"
-            title={t('auth.face.switch')}
+            // Phase 31 (ADR 0144): no mention of a phone while the phone step is off.
+            title={t(
+              config.data?.faceSignup?.phoneRequired === false
+                ? 'auth.face.switchNoPhone'
+                : 'auth.face.switch',
+            )}
             onPress={() => {
               setFaceSignup(true);
               setError(null);
