@@ -10,7 +10,7 @@
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const H = { 'x-app-version': '1.0.0' };
+const H = { 'x-app-version': '1.1.0' };
 
 /**
  * @param {{ api: string, web?: string, admin?: string, fetch?: typeof fetch }} options

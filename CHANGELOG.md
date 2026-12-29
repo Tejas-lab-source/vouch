@@ -738,3 +738,58 @@ declarations (D9). ADRs 0132–0137; plan and checklist in `docs/radar-2-impleme
 
 - Liking back the last person in Incoming Likes no longer drops the match dialog (found by the
   new web e2e).
+
+## Phase 30 — Phone + face sign-up (second sign-up route)
+
+Behind `auth.face_signup.v1` (off by default and in production; ADRs 0138–0143).
+
+### Added
+
+- Phone-first sign-up for students without a college email: SMS code → one-time signup ticket,
+  any email checked by code, details with a separate biometric consent, sealed reference photo,
+  live check (liveness, match, duplicate and banned-face search, age estimate). Clear passes
+  activate automatically; anything unclear goes to a moderator, without telling the member why.
+- One combined availability check (flag, SMS, FACE, minimum app version 1.1.0), used by the
+  routes, `/v1/config` and a new admin status panel; production refuses to start with the flag
+  on while SMS or FACE is off.
+- Student-verified rule on the server: face accounts can use profile, Discover, likes, matches,
+  chat, safety and settings; Clubs/Feed, College Hub, Events, Gossip, Radar and People Search
+  stay locked until a student ID is approved ("Upload student ID" in the apps).
+- "Face verified" badge; no college chip for face accounts.
+- "Only show verified students" setting (both ways, off by default) and a one-time notice before
+  a student first sees a face account.
+- Student-ID upgrade for face accounts (fresh live check + ID); the moderator confirms the
+  college, and a correction is audited.
+- Web and mobile flows (en + hi, progress steps, resend timer, change number, camera help,
+  "Continue on your phone"), lazy-loaded; admin panels for face reviews and the status.
+- Drafts: privacy notice for the new route (pending legal review) and the "verified students"
+  claims inventory with replacements (launch blocker).
+- Browser test of the whole face route and of the unchanged college route.
+
+### Changed
+
+- The admin app reports version 1.1.0, so a minimum app version of 1.1.0 does not block staff.
+- The logger also redacts phone numbers, signup tickets, device ids and face images and scores.
+
+### Fixed
+
+- After the live check passed, the verify page stayed on "You are ID verified" because the access
+  token still said "waiting for review": the apps now wait for activation, refresh the session
+  and enter onboarding, with face-specific wording.
+- Owner review fixes (before approval):
+  - **Face template before activation:** an automatic approval no longer activates the account
+    while the face template step can fail silently. The template is saved durably (face check
+    `template_status`, minute job `safety.faceTemplateTick` with backoff, frame kept until saved),
+    idempotently (global try-lock, a face indexed before a crash is adopted, never two
+    templates), and a same-face race goes to a person. Activation (`verification.face_passed.v1`)
+    is written with the template, so the main photo is re-checked then. After 6 failed tries:
+    gauge `vouch_face_templates_failed`, Grafana alerts, admin panel "Face templates not saved"
+    with an audited Retry (`GET /v1/admin/face-templates/failed`,
+    `POST /v1/admin/face-templates/{id}/retry`). Apps poll every 30 s while "checking".
+  - **SMS cap alert:** the phone-first sign-up now sets `vouch_sms_cap_reached` like the Path 2
+    phone step (shared `sms-budget.js`).
+  - **Age rule:** new `FACE_SIGNUP_MIN_AGE_LOW` (default 18): a face sign-up whose estimated age
+    range starts lower goes to manual review (never refused, never shown).
+  - **Claim wording:** replacements in `docs/legal/verified-students-claims.md` say what was
+    checked and never suggest a face check proves student status (English and Hindi drafts;
+    not published). Runbook `docs/runbooks/face-signup.md`.

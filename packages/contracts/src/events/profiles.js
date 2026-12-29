@@ -102,7 +102,17 @@ export const discoverySettingsChanged = defineEvent({
   payload: z.strictObject({
     userId: Uuidv7,
     version: z.int().min(0),
-    changed: z.array(z.enum(['discoveryCluster', 'collegeFilter', 'collegeVisibility'])).min(1),
+    changed: z
+      .array(
+        z.enum([
+          'discoveryCluster',
+          'collegeFilter',
+          'collegeVisibility',
+          // Phase 30 (ADR 0139): "Only show verified students" or the face-account notice.
+          'verifiedStudents',
+        ]),
+      )
+      .min(1),
     changedAt: Timestamp,
   }),
 });

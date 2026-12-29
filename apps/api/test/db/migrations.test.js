@@ -102,7 +102,10 @@ const EXPECTED_MIGRATIONS = [
   '20261224100000_media_event_purposes',
   '20261224100100_events_cover_and_documents',
   '20261225100000_profiles_discovery_settings',
+  // Phase 29 (Radar 2.0); missing from this list on main (found in Phase 30).
+  '20261225100000_radar_presence',
   '20261225100100_platform_campus_clusters_v',
+  '20261225110000_radar_campus_areas',
   '20261226100000_identity_deleted_accounts',
   '20261227100000_clubs_likes_follows_saves',
   '20261227100100_events_cover_meta',
@@ -120,6 +123,13 @@ const EXPECTED_MIGRATIONS = [
   '20261231100000_chat_game_prompt_options_repair',
   '20261231200000_clubs_posts_published_feed_index',
   '20261231200100_chat_conversations_open_created_index',
+  // Phase 30: face sign-up (ADRs 0139-0141).
+  '20270101100000_identity_face_signup',
+  '20270101100100_safety_face_signup',
+  '20270101100200_profiles_verified_only',
+  '20270101100300_profiles_candidates_v3',
+  '20270101100400_identity_face_upgrade',
+  '20270101100500_safety_face_template',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -217,6 +227,7 @@ const EXPECTED_TABLES = [
   'profiles.photos',
   'profiles.profile_sections',
   'profiles.profiles',
+  'radar.campus_areas',
   'radar.private_zones',
   'radar.settings',
   'safety.appeals',

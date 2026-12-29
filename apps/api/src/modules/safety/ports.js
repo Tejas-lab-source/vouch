@@ -46,6 +46,7 @@
  * @property {(image: Buffer, threshold: number) => Promise<{ faceId: string, externalId: string, similarity: number }[]>} searchFace
  * @property {(image: Buffer, externalId: string) => Promise<{ faceId: string }>} indexFace  A face vector, not an image.
  * @property {(faceId: string) => Promise<void>} deleteFace
+ * @property {(image: Buffer) => Promise<{ ageLow: number, ageHigh: number } | null>} [detectAge]  Phase 30 (ADR 0140): the estimated age range of the one face in the image, or null when there is no estimate (no face, more than one). Throws on a provider error (including an IAM denial).
  * @property {() => Promise<{ region: string, accessKeyId: string, secretAccessKey: string, sessionToken: string, expiration: string }>} clientCredentials
  *   15-minute credentials allowed only to start a liveness stream.
  */
@@ -65,7 +66,7 @@
  * @property {(tx: import('postgres').TransactionSql) => SafetyStores} storesFor  Stores on a caller's transaction.
  * @property {BlockCache} blockCache
  * @property {number} [searchRestrictCount]  SEARCH_ANOMALY_RESTRICT_COUNT (Phase 21)
- * @property {{ getUser: (id: string) => Promise<{ id: string, createdAt: Date } | null>, getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, requireLiveSession: (ctx: any) => Promise<void> }} identity
+ * @property {{ getUser: (id: string) => Promise<{ id: string, createdAt: Date, status?: string, verificationMethod?: string, collegeId?: string } | null>, getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, requireLiveSession: (ctx: any) => Promise<void> }} identity
  * @property {any} [profiles]  profiles' public API (Phase 10)
  * @property {any} [media]  media's public API (Phase 10)
  * @property {any} [pipelines]

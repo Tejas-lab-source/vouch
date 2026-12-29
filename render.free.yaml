@@ -62,6 +62,8 @@ services:
       # Optional: your own IP address(es), comma-separated, to allow staff sign-in only from them.
       - { key: ADMIN_IP_ALLOWLIST, sync: false }
       - { key: PRIVACY_NOTICE_VERSION, value: 2026-12-draft-4 }
+      # Phase 30 (ADR 0138): phone + face sign-up stays off until the owner's launch checklist.
+      - { key: FACE_SIGNUP_ENABLED, value: 'false' }
       # Photos: Cloudflare R2 (free up to 10 GB; needs a card). Without a card, use Supabase Storage:
       # leave R2_ACCOUNT_ID empty and set R2_ENDPOINT + R2_REGION (docs/infrastructure.md).
       - { key: R2_ACCOUNT_ID, sync: false }

@@ -38,6 +38,26 @@ export const REDACT_PATHS = [
   'email',
   'body',
   'token',
+  // Phase 30 (ADR 0138): phone numbers, signup tickets, device ids, face images and scores are
+  // never logged (defence in depth: the code does not log them either).
+  '*.phone',
+  '*.phoneE164',
+  '*.signupTicket',
+  '*.ticket',
+  '*.signupDeviceId',
+  '*.deviceId',
+  '*.image',
+  '*.frame',
+  '*.Bytes',
+  '*.similarity',
+  '*.Similarity',
+  '*.confidence',
+  '*.Confidence',
+  '*.ageRange',
+  '*.AgeRange',
+  'phone',
+  'signupTicket',
+  'ticket',
 ];
 
 /**

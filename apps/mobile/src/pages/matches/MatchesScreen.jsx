@@ -150,7 +150,12 @@ export function MatchesScreen() {
             <View style={{ flex: 1 }}>
               <ListItem
                 title={item.user.name}
-                subtitle={item.user.collegeName}
+                subtitle={
+                  // Phase 30 (D4): a face-verified account shows the badge text, not a college.
+                  item.user.verification === 'face'
+                    ? t('card.verified.face')
+                    : item.user.collegeName
+                }
                 leading={
                   <Avatar
                     uri={item.user.photos.at(0)?.w400 ?? null}

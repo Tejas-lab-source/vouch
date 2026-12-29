@@ -42,6 +42,9 @@ export const hiDiscovery = {
   'profileState.action.openReverification': 'पुष्टि करें',
   'profileState.action.chooseCoverPhoto': 'फ़ोटो चुनें',
   'profileState.action.openCompletion': 'प्रोफ़ाइल अपडेट करें',
+  'profileState.hidden.useOwnMainPhoto':
+    'प्रोफ़ाइल फिर से दिखाने के लिए अपनी मुख्य फ़ोटो में अपनी साफ़ फ़ोटो लगाएँ, वही चेहरा जो फ़ेस चेक में था।',
+  'profileState.action.addPhotos': 'फ़ोटो बदलें',
   'profileState.item.name': 'आपका पहला नाम',
   'profileState.item.gender': 'आपका जेंडर',
   'profileState.item.interestedIn': 'आप किससे मिलना चाहते हैं',

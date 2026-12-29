@@ -4,6 +4,7 @@ import {
   CreateCollectionCommand,
   CreateFaceLivenessSessionCommand,
   DeleteFacesCommand,
+  DetectFacesCommand,
   GetFaceLivenessSessionResultsCommand,
   IndexFacesCommand,
   RekognitionClient,
@@ -101,6 +102,19 @@ export function createRekognitionFaceVerification({
         confidence: out.Confidence ?? 0,
         referenceImage: bytes ? Buffer.from(bytes) : null,
       };
+    },
+    // Phase 30 (ADR 0140): needs rekognition:DetectFaces on the IAM policy (owner checklist).
+    async detectAge(image) {
+      const out = await client.send(
+        new DetectFacesCommand({
+          Image: { Bytes: await asJpeg(image) },
+          Attributes: ['AGE_RANGE'],
+        }),
+      );
+      const faces = out.FaceDetails ?? [];
+      const range = faces.length === 1 ? faces[0]?.AgeRange : undefined;
+      if (range?.Low === undefined || range?.High === undefined) return null;
+      return { ageLow: range.Low, ageHigh: range.High };
     },
     async compareFaces(source, target) {
       const out = await client.send(

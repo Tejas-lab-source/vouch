@@ -31,6 +31,15 @@ const PrivacyNoticeText = lazy(async () => ({
 }));
 
 /**
+ * Phase 30 (ADR 0138): the phone + face sign-up and its strings, as their own chunk, loaded only
+ * when someone picks it (the first download stays under its budget).
+ */
+const FaceSignup = lazy(async () => {
+  const [module] = await Promise.all([import('./FaceSignup.jsx'), import('@vouch/i18n/face')]);
+  return { default: module.FaceSignup };
+});
+
+/**
  * Sign-in: college email → six-digit code → (first time) birth date and consent → signed in.
  * Validation runs on the client first (the same rules as the server), and server errors are
  * shown through i18n keys.
@@ -55,7 +64,11 @@ export function SignInForm() {
   // Phase 15A, Path 2: a personal email and a student ID, for students without a college email.
   const [idCard, setIdCard] = useState(false);
   // Offered only while the server allows it (`auth.id_card`: off until SMS and face checks are set up).
-  const idCardOffered = useFlags()['auth.id_card'] !== false;
+  const flags = useFlags();
+  const idCardOffered = flags['auth.id_card'] !== false;
+  // Phase 30 (A1): the server's one combined availability check; off unless it says true.
+  const faceOffered = flags['auth.face_signup.v1'] === true;
+  const [faceSignup, setFaceSignup] = useState(false);
   const [collegeId, setCollegeId] = useState('');
   const [biometric, setBiometric] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -85,6 +98,14 @@ export function SignInForm() {
       setBusy(false);
     }
   };
+
+  if (faceSignup) {
+    return (
+      <Suspense fallback={<Skeleton height={44} />}>
+        <FaceSignup onBack={() => setFaceSignup(false)} />
+      </Suspense>
+    );
+  }
 
   if (state.step === 'signedOut') {
     return (
@@ -118,6 +139,19 @@ export function SignInForm() {
         <Button type="submit" block loading={busy}>
           {t('common.continue')}
         </Button>
+        {faceOffered && !idCard ? (
+          <Button
+            type="button"
+            variant="ghost"
+            block
+            onClick={() => {
+              setFaceSignup(true);
+              setError(null);
+            }}
+          >
+            {t('auth.face.switch')}
+          </Button>
+        ) : null}
         {idCardOffered ? (
           <Button
             type="button"

@@ -60,6 +60,15 @@ export default defineModule({
       const { onUserUnbanned } = await import('./adapters/events/on-user-banned.js');
       return onUserUnbanned();
     },
+    // Phase 30 (ADR 0140): an automatic face pass activates the face account.
+    'verification.face_passed.v1': async () => {
+      const { onFacePassed } = await import('./adapters/events/on-user-banned.js');
+      return onFacePassed();
+    },
+    'verification.student_confirmed.v1': async () => {
+      const { onStudentConfirmed } = await import('./adapters/events/on-user-banned.js');
+      return onStudentConfirmed();
+    },
     'verification.decided.v1': async () => {
       const { onVerificationDecided } = await import('./adapters/events/on-user-banned.js');
       return onVerificationDecided();

@@ -1,6 +1,7 @@
 // @ts-check
 import { useFlags, useMyProfile } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
+import { FaceAccountsNotice } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { DiscoverHeader } from '../../features/discovery-settings/DiscoverHeader.jsx';
 import { PrivacyPrompt } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import {
@@ -23,6 +24,7 @@ export function DiscoverPage() {
       {showDeck ? (
         <>
           <DiscoverHeader />
+          <FaceAccountsNotice />
           <PrivacyPrompt />
           <DeckWidget />
         </>

@@ -37,6 +37,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 27  | Stabilisation & scaling prep (no new features)                                    | Approved                                      | 2026-12-17 (single run)  | 2026-12-19 (PR #52)        | phases/phase-27-stabilisation-completion-report.md   |
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
+| 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -55,6 +56,339 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 30 run (owner, 2026-12-28)
+
+**Owner approval (2026-12-28):** "Approved: start Phase 30", decisions 1–10 accepted as
+recommended in the Start Plan, with corrections A1–A5 (flag safety; old tokens without `sv`;
+claimed college; the "verified students only" promise; age and face failures). Phase 30 runs
+while Phase 29 stays open for its device test (owner override of ROADMAP A.2); Phase 29 is
+**not** approved.
+
+**Owner approval (2026-12-29):** "Approved: Phase 30 complete" (after the five owner review fixes
+and green CI on `6e9d40c`). Recorded on the PR #60 branch; the owner merges. CI on the approval commit failed once in
+`phase30/discovery` (a test-setup race: its face account had no template); fixed in the test,
+with a timing hardening of one face-template test (report, items 4–5). Not merged,
+not deployed, `auth.face_signup.v1` stays **off**, no other phase started. Phase 29 stays open
+for its device test.
+
+**Non-stop rule (owner, Phase 30 only):** work through all stages without
+stopping; record decisions under "Decisions made without owner"; record blocked items as
+"Not tested". Branch `claude/phase-30-face-signup-1798482894` (from `main` 654eb1b; the session
+branch's PR #59 is already merged and a force-push is forbidden). Flag `auth.face_signup.v1`
+(`FACE_SIGNUP_ENABLED`) stays **off**.
+
+Owner decisions (Start Plan): 1 "Only show verified students" setting, both ways, default OFF
+(A4: one-time notice with the switch, before any face account is seen); 2 the Feed tab is
+locked as part of Clubs; 3 graduation lapse applies when student verified and a year is set;
+4 the old student-ID-first entry is hidden while face sign-up is available; 5 a college-domain
+email with a ticket follows today's rules and the phone is not attached; 6 provider errors do
+not use up the 3 attempts, cap 10 face sessions a day (A5: errors count towards the 10);
+7 minimum app version required while face sign-up is available, "Face verified" and no college
+chip on cards; 8 an unbanned face account redoes the live check; 9 `rekognition:DetectFaces`
+added to the IAM checklist; 10 face accounts use the claimed college's cluster for the general
+discovery pool only (A3).
+
+### Phase 30 stage log
+
+- Stage 0: `pnpm audit --prod` fixed as its own commit (`f7ce9ef`: domutils ^4.1.2, node-forge
+  ^1.5.0 overrides; "No known vulnerabilities found"). The 6 upload tests that failed in the
+  audit pass on Node 24.24.0 (`path2.integration` + `hardening.integration`: 11/11); the cause
+  was the Node 22 runtime of the audit container (its bundled fetch rejects the presigned PUT's
+  `content-length` header), not the code. All Phase 30 checks run on Node 24.
+- Stage 1 (contracts, env, combined check, migrations): done.
+  - Contracts (additive): `face` added to the verification method (request, `user.created.v1`)
+    and to `ProfileCard.verification`; `signupTicket` / `signupDeviceId` on sign-up details;
+    `requestSignupPhoneOtp`, `verifySignupPhone`, `adminGetFaceSignupStatus`; errors
+    `SIGNUP_TICKET_INVALID` (400) and `STUDENT_VERIFICATION_REQUIRED` (403);
+    `FACE_SIGNUP_MIN_APP_VERSION = '1.1.0'`. Contracts diff: enum additions only.
+  - Env: `FACE_SIGNUP_ENABLED` (default false; `.env.example` and the test env set it true),
+    `SIGNUP_TICKET_TTL_MINUTES`, `RATE_LIMIT_SIGNUP_PHONE_{IP,DEVICE}_HOUR`,
+    `FACE_SESSIONS_PER_DAY`. Production refuses to start with it on while SMS or FACE is off,
+    or while `APP_MIN_SUPPORTED_VERSION` < 1.1.0 (tests in `launch/paid-services-off.test.js`).
+  - A1: `platform/face-signup.js`, the one combined check (stored flag or env default, AND
+    SMS on, AND FACE on, AND min app version ≥ 1.1.0), with the reasons; used by
+    `GET /v1/config` (`auth.face_signup.v1`; `auth.id_card` hidden while it is available) and by
+    the staff endpoint `GET /v1/admin/face-signup`. Unit tests: `platform/face-signup.test.js`
+    (stored flag on + provider off → refused; stored flag on + min version 1.0.x → refused).
+  - Migrations (expand-only, each with a down path that refuses while face data exists):
+    identity method CHECK + `face` and view `identity.student_status_v`; safety review paths
+    `face`, `face_upgrade`, `review_reason`, `confirmed_college_id`, face check `decision`;
+    profiles `verified_students_only` (default false) and `face_notice_seen_at`.
+  - Web and mobile app version 1.1.0; `.env.example` `APP_MIN_SUPPORTED_VERSION=1.1.0` and
+    `PRIVACY_NOTICE_VERSION` fixed to `2026-12-draft-4` (was draft-2); render blueprints set
+    `FACE_SIGNUP_ENABLED=false`.
+  - Found in older code (Phase 29, on main): `test/db/migrations.test.js` failed on main (the
+    two Radar 2.0 migrations and `radar.campus_areas` were missing from its expected lists).
+    Fixed by adding them; recorded at the top of the report.
+  - Checks: contracts 2068/2068; platform unit tests pass except `env-usage` (the three new
+    rate-limit/ticket/session vars are read in Stages 2–3); migrations + roles 40/40;
+    typecheck and lint clean.
+- Stage 2 (phone-first backend): done.
+  - `identity/application/signup-phone.js`: `POST /v1/auth/signup/phone/otp` never looks the
+    number up (same answer, work and SMS for new, registered and banned numbers); Turnstile,
+    limits per number, IP and device, the daily SMS cap, all failing closed; FEATURE_DISABLED
+    while the combined check refuses. `POST /v1/auth/signup/phone/verify` tells PHONE_IN_USE
+    ("sign in with your email") or ACCOUNT_BANNED only after a correct code, then returns a
+    random ticket; only its SHA-256 is the Redis key (`identity:signup:*`, 30 min), the
+    number sealed with the PII key, bound to the device.
+  - `verifyOtp` with `verification: 'face'`: every check (ticket + device, banned or taken
+    phone, notice, age, consent, college, grad year, invite) runs before the email code or the
+    ticket is used; then the ticket is claimed (GETDEL) and one transaction creates the user
+    (`pending_review`, method `face`), its phone and consents; a phone race gives PHONE_IN_USE;
+    a failure before commit puts the ticket back. Existing email → normal sign-in, phone never
+    attached; college-domain email → college-email rules, phone not attached.
+  - `requestOtp` with `verification: 'face'`: any email while sign-up is available; otherwise
+    a code only to an existing account's address, and always `{ sent: true }`.
+  - Tests: `test/modules/phase30/signup.integration.test.js` 16/16 (happy path, enumeration,
+    wrong codes, device binding, ticket reuse/theft/expiry/forgery, hash-only storage, failed
+    checks burn nothing, phone race, existing email, college email, banned email, captcha,
+    device limit, config + staff status, flag off keeps existing face sign-in). Regression:
+    identity + phase10 + phase15a + platform 397 passed, 2 skipped; only `env-usage` fails
+    (`FACE_SESSIONS_PER_DAY`, read in Stage 3).
+
+- Stage 3 (face flow, activation, review, lifecycle): done.
+  - `safety/application/path2.js`: method `face` + `pending_review` takes the Path 2 steps;
+    a passed check with nothing to look at records `decision = auto_approved` on the face check
+    (the record of the automatic decision) and emits the new `verification.face_passed.v1`
+    through the outbox; identity activates (idempotent, `pending_review` + `face` only, method
+    stays `face`), safety indexes the template and deletes the frame. `verification.decided.v1`
+    is never emitted for it.
+  - D3: a possible duplicate, a banned face, an estimated minor (`detectAge`, new optional port
+    method; dev + Rekognition `DetectFaces` AGE_RANGE; off adapter refuses) or no age estimate
+    → `decision = manual_review`, a `verification_reviews` row with path `face` and
+    `review_reason`; the account stays pending; the user sees only `accountCheck: 'checking'`
+    ("We're checking your account"); no new check while it is pending. Ban-evasion override
+    rules apply unchanged.
+  - A5: age failure, IAM denial or no estimate → the first is a provider error (no attempt used,
+    no frame kept); a second within 24 hours → manual review `age_unavailable`. Provider errors
+    never count towards the 3 attempts; every session counts towards `FACE_SESSIONS_PER_DAY`
+    (10). Provider error or expiry never activates.
+  - Lifecycle: biometric withdrawal sends an active face account back to `pending_review`
+    (signed out, as ID accounts); unban sends a face account to `pending_review` to redo the
+    live check (decision 8; the template went with the ban); deletion and export use the
+    existing paths (export lists reviews by status and dates only, never the reason);
+    moderator face-check requests use the face account's sealed reference photo.
+  - Cover-face rule: a face account whose main photo is not its verified face is hidden
+    (`face_photo`, shown as `use_own_main_photo` with the `add_photos` action, app 1.1.0+);
+    checked on every photo change and again when the face check passes or a review approves.
+  - Staff view: `VerificationReview.path` adds `face` / `face_upgrade`, `reviewReason` (staff only).
+  - Tests: `test/modules/phase30/face.integration.test.js` 11/11. Regression: phase30 +
+    phase15a + identity + profiles + privacy + safety + platform + db + phase24: 638 passed,
+    3 skipped (env-usage passes now); contracts 2071; i18n 28; features-core 146; typecheck
+    and lint clean.
+
+- Stage 4 (student-verified rule, locks, ID upgrade, cards, Discover setting): done.
+  - One server rule (`platform/student-status.js`, reading `identity.student_status_v`: active
+    AND method `college_email` or `id_card`), looked up on every request (no cache). The
+    `useCase` chain checks it after authz for every user action of clubs (incl. feed), events,
+    gossip, radar, people search and the campus/College Hub use cases →
+    403 `STUDENT_VERIFICATION_REQUIRED` with `details.action = 'upload_student_id'`. Exempt:
+    `radar.disablePresence`, `radar.stopSession` (turning things off), `events.config`.
+    Notifications for club notices and radar likes check it too; people-search candidates join
+    the view (direct-ID lookups go through the guarded use cases). Only chat has socket
+    handlers, and chat stays open (D1).
+  - A2: new tokens carry `sv` as a hint for apps only; the server never trusts it (tests: old
+    tokens without `sv` and forged `sv` for college_email, id_card and face). New
+    `GET /v1/me/student-status`. Unlock is immediate after approval; the app refreshes.
+  - A3: an active face account can submit a student ID (`face_upgrade` review; a fresh live
+    check, the sealed reference photo is not replaced). Approval requires the moderator's
+    `confirmedCollegeId`; identity sets method `id_card` (and `face_upgraded_at`), a different
+    college is corrected in identity (campus cleared) and profiles (college, cluster, version,
+    cards) with audit `verification.correct_college`, through the new
+    `verification.student_confirmed.v1`. Rejection keeps `face` (active, locked).
+  - Discover (A3/A4, shared `studentRulesAllow` in `packages/domain/src/visibility.js`, the same
+    rule in SQL in candidates, eligibleAmong and readCheck): a verified student sees no face
+    account until the one-time notice was shown (`faceNoticeDue`, `faceNoticeSeen: true`);
+    "Only show verified students" (`verifiedStudentsOnly`, off by default) works both ways;
+    a claimed college never satisfies "only my college" or "my college only" visibility (face
+    accounts get 403 for either) and is never a reason (`same_college`/`same_campus` need both
+    verified). Migration `profiles_candidates_v3` (view, with a down path).
+  - Cards (D4): `verification: 'face'`, `collegeName: 'Face verified'`, no `collegeShortName`.
+  - Graduation (D6, decision 3): the lapse applies to face accounts once their student ID is
+    approved (`identity.users.face_upgraded_at`, expand-only); other ID accounts unchanged.
+  - Boundaries fix from Stage 2: the identity application layer no longer imports
+    `node:crypto` (`sha256Hex` moved to the identity crypto port).
+  - Tests: `phase30/student-lock` 8, `phase30/face` 15, `phase30/discovery` 5, graduation unit +2
+    cases. Regression (db, phase15a/17/24/27/30, discovery, profiles, identity, safety,
+    platform): 797 passed, 12 skipped, 0 failed; contracts 2077; domain 37; typecheck, lint,
+    boundaries, secrets scan clean; contracts diff: no breaking changes.
+
+- Stage 5 (admin): done.
+  - ID verification panel: columns "Held because" (`reviewReason`, staff only) and "Claimed
+    college" (`claimedCollegeName`, new optional field). A pending `face_upgrade` row carries
+    `confirmCollege: true`: the plain Approve is hidden there (new additive `hideWhen` on panel
+    actions) and the row form "Approve student ID (confirm college)" (new additive `showWhen` /
+    `hideWhen` on panel forms) asks for the college the ID shows, from the new moderator
+    endpoint `GET /v1/admin/verification-colleges`; a flagged row gets the override form with a
+    written reason instead.
+  - Flags panel: "Phone + face sign-up: available / not available" with every block named
+    (flag, SMS_PROVIDER, FACE_PROVIDER, app version below 1.1.0), from
+    `GET /v1/admin/face-signup` (A1).
+  - Tests: admin 24 (2 new files/cases: the face-upgrade form, the status card), API face 15
+    (with the review flag, names and colleges endpoint), admin/safety/platform/phase14 298,
+    contracts 2080; typecheck, lint, boundaries clean; contracts diff: no breaking changes.
+
+- Stage 6 (web + mobile clients): done.
+  - features-core: `auth.requestPhoneCode` / `verifyPhoneCode` (states `phoneCodeSent`,
+    `faceEmail`; the ticket lives only in component state, bound to the installation id; no
+    installation id → refused before any request); `requestCode` / `verify` with `face` send
+    `verification: 'face'` and the ticket; neutral errors for PHONE_IN_USE, CAPTCHA_FAILED,
+    FEATURE_DISABLED, TEMPORARILY_UNAVAILABLE. Student hooks (`useStudentStatus`,
+    `studentLocked`, `STUDENT_LOCKED_TABS`, `needsStudentId`), `nextVerificationStep(status,
+{ upgrade })`, `cameraHelpKey`, `useResendCountdown`, "Face verified" badge key and no
+    college chip for face cards.
+  - i18n: lazy catalog `en-face.js` (`@vouch/i18n/face`, 41 keys, out of the first web
+    download), core keys for the badge, the switch, the notice and the lock; Hindi in
+    `hi-face.js` (NEEDS REVIEW), with a parity test (same keys and placeholders).
+  - Web: "No college email? Sign up with your phone" (only while `auth.face_signup.v1` is true)
+    lazy-loads the FaceSignup chunk: a short notice before the phone; phone (Indian mobile
+    check, masked on screen) → SMS code (30 s resend timer, "Change number") → any email → code
+    → details (first name, 18+, claimed college with "never shown" hint, graduation year,
+    invite, notice consent, separate biometric consent); 5-step progress. The verify page skips
+    the ID step for face sign-ups, has `?upgrade=1` (fresh live check, then the ID), camera
+    help (denied, no camera, busy, poor light) and "Continue on your phone" (the existing
+    one-time link). Students-only tabs and pages (Feed/Clubs, College Hub, Events, Gossip,
+    Radar, Search, club pages) show "Upload student ID" for face accounts. Discover shows the
+    one-time notice with both choices; Settings has "Only show verified students" (verified
+    students only, off by default). Cards: "Face verified", no college chip; Matches subtitle
+    likewise.
+  - Mobile: the same sign-up, verify upgrade mode, camera help (native errors mapped), locks on
+    the tabs and stack routes, the notice and the switch.
+  - Server: `GET /v1/verification/status` reports `faceCheck: 'none'` for an active face
+    account whose last check was consumed, so the upgrade starts with a fresh live check.
+  - Development "simulate" buttons appear only when the server reports the development face
+    provider, which production refuses to start with (`FACE_PROVIDER=dev` fails the env check).
+  - Tests: features-core 155 (face flow, steps, badge, lock, camera help), i18n 29, web 79 (10
+    new), mobile 62 (6 new), admin 24, domain 37; API phase30 44 (status steps asserted).
+    Bundle: web initial JS 197.1 KB of 200 KB (+1.7 KB; the sign-up steps and their strings
+    are lazy). Typecheck, lint, boundaries, secrets scan clean; contracts diff: no breaking
+    changes.
+
+- Stage 7 (privacy and claims): done.
+  - `docs/legal/privacy-notice-face-signup-draft.md` ("2026-12-draft-5", DRAFT, pending lawyer
+    review): the phone + face route, "Face verified" vs verified students, the age estimate and
+    manual review, the upgrade, retention additions, store-label additions, Hindi to follow.
+    `PRIVACY_NOTICE_VERSION` stays `2026-12-draft-4` (`.env.example` fixed in Stage 1).
+  - A4: `docs/legal/verified-students-claims.md` lists every claim (i18n en + hi, landing, web
+    meta, notice, store labels, store listings): 13 that become false with face sign-up, each
+    with an English and Hindi replacement, and the ones that stay true (features locked to
+    verified students). Launch blocker: apply before the flag goes on.
+  - Logging audit of Phase 30 code: no phone, email, code, ticket, image or score is logged
+    (four `logger.warn/error` calls carry only ids and the error); the dev SMS adapter prints
+    the code by design (development only; production refuses `SMS_PROVIDER=dev`). Defence in
+    depth: the logger now also redacts `phone`, `signupTicket`, `ticket`, `deviceId`, face
+    images and scores (test `platform/logger.test.js`). Error reports (API and apps) already
+    drop request bodies and query strings.
+
+- Stage 8 (verification, docs, report, PR): done.
+  - New browser test `apps/web/e2e/face-signup.spec.js`: the whole phone + face route with the
+    stored flag turned on and off (A1), the old ID-first entry hidden (decision 4), the account
+    active with method `face`; and the college-email route unchanged. The e2e stack uses
+    `APP_MIN_SUPPORTED_VERSION=1.1.0` (chat spec header 1.1.0).
+  - Bug found by it and fixed: after the live check passed, the verify page stayed on "You are ID
+    verified" (the access token still said "waiting for review"). features-core now polls while
+    activating, then `enterApp()` refreshes the session and resets cached queries; face-specific
+    title and text (en + hi). Unit tests for `isActivating` / `faceSignupDone`.
+  - Found in older code: the admin app reported 1.0.0, so a 1.1.0 minimum would have locked staff
+    out; raised to 1.1.0.
+  - Flaky test fixed at its cause: `phase30/signup` checked a ban before the outbox consumer had
+    recorded the banned phone; it now waits for the row (assertion unchanged).
+  - ADRs 0138–0143, CHANGELOG, module READMEs (identity, safety, profiles, features-core), launch
+    checklist section 5a, report `docs/phases/phase-30-face-signup-completion-report.md`.
+
+### Decisions made without owner
+
+- `FACE_SIGNUP_ENABLED` defaults to false in the env schema (not "on in local/test"): the
+  safest default; `.env.example` and the test env turn it on explicitly.
+- Local `.env.example` sets `APP_MIN_SUPPORTED_VERSION=1.1.0` so the combined check can pass
+  locally; web and mobile now send 1.1.0, as does `scripts/smoke.js`.
+- While face sign-up is unavailable, `requestOtp` with `verification: 'face'` sends a code only
+  to an address that already has an account (existing face accounts keep signing in; nobody
+  can use it to email strangers), still answering `{ sent: true }` to everyone.
+- Sign-up SMS codes are keyed by number AND device, so a code only works on the device that
+  asked for it; the ticket is bound to the same device.
+- For a face sign-up, the privacy-notice and age checks run before the email code is used (the
+  college-email route keeps its existing order, unchanged).
+- `identity.student_status_v` is published for SQL readers, so every module uses the same
+  "student verified" rule (active AND college_email or id_card).
+
+- The automatic face approval is recorded on the face check row (decision, reason, scores,
+  time), not in `admin.audit_log`, which holds staff actions only (its actor is a staff id).
+- A second age failure within 24 hours goes to a person (`age_unavailable`); the first is a
+  provider error the user can retry without using an attempt.
+- A face account's main photo is checked against its face template (`face_photo` hide reason);
+  a provider error hides it too (fail closed) until a check succeeds.
+- An unbanned face account returns to `pending_review` (not active) until it passes a new
+  live check; withdrawing biometric consent does the same.
+- Dev-only simulations `minor` and `no_age` added to the face check result request (ignored
+  outside the dev provider, which production refuses).
+- Student status is looked up on the server for every request, never cached and never taken
+  from the token (`sv` is a hint for apps); `GET /v1/me/student-status` added for apps.
+- Turning things off stays open to face accounts (`radar.disablePresence`, `radar.stopSession`)
+  and `events.config` stays readable; everything else in the locked modules is locked.
+- A face account's student-ID upgrade needs a fresh live check and keeps the sealed reference
+  photo; it cannot replace it.
+- Approving a face upgrade requires the moderator to pick the college the ID shows; a different
+  college is corrected (audited `verification.correct_college`) and the campus is cleared.
+- A face account itself is never shown the notice (it is not a verified student), and it cannot
+  choose "my college" for the filter or visibility (403 with the upload-ID action).
+- Cards of face accounts say "Face verified" in `collegeName` (a required field) with no short
+  name, so older apps show no college either.
+- Graduation lapse: college-email accounts and upgraded face accounts only; existing ID-card
+  accounts keep today's rule (no lapse), so nobody already on the app is affected.
+- Admin: a face account's student ID can only be approved through the form that names the
+  college; the plain Approve button is hidden on those rows. Admin strings stay English only.
+- Clients: the "Only show verified students" switch is offered to verified students only (a
+  face account cannot use it); the one-time notice offers both choices and either one marks it
+  seen. "Continue on your phone" reuses the existing one-time web link (15 minutes, one
+  attempt). The phone number is masked on screen after the code is sent.
+- The sign-up steps and their strings load as their own chunk on the web (budget headroom
+  2.9 KB); the core strings for the badge, lock and notice are in the first download because
+  Discover and the tabs need them.
+- The e2e stack keeps `FACE_SIGNUP_ENABLED=false`; the face spec turns the stored flag on and off,
+  so the old ID-first spec still runs unchanged.
+- The admin app reports 1.1.0 (otherwise a 1.1.0 minimum would lock staff out).
+- Claims (A4): the live texts are not changed yet, because they are true while the flag is off;
+  the replacements are ready and listed as a launch blocker. The privacy notice change is a
+  draft document only; the in-app notice version is not bumped (that would ask every user to
+  accept an unreviewed text).
+
+### Not tested
+
+- Real SMS (MSG91 + TRAI DLT templates), real AWS Rekognition (liveness, CompareFaces,
+  SearchFaces, DetectFaces age), real Turnstile: all tests use the dev/fake providers.
+- Real devices: the native liveness module, camera permission flows and the "Continue on your
+  phone" hand-off were not run on iOS or Android hardware; mobile screens are tested by
+  static rendering with stubbed React Native.
+
+### Owner review fixes (2026-12-29)
+
+The owner replied "Phase 30 is not approved yet" with five fixes, same branch and PR #60, the
+non-stop rule still on, flag off, no merge or deploy.
+
+- **Fix 1 (`48b4b74`):** the face template is saved durably before activation (face check
+  `template_status`, minute job `safety.faceTemplateTick`, 6 tries with backoff, frame kept until
+  saved, global try-lock, crash-adopt, same-face race → manual review), gauges + Grafana alerts,
+  admin panel "Face templates not saved" with an audited Retry. ADR 0140 amendment; runbook
+  `docs/runbooks/face-signup.md`.
+- **Fix 2 (`48b4b74`):** shared `sms-budget.js`; both phone routes set `vouch_sms_cap_reached`.
+- **Fix 3 (`48b4b74`):** `FACE_SIGNUP_MIN_AGE_LOW` (default 18) sends low estimates and no
+  estimate to manual review; never auto-refused, never shown.
+- **Fix 4 (`78cdf3b`):** claim replacements (en + hi) say what was checked; no replacement says a
+  face check proves student status. Not published.
+- **Fix 5 (`940c67c` and the report commit):** all checks on Node 24 — API 1679 passed / 13
+  skipped / 0 failed; Playwright 32 passed / 1 skipped; contracts 2090; features-core 158; other
+  client suites unchanged and green; typecheck, lint, boundaries, contracts diff, audit, secrets
+  clean; web initial JS 197.1 KB / 200 KB. Three test-timing/headroom problems fixed at the cause
+  (details in the report). Decisions 19–26 in the report; CI e2e job limit 25 → 40 min.
+
+### Next step
+
+- Phase 30 is approved (2026-12-29). Exact next step: the owner merges PR #60. Do not turn on
+  `auth.face_signup.v1` until every line of `docs/runbooks/launch-checklist.md` section 5a is
+  done. Phase 29 stays open for its device test; no new phase starts without "Approved: start
+  Phase N".
 
 ## Phase 29 run (owner, 2026-12-25)
 

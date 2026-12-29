@@ -42,3 +42,12 @@ Platform-neutral app logic shared by web and mobile, and the feature registry.
 
 A new screen part is a new feature that registers into a slot. Existing screens are not edited.
 Component tests run in jsdom.
+
+## Phase 30: phone + face sign-up
+
+- `createAuthFlow`: `requestPhoneCode` / `verifyPhoneCode` (ticket), then the email and the
+  details with the biometric consent.
+- `nextVerificationStep` (face sign-up stops after the live check), `isActivating`,
+  `faceSignupDone`, `useVerification().enterApp()` (refresh the session, reset queries).
+- `useStudentStatus`, `studentLocked`, `STUDENT_LOCKED_TABS`; `verificationKey` / `collegeChip`
+  for face cards; `cameraHelpKey`, `useResendCountdown`.

@@ -22,13 +22,16 @@ export function graduationDueAt(gradYear, date) {
 }
 
 /**
- * @param {{ verificationMethod?: string, gradYear: number | null }} user
+ * Phase 30 (ADR 0141, D6): the lapse applies to college-email accounts and to face accounts
+ * whose student ID was approved (`faceUpgradedAt`); other student-ID accounts are unchanged.
+ * @param {{ verificationMethod?: string, gradYear: number | null, faceUpgradedAt?: Date | null }} user
  * @param {Date} now
  * @param {GraduationRules} rules
  * @returns {{ status: GraduationStatus, dueAt: Date | null }}
  */
 export function graduationOf(user, now, rules) {
-  if ((user.verificationMethod ?? 'college_email') !== 'college_email') {
+  const method = user.verificationMethod ?? 'college_email';
+  if (method !== 'college_email' && !(method === 'id_card' && user.faceUpgradedAt)) {
     return { status: 'not_applicable', dueAt: null };
   }
   if (user.gradYear === null) return { status: 'needs_grad_year', dueAt: null };

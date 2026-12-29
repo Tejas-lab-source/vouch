@@ -52,7 +52,7 @@ export default {
     name: naming.name,
     slug: 'vouch',
     scheme: variant === 'production' ? 'vouch' : `vouch${naming.suffix.replace('.', '-')}`,
-    version: '1.0.0',
+    version: '1.1.0',
     orientation: 'portrait',
     // Phase 28 (D1): the solid burgundy loop on paper (rendered from @vouch/ui-tokens).
     icon: './assets/icon.png',

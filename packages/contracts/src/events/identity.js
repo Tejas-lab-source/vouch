@@ -16,9 +16,12 @@ export const userCreated = defineEvent({
     status: z.enum(['pending', 'pending_review', 'active']),
     createdAt: Timestamp,
     verificationMethod: z
-      .enum(['college_email', 'id_card'])
+      .enum(['college_email', 'id_card', 'face'])
       .optional()
-      .describe('Phase 15A: how the student proved enrolment.'),
+      .describe(
+        'Phase 15A: how the student proved enrolment. Phase 30 (ADR 0139): `face` = phone + live ' +
+          'face check, not a verified student until a student ID is approved.',
+      ),
     firstName: z
       .string()
       .min(1)

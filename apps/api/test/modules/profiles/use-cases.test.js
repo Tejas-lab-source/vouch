@@ -68,6 +68,8 @@ function setup() {
         activationSeen: 0,
       }),
       syncCollegeCluster: async () => [],
+      setCollege: async () => null,
+      setStudentSettings: async () => 0,
       findActiveMany: async () => [],
       remove: async () => {
         state.profile = null;

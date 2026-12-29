@@ -23,6 +23,10 @@ export function profileEventHandlers(consumers) {
       consumers.onBiometricWithdrawn(/** @type {any} */ (payload), scopeOf(context)),
     'verification.decided.v1': (payload, context) =>
       consumers.onVerificationDecided(/** @type {any} */ (payload), scopeOf(context)),
+    'verification.face_passed.v1': (payload, context) =>
+      consumers.onFacePassed(/** @type {any} */ (payload), scopeOf(context)),
+    'verification.student_confirmed.v1': (payload, context) =>
+      consumers.onStudentConfirmed(/** @type {any} */ (payload), scopeOf(context)),
     'profile.privacy_changed.v1': (payload, context) =>
       consumers.onPrivacyChanged(/** @type {any} */ (payload), scopeOf(context)),
     'swipe.recorded.v1': (payload, context) =>

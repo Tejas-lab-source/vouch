@@ -22,6 +22,8 @@
 
 /** @type {readonly FlagDefinition[]} */
 export const FLAG_REGISTRY = Object.freeze([
+  // Phase 30 (ADR 0138): the stored flag alone never turns face sign-up on; see face-signup.js.
+  { key: 'auth.face_signup.v1', env: 'FACE_SIGNUP_ENABLED', fallback: false },
   { key: 'chat.games.nudges', env: 'CHAT_GAMES_NUDGES_ENABLED', fallback: false },
   { key: 'chat.games.v1', env: 'CHAT_GAMES_ENABLED', fallback: false },
   { key: 'club.feed', env: 'FEED_ENABLED', fallback: false },

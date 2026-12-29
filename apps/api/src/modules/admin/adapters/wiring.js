@@ -80,6 +80,8 @@ export function buildAdminDeps(ctx) {
     // Phase 17, Stage 4: experiments, metrics and fairness (discovery's staff API).
     discovery: ctx.deps.discovery,
     flags: ctx.flags,
+    // Phase 30 (ADR 0138): the combined face sign-up check, shown to staff with its blocks.
+    faceSignup: ctx.faceSignup,
     sockets: ctx.sockets,
     panels: ctx.adminPanels,
     subscriptions: ctx.subscriptions,

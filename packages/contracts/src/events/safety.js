@@ -85,6 +85,44 @@ export const verificationDecided = defineEvent({
   }),
 });
 
+/**
+ * Phase 30 (ADR 0140): a face sign-up passed its live face check with nothing for a person to
+ * look at (no possible duplicate or banned face, an adult age estimate). Identity activates the
+ * `pending_review` face account; the account stays method `face` (not a verified student).
+ * Never emitted for a provider error, an expired check or a check held for review.
+ */
+export const verificationFacePassed = defineEvent({
+  name: 'verification.face_passed.v1',
+  producer: 'safety',
+  description:
+    'Phase 30: a face sign-up passed the live face check automatically. Identity activates the account.',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    faceCheckId: Uuidv7,
+    decidedAt: Timestamp,
+  }),
+});
+
+/**
+ * Phase 30 (ADR 0141, owner correction A3): a moderator approved the student ID of a
+ * face-verified account and confirmed its college. Identity makes the method `id_card` and,
+ * when the confirmed college differs from the claimed one, corrects it (and clears the campus);
+ * profiles follows the college. Emitted with `verification.decided.v1`, in the same transaction.
+ */
+export const verificationStudentConfirmed = defineEvent({
+  name: 'verification.student_confirmed.v1',
+  producer: 'safety',
+  description:
+    'Phase 30: a face account became a verified student (student ID approved, college confirmed).',
+  payload: z.strictObject({
+    userId: Uuidv7,
+    reviewId: Uuidv7,
+    collegeId: Uuidv7,
+    collegeCorrected: z.boolean(),
+    decidedAt: Timestamp,
+  }),
+});
+
 export const reportContentDisabled = defineEvent({
   name: 'report.content_disabled.v1',
   producer: 'safety',
@@ -169,4 +207,6 @@ export const safetyEvents = [
   featureRestricted,
   featureRestrictionLifted,
   verificationDecided,
+  verificationFacePassed,
+  verificationStudentConfirmed,
 ];

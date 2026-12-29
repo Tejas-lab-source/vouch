@@ -1005,6 +1005,66 @@ export const httpFixtures = {
     valid: [{ reportId: s.ID, status: 'open' }],
     invalid: [{ reportId: s.ID, status: 'closed' }],
   },
+  // Phase 30: phone-first face sign-up
+  'requestSignupPhoneOtp.body': {
+    valid: [{ phone: '+91 98765 43210', turnstileToken: 't', deviceId: s.ID }],
+    invalid: [{ phone: '+91 98765 43210', turnstileToken: 't' }],
+  },
+  'requestSignupPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
+  'verifySignupPhone.body': {
+    valid: [{ phone: '9876543210', code: '123456', deviceId: s.ID }],
+    invalid: [{ phone: '9876543210', code: '123456' }],
+  },
+  'verifySignupPhone.response': {
+    valid: [
+      {
+        signupTicket: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        expiresAt: s.TS,
+        phone: '+91 ••••• •3210',
+      },
+    ],
+    invalid: [{ signupTicket: 'short', expiresAt: s.TS, phone: '+91 ••••• •3210' }],
+  },
+  'adminGetFaceSignupStatus.response': {
+    valid: [
+      { available: true, blocks: [], minAppVersion: '1.1.0' },
+      { available: false, blocks: ['flag_off', 'app_version'], minAppVersion: '1.1.0' },
+    ],
+    invalid: [{ available: false, blocks: ['nope'], minAppVersion: '1.1.0' }],
+  },
+  'adminListVerificationColleges.response': {
+    valid: [{ items: [{ id: s.ID, name: 'Northfield Institute of Technology' }] }, { items: [] }],
+    invalid: [{ items: [{ id: s.ID, name: '' }] }],
+  },
+  // Phase 30 (owner fix 1): failed face templates.
+  'adminListFaceTemplateFailures.response': {
+    valid: [
+      {
+        items: [
+          {
+            faceCheckId: s.ID,
+            userPublicId: 'u_abc123',
+            attempts: 6,
+            error: 'ThrottlingException',
+            approvedAt: s.TS,
+          },
+        ],
+      },
+      { items: [] },
+    ],
+    invalid: [
+      {
+        items: [
+          { faceCheckId: s.ID, userPublicId: null, attempts: -1, error: null, approvedAt: s.TS },
+        ],
+      },
+    ],
+  },
+  'adminRetryFaceTemplate.params': { valid: [{ id: s.ID }], invalid: [{ id: 'x' }] },
+  'adminRetryFaceTemplate.response': {
+    valid: [{ status: 'saved' }, { status: 'review' }, { status: 'pending' }],
+    invalid: [{ status: 'done' }],
+  },
   // Phase 15A, Path 2
   'requestPhoneOtp.body': { valid: [{ phone: '+91 98765 43210' }], invalid: [{ phone: '12' }] },
   'requestPhoneOtp.response': { valid: [{ sent: true }], invalid: [{ sent: false }] },
@@ -1025,6 +1085,15 @@ export const httpFixtures = {
         faceChecksLeftToday: 2,
         idCard: 'pending',
         provider: 'dev',
+      },
+      {
+        phoneVerified: true,
+        referencePhoto: true,
+        faceCheck: 'passed',
+        faceChecksLeftToday: 3,
+        idCard: 'none',
+        provider: 'rekognition',
+        accountCheck: 'checking',
       },
     ],
     invalid: [
@@ -1302,8 +1371,11 @@ export const httpFixtures = {
   },
   'adminDecideVerification.params': { valid: [{ id: s.ID }], invalid: [{ id: null }] },
   'adminDecideVerification.body': {
-    valid: [{ decision: 'approve' }],
-    invalid: [{ decision: 'approve', extra: 1 }],
+    valid: [{ decision: 'approve' }, { decision: 'approve', confirmedCollegeId: s.ID }],
+    invalid: [
+      { decision: 'approve', extra: 1 },
+      { decision: 'approve', confirmedCollegeId: 'x' },
+    ],
   },
   'adminDecideVerification.response': {
     valid: [{ ...s.review, status: 'approved', decidedAt: s.TS }],
@@ -2478,6 +2550,13 @@ export const httpFixtures = {
   'withdrawBiometricConsent.response': {
     valid: [{ biometricConsent: false, reverify: true }],
     invalid: [{ biometricConsent: true, reverify: false }],
+  },
+  'getStudentStatus.response': {
+    valid: [
+      { studentVerified: true, verificationMethod: 'college_email', action: null },
+      { studentVerified: false, verificationMethod: 'face', action: 'upload_student_id' },
+    ],
+    invalid: [{ studentVerified: 'yes', verificationMethod: 'face', action: null }],
   },
   'submitGrievance.body': {
     valid: [

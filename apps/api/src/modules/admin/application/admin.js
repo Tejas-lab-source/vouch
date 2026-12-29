@@ -1,5 +1,5 @@
 // @ts-check
-import { AdminPanel, ServiceError } from '@vouch/contracts';
+import { AdminPanel, FACE_SIGNUP_MIN_APP_VERSION, ServiceError } from '@vouch/contracts';
 import { createAuditTrail } from '../../../platform/uow.js';
 import { verifyTotp } from '../domain/totp.js';
 import { makeLawful } from './lawful.js';
@@ -340,10 +340,24 @@ export function makeAdmin(deps) {
     'moderator',
     /** @param {any} q */ (q) => moderation.listVerificationReviews(q),
   );
+  // Phase 30 (A3): the colleges a moderator can confirm when approving a face account's ID.
+  const listVerificationColleges = reader('listVerificationColleges', 'moderator', () =>
+    /** @type {any} */ (moderation).listVerificationColleges(),
+  );
+  // Phase 30 (owner fix 1): face templates that failed every retry, and a staff retry.
+  const listFaceTemplateFailures = reader('listFaceTemplateFailures', 'moderator', () =>
+    /** @type {any} */ (moderation).listFaceTemplateFailures(),
+  );
+  const retryFaceTemplate = action(
+    'retryFaceTemplate',
+    'moderator',
+    /** @param {{ id: string }} input  The face check. */
+    async ({ id }, _staff, trail) => /** @type {any} */ (moderation).retryFaceTemplate(id, trail),
+  );
   const decideVerification = action(
     'decideVerification',
     'moderator',
-    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true }} input */
+    /** @param {{ id: string, decision: 'approve' | 'reject', reason?: string, overrideBanEvasion?: true, confirmedCollegeId?: string }} input */
     async ({ id, ...body }, staff, trail) =>
       moderation.decideVerification(id, body, staff.id, trail),
   );
@@ -1002,6 +1016,14 @@ export function makeAdmin(deps) {
     return { items: [...stored, ...missing] };
   });
 
+  // Phase 30 (ADR 0138): why new face sign-ups are (un)available; never the raw flag alone.
+  const getFaceSignupStatus = reader('getFaceSignupStatus', 'admin', async () => {
+    const result = deps.faceSignup
+      ? await deps.faceSignup({})
+      : { available: false, blocks: ['flag_off'] };
+    return { ...result, minAppVersion: FACE_SIGNUP_MIN_APP_VERSION };
+  });
+
   const putFlag = action(
     'putFlag',
     'admin',
@@ -1131,6 +1153,9 @@ export function makeAdmin(deps) {
     addGossipBlocklistTerm,
     updateGossipBlocklistTerm,
     listGossipColleges,
+    listVerificationColleges,
+    listFaceTemplateFailures,
+    retryFaceTemplate,
     exportGossipCorpus,
     removeGossipBlocklistTerm,
     listBans,
@@ -1143,6 +1168,7 @@ export function makeAdmin(deps) {
     reviewRestriction,
     listAuditLog,
     listFlags,
+    getFaceSignupStatus,
     putFlag,
     listExperiments,
     startExperiment,

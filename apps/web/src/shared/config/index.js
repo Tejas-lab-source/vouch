@@ -4,7 +4,7 @@
 const env = /** @type {any} */ (import.meta).env ?? {};
 
 /** Build-time settings (Vite env). */
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 /**
  * The API's own origin (Phase 15), for example `https://api.example.app`: the web app and the
  * API are on the same site, so the refresh cookie (host-only on the API, `SameSite=Strict`)

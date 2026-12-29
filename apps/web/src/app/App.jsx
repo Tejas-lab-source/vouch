@@ -13,7 +13,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { idle } from '@vouch/realtime';
 import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
-import { HomeTab } from './HomeTab.jsx';
+import { HomeTab, StudentOnly } from './HomeTab.jsx';
 import { reportError } from './monitoring.js';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage.jsx';
 import { SignInPage } from '../pages/sign-in/SignInPage.jsx';
@@ -203,30 +203,117 @@ export function createRouter(services) {
                 // Phase 15B: the club feed. The pages show "not found" while the flag is off.
                 ...(tabs.some((tab) => tab.id === 'feed')
                   ? []
-                  : [{ path: '/feed', element: <FeedPage /> }]),
+                  : [
+                      {
+                        path: '/feed',
+                        element: (
+                          <StudentOnly>
+                            <FeedPage />
+                          </StudentOnly>
+                        ),
+                      },
+                    ]),
                 // Phase 18: Radar (flag-gated: the page says "not available" while radar.v1 is off).
                 ...(tabs.some((tab) => tab.id === 'radar')
                   ? []
-                  : [{ path: '/radar', element: <RadarPage /> }]),
+                  : [
+                      {
+                        path: '/radar',
+                        element: (
+                          <StudentOnly>
+                            <RadarPage />
+                          </StudentOnly>
+                        ),
+                      },
+                    ]),
                 // Phase 19: Gossip (flag-gated: the page says "not available" while gossip.v1 is off).
                 ...(tabs.some((tab) => tab.id === 'gossip')
                   ? []
-                  : [{ path: '/gossip', element: <GossipPage /> }]),
+                  : [
+                      {
+                        path: '/gossip',
+                        element: (
+                          <StudentOnly>
+                            <GossipPage />
+                          </StudentOnly>
+                        ),
+                      },
+                    ]),
                 // Phase 21: People Search (flag-gated: the page says "not available" while search.v1 is off).
                 ...(tabs.some((tab) => tab.id === 'search')
                   ? []
-                  : [{ path: '/search', element: <SearchPage /> }]),
+                  : [
+                      {
+                        path: '/search',
+                        element: (
+                          <StudentOnly>
+                            <SearchPage />
+                          </StudentOnly>
+                        ),
+                      },
+                    ]),
                 // Phase 23: Events (flag-gated: the page says "not available" while events.v1 is off).
                 ...(tabs.some((tab) => tab.id === 'events')
                   ? []
-                  : [{ path: '/events', element: <EventsPage /> }]),
+                  : [
+                      {
+                        path: '/events',
+                        element: (
+                          <StudentOnly>
+                            <EventsPage />
+                          </StudentOnly>
+                        ),
+                      },
+                    ]),
                 // Phase 26: the College Hub (says "not available" while college_hub.v1 is off).
-                { path: '/college', element: <CollegeHubPage /> },
-                { path: '/feed/saved', element: <SavedPage /> },
-                { path: '/feed/posts/:postId', element: <PostPage /> },
-                { path: '/clubs/:clubId', element: <ClubPage /> },
-                { path: '/club-access', element: <ClubAccessPage /> },
-                { path: '/club-posting/:clubId', element: <ClubPostingPage /> },
+                {
+                  path: '/college',
+                  element: (
+                    <StudentOnly>
+                      <CollegeHubPage />
+                    </StudentOnly>
+                  ),
+                },
+                {
+                  path: '/feed/saved',
+                  element: (
+                    <StudentOnly>
+                      <SavedPage />
+                    </StudentOnly>
+                  ),
+                },
+                {
+                  path: '/feed/posts/:postId',
+                  element: (
+                    <StudentOnly>
+                      <PostPage />
+                    </StudentOnly>
+                  ),
+                },
+                {
+                  path: '/clubs/:clubId',
+                  element: (
+                    <StudentOnly>
+                      <ClubPage />
+                    </StudentOnly>
+                  ),
+                },
+                {
+                  path: '/club-access',
+                  element: (
+                    <StudentOnly>
+                      <ClubAccessPage />
+                    </StudentOnly>
+                  ),
+                },
+                {
+                  path: '/club-posting/:clubId',
+                  element: (
+                    <StudentOnly>
+                      <ClubPostingPage />
+                    </StudentOnly>
+                  ),
+                },
                 { path: '/verify/request', element: <VerifyRequestPage /> },
                 { path: '/settings', element: <SettingsPage /> },
                 { path: '/settings/safety', element: <SafetyCentrePage /> },

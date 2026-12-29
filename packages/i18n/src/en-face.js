@@ -1,0 +1,55 @@
+// @ts-check
+
+/**
+ * English strings of the phone + face sign-up (Phase 30, ADR 0138): their own chunk, registered
+ * when the sign-up steps load (`@vouch/i18n/face`), so they stay out of the first web download.
+ */
+export const enFace = Object.freeze({
+  'face.title': 'Sign up with your phone',
+  'face.verify.title': 'Check it’s you',
+  'face.verify.done': 'You are face verified. Taking you in…',
+  'face.intro':
+    'For students without a college email: your phone, any email, a photo of your face and a short live check.',
+  'face.notice.title': 'Before you start',
+  'face.notice.body':
+    'We use your phone number to keep one account per person and to keep Vouch safe. It is never shown on your profile. The photo and live check confirm you are a real person; the photo is sealed and never shown to anyone.',
+  'face.notice.read': 'Read the privacy notice',
+  'face.notice.continue': 'I understand, continue',
+  'face.progress': 'Step {n} of {total}',
+  'face.step.phone': 'Phone',
+  'face.step.email': 'Email',
+  'face.step.details': 'Details',
+  'face.step.photo': 'Photo',
+  'face.step.live': 'Live check',
+  'face.phone.label': 'Mobile number',
+  'face.phone.hint': 'An Indian mobile number. We send a 6-digit code by SMS.',
+  'face.phone.invalid': 'Enter a 10-digit Indian mobile number.',
+  'face.phone.send': 'Send code',
+  'face.phone.code': 'Code from the SMS',
+  'face.phone.sent': 'If {phone} can receive texts, a code is on its way.',
+  'face.phone.edit': 'Change number',
+  'face.resend': 'Send a new code',
+  'face.resendIn': 'Send a new code in {seconds}s',
+  'face.email.title': 'Your email',
+  'face.email.body': 'Any email you use. We send a code to it, and you sign in with it.',
+  'face.email.phoneVerified': 'Phone verified: {phone}',
+  'face.details.college': 'Your college',
+  'face.details.collegeHint':
+    'Used to suggest people nearby. It is never shown on your profile until your student ID is checked.',
+  'face.details.collegeRequired': 'Choose your college.',
+  'face.details.gradYear': 'Graduation year',
+  'face.details.biometric':
+    'I agree to a short live face check. A face template is kept so each person has one account. I can withdraw this in Settings.',
+  'face.details.biometricRequired': 'Agree to the live face check to continue.',
+  'face.details.next': 'Next: a photo of your face and a short live check.',
+  'face.camera.denied':
+    'Camera access is off. Allow the camera in your browser or phone settings, then try again.',
+  'face.camera.none': 'We could not find a camera. Continue on your phone instead.',
+  'face.camera.busy': 'Another app is using the camera. Close it, then try again.',
+  'face.camera.light': 'Find good, even light and look straight at the camera.',
+  'face.continueOnPhone': 'Continue on your phone',
+  'face.continueOnPhone.body':
+    'Open this link on your phone to finish the live check there. It works once and expires soon.',
+  'face.badge.explain':
+    'Face verified: a live face check showed this is a real person. Their college is not confirmed yet.',
+});

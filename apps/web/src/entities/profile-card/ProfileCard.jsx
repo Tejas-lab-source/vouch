@@ -73,13 +73,16 @@ export function ProfileCard({
       <div className="w-card__body">
         <Heading className="w-card__title">{label}</Heading>
         <div className="w-row">
-          <Chip>
-            <Icon icon={GraduationCap} size={16} />
-            <span title={card.collegeName}>{collegeChip(card)}</span>
-          </Chip>
+          {/* Phase 30 (D4): no college chip for a face-verified account. */}
+          {collegeChip(card) ? (
+            <Chip>
+              <Icon icon={GraduationCap} size={16} />
+              <span title={card.collegeName}>{collegeChip(card)}</span>
+            </Chip>
+          ) : null}
           {/* Phase 24 (ADR 0113, D1): someone from another campus in the cluster. */}
-          {card.visiting ? (
-            <Chip>{t('discovery.visiting', { college: collegeChip(card) })}</Chip>
+          {card.visiting && collegeChip(card) ? (
+            <Chip>{t('discovery.visiting', { college: collegeChip(card) ?? '' })}</Chip>
           ) : null}
           {/* Phase 15A (ADR 0029): every card says how the student was verified. */}
           <StatusBadge status="verified">{t(verificationKey(card))}</StatusBadge>

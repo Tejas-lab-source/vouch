@@ -36,6 +36,18 @@ describe('graduation rules (ADR 0038)', () => {
     expect(graduationOf({ verificationMethod: 'id_card', gradYear: 2020 }, now, RULES).status).toBe(
       'not_applicable',
     );
+    // Phase 30 (D6): a face account whose student ID was approved lapses like a college email;
+    // a face account that is not a verified student yet does not.
+    expect(
+      graduationOf(
+        { verificationMethod: 'id_card', gradYear: 2020, faceUpgradedAt: new Date(0) },
+        now,
+        RULES,
+      ).status,
+    ).toBe('lapsed');
+    expect(graduationOf({ verificationMethod: 'face', gradYear: 2020 }, now, RULES).status).toBe(
+      'not_applicable',
+    );
   });
 
   it('a year is acceptable only while its end is ahead', () => {

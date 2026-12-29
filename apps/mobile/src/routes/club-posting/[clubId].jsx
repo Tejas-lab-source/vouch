@@ -1,4 +1,5 @@
 // @ts-check
+import { StudentOnly } from '../../features/profile-status/ProfileStatus.jsx';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ClubPostingScreen } from '../../pages/club-posting/ClubPostingScreen.jsx';
 
@@ -7,7 +8,9 @@ export default function ClubPosting() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: '' }} />
-      <ClubPostingScreen clubId={String(clubId ?? '')} />
+      <StudentOnly>
+        <ClubPostingScreen clubId={String(clubId ?? '')} />
+      </StudentOnly>
     </>
   );
 }

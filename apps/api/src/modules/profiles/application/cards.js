@@ -3,6 +3,9 @@ import { cardView, firstNameOf, ownProfileView, previewCardView, SIGN_MARK } fro
 import { signedLookup } from './signing.js';
 import { pickCover } from '../domain/privacy.js';
 
+/** Phase 30 (ADR 0142): what a face-verified account's card says instead of a college. */
+export const FACE_VERIFIED_LABEL = 'Face verified';
+
 /** The pipeline profiles owns: other modules add card fields without editing profiles. */
 export const CARD_FIELDS_PIPELINE = 'profiles.cardFields';
 
@@ -89,15 +92,20 @@ export function makeCardQueries(deps) {
     const now = clock.now();
     for (const profile of data.profiles) {
       const publicId = publicIds.get(profile.userId);
-      const collegeName = collegeNames.get(profile.collegeId);
+      const method = methods.get(profile.userId);
+      // Phase 30 (D4, A3, ADR 0142): a face-verified account's college is only claimed, so it
+      // is never shown: the card carries the neutral "Face verified" label and no short name
+      // (no college chip). Apps from 1.1.0 show the "Face verified" badge.
+      const face = method === 'face';
+      const collegeName = face ? FACE_VERIFIED_LABEL : collegeNames.get(profile.collegeId);
       if (!publicId || !collegeName) continue;
       const photos = data.photos.filter((p) => p.userId === profile.userId);
       const full = cardView({
         profile,
         publicId,
         collegeName,
-        collegeShortName: shortNames.get(profile.collegeId) ?? null,
-        verification: methods.get(profile.userId) === 'college_email' ? 'college' : 'id',
+        collegeShortName: face ? null : (shortNames.get(profile.collegeId) ?? null),
+        verification: method === 'college_email' ? 'college' : face ? 'face' : 'id',
         photos,
         sections: data.sections.filter((s) => s.userId === profile.userId),
         url: media.photoUrl,

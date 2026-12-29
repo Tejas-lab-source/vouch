@@ -1,5 +1,5 @@
 // @ts-check
-import { errorKey } from '@vouch/features-core';
+import { cameraHelpKey, errorKey } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button } from '@vouch/ui-web';
 import { lazy, Suspense, useState } from 'react';
@@ -9,17 +9,23 @@ const FaceLiveness = lazy(() => import('./FaceLiveness.jsx'));
 /**
  * "A short live face check" (Phase 15A). With the real provider, AWS's liveness component
  * runs, then the server reads the result. With the development provider there is no camera
- * step: buttons stand in for the outcome, clearly labelled.
+ * step: buttons stand in for the outcome, clearly labelled. Production refuses to start with
+ * the development provider (`FACE_PROVIDER=dev`), so those buttons can never show there.
+ *
+ * Phase 30: a camera that is denied, missing, busy or in poor light gets plain help, and
+ * "Continue on your phone" makes a one-time link to finish the check elsewhere.
  * @param {{
  *   start: () => Promise<{ faceCheckId: string, sessionId: string, provider: 'dev' | 'rekognition', credentials: any }>,
  *   finish: (input: { faceCheckId: string, simulate?: 'pass' | 'spoof' | 'other_face' }) => Promise<{ status: 'passed' | 'failed', attemptsLeftToday: number }>,
  *   onPassed: () => void,
+ *   phoneLink?: () => Promise<{ url: string, expiresAt: string }>,
  * }} props
  */
-export function FaceCheck({ start, finish, onPassed }) {
+export function FaceCheck({ start, finish, onPassed, phoneLink }) {
   const [started, setStarted] = useState(/** @type {any} */ (null));
   const [message, setMessage] = useState(/** @type {string | null} */ (null));
   const [busy, setBusy] = useState(false);
+  const [link, setLink] = useState(/** @type {string | null} */ (null));
 
   const begin = async () => {
     setBusy(true);
@@ -52,14 +58,38 @@ export function FaceCheck({ start, finish, onPassed }) {
     }
   };
 
+  const makeLink = async () => {
+    if (!phoneLink) return;
+    try {
+      setLink((await phoneLink()).url);
+    } catch (e) {
+      setMessage(t(errorKey(e)));
+    }
+  };
+
   if (!started) {
     return (
       <div>
         <p className="w-muted">{t('verify.face.body')}</p>
+        <p className="w-muted">{t('face.camera.light')}</p>
         {message ? <p role="alert">{message}</p> : null}
         <Button block loading={busy} onClick={() => void begin()}>
           {t('verify.face.start')}
         </Button>
+        {phoneLink ? (
+          link ? (
+            <div role="status">
+              <p className="w-muted">{t('face.continueOnPhone.body')}</p>
+              <p>
+                <a href={link}>{link}</a>
+              </p>
+            </div>
+          ) : (
+            <Button variant="ghost" block onClick={() => void makeLink()}>
+              {t('face.continueOnPhone')}
+            </Button>
+          )
+        ) : null}
       </div>
     );
   }
@@ -81,9 +111,10 @@ export function FaceCheck({ start, finish, onPassed }) {
       <FaceLiveness
         start={started}
         onDone={() => void done()}
-        onError={() => {
+        onError={(error) => {
           setStarted(null);
-          setMessage(t('verify.face.error'));
+          // A camera problem gets plain help; anything else the generic message. Never raw text.
+          setMessage(t(cameraHelpKey(error) ?? 'verify.face.error'));
         }}
       />
     </Suspense>

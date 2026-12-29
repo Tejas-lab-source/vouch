@@ -29,6 +29,8 @@ export const PUBLISHED_VIEWS = [
   'identity.held_users_v',
   'identity.events_users_v',
   'identity.search_users_v',
+  // Phase 30 (ADR 0139): the one "student verified" rule for SQL readers.
+  'identity.student_status_v',
   'matching.active_matches_v',
   'matching.like_backlog_v',
   'matching.likes_in_v',

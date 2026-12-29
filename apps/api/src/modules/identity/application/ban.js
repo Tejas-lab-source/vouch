@@ -59,7 +59,13 @@ export function makeOnUserUnbanned() {
     await stores.bannedEmails.removeByBan(banId);
     await stores.bannedPhones.removeByBan(banId);
     const user = await stores.users.findById(userId);
-    if (user?.status === 'banned') await stores.users.setStatus(userId, 'active');
+    if (user?.status !== 'banned') return;
+    // Phase 30 (owner decision 8): the face template went with the ban, so a face account
+    // redoes the live face check before it is active again.
+    await stores.users.setStatus(
+      userId,
+      user.verificationMethod === 'face' ? 'pending_review' : 'active',
+    );
   };
 }
 
@@ -73,5 +79,34 @@ export function makeOnVerificationDecided() {
     if (decision !== 'approved') return;
     const user = await stores.users.findById(userId);
     if (user?.status === 'pending_review') await stores.users.setStatus(userId, 'active');
+  };
+}
+
+/**
+ * Handles `verification.student_confirmed.v1` (Phase 30, ADR 0141, A3): a moderator approved a
+ * face account's student ID and confirmed its college. The method becomes `id_card` and the
+ * college is the confirmed one. Idempotent; an account no longer `face` is left alone.
+ * @returns {(payload: { userId: string, collegeId: string }, stores: import('../ports.js').IdentityStores) => Promise<void>}
+ */
+export function makeOnStudentConfirmed() {
+  return async ({ userId, collegeId }, stores) => {
+    const user = await stores.users.findById(userId);
+    if (user?.verificationMethod === 'face') await stores.users.confirmStudent(userId, collegeId);
+  };
+}
+
+/**
+ * Handles `verification.face_passed.v1` (Phase 30, ADR 0140): a `pending_review` face account
+ * whose live face check passed automatically becomes active. Idempotent (a replay finds it
+ * active); any other account is left alone, so the event can never change a method or reach an
+ * account that is banned or deleted.
+ * @returns {(payload: { userId: string }, stores: import('../ports.js').IdentityStores) => Promise<void>}
+ */
+export function makeOnFacePassed() {
+  return async ({ userId }, stores) => {
+    const user = await stores.users.findById(userId);
+    if (user?.status === 'pending_review' && user.verificationMethod === 'face') {
+      await stores.users.setStatus(userId, 'active');
+    }
   };
 }

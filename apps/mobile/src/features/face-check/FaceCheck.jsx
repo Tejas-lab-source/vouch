@@ -47,7 +47,8 @@ export function FaceCheck({ start, finish, webLink, onPassed }) {
       if (outcome.kind === 'dev') setDevCheck(outcome.started);
       else if (outcome.kind === 'fallback') {
         setFallback(true);
-        if (outcome.reason === 'error') setMessage(t('verify.face.error'));
+        // Phase 30: a camera problem gets plain help; anything else the generic message.
+        if (outcome.reason === 'error') setMessage(t(outcome.help ?? 'verify.face.error'));
       } else if (outcome.kind === 'passed') onPassed?.();
       else if (outcome.kind === 'failed') {
         setMessage(t('verify.face.failed', { left: outcome.attemptsLeftToday }));
@@ -73,6 +74,7 @@ export function FaceCheck({ start, finish, webLink, onPassed }) {
   return (
     <View style={{ gap: space[3] }}>
       <Text muted>{t('verify.face.body')}</Text>
+      <Text muted>{t('face.camera.light')}</Text>
       {message ? <Text accessibilityRole="alert">{message}</Text> : null}
       {devCheck ? (
         <>

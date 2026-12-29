@@ -106,3 +106,10 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
 - **D15**: job `profiles.collegeClusters` (every 10 min) moves students' home cluster when their college moved
   (`scripts/college-move.js`), and records the onboarding funnel gauges (`vouch_profile_funnel{stage}`).
 - **Admin**: `discoveryOf(userId)` (cluster names, settings, activation) for the staff user view.
+
+## Phase 30: verified-students setting and face cards (ADRs 0139, 0142)
+
+- Discovery settings gain `verifiedStudentsOnly` (both ways, off by default) and the one-time
+  face notice (`faceNoticeSeen`); until it is answered, face accounts stay out of a student's
+  deck (fail closed).
+- Cards say `verification: 'face'` for a face account and carry no college.

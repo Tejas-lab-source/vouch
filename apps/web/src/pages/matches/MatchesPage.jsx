@@ -100,7 +100,10 @@ export function MatchesPage() {
               <li key={m.matchId} className="w-list__row">
                 <ListItem
                   title={m.user.name}
-                  subtitle={m.user.collegeName}
+                  subtitle={
+                    // Phase 30 (D4): a face-verified account shows the badge text, not a college.
+                    m.user.verification === 'face' ? t('card.verified.face') : m.user.collegeName
+                  }
                   leading={
                     <Avatar
                       src={m.user.photos.at(0)?.w400 ?? null}

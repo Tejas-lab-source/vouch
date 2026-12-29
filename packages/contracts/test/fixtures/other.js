@@ -596,6 +596,35 @@ export const eventFixtures = {
       }),
     ],
   },
+  'event.verification.face_passed.v1': {
+    valid: [
+      envelope('verification.face_passed.v1', 1, {
+        userId: s.ID,
+        faceCheckId: s.ID2,
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [envelope('verification.face_passed.v1', 1, { userId: s.ID, decidedAt: s.TS })],
+  },
+  'event.verification.student_confirmed.v1': {
+    valid: [
+      envelope('verification.student_confirmed.v1', 1, {
+        userId: s.ID,
+        reviewId: s.ID2,
+        collegeId: s.ID,
+        collegeCorrected: false,
+        decidedAt: s.TS,
+      }),
+    ],
+    invalid: [
+      envelope('verification.student_confirmed.v1', 1, {
+        userId: s.ID,
+        reviewId: s.ID2,
+        collegeId: s.ID,
+        decidedAt: s.TS,
+      }),
+    ],
+  },
 };
 
 // Phase 15B: club events, added to the event fixtures below.
@@ -991,6 +1020,7 @@ export const jobFixtures = {
     invalid: [envelope('user.erasure_deferred.v1', 1, { userId: 'u1', deletedAt: s.TS })],
   },
   'job.safety.slaTick': { valid: [{}], invalid: [{ limit: 5 }] },
+  'job.safety.faceTemplateTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.identity.graduationTick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.clubs.tick': { valid: [{}], invalid: [{ limit: 5 }] },
   'job.search.tick': { valid: [{}], invalid: [{ x: 1 }] },

@@ -21,6 +21,7 @@ export function createOffFaceVerification() {
     compareFaces: disabled,
     searchFace: disabled,
     indexFace: disabled,
+    detectAge: disabled,
     deleteFace: async () => {},
     clientCredentials: disabled,
   };

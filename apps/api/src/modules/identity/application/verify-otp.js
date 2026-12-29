@@ -6,8 +6,9 @@ import { normaliseInviteCode } from '../domain/invite.js';
 import { acceptableGradYear } from '../domain/graduation.js';
 import { judgeAttempt } from '../domain/otp.js';
 import { orUnavailable } from './errors.js';
+import { ticketAad } from './signup-phone.js';
 import { afterSignIn, signIn } from './sign-in.js';
-import { tokenPair } from './sessions.js';
+import { studentVerifiedOf, tokenPair } from './sessions.js';
 
 const MINUTE = 60 * 1000;
 
@@ -16,14 +17,15 @@ const MINUTE = 60 * 1000;
  * @property {string} email
  * @property {string} code
  * @property {import('./sign-in.js').SignInDevice} device
- * @property {{ firstName?: string, birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] }, biometricConsent?: true }} [signup]
- * @property {'college_email' | 'id_card'} [verification]
+ * @property {{ firstName?: string, birthDate: string, gradYear?: number, collegeId?: string, inviteCode?: string, consent: { noticeVersion: string, purposes: string[] }, biometricConsent?: true, signupTicket?: string, signupDeviceId?: string }} [signup]
+ * @property {'college_email' | 'id_card' | 'face'} [verification]
  */
 
 /**
  * @typedef {object} Admission
  * @property {import('../ports.js').College} college
  * @property {boolean} viaIdCard
+ * @property {boolean} viaFace  Phase 30: phone + face sign-up; the college is only claimed.
  * @property {Buffer | null} inviteHash  Set when the college is invite-only.
  */
 
@@ -71,16 +73,22 @@ export function makeVerifyOtp(deps) {
     const all = await colleges.all();
     const byDomain = findCollegeForDomain(domain, all);
     const viaIdCard = !byDomain && input.verification === 'id_card';
+    // Phase 30 (owner decision 5): a college-domain email always follows the college-email
+    // rules, even with a ticket; its phone is not attached.
+    const viaFace = !byDomain && input.verification === 'face';
     if (viaIdCard && !idCardFallback) throw new ServiceError('FEATURE_DISABLED');
+    if (viaFace && !(deps.faceSignup && (await deps.faceSignup({})).available)) {
+      throw new ServiceError('FEATURE_DISABLED');
+    }
     const college =
-      byDomain ?? (viaIdCard ? all.find((c) => c.id === signup.collegeId) : undefined);
+      byDomain ?? (viaIdCard || viaFace ? all.find((c) => c.id === signup.collegeId) : undefined);
     if (!college) {
-      if (viaIdCard) {
+      if (viaIdCard || viaFace) {
         throw new ServiceError('VALIDATION_FAILED', { message: 'Choose your college.' });
       }
       throw new ServiceError('EMAIL_DOMAIN_NOT_ALLOWED');
     }
-    if (!(await inviteOnly(college.id))) return { college, viaIdCard, inviteHash: null };
+    if (!(await inviteOnly(college.id))) return { college, viaIdCard, viaFace, inviteHash: null };
     if (!signup.inviteCode) throw new ServiceError('INVITE_CODE_REQUIRED');
     const normalisedCode = normaliseInviteCode(signup.inviteCode);
     const inviteHash = normalisedCode ? crypto.hashToken(normalisedCode) : null;
@@ -88,7 +96,35 @@ export function makeVerifyOtp(deps) {
       inviteHash &&
       (await read((stores) => stores.inviteCodes.findUsable(inviteHash, college.id, clock.now())));
     if (!inviteHash || !usable) throw new ServiceError('INVITE_CODE_INVALID');
-    return { college, viaIdCard, inviteHash };
+    return { college, viaIdCard, viaFace, inviteHash };
+  };
+
+  /**
+   * Phase 30 (ADR 0138): the phone-first ticket of a face sign-up, read without using it up,
+   * bound to the device it was made on, and its number checked again (banned, or taken since).
+   * @param {VerifyInput} input
+   */
+  const ticketFor = async (input) => {
+    const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
+    if (!signup.signupTicket || !signup.signupDeviceId) {
+      throw new ServiceError('SIGNUP_TICKET_INVALID');
+    }
+    const hash = crypto.sha256Hex(signup.signupTicket);
+    const tickets = /** @type {import('../ports.js').SignupTicketStore} */ (deps.signupTickets);
+    const ticket = await orUnavailable(() => tickets.peek(hash));
+    if (!ticket || !crypto.safeEqual(ticket.deviceHash, crypto.sha256Hex(signup.signupDeviceId))) {
+      throw new ServiceError('SIGNUP_TICKET_INVALID');
+    }
+    const phoneHmac = Buffer.from(ticket.phoneHmac, 'hex');
+    if (await read((stores) => stores.bannedPhones.isBanned(phoneHmac, clock.now()))) {
+      throw new ServiceError('ACCOUNT_BANNED');
+    }
+    if (await read((stores) => stores.users.findByPhoneHmac(phoneHmac))) {
+      throw new ServiceError('PHONE_IN_USE', {
+        message: 'This number already has an account. Sign in with your email instead.',
+      });
+    }
+    return { hash, phoneHmac };
   };
 
   return useCase(
@@ -163,8 +199,9 @@ export function makeVerifyOtp(deps) {
       // A new account: its college and, if the college is invite-only, the invite, both
       // checked before the code is used up.
       const admission = existing ? null : await admit(normalised.domain, input);
-      // Phase 15A (ADR 0032): a Path 2 sign-up needs the separate biometric consent.
-      if (admission?.viaIdCard && input.signup?.biometricConsent !== true) {
+      // Phase 15A (ADR 0032): a Path 2 sign-up needs the separate biometric consent; so does a
+      // Phase 30 face sign-up.
+      if ((admission?.viaIdCard || admission?.viaFace) && input.signup?.biometricConsent !== true) {
         throw new ServiceError('VALIDATION_FAILED', {
           message: 'Agree to the live face check to continue.',
         });
@@ -181,6 +218,18 @@ export function makeVerifyOtp(deps) {
             message: 'Your graduation year must still be ahead.',
           });
         }
+      }
+      // Phase 30: every check of a face sign-up runs before the email code or the ticket is used
+      // up, so a failed check costs neither (the college-email route is unchanged).
+      const faceTicket = admission?.viaFace ? await ticketFor(input) : null;
+      if (faceTicket) {
+        const signup = /** @type {NonNullable<VerifyInput['signup']>} */ (input.signup);
+        if (signup.consent.noticeVersion !== privacyNoticeVersion) {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Accept the current privacy notice to continue.',
+          });
+        }
+        if (!isAdult(signup.birthDate, clock.now())) throw new ServiceError('UNDERAGE');
       }
       if (!(await orUnavailable(() => otpStore.consume(key))))
         throw new ServiceError('OTP_INVALID');
@@ -227,6 +276,7 @@ export function makeVerifyOtp(deps) {
             userId: existing.id,
             ...session,
             pendingReview: existing.status === 'pending_review',
+            studentVerified: studentVerifiedOf(existing),
           }),
           user: { userId: existing.publicId, status: existing.status, newUser: false },
         };
@@ -240,57 +290,99 @@ export function makeVerifyOtp(deps) {
       }
       const now = clock.now();
       if (!isAdult(signup.birthDate, now)) throw new ServiceError('UNDERAGE');
-      const { college, viaIdCard, inviteHash } = /** @type {Admission} */ (admission);
+      const { college, viaIdCard, viaFace, inviteHash } = /** @type {Admission} */ (admission);
       /** @type {'active' | 'pending_review'} */
-      const status = viaIdCard ? 'pending_review' : 'active';
+      const status = viaIdCard || viaFace ? 'pending_review' : 'active';
+      /** @type {'college_email' | 'id_card' | 'face'} */
+      const method = viaFace ? 'face' : viaIdCard ? 'id_card' : 'college_email';
+      // Phase 30: the ticket is used once, here; a second request with it gets nothing.
+      const tickets = /** @type {import('../ports.js').SignupTicketStore} */ (deps.signupTickets);
+      const claimed = faceTicket ? await orUnavailable(() => tickets.claim(faceTicket.hash)) : null;
+      if (faceTicket && !claimed) throw new ServiceError('SIGNUP_TICKET_INVALID');
 
       const userId = newId();
       const publicId = crypto.randomPublicId();
-      const session = await uow.run(async ({ stores, emit }) => {
-        const inviteCodeId = inviteHash
-          ? await stores.inviteCodes.redeem(inviteHash, college.id, now)
-          : null;
-        // Used up or expired since the check above (a race for the last use).
-        if (inviteHash && !inviteCodeId) throw new ServiceError('INVITE_CODE_INVALID');
-        await stores.users.insert({
-          id: userId,
-          publicId,
-          collegeId: college.id,
-          emailHmac,
-          status,
-          birthDate: signup.birthDate,
-          gradYear: signup.gradYear ?? null,
-          createdAt: now,
-          inviteCodeId,
-          verificationMethod: viaIdCard ? 'id_card' : 'college_email',
-          emailEnc: deps.pii.seal(normalised.address, `identity.email:${userId}`),
+      const session = await uow
+        .run(async ({ stores, emit }) => {
+          const inviteCodeId = inviteHash
+            ? await stores.inviteCodes.redeem(inviteHash, college.id, now)
+            : null;
+          // Used up or expired since the check above (a race for the last use).
+          if (inviteHash && !inviteCodeId) throw new ServiceError('INVITE_CODE_INVALID');
+          await stores.users.insert({
+            id: userId,
+            publicId,
+            collegeId: college.id,
+            emailHmac,
+            status,
+            birthDate: signup.birthDate,
+            gradYear: signup.gradYear ?? null,
+            createdAt: now,
+            inviteCodeId,
+            verificationMethod: method,
+            emailEnc: deps.pii.seal(normalised.address, `identity.email:${userId}`),
+          });
+          if (claimed && faceTicket) {
+            // The verified number moves from the ticket to the account, sealed for this user.
+            const e164 = deps.pii.open(
+              Buffer.from(claimed.phoneEnc, 'base64'),
+              ticketAad(faceTicket.hash),
+            );
+            await stores.users.setPhone(userId, {
+              phoneHmac: faceTicket.phoneHmac,
+              phoneEnc: deps.pii.seal(e164.toString('utf8'), `identity.phone:${userId}`),
+              at: now,
+            });
+          }
+          await stores.consents.insert({
+            id: newId(),
+            userId,
+            noticeVersion: signup.consent.noticeVersion,
+            purposes:
+              viaIdCard || viaFace
+                ? [...new Set([...signup.consent.purposes, 'biometric'])]
+                : signup.consent.purposes,
+            at: now,
+          });
+          await emit(userCreated, {
+            userId,
+            publicId,
+            collegeId: college.id,
+            clusterId: college.clusterId,
+            birthDate: signup.birthDate,
+            status,
+            verificationMethod: method,
+            createdAt: now.toISOString(),
+            // Phase 24 (ADR 0119): identity never stores the name; profiles does.
+            ...(signup.firstName ? { firstName: signup.firstName } : {}),
+          });
+          return signIn(stores, emit, deps, { userId, device: input.device, newUser: true });
+        })
+        .catch(async (/** @type {any} */ err) => {
+          // Phase 30: another account took the number meanwhile (unique phone_hmac).
+          if (
+            claimed &&
+            err?.code === '23505' &&
+            String(err?.constraint_name ?? err?.message).includes('phone')
+          ) {
+            throw new ServiceError('PHONE_IN_USE', {
+              message: 'This number already has an account. Sign in with your email instead.',
+            });
+          }
+          // Nothing was committed: give the ticket back so the person can try again.
+          if (claimed && faceTicket) {
+            await tickets
+              .restore(faceTicket.hash, claimed, deps.signupTicketTtlMs ?? 30 * MINUTE)
+              .catch(() => {});
+          }
+          throw err;
         });
-        await stores.consents.insert({
-          id: newId(),
-          userId,
-          noticeVersion: signup.consent.noticeVersion,
-          purposes: viaIdCard ? [...signup.consent.purposes, 'biometric'] : signup.consent.purposes,
-          at: now,
-        });
-        await emit(userCreated, {
-          userId,
-          publicId,
-          collegeId: college.id,
-          clusterId: college.clusterId,
-          birthDate: signup.birthDate,
-          status,
-          verificationMethod: viaIdCard ? 'id_card' : 'college_email',
-          createdAt: now.toISOString(),
-          // Phase 24 (ADR 0119): identity never stores the name; profiles does.
-          ...(signup.firstName ? { firstName: signup.firstName } : {}),
-        });
-        return signIn(stores, emit, deps, { userId, device: input.device, newUser: true });
-      });
       return {
         tokens: await tokenPair(tokens, {
           userId,
           ...session,
           pendingReview: status === 'pending_review',
+          studentVerified: studentVerifiedOf({ status, verificationMethod: method }),
         }),
         user: { userId: publicId, status, newUser: true },
       };

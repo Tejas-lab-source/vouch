@@ -41,9 +41,11 @@
  * @property {number} [discoverySettingsVersion]  Phase 24 (ADR 0114).
  * @property {Date | null} [activatedAt]  Phase 24 (ADR 0118): first activation.
  * @property {Date | null} [activationSeenAt]  Phase 24: the success screen was seen.
+ * @property {boolean} [verifiedStudentsOnly]  Phase 30 (ADR 0139): "Only show verified students".
+ * @property {Date | null} [faceNoticeSeenAt]  Phase 30: the one-time notice about face accounts.
  */
 
-/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover'} HiddenReason */
+/** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover' | 'face_photo'} HiddenReason */
 
 /**
  * @typedef {object} PhotoRecord
@@ -85,6 +87,8 @@
  *   markActivationSeen(userId: string, at: Date): Promise<void>,
  *   funnelCounts(): Promise<{ pending: number, active: number, hidden: number, activated: number, activationSeen: number }>,
  *   syncCollegeCluster(collegeId: string, clusterId: string, at: Date): Promise<{ userId: string, status: string, version: number }[]>,
+ *   setCollege(userId: string, collegeId: string, clusterId: string, at: Date): Promise<{ status: string, version: number } | null>,
+ *   setStudentSettings(userId: string, d: { verifiedStudentsOnly?: boolean, noticeSeenAt?: Date }, at: Date): Promise<number>,
  *   findActiveMany(ids: readonly string[]): Promise<ProfileRecord[]>,
  *   remove(userId: string): Promise<number>,
  *   setPrivacy(userId: string, p: { visibilityMode?: 'public' | 'private', visibleFields?: string[], coverPhotoId?: string | null, chosenAt?: Date | null, snoozedUntil?: Date | null }, at: Date): Promise<void>,
@@ -137,7 +141,7 @@
  * What profiles uses from identity and media (their public APIs only).
  * @typedef {object} IdentityApi
  * @property {(id: string) => Promise<{ id: string, publicId: string, collegeId: string, status: string, birthDate: Date | string } | null>} getUser
- * @property {(ids: readonly string[]) => Promise<{ id: string, publicId: string, verificationMethod?: string }[]>} getUsersByIds
+ * @property {(ids: readonly string[]) => Promise<{ id: string, publicId: string, verificationMethod?: string, status?: string }[]>} getUsersByIds
  * @property {(id: string) => Promise<{ gradYear: number | null, status: 'ok' | 'due_soon' | 'lapsed' | 'needs_grad_year' | 'not_applicable', dueAt: string | null } | null>} [graduationOf]
  *
  * @typedef {object} MediaApi

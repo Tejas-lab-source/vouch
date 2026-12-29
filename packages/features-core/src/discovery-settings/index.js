@@ -26,6 +26,8 @@ import { useServices } from '../react.jsx';
  *   notice: 'cluster_reset' | null,
  *   version: number,
  *   autoChanged?: Array<'collegeFilter' | 'discoveryCluster'>,
+ *   verifiedStudentsOnly?: boolean,
+ *   faceNoticeDue?: boolean,
  * }} DiscoverySettings
  */
 
@@ -63,7 +65,7 @@ export function useSetDiscoverySettings() {
   const { client } = useServices();
   const queryClient = useQueryClient();
   return useMutation({
-    /** @param {{ clusterId?: string | null, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting }} body */
+    /** @param {{ clusterId?: string | null, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting, verifiedStudentsOnly?: boolean, faceNoticeSeen?: true }} body */
     mutationFn: async (body) =>
       /** @type {DiscoverySettings} */ (await putDiscoverySettings(client, { body })),
     onSuccess: (settings) => {

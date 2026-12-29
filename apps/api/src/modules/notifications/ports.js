@@ -36,6 +36,7 @@
 /**
  * @typedef {object} NotificationDeps
  * @property {import('../../platform/use-case.js').UseCaseFactory} useCase
+ * @property {Pick<import('../../platform/student-status.js').StudentStatusService, 'of'>} [studentStatus]  Phase 30 (ADR 0141).
  * @property {import('../../platform/uow.js').UnitOfWork<NotificationStores>} uow
  * @property {<T>(fn: (stores: NotificationStores) => Promise<T>) => Promise<T>} read
  * @property {(tx: import('postgres').TransactionSql) => NotificationStores} storesFor

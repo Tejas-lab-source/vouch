@@ -321,6 +321,15 @@ export const adminGetClubRequestEvidence = (client, input) =>
   client.call(ENDPOINTS.adminGetClubRequestEvidence, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/face-signup — Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFaceSignupStatus.response.schema>>}
+ */
+export const adminGetFaceSignupStatus = (client, input = {}) =>
+  client.call(ENDPOINTS.adminGetFaceSignupStatus, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/recommendations/fairness — Phase 17: monthly fairness reports (exposure and like distribution, new profiles, gender in aggregate). Never religion, caste, language, home state or diet.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -627,6 +636,15 @@ export const adminListExperiments = (client, input = {}) =>
   client.call(ENDPOINTS.adminListExperiments, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/face-templates/failed — Phase 30: face templates that failed every retry (moderator; no images).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listFaceTemplateFailures.response.schema>>}
+ */
+export const adminListFaceTemplateFailures = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListFaceTemplateFailures, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/flags — List every feature flag with its rules.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -789,6 +807,15 @@ export const adminListSearchAnomalies = (client, input = {}) =>
   client.call(ENDPOINTS.adminListSearchAnomalies, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/verification-colleges — Phase 30: active colleges, for confirming the college a student ID shows (moderator).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listVerificationColleges.response.schema>>}
+ */
+export const adminListVerificationColleges = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListVerificationColleges, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/verification-requests — Phase 15A: requests for a live face check sent to users, newest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listVerificationRequests.query>, signal?: AbortSignal }} [input]
@@ -931,6 +958,15 @@ export const adminRestrictGossipAuthor = (client, input) =>
  */
 export const adminRetireGamePrompt = (client, input) =>
   client.call(ENDPOINTS.adminRetireGamePrompt, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/admin/face-templates/{id}/retry — Phase 30: try a failed face template again (moderator, audited). Safe to repeat.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').retryFaceTemplate.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').retryFaceTemplate.response.schema>>}
+ */
+export const adminRetryFaceTemplate = (client, input) =>
+  client.call(ENDPOINTS.adminRetryFaceTemplate, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/admin/gossip/posts/{id}/author — Phase 19: who wrote a post (admin only, with a reason; always logged).
@@ -1770,6 +1806,15 @@ export const getSearchSettings = (client, input = {}) =>
   client.call(ENDPOINTS.getSearchSettings, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/me/student-status — Phase 30: whether this account can use the student-only features.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getStudentStatus.response.schema>>}
+ */
+export const getStudentStatus = (client, input = {}) =>
+  client.call(ENDPOINTS.getStudentStatus, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/verification/status — Phase 15A: where a Path 2 sign-up stands, step by step.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2418,6 +2463,15 @@ export const requestReverifyOtp = (client, input) =>
   client.call(ENDPOINTS.requestReverifyOtp, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/auth/signup/phone/otp — Phase 30: send an SMS code to a phone number before signing up (face sign-up).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').requestSignupPhoneOtp.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').requestSignupPhoneOtp.response.schema>>}
+ */
+export const requestSignupPhoneOtp = (client, input) =>
+  client.call(ENDPOINTS.requestSignupPhoneOtp, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/recommendations/reset — Forget everything learned from the student’s swipes (Phase 17, ADR 0060).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -2778,6 +2832,15 @@ export const verifyPhone = (client, input) =>
   client.call(ENDPOINTS.verifyPhone, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/auth/signup/phone/verify — Phase 30: confirm the SMS code and get a sign-up ticket for the email step.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').verifySignupPhone.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').verifySignupPhone.response.schema>>}
+ */
+export const verifySignupPhone = (client, input) =>
+  client.call(ENDPOINTS.verifySignupPhone, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/radar/waves — Phase 18: wave at someone you see on Radar.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').waveAtRadarCard.body>, signal?: AbortSignal }} input
@@ -3060,6 +3123,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminGetFaceSignupStatus: {
+    id: 'adminGetFaceSignupStatus',
+    method: 'GET',
+    path: '/v1/admin/face-signup',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminGetFairnessReports: {
     id: 'adminGetFairnessReports',
     method: 'GET',
@@ -3298,6 +3368,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListFaceTemplateFailures: {
+    id: 'adminListFaceTemplateFailures',
+    method: 'GET',
+    path: '/v1/admin/face-templates/failed',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListFlags: {
     id: 'adminListFlags',
     method: 'GET',
@@ -3424,6 +3501,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListVerificationColleges: {
+    id: 'adminListVerificationColleges',
+    method: 'GET',
+    path: '/v1/admin/verification-colleges',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListVerificationRequests: {
     id: 'adminListVerificationRequests',
     method: 'GET',
@@ -3535,6 +3619,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/games/prompts/{id}/retire',
     auth: 'admin',
     idempotency: 'path',
+  },
+  adminRetryFaceTemplate: {
+    id: 'adminRetryFaceTemplate',
+    method: 'POST',
+    path: '/v1/admin/face-templates/{id}/retry',
+    auth: 'admin',
+    idempotency: 'header',
   },
   adminRevealGossipAuthor: {
     id: 'adminRevealGossipAuthor',
@@ -4175,6 +4266,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getStudentStatus: {
+    id: 'getStudentStatus',
+    method: 'GET',
+    path: '/v1/me/student-status',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getVerificationStatus: {
     id: 'getVerificationStatus',
     method: 'GET',
@@ -4679,6 +4777,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  requestSignupPhoneOtp: {
+    id: 'requestSignupPhoneOtp',
+    method: 'POST',
+    path: '/v1/auth/signup/phone/otp',
+    auth: 'public',
+    idempotency: 'header',
+  },
   resetRecommendations: {
     id: 'resetRecommendations',
     method: 'POST',
@@ -4951,6 +5056,13 @@ export const ENDPOINTS = Object.freeze({
     method: 'POST',
     path: '/v1/auth/phone/verify',
     auth: 'user',
+    idempotency: 'header',
+  },
+  verifySignupPhone: {
+    id: 'verifySignupPhone',
+    method: 'POST',
+    path: '/v1/auth/signup/phone/verify',
+    auth: 'public',
     idempotency: 'header',
   },
   waveAtRadarCard: {

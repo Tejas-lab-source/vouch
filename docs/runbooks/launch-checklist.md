@@ -81,6 +81,29 @@ Owner checklist items (A1, B2, …) are in `docs/phases/PHASE-15.md`; resources 
 | ☐   | Gateway memory per socket re-measured on Render (Phase 9 note)                        |          |
 | ☐   | The test accounts are deleted from production afterwards                              |          |
 
+## 5a. Phone + face sign-up (Phase 30; before `auth.face_signup.v1` goes on)
+
+Face sign-up stays off (`FACE_SIGNUP_ENABLED=false`, no stored flag) until every line is ticked.
+The admin Flags panel shows "Phone + face sign-up: available / not available" with each block.
+
+| ✓   | Check                                                                                                                                                                                                                                                                                   | Evidence |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ☐   | **TRAI DLT:** principal entity registered; sender header approved; the OTP content template approved (transactional, with `{#var#}` for the code)                                                                                                                                       |          |
+| ☐   | **MSG91:** account funded; the DLT entity, header and template linked; OTP template id noted; a test SMS received on a real Indian number                                                                                                                                               |          |
+| ☐   | **Render:** `SMS_PROVIDER=msg91`, `MSG91_AUTH_KEY` and `MSG91_TEMPLATE_ID` set as secrets; `PHONE_HMAC_SECRET` and the PII key set                                                                                                                                                      |          |
+| ☐   | **AWS (ap-south-1):** IAM user `vouch-face` has `CreateFaceLivenessSession`, `GetFaceLivenessSessionResults`, `CompareFaces`, `IndexFaces`, `SearchFacesByImage`, `DeleteFaces`, `CreateCollection`, `DescribeCollection` **and `DetectFaces`** (Phase 30, decision 9); budget alert on |          |
+| ☐   | **AWS:** the face collection exists; the liveness client role (`FACE_LIVENESS_CLIENT_ROLE_ARN`) works from a real phone                                                                                                                                                                 |          |
+| ☐   | **Render:** `FACE_PROVIDER=rekognition` and `FACE_AWS_*` secrets set; thresholds left at 95 / 90 / 90 and 3 attempts a day                                                                                                                                                              |          |
+| ☐   | **Render:** `FACE_SIGNUP_MIN_AGE_LOW` left at 18 (a face sign-up whose estimated age range starts lower goes to a person)                                                                                                                                                               |          |
+| ☐   | **Grafana:** alerts "Face templates not saved after every retry" and "Face templates waiting above 20" are synced and route to on-call (`docs/runbooks/face-signup.md`); a moderator knows the Admin panel "Face templates not saved"                                                   |          |
+| ☐   | **Render:** `APP_MIN_SUPPORTED_VERSION=1.1.0`, only after the 1.1.0 mobile builds are live in both stores (older apps are then told to update)                                                                                                                                          |          |
+| ☐   | **Legal:** the lawyer approved `docs/legal/privacy-notice-face-signup-draft.md`; the notice version, in-app notice (en + hi) and store privacy labels updated together                                                                                                                  |          |
+| ☐   | **Claims:** every row of `docs/legal/verified-students-claims.md` that becomes false is replaced (app, landing, web meta, store listings; Hindi reviewed)                                                                                                                               |          |
+| ☐   | **Hindi:** `hi-face.js` and the Phase 30 core keys reviewed by a native speaker                                                                                                                                                                                                         |          |
+| ☐   | **Real devices:** a full face sign-up on Android and on iOS (SMS, email, reference photo, native live check, onboarding); camera denied / no camera / busy / poor light messages seen; "Continue on your phone" link works                                                              |          |
+| ☐   | **Moderation:** a staff member has worked the "Face sign-up reviews" queue and a student-ID upgrade with a college correction (audit entry seen)                                                                                                                                        |          |
+| ☐   | Then: turn the flag on in the admin Flags panel (not the env), for a small rule first; watch SMS spend, face sessions and the review queue for a week                                                                                                                                   |          |
+
 ## 6. Go
 
 | ✓   | Check                                                                           | Evidence |

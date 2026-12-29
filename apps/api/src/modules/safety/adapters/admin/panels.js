@@ -188,6 +188,26 @@ export const safetyPanels = [
     detail: null,
     actions: [],
   },
+  // Phase 30 (ADR 0140, owner fix 1): automatic face approvals whose face template failed
+  // every retry. The account stays "checking" until the template is saved; Retry is safe to
+  // repeat (one template per account; a duplicate found then goes to Verification reviews).
+  {
+    id: 'safety.face-templates',
+    module: 'safety',
+    title: 'Face templates not saved',
+    roles: ['moderator', 'admin'],
+    list: {
+      endpoint: 'adminListFaceTemplateFailures',
+      columns: [
+        { field: 'approvedAt', label: 'Approved', kind: 'timestamp' },
+        { field: 'userPublicId', label: 'User', kind: 'user' },
+        { field: 'attempts', label: 'Tries' },
+        { field: 'error', label: 'Last error' },
+      ],
+    },
+    detail: null,
+    actions: [{ id: 'retry', label: 'Retry now', endpoint: 'adminRetryFaceTemplate', body: {} }],
+  },
   // Phase 15A (ADR 0035): ban appeals, decided by someone other than whoever banned.
   {
     id: 'safety.appeals',
@@ -269,6 +289,7 @@ export const safetyPanels = [
         confirm: true,
         danger: true,
         showWhen: { field: 'possibleBanEvasion', equals: true },
+        hideWhen: { field: 'confirmCollege', equals: true },
         acknowledge: 'I checked: this is not the banned person (override, audited).',
       },
       {
@@ -403,9 +424,64 @@ export const safetyPanels = [
         { field: 'livenessConfidence', label: 'Liveness', kind: 'text' },
         { field: 'stated', label: 'Stated', kind: 'json' },
         { field: 'possibleDuplicates', label: 'Same face', kind: 'json' },
+        // Phase 30 (ADR 0140): why a face sign-up waits for a person (staff only), and the
+        // college a face account claimed (to confirm against the student ID, never as fact).
+        { field: 'reviewReason', label: 'Held because', kind: 'status' },
+        { field: 'claimedCollegeName', label: 'Claimed college', kind: 'text' },
       ],
     },
     detail: null,
+    // Phase 30 (A3): a face account's student ID (`confirmCollege`) is approved only through the
+    // form below, which names the college the ID shows.
+    forms: [
+      {
+        id: 'approve_student',
+        label: 'Approve student ID (confirm college)',
+        endpoint: 'adminDecideVerification',
+        target: 'row',
+        body: { decision: 'approve' },
+        showWhen: { field: 'confirmCollege', equals: true },
+        hideWhen: { field: 'possibleBanEvasion', equals: true },
+        fields: [
+          {
+            name: 'confirmedCollegeId',
+            label: 'College shown on the student ID',
+            type: 'select',
+            optionsFrom: {
+              endpoint: 'adminListVerificationColleges',
+              valueField: 'id',
+              labelField: 'name',
+            },
+          },
+        ],
+      },
+      {
+        id: 'approve_student_override',
+        label: 'Approve student ID despite possible ban evasion',
+        endpoint: 'adminDecideVerification',
+        target: 'row',
+        body: { decision: 'approve', overrideBanEvasion: true },
+        showWhen: { field: 'possibleBanEvasion', equals: true },
+        hideWhen: { field: 'confirmCollege', equals: false },
+        fields: [
+          {
+            name: 'confirmedCollegeId',
+            label: 'College shown on the student ID',
+            type: 'select',
+            optionsFrom: {
+              endpoint: 'adminListVerificationColleges',
+              valueField: 'id',
+              labelField: 'name',
+            },
+          },
+          {
+            name: 'reason',
+            label: 'Why this is not the banned person (kept on the review, audited)',
+            maxLength: 500,
+          },
+        ],
+      },
+    ],
     actions: [
       {
         id: 'approve',
@@ -414,6 +490,7 @@ export const safetyPanels = [
         body: { decision: 'approve' },
         confirm: true,
         showWhen: { field: 'possibleBanEvasion', equals: false },
+        hideWhen: { field: 'confirmCollege', equals: true },
       },
       // Never rejected automatically (twins, false matches): an explicit, written, audited override.
       {

@@ -1,9 +1,15 @@
 // @ts-check
-import { ServiceError } from '@vouch/contracts';
+import { ServiceError, verificationFacePassed } from '@vouch/contracts';
 import { recordAudit } from '../../../platform/uow.js';
-import { DEV_OTHER_FACE } from '../domain/face.js';
+import { DEV_MINOR_FACE, DEV_NO_AGE_FACE, DEV_OTHER_FACE } from '../domain/face.js';
 
 const DAY_MS = 24 * 3600 * 1000;
+/** Owner fix 1: tries to save a face template before staff are alerted, and the first wait. */
+const TEMPLATE_MAX_ATTEMPTS = 6;
+const TEMPLATE_BACKOFF_MS = 60_000;
+/** How often, and how long apart, a saver tries the template lock before leaving it to the tick. */
+const TEMPLATE_LOCK_TRIES = 20;
+const TEMPLATE_LOCK_WAIT_MS = 250;
 const UPLOAD_TTL_S = 3600;
 const EXTENSIONS = new Map([
   ['image/jpeg', 'jpg'],
@@ -25,6 +31,9 @@ export const AAD = Object.freeze({
  * @property {number} duplicateSimilarity  FACE_DUPLICATE_SIMILARITY: another account this close is flagged.
  * @property {number} livenessMinConfidence  LIVENESS_MIN_CONFIDENCE.
  * @property {number} attemptsPerDay  FACE_CHECK_ATTEMPTS_PER_DAY.
+ * @property {number} [sessionsPerDay]  Phase 30: FACE_SESSIONS_PER_DAY, provider errors included.
+ * @property {number} [minorAge]  Phase 30: MODERATION_MINOR_AGE; a lower age estimate is held for review.
+ * @property {number} [faceSignupMinAgeLow]  Owner fix 3: FACE_SIGNUP_MIN_AGE_LOW; a face sign-up whose estimated age range starts lower goes to a person.
  * @property {number} webLinkTtlMinutes  FACE_WEB_FALLBACK_TTL_MINUTES.
  * @property {number} pendingFrameMaxDays  PENDING_FRAME_MAX_DAYS.
  * @property {number} uploadMaxBytes
@@ -67,8 +76,9 @@ export function makePath2(deps) {
         });
       }
       if (request) {
+        // Phase 30: a face account is matched against its sealed reference photo, as Path 2.
         const reference =
-          known.verificationMethod === 'id_card'
+          known.verificationMethod === 'id_card' || known.verificationMethod === 'face'
             ? await read((stores) => stores.path2.referencePhoto(userId))
             : null;
         return {
@@ -78,8 +88,24 @@ export function makePath2(deps) {
           matchPath: /** @type {'path1' | 'path2'} */ (reference ? 'path2' : 'path1'),
         };
       }
+      // Phase 30 (ADR 0141): a face account adding its student ID takes a fresh live check,
+      // matched against its sealed reference photo, then sends both sides of the ID.
+      if (known.verificationMethod === 'face') {
+        return {
+          ...known,
+          mode: /** @type {const} */ ('upgrade'),
+          request: null,
+          matchPath: /** @type {'path1' | 'path2'} */ ('path2'),
+        };
+      }
     }
-    if (!known || known.verificationMethod !== 'id_card' || known.status !== 'pending_review') {
+    // Phase 30 (ADR 0140): a face sign-up (method `face`) takes the same steps up to the face
+    // check, whose pass then activates it (or holds it for a person to check).
+    if (
+      !known ||
+      (known.verificationMethod !== 'id_card' && known.verificationMethod !== 'face') ||
+      known.status !== 'pending_review'
+    ) {
       throw new ServiceError('FORBIDDEN', {
         message: 'This step is for sign-ups with a student ID that are waiting for review.',
       });
@@ -143,11 +169,19 @@ export function makePath2(deps) {
     return bytes;
   }
 
-  /** @param {string} userId */
+  /**
+   * Attempts left today. Phase 30 (owner correction A5): provider errors do not use up an
+   * attempt, but every session counts towards FACE_SESSIONS_PER_DAY; at that cap no attempt is
+   * left either.
+   * @param {string} userId
+   */
   const attemptsLeft = async (userId) => {
-    const used = await read((stores) =>
-      stores.path2.faceChecksSince(userId, new Date(clock.now().getTime() - DAY_MS)),
-    );
+    const since = new Date(clock.now().getTime() - DAY_MS);
+    const [used, sessions] = await read(async (stores) => [
+      await stores.path2.faceChecksSince(userId, since, { attemptsOnly: true }),
+      await stores.path2.faceChecksSince(userId, since),
+    ]);
+    if (sessions >= (settings.sessionsPerDay ?? 10)) return 0;
     return Math.max(0, settings.attemptsPerDay - used);
   };
 
@@ -165,10 +199,38 @@ export function makePath2(deps) {
     return {
       phoneVerified: Boolean(known?.phoneVerified),
       referencePhoto: Boolean(reference),
-      faceCheck: latest ? latest.status : 'none',
+      // Phase 30 (ADR 0141): an active face account adding its student ID needs a fresh live
+      // check (the sign-up frame is gone), so its old pass does not count here.
+      faceCheck:
+        known?.status === 'active' &&
+        known?.verificationMethod === 'face' &&
+        latest?.status === 'passed' &&
+        !latest.frameKey
+          ? 'none'
+          : latest
+            ? latest.status
+            : 'none',
       faceChecksLeftToday: await attemptsLeft(userId),
       // A review withdrawn with the biometric consent counts as none: verify again.
-      idCard: lastReview && lastReview.status !== 'withdrawn' ? lastReview.status : 'none',
+      idCard:
+        lastReview && lastReview.status !== 'withdrawn' && lastReview.path !== 'face'
+          ? lastReview.status
+          : 'none',
+      // Phase 30: a face sign-up held for a person to check ("We're checking your account").
+      // The reason is never shown to the user.
+      ...(known?.verificationMethod === 'face'
+        ? {
+            accountCheck: /** @type {'none' | 'checking' | 'passed'} */ (
+              known.status === 'active'
+                ? 'passed'
+                : history.some(
+                      (/** @type {any} */ r) => r.path === 'face' && r.status === 'pending',
+                    ) || (await read((stores) => stores.path2.pendingTemplateOf(userId)))
+                  ? 'checking'
+                  : 'none'
+            ),
+          }
+        : {}),
       provider: /** @type {'dev' | 'rekognition'} */ (face.name === 'dev' ? 'dev' : 'rekognition'),
     };
   });
@@ -183,7 +245,9 @@ export function makePath2(deps) {
       const known = await facts(userId);
       // The reference photo is the one a moderator checked against the ID: it cannot be
       // replaced to pass a moderator's face check request.
-      if (known.mode === 'request') throw new ServiceError('FORBIDDEN');
+      if (known.mode === 'request' || known.mode === 'upgrade') {
+        throw new ServiceError('FORBIDDEN');
+      }
       if (!known.biometricConsent) throw missing('Agree to the live face check first.');
       if (!known.phoneVerified) throw missing('Verify your phone number first.');
       checkFile(input.photo);
@@ -209,7 +273,8 @@ export function makePath2(deps) {
     /** @param {{ uploadId: string }} input */
     async (input, ctx) => {
       const userId = userIdOf(ctx);
-      if ((await facts(userId)).mode === 'request') throw new ServiceError('FORBIDDEN');
+      const mode = (await facts(userId)).mode;
+      if (mode === 'request' || mode === 'upgrade') throw new ServiceError('FORBIDDEN');
       const raw = await redis.get(`safety:ref:${input.uploadId}`);
       const upload = raw ? JSON.parse(raw) : null;
       if (!upload || upload.userId !== userId) throw new ServiceError('NOT_FOUND');
@@ -243,6 +308,13 @@ export function makePath2(deps) {
         throw missing('Add your reference photo first.');
       }
     }
+    // Phase 30: a face sign-up already held for a person to check waits for that decision.
+    if (known.mode === 'signup' && known.verificationMethod === 'face') {
+      const pending = await read((stores) => stores.verifications.pendingFor(userId));
+      if (pending) {
+        throw new ServiceError('CONFLICT', { message: "We're checking your account." });
+      }
+    }
     if ((await attemptsLeft(userId)) === 0) throw new ServiceError('FACE_CHECK_LIMIT');
     const { sessionId } = await face.createLivenessSession();
     const faceCheckId = newId();
@@ -268,7 +340,7 @@ export function makePath2(deps) {
    * both pass; a possible duplicate account is recorded for the moderator, never refused here.
    * A result is read once: a repeat answers the stored outcome.
    * @param {string} userId @param {string} faceCheckId
-   * @param {'pass' | 'spoof' | 'other_face' | undefined} simulate  Dev provider only.
+   * @param {'pass' | 'spoof' | 'other_face' | 'minor' | 'no_age' | undefined} simulate  Dev provider only.
    */
   async function complete(userId, faceCheckId, simulate) {
     const check = await read((stores) => stores.path2.faceCheck(faceCheckId));
@@ -292,16 +364,22 @@ export function makePath2(deps) {
       });
     }
     if (face.name === 'dev') {
+      const own = referenceBytes ?? Buffer.from(`VOUCH-DEV-FACE:${userId}`);
       /** @type {any} */ (face).simulate(check.sessionId, {
         spoof: simulate === 'spoof',
         image:
           simulate === 'other_face'
             ? DEV_OTHER_FACE
-            : (referenceBytes ?? Buffer.from(`VOUCH-DEV-FACE:${userId}`)),
+            : simulate === 'minor'
+              ? Buffer.concat([own, DEV_MINOR_FACE])
+              : simulate === 'no_age'
+                ? Buffer.concat([own, DEV_NO_AGE_FACE])
+                : own,
       });
     }
 
-    /** @type {{ status: 'passed' | 'failed', failure: string | null, livenessConfidence: number | null, similarity: number | null, frameKey: string | null, dedupeHits: any[] }} */
+    const faceSignup = known.mode === 'signup' && known.verificationMethod === 'face';
+    /** @type {{ status: 'passed' | 'failed', failure: string | null, livenessConfidence: number | null, similarity: number | null, frameKey: string | null, dedupeHits: any[], decision?: 'auto_approved' | 'manual_review' | null, reviewReason?: 'duplicate' | 'banned_face' | 'under_age' | 'age_unavailable' | null }} */
     const outcome = {
       status: 'failed',
       failure: null,
@@ -310,6 +388,8 @@ export function makePath2(deps) {
       frameKey: null,
       dedupeHits: [],
     };
+    /** Phase 30: the age estimate of a face sign-up ('ok', 'minor' or 'unavailable'). */
+    let age = /** @type {'ok' | 'minor' | 'unavailable' | null} */ (null);
     try {
       const live = await face.getLivenessResult(check.sessionId);
       outcome.livenessConfidence = live.confidence;
@@ -323,6 +403,34 @@ export function makePath2(deps) {
           const { similarity } = await face.compareFaces(referenceBytes, frame);
           outcome.similarity = similarity;
           if (similarity < settings.matchSimilarity) outcome.failure = 'no_match';
+        }
+        if (outcome.failure === null && faceSignup) {
+          // Phase 30 (owner correction A5): a failed, denied or empty age estimate never
+          // activates: the first is a provider error (try again, no attempt used), a second
+          // the same day goes to a person.
+          const estimate = face.detectAge
+            ? await face.detectAge(frame).catch((/** @type {unknown} */ err) => {
+                deps.logger.warn({ err, faceCheckId }, 'face age estimate failed');
+                return null;
+              })
+            : null;
+          if (!estimate) {
+            const earlier = await read((stores) =>
+              stores.path2.ageFailuresSince(userId, new Date(clock.now().getTime() - DAY_MS)),
+            );
+            if (earlier === 0) {
+              outcome.failure = 'provider';
+              outcome.reviewReason = 'age_unavailable';
+            } else age = 'unavailable';
+          } else {
+            // Owner fix 3: the whole estimated range must be adult. A range that reaches under
+            // FACE_SIGNUP_MIN_AGE_LOW (14–20, 17–25) goes to a person, never refused here.
+            age =
+              estimate.ageHigh < (settings.minorAge ?? 18) ||
+              estimate.ageLow < (settings.faceSignupMinAgeLow ?? 18)
+                ? 'minor'
+                : 'ok';
+          }
         }
         if (outcome.failure === null) {
           const hits = (await face.searchFace(frame, settings.duplicateSimilarity)).filter(
@@ -344,20 +452,76 @@ export function makePath2(deps) {
           await media.privateObjects.write(frameKey, pii.seal(frame, AAD.frame(userId)));
           outcome.frameKey = frameKey;
           outcome.status = 'passed';
+          if (faceSignup) {
+            // Phase 30 (owner decision D3): never activated or refused automatically when a
+            // person should look: banned face, possible duplicate, estimated minor, no age.
+            outcome.reviewReason = outcome.dedupeHits.some((h) => h.banned)
+              ? 'banned_face'
+              : outcome.dedupeHits.length > 0
+                ? 'duplicate'
+                : age === 'minor'
+                  ? 'under_age'
+                  : age === 'unavailable'
+                    ? 'age_unavailable'
+                    : null;
+            outcome.decision = outcome.reviewReason ? 'manual_review' : 'auto_approved';
+          }
         }
       }
     } catch (err) {
       deps.logger.warn({ err, faceCheckId }, 'face check provider error');
       outcome.failure = 'provider';
+      outcome.status = 'failed';
+      outcome.decision = null;
+      outcome.reviewReason = null;
+      if (outcome.frameKey) {
+        await media.privateObjects.remove([outcome.frameKey]).catch(() => {});
+        outcome.frameKey = null;
+      }
     }
-    const recorded = await uow.run(({ stores }) =>
-      stores.path2.completeFaceCheck(faceCheckId, { ...outcome, at: clock.now() }),
-    );
+    const now = clock.now();
+    const recorded = await uow.run(async ({ stores }) => {
+      const done = await stores.path2.completeFaceCheck(faceCheckId, { ...outcome, at: now });
+      if (!done || outcome.status !== 'passed' || !faceSignup) return done;
+      // The decision's record is the face check row itself (decision, reason, scores, time),
+      // kept with the account; the staff audit log holds staff actions only.
+      if (outcome.decision === 'auto_approved') {
+        // Owner fix 1: the account is activated only once its face template is saved
+        // (`saveTemplate`, retried by the minute tick); the sealed frame stays until then.
+        await stores.path2.markTemplatePending(faceCheckId, now);
+      } else {
+        // Held for a person: the frame moves onto the review; the account stays pending.
+        await stores.verifications
+          .insert({
+            id: newId(),
+            userId,
+            path: 'face',
+            reviewReason: outcome.reviewReason,
+            livenessFrameKey: outcome.frameKey,
+            faceCheckId,
+            faceSimilarity: outcome.similarity,
+            livenessConfidence: outcome.livenessConfidence,
+            dedupeHits: outcome.dedupeHits,
+            imagesSealed: true,
+            submittedAt: now,
+          })
+          .catch((/** @type {any} */ err) => {
+            // Already one pending review (unique index): this check's evidence is not needed.
+            if (err?.code !== '23505') throw err;
+          });
+        await stores.path2.releaseFrame(faceCheckId);
+      }
+      return done;
+    });
     if (!recorded) {
       // A concurrent request recorded first: its outcome stands; this frame is not kept.
       if (outcome.frameKey) await media.privateObjects.remove([outcome.frameKey]);
       const stored = await read((stores) => stores.path2.faceCheck(faceCheckId));
       return { status: stored.status, attemptsLeftToday: await attemptsLeft(userId) };
+    }
+    if (recorded && faceSignup && outcome.decision === 'auto_approved') {
+      // First try now; a failure is recorded and retried by the tick (never lost).
+      await saveTemplate(faceCheckId);
     }
     if (known.mode === 'request' && outcome.status === 'passed') {
       // Path 2: the request is met and the profile is shown again. Path 1: the frame waits for
@@ -378,7 +542,7 @@ export function makePath2(deps) {
 
   const completeFaceCheck = useCase(
     'safety.completeFaceCheck',
-    /** @param {{ id: string, simulate?: 'pass' | 'spoof' | 'other_face' }} input */
+    /** @param {{ id: string, simulate?: 'pass' | 'spoof' | 'other_face' | 'minor' | 'no_age' }} input */
     async (input, ctx) => complete(userIdOf(ctx), input.id, input.simulate),
   );
 
@@ -440,7 +604,7 @@ export function makePath2(deps) {
 
   const completeFaceCheckFromLink = useCase(
     'safety.completeFaceCheckFromLink',
-    /** @param {{ token: string, faceCheckId: string, simulate?: 'pass' | 'spoof' | 'other_face' }} input */
+    /** @param {{ token: string, faceCheckId: string, simulate?: 'pass' | 'spoof' | 'other_face' | 'minor' | 'no_age' }} input */
     async (input, ctx) => {
       await limitIp(ctx.ip ?? 'unknown');
       const link = await uow.run(async ({ stores }) => {
@@ -462,7 +626,8 @@ export function makePath2(deps) {
     /** @param {{ front: { contentType: string, sizeBytes: number }, back: { contentType: string, sizeBytes: number } }} input */
     async (input, ctx) => {
       const userId = userIdOf(ctx);
-      await facts(userId);
+      const known = await facts(userId);
+      if (known.mode === 'request') throw new ServiceError('FORBIDDEN');
       const latest = await read((stores) => stores.path2.latestFaceCheck(userId));
       if (latest?.status !== 'passed' || !latest.frameKey) {
         throw missing('Finish the live face check first.');
@@ -481,7 +646,13 @@ export function makePath2(deps) {
       const back = await target(backKey, input.back);
       await redis.set(
         `safety:idcard:${submissionId}`,
-        JSON.stringify({ userId, idKey, backKey, path: 'path2', faceCheckId: latest.id }),
+        JSON.stringify({
+          userId,
+          idKey,
+          backKey,
+          path: known.mode === 'upgrade' ? 'face_upgrade' : 'path2',
+          faceCheckId: latest.id,
+        }),
         'EX',
         UPLOAD_TTL_S,
       );
@@ -497,7 +668,7 @@ export function makePath2(deps) {
   /**
    * The review row of a Path 2 submission: seals both sides of the ID and moves the passed
    * check's frame and scores onto the review. Called by `submitIdCard`.
-   * @param {{ userId: string, idKey: string, backKey: string, faceCheckId: string }} submission
+   * @param {{ userId: string, idKey: string, backKey: string, faceCheckId: string, path?: string }} submission
    */
   async function sealSubmission(submission) {
     const { userId } = submission;
@@ -509,7 +680,7 @@ export function makePath2(deps) {
       throw missing('Finish the live face check first.');
     }
     return {
-      path: 'path2',
+      path: submission.path === 'face_upgrade' ? 'face_upgrade' : 'path2',
       idImageKey: await seal(submission.idKey, AAD.idFront(userId)),
       idBackImageKey: await seal(submission.backKey, AAD.idBack(userId)),
       selfieImageKey: null,
@@ -525,7 +696,7 @@ export function makePath2(deps) {
 
   /** What the moderator sees for a Path 2 review (no images; those are fetched one by one). @param {any} row */
   async function reviewExtras(row) {
-    if (row.path !== 'path2') {
+    if (row.path !== 'path2' && row.path !== 'face' && row.path !== 'face_upgrade') {
       return {
         path: /** @type {const} */ ('id_card'),
         images: /** @type {const} */ ([
@@ -563,7 +734,19 @@ export function makePath2(deps) {
         )
       : null;
     return {
-      path: /** @type {const} */ ('path2'),
+      path: /** @type {'path2' | 'face' | 'face_upgrade'} */ (row.path),
+      ...(row.path === 'face' ? { reviewReason: row.reviewReason ?? null } : {}),
+      // Phase 30 (A3): the claimed college is for the moderator to confirm, never shown as fact.
+      ...(row.path === 'face' || row.path === 'face_upgrade'
+        ? {
+            claimedCollegeId: known?.collegeId ?? null,
+            claimedCollegeName: collegeName,
+            confirmedCollegeId: row.confirmedCollegeId ?? null,
+          }
+        : {}),
+      ...(row.path === 'face_upgrade'
+        ? { confirmCollege: (row.status ?? 'pending') === 'pending' }
+        : {}),
       images: [
         ...(row.idImageKey ? ['id_front'] : []),
         ...(row.idBackImageKey ? ['id_back'] : []),
@@ -656,8 +839,13 @@ export function makePath2(deps) {
    * @param {any} row @param {'approved' | 'rejected'} status
    */
   async function afterDecision(row, status) {
-    if (row.path !== 'path2' || !row.livenessFrameKey) return;
-    if (status === 'approved') {
+    // Phase 30: a face sign-up held for review is indexed on approval too.
+    if (!['path2', 'face', 'face_upgrade'].includes(row.path) || !row.livenessFrameKey) return;
+    // A face upgrade's account already has its template (one face, one account).
+    const hasTemplate =
+      row.path === 'face_upgrade' &&
+      (await read((stores) => stores.path2.templatesOf(row.userId))).length > 0;
+    if (status === 'approved' && !hasTemplate) {
       const frame = await open(row.livenessFrameKey, AAD.frame(row.userId), {
         subjectId: row.userId,
         kind: 'liveness_frame',
@@ -675,6 +863,200 @@ export function makePath2(deps) {
       await stores.verifications.clearFrame(row.id);
       if (row.faceCheckId) await stores.path2.releaseFrame(row.faceCheckId);
     });
+  }
+
+  /**
+   * Phase 30 (ADR 0140, owner fix 1): saves the face template of an automatically approved
+   * face sign-up, then activates the account (`verification.face_passed.v1` in the same
+   * transaction). Durable and idempotent:
+   * - The state is on the face check row (`template_status`), so a crash at any point leaves
+   *   it `pending` and the minute tick tries again; the sealed frame is kept until the template
+   *   is saved.
+   * - One saver at a time, for every account (an advisory lock held while the collection is
+   *   searched and the face is indexed), so two accounts with the same face finishing at the
+   *   same moment cannot both be activated: the second finds the first and goes to a person.
+   * - A face already in the collection under this account (indexed, then a crash before the
+   *   row was written) is adopted, never indexed twice: one template per account.
+   * - A failure is recorded with a backoff; after the last try the check is `failed`, staff
+   *   are alerted (`vouch_face_templates_failed`) and can retry from the admin panel.
+   * @param {string} faceCheckId
+   * @returns {Promise<'saved' | 'review' | 'retry' | 'failed' | 'skipped'>}
+   */
+  async function saveTemplate(faceCheckId) {
+    const head = await read((stores) => stores.path2.faceCheck(faceCheckId));
+    if (!head || head.templateStatus !== 'pending' || !head.frameKey) return 'skipped';
+    const userId = /** @type {string} */ (head.userId);
+    try {
+      // Opened before the transaction: opening logs the access in its own transaction, which
+      // must not wait behind the lock below.
+      const frame = await open(head.frameKey, AAD.frame(userId), {
+        subjectId: userId,
+        kind: 'liveness_frame',
+        purpose: 'face_match',
+        actorType: 'system',
+        reference: faceCheckId,
+      });
+      /** @type {'saved' | 'review' | 'skipped' | 'busy'} */
+      let result = 'busy';
+      for (let tries = 0; tries < TEMPLATE_LOCK_TRIES && result === 'busy'; tries += 1) {
+        if (tries > 0) await new Promise((r) => setTimeout(r, TEMPLATE_LOCK_WAIT_MS));
+        result = await uow.run(async ({ stores, emit }) => {
+          // One saver at a time; never waits inside the database (no timeouts, no pile-up).
+          if (!(await stores.path2.tryLockTemplates())) return 'busy';
+          const check = await stores.path2.templateCheckForUpdate(faceCheckId);
+          if (!check || check.templateStatus !== 'pending' || check.frameKey !== head.frameKey) {
+            return 'skipped';
+          }
+          const kept = await stores.path2.templatesOf(userId);
+          const hits = await face.searchFace(frame, settings.duplicateSimilarity);
+          const own = hits.filter((h) => h.externalId === userId);
+          const others = hits.filter((h) => h.externalId !== userId);
+          if (kept.length === 0 && others.length > 0) {
+            // Another account with this face was saved first: a person decides (never refused).
+            const ids = [...new Set(others.map((h) => h.externalId))];
+            const banned = new Set(await stores.bans.activeAmong(ids, clock.now()));
+            const dedupeHits = others.map((h) => ({
+              userId: h.externalId,
+              similarity: h.similarity,
+              banned: banned.has(h.externalId),
+            }));
+            const reviewReason = dedupeHits.some((h) => h.banned) ? 'banned_face' : 'duplicate';
+            await stores.verifications
+              .insert({
+                id: newId(),
+                userId,
+                path: 'face',
+                reviewReason,
+                livenessFrameKey: check.frameKey,
+                faceCheckId,
+                faceSimilarity: check.similarity,
+                livenessConfidence: check.livenessConfidence,
+                dedupeHits,
+                imagesSealed: true,
+                submittedAt: clock.now(),
+              })
+              .catch((/** @type {any} */ err) => {
+                if (err?.code !== '23505') throw err;
+              });
+            await stores.path2.templateDropped(faceCheckId, reviewReason);
+            await stores.path2.releaseFrame(faceCheckId);
+            return 'review';
+          }
+          if (kept.length === 0) {
+            // Adopt a face indexed before a crash; otherwise index it now (once).
+            const faceId = own[0]?.faceId ?? (await face.indexFace(frame, userId)).faceId;
+            await stores.path2.insertTemplate({ faceId, userId, at: clock.now() });
+            for (const extra of own.slice(1)) await face.deleteFace(extra.faceId);
+          }
+          await stores.path2.templateSaved(faceCheckId);
+          // Identity activates the account; profiles re-checks the main photo (outbox, once).
+          await emit(verificationFacePassed, {
+            userId,
+            faceCheckId,
+            decidedAt: new Date(check.completedAt ?? clock.now()).toISOString(),
+          });
+          return 'saved';
+        });
+      }
+      // Still busy: another saver held the lock throughout; the tick tries again (not a failure).
+      if (result === 'busy') return 'retry';
+      if (result === 'saved') {
+        // The template is saved: the frame goes (retention removes it if this fails).
+        await media.privateObjects
+          .remove([head.frameKey])
+          .then(() => uow.run(({ stores }) => stores.path2.releaseFrame(faceCheckId)))
+          .catch((/** @type {unknown} */ err) =>
+            deps.logger.warn({ err, faceCheckId }, 'face frame removal after template failed'),
+          );
+      }
+      return result;
+    } catch (err) {
+      const attempts = Number(head.templateAttempts ?? 0) + 1;
+      const failed = attempts >= TEMPLATE_MAX_ATTEMPTS;
+      const nextAt = new Date(clock.now().getTime() + TEMPLATE_BACKOFF_MS * 2 ** (attempts - 1));
+      const name = err instanceof Error ? err.name : 'Error';
+      await uow.run(({ stores }) =>
+        stores.path2.templateFailed(faceCheckId, { error: name.slice(0, 200), nextAt, failed }),
+      );
+      deps.logger[failed ? 'error' : 'warn'](
+        { err, faceCheckId, attempts },
+        failed ? 'face template not saved; staff alerted' : 'face template not saved; will retry',
+      );
+      return failed ? 'failed' : 'retry';
+    }
+  }
+
+  /**
+   * The minute tick (owner fix 1): saves due templates and publishes the alert gauges.
+   * @returns {Promise<{ tried: number, saved: number, pending: number, failed: number }>}
+   */
+  async function templateTick() {
+    const due = await read((stores) => stores.path2.templatesDue(clock.now(), 50));
+    let saved = 0;
+    for (const id of due) if ((await saveTemplate(id)) === 'saved') saved += 1;
+    const counts = await read((stores) => stores.path2.templateCounts());
+    const metrics = /** @type {any} */ (deps).metrics;
+    metrics?.setGauge(
+      'vouch_face_templates_pending',
+      'Phase 30: approved face sign-ups waiting for their face template (account not active yet).',
+      {},
+      counts.pending,
+    );
+    metrics?.setGauge(
+      'vouch_face_templates_failed',
+      'Phase 30: face templates that failed every retry; staff must retry them (alert).',
+      {},
+      counts.failed,
+    );
+    return { tried: due.length, saved, ...counts };
+  }
+
+  /**
+   * Staff: the face checks whose template failed every retry (no images, no personal data).
+   * @param {{ limit?: number }} [q]
+   */
+  async function listFailedTemplates(q = {}) {
+    const rows = await read((stores) => stores.path2.failedTemplates(q.limit ?? 50));
+    const users = await /** @type {any} */ (identity).getUsersByIds?.(
+      rows.map((/** @type {any} */ r) => r.userId),
+    );
+    const publicIds = new Map(
+      (users ?? []).map((/** @type {any} */ u) => [u.id, u.publicId ?? null]),
+    );
+    return {
+      items: rows.map((/** @type {any} */ r) => ({
+        faceCheckId: r.id,
+        userPublicId: publicIds.get(r.userId) ?? null,
+        attempts: Number(r.templateAttempts),
+        error: r.templateError ?? null,
+        approvedAt: new Date(r.completedAt).toISOString(),
+      })),
+    };
+  }
+
+  /**
+   * Staff: tries a failed template again (now, then the usual retries). Safe to repeat.
+   * @param {string} faceCheckId @param {any} [trail]  The staff audit trail.
+   */
+  async function retryFailedTemplate(faceCheckId, trail) {
+    const reset = await uow.run(async ({ stores, emit }) => {
+      const done = await stores.path2.retryTemplate(faceCheckId, clock.now());
+      if (done && trail) {
+        await recordAudit(emit, trail, {
+          action: 'verification.face_template_retried',
+          targetType: 'verification',
+          targetId: faceCheckId,
+        });
+      }
+      return done;
+    });
+    if (!reset) {
+      const check = await read((stores) => stores.path2.faceCheck(faceCheckId));
+      if (!check?.templateStatus) throw new ServiceError('NOT_FOUND');
+      return { status: /** @type {string} */ (check.templateStatus) };
+    }
+    const result = await saveTemplate(faceCheckId);
+    return { status: result === 'saved' ? 'saved' : result === 'review' ? 'review' : 'pending' };
   }
 
   /** `user.unbanned.v1`: a lifted ban (or a won appeal) deletes the kept face templates. @param {{ userId: string }} payload */
@@ -741,6 +1123,11 @@ export function makePath2(deps) {
     onBiometricWithdrawn,
     deleteFaces,
     path2Retention: retention,
+    // Owner fix 1: the face template of an automatic approval, saved before activation.
+    saveTemplate,
+    templateTick,
+    listFailedTemplates,
+    retryFailedTemplate,
   };
 }
 

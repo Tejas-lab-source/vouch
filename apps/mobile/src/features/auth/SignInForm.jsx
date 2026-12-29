@@ -27,9 +27,11 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { setAppealToken } from '../../shared/lib/appeal-token.js';
 import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
-import { Pressable, ScrollView, Switch, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
 import { YearPicker } from '../../shared/ui/YearPicker.jsx';
+import { CollegePicker } from './CollegePicker.jsx';
+import { FaceSignup } from './FaceSignup.jsx';
 
 /** Sign-in on mobile: the same steps and rules as the web (shared flow in features-core). */
 export function SignInForm() {
@@ -52,7 +54,11 @@ export function SignInForm() {
   // Phase 15A, Path 2: a personal email and a student ID, for students without a college email.
   const [idCard, setIdCard] = useState(false);
   // Offered only while the server allows it (`auth.id_card`: off until SMS and face checks are set up).
-  const idCardOffered = useFlags()['auth.id_card'] !== false;
+  const flags = useFlags();
+  const idCardOffered = flags['auth.id_card'] !== false;
+  // Phase 30 (A1): the server's one combined availability check; off unless it says true.
+  const faceOffered = flags['auth.face_signup.v1'] === true;
+  const [faceSignup, setFaceSignup] = useState(false);
   const [collegeId, setCollegeId] = useState('');
   const [biometric, setBiometric] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -84,6 +90,8 @@ export function SignInForm() {
       setBusy(false);
     }
   };
+
+  if (faceSignup) return <FaceSignup onBack={() => setFaceSignup(false)} />;
 
   if (state.step === 'signedOut') {
     return (
@@ -117,6 +125,16 @@ export function SignInForm() {
               : setError(t('auth.email.invalid'))
           }
         />
+        {faceOffered && !idCard ? (
+          <Button
+            variant="ghost"
+            title={t('auth.face.switch')}
+            onPress={() => {
+              setFaceSignup(true);
+              setError(null);
+            }}
+          />
+        ) : null}
         {idCardOffered ? (
           <Button
             variant="ghost"
@@ -293,43 +311,6 @@ export function SignInForm() {
     );
   }
   return null;
-}
-
-/**
- * The college list for a Path 2 sign-up, as radio rows.
- * @param {{ colleges: { id: string, name: string }[], value: string, onChange: (id: string) => void }} props
- */
-function CollegePicker({ colleges, value, onChange }) {
-  const { colors, space, minTouchTarget } = useTheme();
-  return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={t('auth.idCard.college')}
-      style={{ marginBottom: space[4] }}
-    >
-      <Text style={{ marginBottom: space[2] }}>{t('auth.idCard.college')}</Text>
-      {colleges.map((c) => (
-        <Pressable
-          key={c.id}
-          accessibilityRole="radio"
-          accessibilityLabel={c.name}
-          accessibilityState={{ selected: c.id === value }}
-          onPress={() => onChange(c.id)}
-          style={{
-            minHeight: minTouchTarget,
-            justifyContent: 'center',
-            borderBottomWidth: 1,
-            borderBottomColor: colors.borderSubtle,
-          }}
-        >
-          <Text style={{ color: c.id === value ? colors.primaryText : colors.text }}>
-            {c.id === value ? '● ' : '○ '}
-            {c.name}
-          </Text>
-        </Pressable>
-      ))}
-    </View>
-  );
 }
 
 /** The round pink badge and heading above each step. @param {{ icon: any, title: string, body?: string }} props */

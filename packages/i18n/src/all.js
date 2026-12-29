@@ -8,6 +8,7 @@ import { enGossip } from './en-gossip.js';
 import { enRadar } from './en-radar.js';
 import { enSearch } from './en-search.js';
 import { enCollege } from './en-college.js';
+import { enFace } from './en-face.js';
 
 /** Every English string, core and features (tests and tooling; never in a web bundle). */
 export const en = Object.freeze({
@@ -20,4 +21,5 @@ export const en = Object.freeze({
   ...enAdmin,
   ...enFeed,
   ...enCollege,
+  ...enFace,
 });

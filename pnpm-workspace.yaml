@@ -25,10 +25,14 @@ overrides:
   # Phase 16 (ADR 0048): pnpm audit --prod on main.
   'ws@>=8.0.0 <8.23.0': ^8.23.0
   'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
-  'node-forge@<1.4.4': ^1.4.4
+  'node-forge@<1.5.0': ^1.5.0
   'engine.io@<6.6.13': ^6.6.13
   # Phase 24: pnpm audit --prod (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff), via
   # react-native-svg > css-select 5 > css-what 6. Same API in 8.1 (parse, isTraversal, the enums).
   'css-what@<8.1.0': ^8.1.0
+  # Phase 30 (Stage 0): pnpm audit --prod (domutils GHSA-67qx-9g9r-35qr and five related advisories),
+  # via react-native-svg > css-select 5 > domutils 3. The DomUtils functions css-select 5 calls
+  # (getChildren, getParent, getSiblings, getText, existsOne, findOne, findAll, ...) keep their API in 4.1.
+  'domutils@<4.1.0': ^4.1.2
   '@expo/cli': 58.1.19
   '@expo/router-server': 58.0.21

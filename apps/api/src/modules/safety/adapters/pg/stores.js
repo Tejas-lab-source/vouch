@@ -277,18 +277,18 @@ export function createSafetyStores(tx) {
     verifications: {
       forUser: async (userId) =>
         /** @type {any} */ (
-          await tx`SELECT status, submitted_at, decided_at FROM safety.verification_reviews
+          await tx`SELECT status, submitted_at, decided_at, path, review_reason FROM safety.verification_reviews
             WHERE user_id = ${userId} ORDER BY submitted_at`
         ),
       insert: async (v) =>
         (
           await tx`INSERT INTO safety.verification_reviews (id, user_id, id_image_key, selfie_image_key,
               submitted_at, path, id_back_image_key, liveness_frame_key, face_check_id,
-              face_similarity, liveness_confidence, dedupe_hits, images_sealed)
-            VALUES (${v.id}, ${v.userId}, ${v.idImageKey}, ${v.selfieImageKey ?? null}, ${v.submittedAt},
+              face_similarity, liveness_confidence, dedupe_hits, images_sealed, review_reason)
+            VALUES (${v.id}, ${v.userId}, ${v.idImageKey ?? null}, ${v.selfieImageKey ?? null}, ${v.submittedAt},
               ${v.path ?? 'id_card'}, ${v.idBackImageKey ?? null}, ${v.livenessFrameKey ?? null},
               ${v.faceCheckId ?? null}, ${v.faceSimilarity ?? null}, ${v.livenessConfidence ?? null},
-              ${tx.json(v.dedupeHits ?? [])}, ${v.imagesSealed ?? false})
+              ${tx.json(v.dedupeHits ?? [])}, ${v.imagesSealed ?? false}, ${v.reviewReason ?? null})
             ON CONFLICT (id) DO NOTHING`
         ).count === 1,
       find: async (id) =>
@@ -314,6 +314,11 @@ export function createSafetyStores(tx) {
         await tx`UPDATE safety.verification_reviews SET status = ${status}, decided_by = ${by},
             decision_reason = ${reason}, decided_at = ${at}
           WHERE id = ${id} AND status = 'pending'`;
+      },
+      /** Phase 30 (A3): the college a moderator confirmed on approving a face upgrade. */
+      confirmCollege: async (id, collegeId) => {
+        await tx`UPDATE safety.verification_reviews SET confirmed_college_id = ${collegeId}
+          WHERE id = ${id}`;
       },
       /** Phase 15A: the moderator's written override of a possible ban evasion. */
       recordBanEvasionOverride: async (id, { by, reason }) => {
@@ -659,11 +664,23 @@ export function createSafetyStores(tx) {
         /** @type {any} */ (
           (await tx`SELECT * FROM safety.face_checks WHERE id = ${id} FOR UPDATE`)[0]
         ) ?? null,
-      faceChecksSince: async (userId, since) =>
+      // Phase 30 (owner correction A5): `attemptsOnly` leaves out provider errors, which do not
+      // use up the daily attempts (they still count as sessions).
+      faceChecksSince: async (userId, since, { attemptsOnly = false } = {}) =>
         Number(
           (
             await tx`SELECT count(*)::int AS n FROM safety.face_checks
-              WHERE user_id = ${userId} AND created_at >= ${since}`
+              WHERE user_id = ${userId} AND created_at >= ${since}
+                AND (${!attemptsOnly} OR failure IS DISTINCT FROM 'provider')`
+          )[0]?.n ?? 0,
+        ),
+      /** Phase 30: provider errors of the age estimate since a time (retry once, then review). */
+      ageFailuresSince: async (userId, since) =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.face_checks
+              WHERE user_id = ${userId} AND created_at >= ${since}
+                AND failure = 'provider' AND review_reason = 'age_unavailable'`
           )[0]?.n ?? 0,
         ),
       latestFaceCheck: async (userId) =>
@@ -678,7 +695,8 @@ export function createSafetyStores(tx) {
         (
           await tx`UPDATE safety.face_checks SET status = ${f.status}, failure = ${f.failure},
               liveness_confidence = ${f.livenessConfidence}, similarity = ${f.similarity},
-              frame_key = ${f.frameKey}, dedupe_hits = ${tx.json(f.dedupeHits)}, completed_at = ${f.at}
+              frame_key = ${f.frameKey}, dedupe_hits = ${tx.json(f.dedupeHits)}, completed_at = ${f.at},
+              decision = ${f.decision ?? null}, review_reason = ${f.reviewReason ?? null}
             WHERE id = ${id} AND status = 'started'`
         ).count === 1,
       /** The passed check's frame moves to the review; the check no longer owns it. */
@@ -689,8 +707,88 @@ export function createSafetyStores(tx) {
       staleFrames: async (before, limit) =>
         /** @type {any} */ (
           await tx`SELECT id, frame_key FROM safety.face_checks
-            WHERE frame_key IS NOT NULL AND created_at < ${before} ORDER BY created_at LIMIT ${limit}`
+            WHERE frame_key IS NOT NULL AND created_at < ${before}
+              AND template_status IS DISTINCT FROM 'pending'
+              AND template_status IS DISTINCT FROM 'failed'
+            ORDER BY created_at LIMIT ${limit}`
         ),
+      // Phase 30 (ADR 0140, owner fix 1): the template of an automatically approved face
+      // sign-up is saved before the account is activated, with retries.
+      /** Marks a passed check as waiting for its template (in the approval transaction). */
+      markTemplatePending: async (id, at) => {
+        await tx`UPDATE safety.face_checks SET template_status = 'pending', template_attempts = 0,
+            template_next_at = ${at}, template_error = NULL WHERE id = ${id}`;
+      },
+      /** Locks the check while its template is saved (one saver at a time). */
+      templateCheckForUpdate: async (id) =>
+        /** @type {any} */ (
+          (await tx`SELECT * FROM safety.face_checks WHERE id = ${id} FOR UPDATE`)[0]
+        ) ?? null,
+      /** A failed try: the next one is due at `nextAt`; `failed` once the tries are used up. */
+      templateFailed: async (id, { error, nextAt, failed }) => {
+        await tx`UPDATE safety.face_checks SET template_attempts = template_attempts + 1,
+            template_error = ${error}, template_next_at = ${nextAt},
+            template_status = ${failed ? 'failed' : 'pending'}
+          WHERE id = ${id} AND template_status IN ('pending', 'failed')`;
+      },
+      /**
+       * The template is saved. The frame key stays until the object is deleted (then
+       * `releaseFrame`); if that delete fails, retention finds and removes it.
+       */
+      templateSaved: async (id) => {
+        await tx`UPDATE safety.face_checks SET template_status = 'saved', template_next_at = NULL,
+            template_error = NULL WHERE id = ${id}`;
+      },
+      /** One template saver at a time, for every account (released at commit); false if busy. */
+      tryLockTemplates: async () =>
+        Boolean(
+          (
+            await tx`SELECT pg_try_advisory_xact_lock(hashtextextended('safety:face-templates', 0)) AS ok`
+          )[0]?.ok,
+        ),
+      /** The check became a manual review (a duplicate or banned face found while saving). */
+      templateDropped: async (id, reason) => {
+        await tx`UPDATE safety.face_checks SET template_status = NULL, template_next_at = NULL,
+            decision = 'manual_review', review_reason = ${reason} WHERE id = ${id}`;
+      },
+      /** Staff retry: the tries start again now. */
+      retryTemplate: async (id, at) =>
+        (
+          await tx`UPDATE safety.face_checks SET template_status = 'pending', template_attempts = 0,
+              template_next_at = ${at}, template_error = NULL
+            WHERE id = ${id} AND template_status = 'failed'`
+        ).count === 1,
+      /** Checks whose template try is due (pending only; failed ones wait for staff). */
+      templatesDue: async (at, limit) =>
+        (
+          await tx`SELECT id FROM safety.face_checks
+            WHERE template_status = 'pending' AND template_next_at <= ${at}
+            ORDER BY template_next_at LIMIT ${limit}`
+        ).map((r) => /** @type {string} */ (r.id)),
+      /** Counts for the metrics: waiting, and failed (staff alerted). */
+      templateCounts: async () => {
+        const [row] = await tx`SELECT
+            count(*) FILTER (WHERE template_status = 'pending')::int AS pending,
+            count(*) FILTER (WHERE template_status = 'failed')::int AS failed
+          FROM safety.face_checks WHERE template_status IN ('pending', 'failed')`;
+        return { pending: Number(row?.pending ?? 0), failed: Number(row?.failed ?? 0) };
+      },
+      /** Failed template saves, for staff (no images, no personal data). */
+      failedTemplates: async (limit) =>
+        /** @type {any} */ (
+          await tx`SELECT id, user_id, template_attempts, template_error, completed_at
+            FROM safety.face_checks WHERE template_status = 'failed'
+            ORDER BY completed_at LIMIT ${limit}`
+        ),
+      /** The user's face check waiting for its template, if any. */
+      pendingTemplateOf: async (userId) =>
+        /** @type {any} */ (
+          (
+            await tx`SELECT id, template_status FROM safety.face_checks
+              WHERE user_id = ${userId} AND template_status IN ('pending', 'failed')
+              ORDER BY completed_at DESC LIMIT 1`
+          )[0]
+        ) ?? null,
       insertTemplate: async ({ faceId, userId, at }) => {
         await tx`INSERT INTO safety.face_templates (face_id, user_id, created_at)
           VALUES (${faceId}, ${userId}, ${at}) ON CONFLICT DO NOTHING`;
@@ -742,6 +840,11 @@ export function createSafetyStores(tx) {
       },
       purgeLinks: async (before) =>
         (await tx`DELETE FROM safety.face_links WHERE expires_at < ${before}`).count,
+      // Phase 30 (A3): the colleges a moderator can confirm for a face account's student ID.
+      colleges: async () =>
+        /** @type {{ id: string, name: string }[]} */ (
+          await tx`SELECT id, name FROM platform.colleges_v ORDER BY name, id LIMIT 2000`
+        ),
       collegeName: async (collegeId) =>
         /** @type {string | null} */ (
           (await tx`SELECT name FROM platform.colleges_v WHERE id = ${collegeId}`)[0]?.name ?? null

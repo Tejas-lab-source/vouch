@@ -30,3 +30,15 @@ export function rowId(row) {
 /** @param {string} path @returns {string[]} the `{name}` placeholders of an endpoint path */
 export const pathParams = (path) =>
   [...path.matchAll(/\{(\w+)\}/g)].map((m) => /** @type {string} */ (m[1]));
+
+/**
+ * Whether a row action or row form is offered on a row: `showWhen` must match and `hideWhen`
+ * must not (Phase 30). A missing field counts as false (older rows).
+ * @param {Record<string, unknown>} row
+ * @param {{ showWhen?: { field: string, equals: boolean }, hideWhen?: { field: string, equals: boolean } }} rule
+ */
+export function offeredOn(row, { showWhen, hideWhen }) {
+  if (showWhen && Boolean(getPath(row, showWhen.field)) !== showWhen.equals) return false;
+  if (hideWhen && Boolean(getPath(row, hideWhen.field)) === hideWhen.equals) return false;
+  return true;
+}

@@ -10,6 +10,7 @@ import { makeRequestOtp } from '../application/request-otp.js';
 import { makeSecurityNotMe } from '../application/security.js';
 import { makeGraduation } from '../application/graduation.js';
 import { makePhoneVerification } from '../application/phone.js';
+import { makeSignupPhone } from '../application/signup-phone.js';
 import { makeUserQueries } from '../application/users.js';
 import { makeVerifyOtp } from '../application/verify-otp.js';
 import { createDevCaptchaVerifier, createTurnstileVerifier } from './captcha/turnstile.js';
@@ -23,6 +24,7 @@ import { createOffSms } from './sms/off.js';
 import { createMsg91Sms } from './sms/msg91.js';
 import { createIdentityStores } from './pg/stores.js';
 import { createOtpStore } from './redis/otp-store.js';
+import { createSignupTicketStore } from './redis/signup-ticket-store.js';
 import { createRevocations } from './revocations/announce.js';
 import { createTokenIssuer } from './tokens/jose-issuer.js';
 
@@ -84,6 +86,10 @@ export async function buildIdentityDeps(ctx) {
     uow: ctx.unitOfWork('identity', createIdentityStores),
     read: (fn) => db.read('identity', (/** @type {any} */ tx) => fn(createIdentityStores(tx))),
     otpStore: createOtpStore({ redis: redis.command }),
+    // Phase 30 (ADR 0138): phone-first sign-up tickets and the combined availability check.
+    signupTickets: createSignupTicketStore({ redis: redis.command }),
+    signupTicketTtlMs: (config.SIGNUP_TICKET_TTL_MINUTES ?? 30) * 60_000,
+    faceSignup: ctx.faceSignup,
     colleges: {
       all: () =>
         db.read(
@@ -122,6 +128,8 @@ export async function buildIdentityDeps(ctx) {
       phoneOtpHour: config.RATE_LIMIT_PHONE_OTP_HOUR ?? 3,
       phoneOtpDay: config.RATE_LIMIT_PHONE_OTP_DAY ?? 6,
       smsDailyCap: config.SMS_DAILY_CAP ?? 2000,
+      signupPhoneIpHour: config.RATE_LIMIT_SIGNUP_PHONE_IP_HOUR ?? 10,
+      signupPhoneDeviceHour: config.RATE_LIMIT_SIGNUP_PHONE_DEVICE_HOUR ?? 5,
     },
     clock,
     newId: ctx.newId,
@@ -170,6 +178,7 @@ export function buildIdentityHandlers(deps) {
     securityNotMe: makeSecurityNotMe(deps),
     ...pickGraduation(makeGraduation(deps)),
     ...makePhoneVerification(deps),
+    ...makeSignupPhone(deps),
     ...makeBiometricConsent(deps),
     ...makeRadarConsent(deps),
     ...makeGossipConsent(deps),

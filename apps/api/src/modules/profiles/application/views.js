@@ -134,7 +134,7 @@ export function ownProfileView({
  *   url: (key: string) => string,
  *   now: Date,
  *   collegeShortName?: string | null,
- *   verification?: 'college' | 'id',
+ *   verification?: 'college' | 'id' | 'face',
  * }} input
  */
 export function cardView({
@@ -161,7 +161,10 @@ export function cardView({
     sections: sections.map(sectionView),
     // Phase 15A (ADR 0029): how the student was verified, and the chip's short name.
     verification,
-    collegeShortName: collegeShortName ?? shortNameOf(collegeName),
+    // Phase 30 (ADR 0142): no college chip for a face-verified account.
+    ...(verification === 'face'
+      ? {}
+      : { collegeShortName: collegeShortName ?? shortNameOf(collegeName) }),
     ...v2Fields(profile),
   };
 }

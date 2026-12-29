@@ -164,6 +164,12 @@ export function buildSafetyDeps(ctx) {
       duplicateSimilarity: config.FACE_DUPLICATE_SIMILARITY ?? 90,
       livenessMinConfidence: config.LIVENESS_MIN_CONFIDENCE ?? 90,
       attemptsPerDay: config.FACE_CHECK_ATTEMPTS_PER_DAY ?? 3,
+      // Phase 30 (owner correction A5): provider errors count here, not in the attempts.
+      sessionsPerDay: config.FACE_SESSIONS_PER_DAY ?? 10,
+      minorAge: config.MODERATION_MINOR_AGE ?? 18,
+      // Phase 30 (owner fix 3): the low end of the age estimate a face sign-up needs to be
+      // activated automatically (otherwise a person reviews it).
+      faceSignupMinAgeLow: config.FACE_SIGNUP_MIN_AGE_LOW ?? 18,
       webLinkTtlMinutes: config.FACE_WEB_FALLBACK_TTL_MINUTES ?? 15,
       pendingFrameMaxDays: config.PENDING_FRAME_MAX_DAYS ?? 30,
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
@@ -340,7 +346,13 @@ function withRestrictions(moderation, restrictions, deps) {
 function withImages(moderation, path2Flow) {
   return {
     ...moderation,
-    admin: { ...moderation.admin, verificationImage: path2Flow.verificationImage },
+    admin: {
+      ...moderation.admin,
+      verificationImage: path2Flow.verificationImage,
+      // Phase 30 (owner fix 1): failed face templates, and a staff retry.
+      listFaceTemplateFailures: path2Flow.listFailedTemplates,
+      retryFaceTemplate: path2Flow.retryFailedTemplate,
+    },
   };
 }
 

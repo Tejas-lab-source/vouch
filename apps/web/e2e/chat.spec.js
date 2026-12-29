@@ -11,7 +11,7 @@ import { codeAfter, codeCount } from './stack.js';
  * @param {string} email
  */
 async function secondDevice(email) {
-  const headers = { 'content-type': 'application/json', 'x-app-version': '1.0.0' };
+  const headers = { 'content-type': 'application/json', 'x-app-version': '1.1.0' };
   const before = await codeCount();
   const otp = await fetch(`${API()}/v1/auth/otp`, {
     method: 'POST',
@@ -26,7 +26,7 @@ async function secondDevice(email) {
     body: JSON.stringify({
       email,
       code: await codeAfter(before),
-      device: { platform: 'web', appVersion: '1.0.0' },
+      device: { platform: 'web', appVersion: '1.1.0' },
       tokenTransport: 'body',
     }),
   });

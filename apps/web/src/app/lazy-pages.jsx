@@ -13,6 +13,7 @@ const STRINGS = {
   events: () => import('@vouch/i18n/events'),
   games: () => import('@vouch/i18n/games'),
   college: () => import('@vouch/i18n/college'),
+  face: () => import('@vouch/i18n/face'),
 };
 
 /**
@@ -117,10 +118,18 @@ export const SafetyCentrePage = page(
 );
 export const PrivacyPage = page(() => import('../pages/settings/PrivacyPage.jsx'), 'PrivacyPage');
 export const NotMePage = page(() => import('../pages/security/NotMePage.jsx'), 'NotMePage');
-export const FaceLinkPage = page(() => import('../pages/verify/FaceLinkPage.jsx'), 'FaceLinkPage');
-export const VerifyPage = page(() => import('../pages/verify/VerifyPage.jsx'), 'VerifyPage');
+// Phase 30: the verification pages carry the face sign-up strings (camera help, phone link).
+export const FaceLinkPage = page(
+  withStrings(['face'], () => import('../pages/verify/FaceLinkPage.jsx')),
+  'FaceLinkPage',
+);
+export const VerifyPage = page(
+  withStrings(['face'], () => import('../pages/verify/VerifyPage.jsx')),
+  'VerifyPage',
+);
+
 export const VerifyRequestPage = page(
-  () => import('../pages/verify/VerifyRequestPage.jsx'),
+  withStrings(['face'], () => import('../pages/verify/VerifyRequestPage.jsx')),
   'VerifyRequestPage',
 );
 export const AppealPage = page(() => import('../pages/appeal/AppealPage.jsx'), 'AppealPage');

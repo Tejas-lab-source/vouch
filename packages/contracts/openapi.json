@@ -632,6 +632,149 @@
         }
       }
     },
+    "/v1/me/student-status": {
+      "get": {
+        "operationId": "getStudentStatus",
+        "summary": "Phase 30: whether this account can use the student-only features.",
+        "description": "Clubs and the feed, the College Hub, events, gossip, Radar and People Search need a verified student (a college email or an approved student ID). A face-verified account gets `upload_student_id`. Looked up on the server: a token is never trusted for this.",
+        "tags": [
+          "identity"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 30: whether this account can use the student-only features.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "studentVerified": {
+                      "type": "boolean"
+                    },
+                    "verificationMethod": {
+                      "type": "string",
+                      "enum": [
+                        "college_email",
+                        "id_card",
+                        "face"
+                      ],
+                      "description": "Omitted means college_email. Phase 30 (ADR 0139): `face` is the phone + face sign-up for people without a college email (any email, a verified phone, a live face check)."
+                    },
+                    "action": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "upload_student_id"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "studentVerified",
+                    "verificationMethod",
+                    "action"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/consents/radar": {
       "post": {
         "operationId": "giveRadarConsent",
@@ -2286,9 +2429,10 @@
                     "type": "string",
                     "enum": [
                       "college_email",
-                      "id_card"
+                      "id_card",
+                      "face"
                     ],
-                    "description": "Omitted means college_email."
+                    "description": "Omitted means college_email. Phase 30 (ADR 0139): `face` is the phone + face sign-up for people without a college email (any email, a verified phone, a live face check)."
                   }
                 },
                 "required": [
@@ -2409,8 +2553,10 @@
         "x-error-codes": [
           "OTP_EXPIRED",
           "OTP_INVALID",
+          "SIGNUP_TICKET_INVALID",
           "VALIDATION_FAILED",
           "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
           "FORBIDDEN",
           "INVITE_CODE_INVALID",
           "INVITE_CODE_REQUIRED",
@@ -2554,6 +2700,17 @@
                         "format": "uuid",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                       },
+                      "signupTicket": {
+                        "description": "Phase 30 (ADR 0138): the single-use ticket from `verifySignupPhone`, required for a face sign-up (`verification: face`). Consumed only when the account is created; ignored for existing accounts and college emails (their phone is never attached).",
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
+                      },
+                      "signupDeviceId": {
+                        "description": "Phase 30: the `deviceId` the phone was verified with; the ticket is bound to it.",
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
                       "inviteCode": {
                         "description": "Phase 15. Required when the college is invite-only (INVITE_CODE_REQUIRED); checked before the code is used up, so the client retries with the same OTP. Case and hyphens do not matter.",
                         "type": "string",
@@ -2572,9 +2729,10 @@
                     "type": "string",
                     "enum": [
                       "college_email",
-                      "id_card"
+                      "id_card",
+                      "face"
                     ],
-                    "description": "Omitted means college_email."
+                    "description": "Omitted means college_email. Phase 30 (ADR 0139): `face` is the phone + face sign-up for people without a college email (any email, a verified phone, a live face check)."
                   }
                 },
                 "required": [
@@ -2665,7 +2823,7 @@
             }
           },
           "400": {
-            "description": "Error codes: OTP_EXPIRED, OTP_INVALID, VALIDATION_FAILED.",
+            "description": "Error codes: OTP_EXPIRED, OTP_INVALID, SIGNUP_TICKET_INVALID, VALIDATION_FAILED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2675,7 +2833,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2686,6 +2844,355 @@
           },
           "422": {
             "description": "Error codes: INVITE_CODE_INVALID, INVITE_CODE_REQUIRED, SIGNUP_DETAILS_REQUIRED, UNDERAGE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: OTP_ATTEMPTS_EXHAUSTED, RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error codes: TEMPORARILY_UNAVAILABLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/signup/phone/otp": {
+      "post": {
+        "operationId": "requestSignupPhoneOtp",
+        "summary": "Phase 30: send an SMS code to a phone number before signing up (face sign-up).",
+        "description": "Turnstile, plus limits per number, IP and device and the daily SMS cap, all failing closed. Never reveals whether the number is registered or banned; that is told only after a correct code (`verifySignupPhone`). FEATURE_DISABLED while face sign-up is unavailable.",
+        "tags": [
+          "identity"
+        ],
+        "security": [],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "CAPTCHA_FAILED",
+          "VALIDATION_FAILED",
+          "FEATURE_DISABLED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL",
+          "TEMPORARILY_UNAVAILABLE"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 20,
+                    "description": "An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed."
+                  },
+                  "turnstileToken": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2048
+                  },
+                  "deviceId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                    "description": "Client-generated install id; the sign-up ticket is bound to it."
+                  }
+                },
+                "required": [
+                  "phone",
+                  "turnstileToken",
+                  "deviceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 30: send an SMS code to a phone number before signing up (face sign-up).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "sent"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: CAPTCHA_FAILED, VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FEATURE_DISABLED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error codes: TEMPORARILY_UNAVAILABLE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/auth/signup/phone/verify": {
+      "post": {
+        "operationId": "verifySignupPhone",
+        "summary": "Phase 30: confirm the SMS code and get a sign-up ticket for the email step.",
+        "description": "Only after a correct code: PHONE_IN_USE (sign in with your email instead) or ACCOUNT_BANNED. The ticket expires after SIGNUP_TICKET_TTL_MINUTES (30) and works once.",
+        "tags": [
+          "identity"
+        ],
+        "security": [],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "OTP_EXPIRED",
+          "OTP_INVALID",
+          "VALIDATION_FAILED",
+          "ACCOUNT_BANNED",
+          "FEATURE_DISABLED",
+          "PHONE_IN_USE",
+          "APP_VERSION_UNSUPPORTED",
+          "OTP_ATTEMPTS_EXHAUSTED",
+          "RATE_LIMITED",
+          "INTERNAL",
+          "TEMPORARILY_UNAVAILABLE"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phone": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 20,
+                    "description": "An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed."
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "description": "6-digit code from the email; valid 10 minutes, 5 attempts."
+                  },
+                  "deviceId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  }
+                },
+                "required": [
+                  "phone",
+                  "code",
+                  "deviceId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Phase 30: confirm the SMS code and get a sign-up ticket for the email step.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signupTicket": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{43}$"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "phone": {
+                      "type": "string",
+                      "maxLength": 30,
+                      "description": "Masked, for example \"+91 ••••• •3210\"."
+                    }
+                  },
+                  "required": [
+                    "signupTicket",
+                    "expiresAt",
+                    "phone"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: OTP_EXPIRED, OTP_INVALID, VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: PHONE_IN_USE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6158,7 +6665,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -6169,7 +6677,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -7301,7 +7810,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -7312,7 +7822,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -8370,7 +8881,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -8381,7 +8893,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -9845,7 +10358,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -9856,7 +10370,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -10738,7 +11253,8 @@
                                     "complete_verification",
                                     "reverify_student",
                                     "choose_cover_photo",
-                                    "update_profile"
+                                    "update_profile",
+                                    "use_own_main_photo"
                                   ]
                                 },
                                 "action": {
@@ -10749,7 +11265,8 @@
                                         "open_verification",
                                         "open_reverification",
                                         "choose_cover_photo",
-                                        "open_completion"
+                                        "open_completion",
+                                        "add_photos"
                                       ]
                                     },
                                     {
@@ -12313,11 +12830,12 @@
                           }
                         },
                         "verification": {
-                          "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                          "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                           "type": "string",
                           "enum": [
                             "college",
-                            "id"
+                            "id",
+                            "face"
                           ]
                         },
                         "collegeShortName": {
@@ -12916,6 +13434,14 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 9007199254740991
+                    },
+                    "verifiedStudentsOnly": {
+                      "description": "Phase 30 (ADR 0139): \"Only show verified students\" (college email or student ID). Off by default; works both ways: with it on you see only verified students, and only verified students see you.",
+                      "type": "boolean"
+                    },
+                    "faceNoticeDue": {
+                      "description": "Phase 30 (correction A4): show the one-time notice about face-verified accounts (with the switch) now. Until it is seen, face-verified accounts are kept out of Discover.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -12999,7 +13525,7 @@
       "put": {
         "operationId": "putDiscoverySettings",
         "summary": "Change the discovery cluster, college filter or college visibility (Phase 24).",
-        "description": "Send any of them. `clusterId: null` returns home. Leaving home turns the `my_college` filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, `COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs an active profile), `RATE_LIMITED`. Repeating a request is safe.",
+        "description": "Send any of them. `clusterId: null` returns home. Leaving home turns the `my_college` filter off (`autoChanged`). `collegeVisibility: my_college` brings you back home and locks the filter. Errors: `DISCOVERY_CLUSTER_UNAVAILABLE`, `DISCOVERY_FILTER_LOCKED`, `COLLEGE_FILTER_NOT_AVAILABLE`, `FEATURE_DISABLED`, `PROFILE_INCOMPLETE` (switching needs an active profile), `RATE_LIMITED`. Repeating a request is safe. Phase 30: a face-verified account cannot choose `my_college` (`STUDENT_VERIFICATION_REQUIRED`): a claimed college never counts as theirs.",
         "tags": [
           "profiles"
         ],
@@ -13016,6 +13542,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "STUDENT_VERIFICATION_REQUIRED",
           "COLLEGE_FILTER_NOT_AVAILABLE",
           "DISCOVERY_CLUSTER_UNAVAILABLE",
           "DISCOVERY_FILTER_LOCKED",
@@ -13068,6 +13595,15 @@
                       "my_college",
                       "all_colleges"
                     ]
+                  },
+                  "verifiedStudentsOnly": {
+                    "description": "Phase 30 (ADR 0139).",
+                    "type": "boolean"
+                  },
+                  "faceNoticeSeen": {
+                    "description": "Phase 30 (A4): the one-time notice about face-verified accounts was shown.",
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "additionalProperties": false
@@ -13209,6 +13745,14 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "verifiedStudentsOnly": {
+                      "description": "Phase 30 (ADR 0139): \"Only show verified students\" (college email or student ID). Off by default; works both ways: with it on you see only verified students, and only verified students see you.",
+                      "type": "boolean"
+                    },
+                    "faceNoticeDue": {
+                      "description": "Phase 30 (correction A4): show the one-time notice about face-verified accounts (with the switch) now. Until it is seen, face-verified accounts are kept out of Discover.",
+                      "type": "boolean"
+                    },
                     "autoChanged": {
                       "type": "array",
                       "items": {
@@ -13258,7 +13802,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, STUDENT_VERIFICATION_REQUIRED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -13982,11 +14526,12 @@
                             }
                           },
                           "verification": {
-                            "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                            "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                             "type": "string",
                             "enum": [
                               "college",
-                              "id"
+                              "id",
+                              "face"
                             ]
                           },
                           "collegeShortName": {
@@ -15377,11 +15922,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -16146,11 +16692,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -24059,6 +24606,15 @@
                         "dev",
                         "rekognition"
                       ]
+                    },
+                    "accountCheck": {
+                      "description": "Phase 30 (ADR 0140): face sign-ups only. `checking`: held for a person to check (\"We're checking your account\"; the reason is never shown); `passed`: active.",
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "checking",
+                        "passed"
+                      ]
                     }
                   },
                   "required": [
@@ -24828,12 +25384,14 @@
                 "type": "object",
                 "properties": {
                   "simulate": {
-                    "description": "Development provider only (ignored otherwise): what the simulated check shows.",
+                    "description": "Development provider only (ignored otherwise): what the simulated check shows. Phase 30: `minor` (an under-18 age estimate) and `no_age` (no estimate) for face sign-ups.",
                     "type": "string",
                     "enum": [
                       "pass",
                       "spoof",
-                      "other_face"
+                      "other_face",
+                      "minor",
+                      "no_age"
                     ]
                   }
                 },
@@ -25369,12 +25927,14 @@
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   },
                   "simulate": {
-                    "description": "Development provider only (ignored otherwise): what the simulated check shows.",
+                    "description": "Development provider only (ignored otherwise): what the simulated check shows. Phase 30: `minor` (an under-18 age estimate) and `no_age` (no estimate) for face sign-ups.",
                     "type": "string",
                     "enum": [
                       "pass",
                       "spoof",
-                      "other_face"
+                      "other_face",
+                      "minor",
+                      "no_age"
                     ]
                   }
                 },
@@ -46346,11 +46906,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -46826,11 +47387,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -48177,11 +48739,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -56661,11 +57224,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -64972,11 +65536,12 @@
                                     }
                                   },
                                   "verification": {
-                                    "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                    "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                     "type": "string",
                                     "enum": [
                                       "college",
-                                      "id"
+                                      "id",
+                                      "face"
                                     ]
                                   },
                                   "collegeShortName": {
@@ -65668,11 +66233,12 @@
                                 }
                               },
                               "verification": {
-                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                 "type": "string",
                                 "enum": [
                                   "college",
-                                  "id"
+                                  "id",
+                                  "face"
                                 ]
                               },
                               "collegeShortName": {
@@ -85338,6 +85904,24 @@
                                   ],
                                   "additionalProperties": false
                                 },
+                                "hideWhen": {
+                                  "description": "Phase 30: hidden on rows where this field equals the value (checked with showWhen).",
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                    },
+                                    "equals": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "equals"
+                                  ],
+                                  "additionalProperties": false
+                                },
                                 "acknowledge": {
                                   "description": "A checkbox the staff member must tick before the action runs.",
                                   "type": "string",
@@ -85522,6 +86106,42 @@
                                     ],
                                     "additionalProperties": false
                                   }
+                                },
+                                "showWhen": {
+                                  "description": "Phase 30: a row form shown only on rows where this field equals the value.",
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                    },
+                                    "equals": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "equals"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "hideWhen": {
+                                  "description": "Phase 30: a row form hidden on rows where this field equals the value.",
+                                  "type": "object",
+                                  "properties": {
+                                    "field": {
+                                      "type": "string",
+                                      "pattern": "^[a-zA-Z][a-zA-Z0-9.]{0,79}$"
+                                    },
+                                    "equals": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "field",
+                                    "equals"
+                                  ],
+                                  "additionalProperties": false
                                 }
                               },
                               "required": [
@@ -86579,11 +87199,12 @@
                                   }
                                 },
                                 "verification": {
-                                  "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                  "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                   "type": "string",
                                   "enum": [
                                     "college",
-                                    "id"
+                                    "id",
+                                    "face"
                                   ]
                                 },
                                 "collegeShortName": {
@@ -87315,11 +87936,12 @@
                                   }
                                 },
                                 "verification": {
-                                  "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\".",
+                                  "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
                                   "type": "string",
                                   "enum": [
                                     "college",
-                                    "id"
+                                    "id",
+                                    "face"
                                   ]
                                 },
                                 "collegeShortName": {
@@ -88263,11 +88885,73 @@
                             ]
                           },
                           "path": {
+                            "description": "Phase 30 (ADR 0140): `face` is a face sign-up held for a person (see reviewReason); `face_upgrade` is a face account sending its student ID.",
                             "type": "string",
                             "enum": [
                               "id_card",
-                              "path2"
+                              "path2",
+                              "face",
+                              "face_upgrade"
                             ]
+                          },
+                          "reviewReason": {
+                            "description": "Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "duplicate",
+                                  "banned_face",
+                                  "under_age",
+                                  "age_unavailable"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "claimedCollegeId": {
+                            "description": "Phase 30: the college a face account claimed (never shown as fact). For `face_upgrade`, the moderator confirms it, or picks the college the ID shows, when approving.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmedCollegeId": {
+                            "description": "Phase 30: the college the moderator confirmed on approving a `face_upgrade`.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "claimedCollegeName": {
+                            "description": "Phase 30: the name of `claimedCollegeId`, for the moderator.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "confirmCollege": {
+                            "description": "Phase 30: true for a pending `face_upgrade`, whose approval needs `confirmedCollegeId` (the admin app shows the college picker instead of the plain Approve button).",
+                            "type": "boolean"
                           },
                           "images": {
                             "description": "Which encrypted images this review still has.",
@@ -88524,7 +89208,7 @@
       "post": {
         "operationId": "adminDecideVerification",
         "summary": "Approve (activates the user) or reject an ID-card verification.",
-        "description": "Phase 15A: a review marked `possibleBanEvasion` is approved only with `overrideBanEvasion: true` and a written `reason` (audited); it is never rejected automatically.",
+        "description": "Phase 15A: a review marked `possibleBanEvasion` is approved only with `overrideBanEvasion: true` and a written `reason` (audited); it is never rejected automatically. Phase 30: approving a `face_upgrade` review (a face-verified account adding its student ID) needs `confirmedCollegeId`, the college the ID shows; when it differs from the claimed college the account is corrected (audited) before the student features unlock.",
         "tags": [
           "admin"
         ],
@@ -88603,6 +89287,11 @@
                   "overrideBanEvasion": {
                     "type": "boolean",
                     "const": true
+                  },
+                  "confirmedCollegeId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                   }
                 },
                 "required": [
@@ -88682,11 +89371,73 @@
                       ]
                     },
                     "path": {
+                      "description": "Phase 30 (ADR 0140): `face` is a face sign-up held for a person (see reviewReason); `face_upgrade` is a face account sending its student ID.",
                       "type": "string",
                       "enum": [
                         "id_card",
-                        "path2"
+                        "path2",
+                        "face",
+                        "face_upgrade"
                       ]
+                    },
+                    "reviewReason": {
+                      "description": "Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "duplicate",
+                            "banned_face",
+                            "under_age",
+                            "age_unavailable"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "claimedCollegeId": {
+                      "description": "Phase 30: the college a face account claimed (never shown as fact). For `face_upgrade`, the moderator confirms it, or picks the college the ID shows, when approving.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmedCollegeId": {
+                      "description": "Phase 30: the college the moderator confirmed on approving a `face_upgrade`.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "claimedCollegeName": {
+                      "description": "Phase 30: the name of `claimedCollegeId`, for the moderator.",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "confirmCollege": {
+                      "description": "Phase 30: true for a pending `face_upgrade`, whose approval needs `confirmedCollegeId` (the admin app shows the college picker instead of the plain Approve button).",
+                      "type": "boolean"
                     },
                     "images": {
                       "description": "Which encrypted images this review still has.",
@@ -92354,6 +93105,604 @@
         }
       }
     },
+    "/v1/admin/face-signup": {
+      "get": {
+        "operationId": "adminGetFaceSignupStatus",
+        "summary": "Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "available": {
+                      "type": "boolean"
+                    },
+                    "blocks": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "flag_off",
+                          "sms_off",
+                          "face_off",
+                          "app_version"
+                        ]
+                      }
+                    },
+                    "minAppVersion": {
+                      "type": "string",
+                      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+                    }
+                  },
+                  "required": [
+                    "available",
+                    "blocks",
+                    "minAppVersion"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/verification-colleges": {
+      "get": {
+        "operationId": "adminListVerificationColleges",
+        "summary": "Phase 30: active colleges, for confirming the college a student ID shows (moderator).",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 30: active colleges, for confirming the college a student ID shows (moderator).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "maxItems": 2000,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/face-templates/failed": {
+      "get": {
+        "operationId": "adminListFaceTemplateFailures",
+        "summary": "Phase 30: face templates that failed every retry (moderator; no images).",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 30: face templates that failed every retry (moderator; no images).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "maxItems": 200,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "faceCheckId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "userPublicId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 64
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "attempts": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "error": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "maxLength": 200
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "approvedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "faceCheckId",
+                          "userPublicId",
+                          "attempts",
+                          "error",
+                          "approvedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/face-templates/{id}/retry": {
+      "post": {
+        "operationId": "adminRetryFaceTemplate",
+        "summary": "Phase 30: try a failed face template again (moderator, audited). Safe to repeat.",
+        "description": "Saves the template now (then the usual retries). `saved`: the account is activated; `review`: another account with this face exists, so a person decides; `pending`: it failed again and will be retried.",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "adminBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "header"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "MFA_REQUIRED",
+          "UNAUTHENTICATED",
+          "FORBIDDEN",
+          "IP_NOT_ALLOWED",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "description": "Client-generated key, typically a UUID; reused only for retries of one request.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Phase 30: try a failed face template again (moderator, audited). Safe to repeat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "saved",
+                        "review",
+                        "pending",
+                        "failed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: MFA_REQUIRED, UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: FORBIDDEN, IP_NOT_ALLOWED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/admin/experiments": {
       "get": {
         "operationId": "adminListExperiments",
@@ -93787,6 +95136,8 @@
                   "APPEAL_EXISTS",
                   "LAWFUL_APPROVERS_UNAVAILABLE",
                   "BAN_EVASION_OVERRIDE_REQUIRED",
+                  "SIGNUP_TICKET_INVALID",
+                  "STUDENT_VERIFICATION_REQUIRED",
                   "CLUB_ACCESS_REQUIRED",
                   "CLUB_REQUEST_OPEN",
                   "CLUB_WRONG_COLLEGE",

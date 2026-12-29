@@ -24,7 +24,8 @@
     "./all": "./src/strings/all.js",
     "./all-english": "./src/all.js",
     "./feed": "./src/strings/feed.js",
-    "./college": "./src/strings/college.js"
+    "./college": "./src/strings/college.js",
+    "./face": "./src/strings/face.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

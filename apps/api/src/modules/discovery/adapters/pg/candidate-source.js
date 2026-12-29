@@ -33,6 +33,26 @@ const toCandidate = (row) => ({
   course: row.course ?? null,
   dealbreakers: row.dealbreakers ?? [],
   relationshipStyle: row.relationshipStyle ?? null,
+  // Phase 30 (ADR 0139): the server's student status and the "verified students" settings.
+  // Absent on a row from a source that does not read them (counted as a student, see policy).
+  ...(row.studentVerified === undefined ? {} : { studentVerified: Boolean(row.studentVerified) }),
+  ...(row.verifiedStudentsOnly === undefined
+    ? {}
+    : { verifiedStudentsOnly: Boolean(row.verifiedStudentsOnly) }),
+  ...(row.faceNoticeSeen === undefined ? {} : { faceNoticeSeen: Boolean(row.faceNoticeSeen) }),
+});
+
+/**
+ * Phase 30 (ADR 0139): the viewer's facts for the student rules in SQL, as the shared policy
+ * reads them (`studentRulesAllow`): a viewer without them counts as a student who has not seen
+ * the notice, so face accounts stay out (fail closed).
+ * @param {import('../../ports.js').Candidate} viewer
+ */
+const studentFacts = (viewer) => ({
+  verified: viewer.studentVerified !== false,
+  verifiedOnly: viewer.verifiedStudentsOnly === true,
+  noticeSeen: viewer.faceNoticeSeen === true,
+  ownOnly: ownCollegeOnly(viewer),
 });
 
 /**
@@ -71,9 +91,11 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
             c.discovery_settings_version,
             c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
             c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
-            c.dealbreakers, c.relationship_style
+            c.dealbreakers, c.relationship_style,
+            c.verified_students_only, c.face_notice_seen, st.student_verified
           FROM profiles.candidates_v c
           JOIN identity.active_users_v u ON u.id = c.user_id
+          JOIN identity.student_status_v st ON st.id = c.user_id
           WHERE c.user_id = ${userId}`,
       );
       if (!row) return null;
@@ -101,9 +123,11 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
                 c.discovery_cluster_id,
                 c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
                 c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
-                c.dealbreakers, c.relationship_style
+                c.dealbreakers, c.relationship_style,
+                c.verified_students_only, c.face_notice_seen, st.student_verified
               FROM profiles.candidates_v c
               JOIN identity.active_users_v u ON u.id = c.user_id
+              JOIN identity.student_status_v st ON st.id = c.user_id
               CROSS JOIN LATERAL (
                 SELECT date_part('year', age(${day(today)}::date, c.birth_date))::int AS age
               ) a
@@ -117,6 +141,14 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
                 AND ${viewer.age} BETWEEN c.min_age AND c.max_age
                 AND (NOT ${ownCollegeOnly(viewer)}::boolean OR c.college_id = ${viewer.collegeId})
                 AND (c.college_visibility = 'all_colleges' OR c.college_id = ${viewer.collegeId})
+                -- Phase 30 (ADR 0139): the student rules of the shared policy.
+                AND (st.student_verified OR (NOT ${studentFacts(viewer).verifiedOnly}::boolean
+                  AND (NOT ${studentFacts(viewer).verified}::boolean
+                    OR ${studentFacts(viewer).noticeSeen}::boolean)))
+                AND (${studentFacts(viewer).verified}::boolean OR NOT c.verified_students_only)
+                AND ((${studentFacts(viewer).verified}::boolean AND st.student_verified)
+                  OR (NOT ${studentFacts(viewer).ownOnly}::boolean
+                    AND c.college_visibility = 'all_colleges'))
                 AND NOT EXISTS (SELECT 1 FROM matching.seen_v s
                   WHERE s.swiper_id = ${viewer.userId} AND s.target_id = c.user_id)
                 AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
@@ -197,9 +229,11 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
                 c.discovery_cluster_id,
                 c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
                 c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
-                c.dealbreakers, c.relationship_style
+                c.dealbreakers, c.relationship_style,
+                c.verified_students_only, c.face_notice_seen, st.student_verified
               FROM profiles.candidates_v c
               JOIN identity.active_users_v u ON u.id = c.user_id
+              JOIN identity.student_status_v st ON st.id = c.user_id
               CROSS JOIN LATERAL (
                 SELECT date_part('year', age(${day(today)}::date, c.birth_date))::int AS age
               ) a
@@ -221,8 +255,19 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
               await db.read(
                 'discovery',
                 (tx) => tx`SELECT c.user_id FROM profiles.candidates_v c
-                  WHERE c.user_id = ANY(${ids}) AND c.college_id <> ${viewer.collegeId}
-                    AND (c.college_visibility = 'my_college' OR ${ownCollegeOnly(viewer)}::boolean)`,
+                  JOIN identity.student_status_v st ON st.id = c.user_id
+                  WHERE c.user_id = ANY(${ids})
+                    AND ((c.college_id <> ${viewer.collegeId}
+                        AND (c.college_visibility = 'my_college' OR ${ownCollegeOnly(viewer)}::boolean))
+                      -- Phase 30 (ADR 0139): or hidden by the student rules.
+                      OR NOT ((st.student_verified
+                          OR (NOT ${studentFacts(viewer).verifiedOnly}::boolean
+                            AND (NOT ${studentFacts(viewer).verified}::boolean
+                              OR ${studentFacts(viewer).noticeSeen}::boolean)))
+                        AND (${studentFacts(viewer).verified}::boolean OR NOT c.verified_students_only)
+                        AND ((${studentFacts(viewer).verified}::boolean AND st.student_verified)
+                          OR (NOT ${studentFacts(viewer).ownOnly}::boolean
+                            AND c.college_visibility = 'all_colleges'))))`,
               )
             ).map((row) => /** @type {string} */ (row.userId)),
           ),
@@ -242,9 +287,11 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
             SELECT c.user_id, c.college_id, c.cluster_id, c.college_filter, c.college_visibility,
               CASE WHEN ${visiting}::boolean THEN c.effective_cluster_id ELSE c.cluster_id END
                 AS effective_cluster_id,
-              c.discovery_settings_version
+              c.discovery_settings_version,
+              c.verified_students_only, c.face_notice_seen, st.student_verified
             FROM profiles.candidates_v c
             JOIN identity.active_users_v u ON u.id = c.user_id
+            JOIN identity.student_status_v st ON st.id = c.user_id
             WHERE c.user_id = ${viewerId}),
           v AS (
             SELECT v0.*, (v0.college_visibility = 'my_college'
@@ -259,12 +306,19 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
           FROM v
           JOIN profiles.candidates_v c ON c.user_id = ANY(${[...ids]}::uuid[]) AND c.user_id <> v.user_id
           JOIN identity.active_users_v u ON u.id = c.user_id
+          JOIN identity.student_status_v st ON st.id = c.user_id
           -- Phase 24: present in the viewer's CURRENT effective cluster, and the college rules
           -- (ADRs 0113, 0115). A card from a deck built for another cluster or setting is dropped.
           WHERE (c.cluster_id = v.effective_cluster_id
               OR (${visiting}::boolean AND c.discovery_cluster_id = v.effective_cluster_id))
             AND (NOT v.own_only OR c.college_id = v.college_id)
             AND (c.college_visibility = 'all_colleges' OR c.college_id = v.college_id)
+            -- Phase 30 (ADR 0139): the student rules of the shared policy.
+            AND (st.student_verified OR (NOT v.verified_students_only
+              AND (NOT v.student_verified OR v.face_notice_seen)))
+            AND (v.student_verified OR NOT c.verified_students_only)
+            AND ((v.student_verified AND st.student_verified)
+              OR (NOT v.own_only AND c.college_visibility = 'all_colleges'))
             AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
               WHERE b.user_id = v.user_id AND b.other_id = c.user_id)
             AND NOT EXISTS (SELECT 1 FROM safety.active_bans_v n
@@ -312,9 +366,11 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
                   c.discovery_cluster_id,
                   c.looking_for, c.interests::int[] AS interests, c.drinking, c.smoking,
                   c.workout, c.diet, c.languages::int[] AS languages, c.course::int AS course,
-                  c.dealbreakers, c.relationship_style
+                  c.dealbreakers, c.relationship_style,
+                  c.verified_students_only, c.face_notice_seen, st.student_verified
                 FROM profiles.candidates_v c
                 JOIN identity.active_users_v u ON u.id = c.user_id
+                JOIN identity.student_status_v st ON st.id = c.user_id
                 CROSS JOIN LATERAL (
                   SELECT date_part('year', age(${day(now)}::date, c.birth_date))::int AS age
                 ) a
@@ -324,6 +380,14 @@ export function createCandidateSource({ db, clustersOn = async () => false }) {
                   AND (NOT ${ownCollegeOnly({ ...viewer, discoveryClusterId: null })}::boolean
                     OR c.college_id = ${viewer.collegeId})
                   AND (c.college_visibility = 'all_colleges' OR c.college_id = ${viewer.collegeId})
+                  -- Phase 30 (ADR 0139): the student rules (home cluster: no visiting here).
+                  AND (st.student_verified OR (NOT ${studentFacts(viewer).verifiedOnly}::boolean
+                    AND (NOT ${studentFacts(viewer).verified}::boolean
+                      OR ${studentFacts(viewer).noticeSeen}::boolean)))
+                  AND (${studentFacts(viewer).verified}::boolean OR NOT c.verified_students_only)
+                  AND ((${studentFacts(viewer).verified}::boolean AND st.student_verified)
+                    OR (NOT ${ownCollegeOnly({ ...viewer, discoveryClusterId: null })}::boolean
+                      AND c.college_visibility = 'all_colleges'))
                   AND NOT EXISTS (SELECT 1 FROM safety.block_pairs_v b
                     WHERE b.user_id = ${viewer.userId} AND b.other_id = c.user_id)
                   AND NOT EXISTS (SELECT 1 FROM safety.active_bans_v n

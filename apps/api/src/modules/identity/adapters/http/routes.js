@@ -9,6 +9,8 @@ import {
   requestOtp,
   revokeDevice,
   requestPhoneOtp,
+  requestSignupPhoneOtp,
+  verifySignupPhone,
   requestReverifyOtp,
   reverify,
   securityNotMe,
@@ -25,6 +27,7 @@ import {
   cancelCampusChange,
   getNoticeConsent,
   acceptNotice,
+  getStudentStatus,
   verifyOtp,
   verifyPhone,
 } from '@vouch/contracts';
@@ -58,6 +61,7 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} getNoticeConsent
  * @property {import('../../../../platform/use-case.js').Handler} acceptNotice
  * @property {import('../../../../platform/use-case.js').Handler} withdrawBiometricConsent
+ * @property {import('../../../../platform/use-case.js').Handler} getStudentStatus
  * @property {import('../../../../platform/use-case.js').Handler} giveRadarConsent
  * @property {import('../../../../platform/use-case.js').Handler} withdrawRadarConsent
  * @property {import('../../../../platform/use-case.js').Handler} giveGossipConsent
@@ -70,6 +74,8 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
  * @property {import('../../../../platform/use-case.js').Handler} reverify
  * @property {import('../../../../platform/use-case.js').Handler} requestPhoneOtp
  * @property {import('../../../../platform/use-case.js').Handler} verifyPhone
+ * @property {import('../../../../platform/use-case.js').Handler} requestSignupPhoneOtp  Phase 30
+ * @property {import('../../../../platform/use-case.js').Handler} verifySignupPhone  Phase 30
  */
 
 /**
@@ -110,6 +116,12 @@ function deliverTokens(reply, tokens, transport) {
 export function identityRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {
+    app.route(
+      contractRoute(getStudentStatus, async (request) =>
+        handlers.getStudentStatus(undefined, contextOf(request)),
+      ),
+    );
+
     app.route(
       contractRoute(requestOtp, async (request) =>
         handlers.requestOtp(request.body, contextOf(request)),
@@ -254,6 +266,17 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(verifyPhone, async (request) =>
         handlers.verifyPhone(request.body, contextOf(request)),
+      ),
+    );
+    // Phase 30 (ADR 0138): phone first, before an account exists.
+    app.route(
+      contractRoute(requestSignupPhoneOtp, async (request) =>
+        handlers.requestSignupPhoneOtp(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(verifySignupPhone, async (request) =>
+        handlers.verifySignupPhone(request.body, contextOf(request)),
       ),
     );
   };

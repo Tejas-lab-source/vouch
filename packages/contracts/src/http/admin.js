@@ -197,7 +197,42 @@ export const VerificationReview = z.strictObject({
   decidedAt: Timestamp.nullable(),
   // Phase 15A (ADR 0032): Path 2 reviews. Images are encrypted: fetch each with
   // adminGetVerificationImage (every view is logged).
-  path: z.enum(['id_card', 'path2']).optional(),
+  path: z
+    .enum(['id_card', 'path2', 'face', 'face_upgrade'])
+    .optional()
+    .describe(
+      'Phase 30 (ADR 0140): `face` is a face sign-up held for a person (see reviewReason); ' +
+        '`face_upgrade` is a face account sending its student ID.',
+    ),
+  reviewReason: z
+    .enum(['duplicate', 'banned_face', 'under_age', 'age_unavailable'])
+    .nullable()
+    .optional()
+    .describe(
+      'Phase 30: why a face sign-up was held for a person. Staff only: never shown to the user.',
+    ),
+  claimedCollegeId: Uuidv7.nullable()
+    .optional()
+    .describe(
+      'Phase 30: the college a face account claimed (never shown as fact). For `face_upgrade`, ' +
+        'the moderator confirms it, or picks the college the ID shows, when approving.',
+    ),
+  confirmedCollegeId: Uuidv7.nullable()
+    .optional()
+    .describe('Phase 30: the college the moderator confirmed on approving a `face_upgrade`.'),
+  claimedCollegeName: z
+    .string()
+    .max(200)
+    .nullable()
+    .optional()
+    .describe('Phase 30: the name of `claimedCollegeId`, for the moderator.'),
+  confirmCollege: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 30: true for a pending `face_upgrade`, whose approval needs `confirmedCollegeId` ' +
+        '(the admin app shows the college picker instead of the plain Approve button).',
+    ),
   images: z
     .array(z.enum(['id_front', 'id_back', 'selfie', 'reference', 'liveness']))
     .optional()
@@ -271,6 +306,72 @@ export const listVerificationReviews = defineEndpoint({
   response: { status: 200, schema: page(VerificationReview) },
 });
 
+/**
+ * Phase 30 (ADR 0140, correction A3): the colleges a moderator can confirm when approving a face
+ * account's student ID.
+ */
+export const listVerificationColleges = defineEndpoint({
+  id: 'adminListVerificationColleges',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/verification-colleges',
+  auth: 'admin',
+  summary: 'Phase 30: active colleges, for confirming the college a student ID shows (moderator).',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z.array(z.strictObject({ id: Uuidv7, name: z.string().min(1).max(200) })).max(2000),
+    }),
+  },
+});
+
+/**
+ * Phase 30 (ADR 0140, owner fix 1): automatically approved face sign-ups whose face template
+ * failed every retry. The account stays pending ("checking") until the template is saved.
+ */
+export const listFaceTemplateFailures = defineEndpoint({
+  id: 'adminListFaceTemplateFailures',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/face-templates/failed',
+  auth: 'admin',
+  summary: 'Phase 30: face templates that failed every retry (moderator; no images).',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      items: z
+        .array(
+          z.strictObject({
+            faceCheckId: Uuidv7,
+            userPublicId: z.string().min(1).max(64).nullable(),
+            attempts: z.number().int().min(0),
+            error: z.string().max(200).nullable(),
+            approvedAt: z.string().datetime({ offset: true }),
+          }),
+        )
+        .max(200),
+    }),
+  },
+});
+
+export const retryFaceTemplate = defineEndpoint({
+  id: 'adminRetryFaceTemplate',
+  module: 'admin',
+  method: 'POST',
+  path: '/v1/admin/face-templates/{id}/retry',
+  auth: 'admin',
+  summary: 'Phase 30: try a failed face template again (moderator, audited). Safe to repeat.',
+  description:
+    'Saves the template now (then the usual retries). `saved`: the account is activated; ' +
+    '`review`: another account with this face exists, so a person decides; `pending`: it failed ' +
+    'again and will be retried.',
+  params: z.strictObject({ id: Uuidv7 }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ status: z.enum(['saved', 'review', 'pending', 'failed']) }),
+  },
+});
+
 export const decideVerification = defineEndpoint({
   id: 'adminDecideVerification',
   module: 'admin',
@@ -281,12 +382,15 @@ export const decideVerification = defineEndpoint({
   description:
     'Phase 15A: a review marked `possibleBanEvasion` is approved only with ' +
     '`overrideBanEvasion: true` and a written `reason` (audited); it is never rejected ' +
-    'automatically.',
+    'automatically. Phase 30: approving a `face_upgrade` review (a face-verified account adding ' +
+    'its student ID) needs `confirmedCollegeId`, the college the ID shows; when it differs from ' +
+    'the claimed college the account is corrected (audited) before the student features unlock.',
   params: z.strictObject({ id: ReviewId }),
   body: z.strictObject({
     decision: z.enum(['approve', 'reject']),
     reason: z.string().max(500).optional(),
     overrideBanEvasion: z.literal(true).optional(),
+    confirmedCollegeId: Uuidv7.optional(),
   }),
   response: { status: 200, schema: VerificationReview },
   errors: ['NOT_FOUND', 'CONFLICT', 'BAN_EVASION_OVERRIDE_REQUIRED'],
@@ -541,6 +645,27 @@ export const listFlags = defineEndpoint({
   response: { status: 200, schema: z.strictObject({ items: z.array(Flag) }) },
 });
 
+/**
+ * Phase 30 (ADR 0138, owner correction A1): whether new phone + face sign-ups are available and,
+ * if not, why. The `auth.face_signup.v1` flag alone never turns them on.
+ */
+export const getFaceSignupStatus = defineEndpoint({
+  id: 'adminGetFaceSignupStatus',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/face-signup',
+  auth: 'admin',
+  summary: 'Is phone + face sign-up available, and what blocks it (flag, SMS, face, app version)?',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      available: z.boolean(),
+      blocks: z.array(z.enum(['flag_off', 'sms_off', 'face_off', 'app_version'])),
+      minAppVersion: z.string().regex(/^\d+\.\d+\.\d+$/),
+    }),
+  },
+});
+
 export const putFlag = defineEndpoint({
   id: 'adminPutFlag',
   module: 'admin',
@@ -639,6 +764,12 @@ const PanelAction = z.strictObject({
     .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
     .optional()
     .describe('Shown only on rows where this field equals the value.'),
+  hideWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe(
+      'Phase 30: hidden on rows where this field equals the value (checked with showWhen).',
+    ),
   acknowledge: z
     .string()
     .min(1)
@@ -697,6 +828,14 @@ const PanelForm = z.strictObject({
   idField: FieldName.optional(),
   body: z.record(z.string(), z.unknown()).default({}).describe('Fixed body fields.'),
   fields: z.array(PanelFormField).min(1).max(12),
+  showWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe('Phase 30: a row form shown only on rows where this field equals the value.'),
+  hideWhen: z
+    .strictObject({ field: z.string().regex(/^[a-zA-Z][a-zA-Z0-9.]{0,79}$/), equals: z.boolean() })
+    .optional()
+    .describe('Phase 30: a row form hidden on rows where this field equals the value.'),
 });
 
 /** One admin panel, declared by a module manifest (`admin.panels`) and rendered generically. */
@@ -1985,6 +2124,10 @@ export const adminEndpoints = [
   listAuditLog,
   listFlags,
   putFlag,
+  getFaceSignupStatus,
+  listVerificationColleges,
+  listFaceTemplateFailures,
+  retryFaceTemplate,
   listExperiments,
   startExperiment,
   stopExperiment,

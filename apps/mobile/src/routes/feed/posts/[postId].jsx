@@ -1,5 +1,6 @@
 // @ts-check
 import { t } from '@vouch/i18n';
+import { StudentOnly } from '../../../features/profile-status/ProfileStatus.jsx';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { PostScreen } from '../../../pages/feed/PostScreen.jsx';
 
@@ -9,7 +10,9 @@ export default function Post() {
   return (
     <>
       <Stack.Screen options={{ headerShown: true, title: t('feed.title') }} />
-      <PostScreen postId={String(postId ?? '')} />
+      <StudentOnly>
+        <PostScreen postId={String(postId ?? '')} />
+      </StudentOnly>
     </>
   );
 }

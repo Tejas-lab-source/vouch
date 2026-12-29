@@ -154,3 +154,25 @@ export function PendingLocked() {
     </div>
   );
 }
+
+/**
+ * Phase 30 (D1, ADR 0139): shown in place of Clubs, the Feed, the College Hub, Events, Gossip,
+ * Radar and People Search for a face-verified account. "Upload student ID" starts the upgrade
+ * (a fresh live check, then the ID). The server refuses those features as well.
+ */
+export function StudentLocked() {
+  const navigate = useNavigate();
+  return (
+    <div className="w-page">
+      <section className="w-status-card" role="status" aria-labelledby="student-locked-title">
+        <h2 id="student-locked-title" className="w-subtitle">
+          {t('student.required.title')}
+        </h2>
+        <p>{t('student.required.body')}</p>
+        <Button onClick={() => navigate('/verify?upgrade=1')}>
+          {t('student.required.action')}
+        </Button>
+      </section>
+    </div>
+  );
+}

@@ -16,6 +16,12 @@ const OtpCode = z
  * `SameSite=Strict` and `Path=/v1/auth/refresh`, and omitted from the body (web).
  * Finalised by the Phase 5 token-strategy ADR.
  */
+const PhoneInput = z
+  .string()
+  .min(6)
+  .max(20)
+  .describe('An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed.');
+
 const TokenTransport = z.enum(['body', 'cookie']).default('body');
 
 const Consent = z.strictObject({
@@ -55,6 +61,19 @@ const SignupDetails = z.strictObject({
   collegeId: CollegeId.optional().describe(
     'Required for an ID-card sign-up (any email); ignored for a college email.',
   ),
+  signupTicket: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{43}$/)
+    .optional()
+    .describe(
+      'Phase 30 (ADR 0138): the single-use ticket from `verifySignupPhone`, required for a face ' +
+        'sign-up (`verification: face`). Consumed only when the account is created; ignored for ' +
+        'existing accounts and college emails (their phone is never attached).',
+    ),
+  signupDeviceId: z
+    .uuid()
+    .optional()
+    .describe('Phase 30: the `deviceId` the phone was verified with; the ticket is bound to it.'),
   inviteCode: z
     .string()
     .min(16)
@@ -73,8 +92,11 @@ const SignupDetails = z.strictObject({
  * `pending_review` until staff approve a student ID and a selfie.
  */
 const VerificationMethod = z
-  .enum(['college_email', 'id_card'])
-  .describe('Omitted means college_email.');
+  .enum(['college_email', 'id_card', 'face'])
+  .describe(
+    'Omitted means college_email. Phase 30 (ADR 0139): `face` is the phone + face sign-up for ' +
+      'people without a college email (any email, a verified phone, a live face check).',
+  );
 
 const DeviceInfo = z.strictObject({
   platform: Platform,
@@ -124,6 +146,73 @@ export const requestOtp = defineEndpoint({
   ],
 });
 
+/**
+ * Phase 30 (ADR 0138): verify a phone number before an account exists (face sign-up, step 1).
+ * Always answers `{ sent: true }` for a valid Indian mobile number: registered, banned and new
+ * numbers get the same answer, the same timing and the same SMS.
+ */
+export const requestSignupPhoneOtp = defineEndpoint({
+  id: 'requestSignupPhoneOtp',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/signup/phone/otp',
+  auth: 'public',
+  summary: 'Phase 30: send an SMS code to a phone number before signing up (face sign-up).',
+  description:
+    'Turnstile, plus limits per number, IP and device and the daily SMS cap, all failing closed. ' +
+    'Never reveals whether the number is registered or banned; that is told only after a ' +
+    'correct code (`verifySignupPhone`). FEATURE_DISABLED while face sign-up is unavailable.',
+  body: z.strictObject({
+    phone: PhoneInput,
+    turnstileToken: z.string().min(1).max(2048),
+    deviceId: z.uuid().describe('Client-generated install id; the sign-up ticket is bound to it.'),
+  }),
+  response: { status: 200, schema: z.strictObject({ sent: z.literal(true) }) },
+  errors: [
+    'VALIDATION_FAILED',
+    'CAPTCHA_FAILED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
+/**
+ * Phase 30 (ADR 0138): confirm the SMS code; returns a single-use sign-up ticket (only its hash
+ * is stored, with the number sealed) that the email step then consumes.
+ */
+export const verifySignupPhone = defineEndpoint({
+  id: 'verifySignupPhone',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/auth/signup/phone/verify',
+  auth: 'public',
+  summary: 'Phase 30: confirm the SMS code and get a sign-up ticket for the email step.',
+  description:
+    'Only after a correct code: PHONE_IN_USE (sign in with your email instead) or ' +
+    'ACCOUNT_BANNED. The ticket expires after SIGNUP_TICKET_TTL_MINUTES (30) and works once.',
+  body: z.strictObject({ phone: PhoneInput, code: OtpCode, deviceId: z.uuid() }),
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      signupTicket: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+      expiresAt: Timestamp,
+      phone: z.string().max(30).describe('Masked, for example "+91 ••••• •3210".'),
+    }),
+  },
+  errors: [
+    'OTP_INVALID',
+    'OTP_EXPIRED',
+    'OTP_ATTEMPTS_EXHAUSTED',
+    'PHONE_IN_USE',
+    'ACCOUNT_BANNED',
+    'VALIDATION_FAILED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+    'TEMPORARILY_UNAVAILABLE',
+  ],
+});
+
 export const verifyOtp = defineEndpoint({
   id: 'verifyOtp',
   module: 'identity',
@@ -167,6 +256,9 @@ export const verifyOtp = defineEndpoint({
     'TEMPORARILY_UNAVAILABLE',
     'INVITE_CODE_REQUIRED',
     'INVITE_CODE_INVALID',
+    'SIGNUP_TICKET_INVALID',
+    'FEATURE_DISABLED',
+    'VALIDATION_FAILED',
   ],
 });
 
@@ -364,12 +456,6 @@ export const reverify = defineEndpoint({
   ],
 });
 
-const PhoneInput = z
-  .string()
-  .min(6)
-  .max(20)
-  .describe('An Indian mobile number; +91, 0 or no prefix, spaces and dashes allowed.');
-
 export const requestPhoneOtp = defineEndpoint({
   id: 'requestPhoneOtp',
   module: 'identity',
@@ -432,6 +518,28 @@ export const giveBiometricConsent = defineEndpoint({
   body: z.strictObject({ noticeVersion: z.string().min(1).max(40) }),
   response: { status: 200, schema: z.strictObject({ biometricConsent: z.literal(true) }) },
   errors: ['VALIDATION_FAILED'],
+});
+
+export const getStudentStatus = defineEndpoint({
+  id: 'getStudentStatus',
+  module: 'identity',
+  method: 'GET',
+  path: '/v1/me/student-status',
+  auth: 'user',
+  summary: 'Phase 30: whether this account can use the student-only features.',
+  description:
+    'Clubs and the feed, the College Hub, events, gossip, Radar and People Search need a ' +
+    'verified student (a college email or an approved student ID). A face-verified account ' +
+    'gets `upload_student_id`. Looked up on the server: a token is never trusted for this.',
+  response: {
+    status: 200,
+    schema: z.strictObject({
+      studentVerified: z.boolean(),
+      verificationMethod: VerificationMethod,
+      action: z.enum(['upload_student_id']).nullable(),
+    }),
+  },
+  errors: ['UNAUTHENTICATED'],
 });
 
 export const withdrawBiometricConsent = defineEndpoint({
@@ -553,6 +661,7 @@ export const identityEndpoints = [
   getNoticeConsent,
   acceptNotice,
   withdrawBiometricConsent,
+  getStudentStatus,
   giveBiometricConsent,
   giveRadarConsent,
   withdrawRadarConsent,
@@ -566,6 +675,8 @@ export const identityEndpoints = [
   securityNotMe,
   requestOtp,
   verifyOtp,
+  requestSignupPhoneOtp,
+  verifySignupPhone,
   refreshTokens,
   deleteAccount,
   exportData,

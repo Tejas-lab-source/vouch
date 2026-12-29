@@ -102,8 +102,13 @@ describe('web app', () => {
     render(
       <App services={createServices({ fetch: signedOutFetch, baseUrl: 'http://localhost' })} />,
     );
+    // The page is a lazy route: on a cold CI runner its chunk can take over the 1 s default.
     expect(
-      await screen.findByRole('heading', { name: 'Being threatened or blackmailed?' }),
+      await screen.findByRole(
+        'heading',
+        { name: 'Being threatened or blackmailed?' },
+        { timeout: 5000 },
+      ),
     ).toBeTruthy();
     expect(screen.getByText(/helpline: 1930/)).toBeTruthy();
     expect(screen.getByRole('link', { name: /cybercrime\.gov\.in/ }).getAttribute('href')).toBe(

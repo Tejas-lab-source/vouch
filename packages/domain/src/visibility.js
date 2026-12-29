@@ -13,7 +13,10 @@
  * direction; the target is not banned. Surfaces then add their own rules.
  *
  * @typedef {'my_college' | 'all_colleges'} CollegeSetting
- * @typedef {{ collegeId?: string, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting, onlyMyCollege?: boolean, clusterId?: string, discoveryClusterId?: string | null }} CollegePerson
+ * @typedef {{ collegeId?: string, collegeFilter?: CollegeSetting, collegeVisibility?: CollegeSetting, onlyMyCollege?: boolean, clusterId?: string, discoveryClusterId?: string | null, studentVerified?: boolean, verifiedStudentsOnly?: boolean, faceNoticeSeen?: boolean }} CollegePerson
+ *   Phase 30 (ADR 0139): `studentVerified` (absent = a record from an older source, a student),
+ *   `verifiedStudentsOnly` ("Only show verified students", both ways) and `faceNoticeSeen` (the
+ *   one-time notice about face-verified accounts).
  * @typedef {{ gender: number, interestedIn: readonly number[], age: number, minAge: number, maxAge: number }} Preferences
  * @typedef {'public' | 'private'} VisibilityMode
  * @typedef {'full' | 'preview' | 'none'} ProfileView
@@ -80,10 +83,36 @@ export function ownCollegeOnly(viewer) {
 }
 
 /**
+ * Phase 30 (ADR 0139, owner decision 1, corrections A3 and A4): the rules about face-verified
+ * (not yet student-verified) accounts.
+ * - "Only show verified students" works both ways: a viewer with it on sees only verified
+ *   students, and a person with it on is shown only to verified students. Off by default.
+ * - A verified student sees no face account until they have seen the one-time notice.
+ * - A claimed college never satisfies a college restriction: "only my college" (filter or
+ *   visibility) needs both people to be verified students.
+ * A record without `studentVerified` (an older source) counts as a verified student.
+ * @param {CollegePerson} viewer @param {CollegePerson} candidate
+ */
+export function studentRulesAllow(viewer, candidate) {
+  const viewerVerified = viewer.studentVerified !== false;
+  const candidateVerified = candidate.studentVerified !== false;
+  if (!candidateVerified) {
+    if (viewer.verifiedStudentsOnly) return false;
+    if (viewerVerified && !viewer.faceNoticeSeen) return false;
+  }
+  if (candidate.verifiedStudentsOnly && !viewerVerified) return false;
+  if (!(viewerVerified && candidateVerified)) {
+    if (ownCollegeOnly(viewer) || visibilityOf(candidate) === 'my_college') return false;
+  }
+  return true;
+}
+
+/**
  * Whether `candidate` may be shown to `viewer` under the college rules (both sides).
  * @param {CollegePerson} viewer @param {CollegePerson} candidate
  */
 export function collegeAllowed(viewer, candidate) {
+  if (!studentRulesAllow(viewer, candidate)) return false;
   if (candidate.collegeId === viewer.collegeId) return true;
   if (ownCollegeOnly(viewer)) return false;
   return visibilityOf(candidate) === 'all_colleges';

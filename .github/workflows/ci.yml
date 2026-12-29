@@ -131,7 +131,9 @@ jobs:
   web:
     name: Web build, bundle budget and end-to-end tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Two Playwright passes (proxied and deployed shape) take about 11 minutes each, so with the
+    # build the job ran 23-25 minutes and hit a 25-minute limit (Phase 30 owner fix 5).
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 

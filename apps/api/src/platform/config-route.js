@@ -12,11 +12,12 @@ const BIO_MAX_LENGTH = 500;
  *   config: import('./config.js').Config,
  *   db: import('./db.js').Database,
  *   flags: { evaluateAll: (subject: import('./flags.js').FlagSubject) => Promise<Record<string, boolean>>, isEnabledOr?: (key: string, subject: import('./flags.js').FlagSubject, fallback: boolean) => Promise<boolean> },
+ *   faceSignup?: (subject?: import('./flags.js').FlagSubject) => Promise<{ available: boolean }>,
  *   apis: Map<string, any>,
  *   sections: Map<string, unknown>,
  * }} deps
  */
-export function configRoute({ config, db, flags, apis, sections }) {
+export function configRoute({ config, db, flags, faceSignup, apis, sections }) {
   const identity = apis.get('identity');
   const profiles = apis.get('profiles');
 
@@ -54,105 +55,112 @@ export function configRoute({ config, db, flags, apis, sections }) {
    * (`FEED_ENABLED`, `RECS_TRACKING_ENABLED`) when none is stored.
    * @param {import('./flags.js').FlagSubject} subject
    */
-  const evaluated = async (subject) => ({
-    ...(await flags.evaluateAll(subject)),
-    // Sign-up with an ID card instead of a college email (ID_CARD_FALLBACK). Off while the SMS or
-    // face service is not set up, so the clients hide the option instead of failing at its end.
-    'auth.id_card': config.ID_CARD_FALLBACK ?? true,
-    'club.feed': flags.isEnabledOr
-      ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? false)
-      : false,
-    // Phase 18 (ADR 0067): Radar is off unless a stored flag (allowlist rollout) or RADAR_ENABLED
-    // turns it on; the kill switch is the same flag.
-    'radar.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('radar.v1', subject, config.RADAR_ENABLED ?? false)
-      : false,
-    // Phase 19 (ADR 0072): Gossip is off unless a stored flag or GOSSIP_ENABLED turns it on; the
-    // kill switch is the same flag.
-    'gossip.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('gossip.v1', subject, config.GOSSIP_ENABLED ?? false)
-      : false,
-    // Phase 21 (ADR 0087): People Search and its cross-college widening are off unless a stored
-    // flag (allowlist rollout) or the env default turns them on; the kill switches are the flags.
-    'search.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('search.v1', subject, config.SEARCH_ENABLED ?? false)
-      : false,
-    'search.cross_college': flags.isEnabledOr
-      ? await flags.isEnabledOr(
-          'search.cross_college',
-          subject,
-          config.SEARCH_CROSS_COLLEGE_ENABLED ?? false,
-        )
-      : false,
-    // Phase 22 (ADR 0095): chat games and their nudges are off unless a stored flag (allowlist
-    // rollout) or the env default turns them on; the kill switches are the flags.
-    'chat.games.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('chat.games.v1', subject, config.CHAT_GAMES_ENABLED ?? false)
-      : false,
-    'chat.games.nudges': flags.isEnabledOr
-      ? await flags.isEnabledOr(
-          'chat.games.nudges',
-          subject,
-          config.CHAT_GAMES_NUDGES_ENABLED ?? false,
-        )
-      : false,
-    // Phase 23 (ADR 0104): Events and its two high-risk tiers. All off unless a stored flag or the
-    // env default turns them on; the flags are the kill switches.
-    'events.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('events.v1', subject, config.EVENTS_ENABLED ?? false)
-      : false,
-    'events.private_venues': flags.isEnabledOr
-      ? await flags.isEnabledOr(
-          'events.private_venues',
-          subject,
-          config.EVENTS_PRIVATE_VENUES_ENABLED ?? false,
-        )
-      : false,
-    'events.trips': flags.isEnabledOr
-      ? await flags.isEnabledOr('events.trips', subject, config.EVENTS_TRIPS_ENABLED ?? false)
-      : false,
-    // Phase 20 (ADR 0080): choosing and changing profile privacy; enforcement is not gated.
-    'profile.privacy.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr(
-          'profile.privacy.v1',
-          subject,
-          config.PROFILE_PRIVACY_ENABLED ?? false,
-        )
-      : (config.PROFILE_PRIVACY_ENABLED ?? false),
-    // Phase 24 (ADRs 0113 to 0120): off unless a stored flag or the env default turns them on.
-    'discovery.clusters.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr(
-          'discovery.clusters.v1',
-          subject,
-          config.DISCOVERY_CLUSTERS_ENABLED ?? false,
-        )
-      : false,
-    'discovery.college_filter.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr(
-          'discovery.college_filter.v1',
-          subject,
-          config.DISCOVERY_COLLEGE_FILTER_ENABLED ?? false,
-        )
-      : false,
-    'onboarding.v2': flags.isEnabledOr
-      ? await flags.isEnabledOr('onboarding.v2', subject, config.ONBOARDING_V2_ENABLED ?? false)
-      : false,
-    // Phase 25 (ADR 0122): the redesigned feed (off by default).
-    'feed.v2': flags.isEnabledOr
-      ? await flags.isEnabledOr('feed.v2', subject, config.FEED_V2_ENABLED ?? false)
-      : false,
-    // Phase 26: College Hub and College Clubs (off by default in production).
-    'college_hub.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('college_hub.v1', subject, config.COLLEGE_HUB_ENABLED ?? false)
-      : false,
-    'clubs.v1': flags.isEnabledOr
-      ? await flags.isEnabledOr('clubs.v1', subject, config.CLUBS_ENABLED ?? false)
-      : false,
-    // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
-    'recs.tracking': flags.isEnabledOr
-      ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)
-      : false,
-  });
+  const evaluated = async (subject) => {
+    // Phase 30 (ADR 0138, owner correction A1): the combined check, never the raw stored flag.
+    const face = faceSignup ? (await faceSignup(subject)).available : false;
+    return {
+      ...(await flags.evaluateAll(subject)),
+      'auth.face_signup.v1': face,
+      // Sign-up with an ID card instead of a college email (ID_CARD_FALLBACK). Off while the SMS or
+      // face service is not set up, so the clients hide the option instead of failing at its end.
+      // Phase 30 (owner decision 4): hidden while face sign-up is available; the student ID is
+      // then uploaded later, from an active face account.
+      'auth.id_card': face ? false : (config.ID_CARD_FALLBACK ?? true),
+      'club.feed': flags.isEnabledOr
+        ? await flags.isEnabledOr('club.feed', subject, config.FEED_ENABLED ?? false)
+        : false,
+      // Phase 18 (ADR 0067): Radar is off unless a stored flag (allowlist rollout) or RADAR_ENABLED
+      // turns it on; the kill switch is the same flag.
+      'radar.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('radar.v1', subject, config.RADAR_ENABLED ?? false)
+        : false,
+      // Phase 19 (ADR 0072): Gossip is off unless a stored flag or GOSSIP_ENABLED turns it on; the
+      // kill switch is the same flag.
+      'gossip.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('gossip.v1', subject, config.GOSSIP_ENABLED ?? false)
+        : false,
+      // Phase 21 (ADR 0087): People Search and its cross-college widening are off unless a stored
+      // flag (allowlist rollout) or the env default turns them on; the kill switches are the flags.
+      'search.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('search.v1', subject, config.SEARCH_ENABLED ?? false)
+        : false,
+      'search.cross_college': flags.isEnabledOr
+        ? await flags.isEnabledOr(
+            'search.cross_college',
+            subject,
+            config.SEARCH_CROSS_COLLEGE_ENABLED ?? false,
+          )
+        : false,
+      // Phase 22 (ADR 0095): chat games and their nudges are off unless a stored flag (allowlist
+      // rollout) or the env default turns them on; the kill switches are the flags.
+      'chat.games.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('chat.games.v1', subject, config.CHAT_GAMES_ENABLED ?? false)
+        : false,
+      'chat.games.nudges': flags.isEnabledOr
+        ? await flags.isEnabledOr(
+            'chat.games.nudges',
+            subject,
+            config.CHAT_GAMES_NUDGES_ENABLED ?? false,
+          )
+        : false,
+      // Phase 23 (ADR 0104): Events and its two high-risk tiers. All off unless a stored flag or the
+      // env default turns them on; the flags are the kill switches.
+      'events.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('events.v1', subject, config.EVENTS_ENABLED ?? false)
+        : false,
+      'events.private_venues': flags.isEnabledOr
+        ? await flags.isEnabledOr(
+            'events.private_venues',
+            subject,
+            config.EVENTS_PRIVATE_VENUES_ENABLED ?? false,
+          )
+        : false,
+      'events.trips': flags.isEnabledOr
+        ? await flags.isEnabledOr('events.trips', subject, config.EVENTS_TRIPS_ENABLED ?? false)
+        : false,
+      // Phase 20 (ADR 0080): choosing and changing profile privacy; enforcement is not gated.
+      'profile.privacy.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr(
+            'profile.privacy.v1',
+            subject,
+            config.PROFILE_PRIVACY_ENABLED ?? false,
+          )
+        : (config.PROFILE_PRIVACY_ENABLED ?? false),
+      // Phase 24 (ADRs 0113 to 0120): off unless a stored flag or the env default turns them on.
+      'discovery.clusters.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr(
+            'discovery.clusters.v1',
+            subject,
+            config.DISCOVERY_CLUSTERS_ENABLED ?? false,
+          )
+        : false,
+      'discovery.college_filter.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr(
+            'discovery.college_filter.v1',
+            subject,
+            config.DISCOVERY_COLLEGE_FILTER_ENABLED ?? false,
+          )
+        : false,
+      'onboarding.v2': flags.isEnabledOr
+        ? await flags.isEnabledOr('onboarding.v2', subject, config.ONBOARDING_V2_ENABLED ?? false)
+        : false,
+      // Phase 25 (ADR 0122): the redesigned feed (off by default).
+      'feed.v2': flags.isEnabledOr
+        ? await flags.isEnabledOr('feed.v2', subject, config.FEED_V2_ENABLED ?? false)
+        : false,
+      // Phase 26: College Hub and College Clubs (off by default in production).
+      'college_hub.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('college_hub.v1', subject, config.COLLEGE_HUB_ENABLED ?? false)
+        : false,
+      'clubs.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('clubs.v1', subject, config.CLUBS_ENABLED ?? false)
+        : false,
+      // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
+      'recs.tracking': flags.isEnabledOr
+        ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)
+        : false,
+    };
+  };
 
   /** @param {import('fastify').FastifyInstance} app */
   return async (app) => {

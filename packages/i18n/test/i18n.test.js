@@ -71,3 +71,26 @@ describe('Hindi Gossip strings (Phase 19 follow-up)', () => {
     }
   });
 });
+
+describe('Hindi Phase 30 strings (phone + face sign-up)', () => {
+  it('covers every face, student and face-auth key with the same placeholders as English', async () => {
+    const { hi } = await import('../src/hi.js');
+    const hindi = new Map(Object.entries(hi));
+    const english = new Map(Object.entries(en));
+    const keys = [...english.keys()].filter(
+      (k) =>
+        k.startsWith('face.') ||
+        k.startsWith('student.') ||
+        k.startsWith('auth.face.') ||
+        k === 'card.verified.face',
+    );
+    expect(keys.length).toBeGreaterThan(50);
+    const holes = (/** @type {string} */ s) =>
+      [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const key of keys) {
+      const text = hindi.get(key);
+      expect(text, key).toBeTruthy();
+      expect(holes(String(text)), key).toEqual(holes(String(english.get(key))));
+    }
+  });
+});

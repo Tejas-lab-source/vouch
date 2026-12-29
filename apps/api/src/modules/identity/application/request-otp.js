@@ -23,10 +23,12 @@ export function makeRequestOtp({
   otpStore,
   email,
   idCardFallback,
+  faceSignup,
+  read,
 }) {
   return useCase(
     'identity.requestOtp',
-    /** @param {{ email: string, turnstileToken: string, deviceId?: string, verification?: 'college_email' | 'id_card' }} input */
+    /** @param {{ email: string, turnstileToken: string, deviceId?: string, verification?: 'college_email' | 'id_card' | 'face' }} input */
     async (input, ctx) => {
       const normalised = normaliseEmail(input.email);
       if (!normalised)
@@ -54,10 +56,21 @@ export function makeRequestOtp({
 
       if (!(await captcha.verify(input.turnstileToken, ctx.ip ?? '')))
         throw new ServiceError('CAPTCHA_FAILED');
-      if (input.verification === 'id_card') {
+      const collegeDomain = findCollegeForDomain(normalised.domain, await colleges.all());
+      if (input.verification === 'face' && !collegeDomain) {
+        // Phase 30 (ADR 0138): any email. While new face sign-ups are available, every address
+        // gets a code; while they are not, only an existing account's address does (face
+        // accounts keep signing in when the flag is off), and every caller still sees
+        // `{ sent: true }`, so the answer never tells whether an account exists.
+        const open = faceSignup ? (await faceSignup({})).available : false;
+        if (!open) {
+          const holder = await read((stores) => stores.users.findByEmailHmac(emailHmac));
+          if (!holder) return { sent: /** @type {const} */ (true) };
+        }
+      } else if (input.verification === 'id_card') {
         // Any email: the account will wait for a reviewed student ID (Phase 10).
         if (!idCardFallback) throw new ServiceError('FEATURE_DISABLED');
-      } else if (!findCollegeForDomain(normalised.domain, await colleges.all())) {
+      } else if (!collegeDomain) {
         throw new ServiceError('EMAIL_DOMAIN_NOT_ALLOWED');
       }
 
