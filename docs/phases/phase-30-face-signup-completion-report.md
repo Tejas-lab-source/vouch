@@ -25,6 +25,47 @@ Branch `claude/phase-30-face-signup-1798482894`. Approval "Approved: start Phase
 1–10 as recommended, corrections A1–A5, the non-stop rule (`docs/PROGRESS.md`, "Phase 30 run").
 ADRs 0138–0143.
 
+### Owner review fixes (2026-12-29, before approval)
+
+The owner did not approve Phase 30 and asked for five fixes on the same branch and PR. The flag
+stays off; nothing was merged or deployed.
+
+| Fix                   | Commit          | What changed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Face template retry | `48b4b74`       | An automatic approval no longer activates the account before its face template exists. The face check row records `template_status` (pending → saved/failed), attempts, next try and a short error. The template is saved right after approval and, if that fails, by the minute job `safety.faceTemplateTick` (6 tries, 1/2/4/8/16 min backoff). The member sees the neutral "checking" state meanwhile. Activation (`verification.face_passed.v1`) is written in the same transaction as the template, so the main photo is re-checked against the saved template then. |
+|                       |                 | **Idempotent:** one global try-lock serialises template saves; a face already indexed for this account before a crash is adopted (never indexed twice); extra faces for the same account are deleted; the sealed frame is kept until the template is saved (retention skips pending/failed rows). **Same face, same moment:** under the lock the second account sees the first one's template and goes to a person (`duplicate`), so both cannot auto-activate.                                                                                                           |
+|                       |                 | **After 6 failures:** gauge `vouch_face_templates_failed`, Grafana alerts (failed > 0 for 5 min, critical; pending > 20 for 30 min, warning), admin panel "Face templates not saved" with an audited **Retry** (`GET /v1/admin/face-templates/failed`, `POST /v1/admin/face-templates/{id}/retry`, moderator). Runbook `docs/runbooks/face-signup.md`.                                                                                                                                                                                                                    |
+| 2 SMS cap alert       | `48b4b74`       | New `identity/application/sms-budget.js`, used by both `phone.js` and `signup-phone.js`: `vouch_sms_cap_reached` is 1 when the daily cap refuses a send and 0 after a successful send, on both routes.                                                                                                                                                                                                                                                                                                                                                                    |
+| 3 Age rule            | `48b4b74`       | New `FACE_SIGNUP_MIN_AGE_LOW` (13–30, default 18). Face sign-up only: an estimate whose low end is under it goes to manual review (`under_age`), as does no estimate (`age_unavailable` on the second try). Never refused automatically; the estimate is never shown. Photo moderation is unchanged.                                                                                                                                                                                                                                                                      |
+| 4 Claim wording       | `78cdf3b`       | `docs/legal/verified-students-claims.md`: a wording rule (say what was checked; a face check shows a real, live person with one account, never student status) and rewritten English and Hindi replacements, e.g. "Every account is checked: college email, student ID or a live face check." New row for the notice draft's "only for students aged 18 or over". Notice draft aligned. Not published.                                                                                                                                                                    |
+| 5 Checks, CI          | `940c67c`, this | Full run below. Three test problems found and fixed at the cause (no test skipped or weakened): see "Fixes found by the final runs".                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+
+**New tests (`test/modules/phase30/face-template.integration.test.js`, 10; `sms-cap.integration.test.js`, 2):**
+
+- indexFace fails once, then the job saves the template; the account is "checking" until then and
+  activates once; the main photo is re-checked.
+- indexFace keeps failing: 6 attempts, status `failed`, frame kept, gauge 1, listed for staff;
+  staff Retry saves it (audit row), a second Retry is harmless.
+- The process stops after IndexFaces but before saving: the next run adopts that face; IndexFaces
+  ran once; one template.
+- Event replay: the activation event delivered twice and an extra job run change nothing.
+- Two accounts with the same face finishing at the same moment: exactly one active, the other in
+  manual review (`duplicate`); one template.
+- Age 14–17, 14–20, 17–25 → manual review, status JSON has no age; 18–26 → automatic; no estimate
+  → retry, then `age_unavailable` review.
+- SMS cap: both routes set `vouch_sms_cap_reached` to 1 at the cap and 0 after a send; the cap is
+  shared between them.
+
+**Fixes found by the final runs (cause fixed, assertion unchanged):**
+
+1. `test/db/profile-v2.test.js` migrates down a fixed number of steps to undo the Phase 16
+   columns; the new face-template migration used up the last step of its 70. Now 90.
+2. `face-template` tests: the 10 s default was too short under a full-suite load (they wait for
+   the outbox and may wait up to 5 s for the template lock held by the live minute job). 60 s.
+3. Web `App.test.jsx` "victim help is public" failed once in GitHub CI: the page is a lazy route
+   and its chunk took over the 1 s default on a cold runner. It now waits 5 s like the other
+   lazy-route tests in that file.
+
 ### Commits
 
 | Stage                | Commit    | Summary                                                                                    |
@@ -41,26 +82,31 @@ ADRs 0138–0143.
 | 8 Verification, docs | `61a3908` | Browser test, activation fix, admin 1.1.0, ADRs, CHANGELOG, READMEs, launch checklist      |
 | 8 Report             | this      | This report, PROGRESS                                                                      |
 
-### Test counts (all run on Node 24 in this container)
+### Test counts (all run on Node 24 in this container, after the owner fixes)
 
-| Suite                                      | Result                                                                            |
-| ------------------------------------------ | --------------------------------------------------------------------------------- |
-| API (full, Testcontainers)                 | **1667 passed, 13 skipped, 0 failed** (203 files)                                 |
-| — of which Phase 30 API tests              | signup 16, face 15, student-lock 8, discovery 5, platform face-signup 6, logger 3 |
-| Contracts                                  | 2080 passed                                                                       |
-| features-core                              | 157 passed (22 files)                                                             |
-| i18n                                       | 29 passed                                                                         |
-| domain                                     | 37 passed                                                                         |
-| api-client / realtime / ui-web / ui-native | 13 / 14 / 25 / 3 passed                                                           |
-| Web (unit)                                 | 79 passed                                                                         |
-| Mobile (unit, static render)               | 68 passed                                                                         |
-| Admin                                      | 24 passed                                                                         |
-| Web browser tests (Playwright, real API)   | **32 passed, 1 skipped** (33), incl. 2 new Phase 30 tests                         |
-| Typecheck / lint                           | clean / 15 of 15 tasks                                                            |
-| Boundaries                                 | no violations (1374 modules)                                                      |
-| Contracts diff vs `origin/main`            | no breaking changes                                                               |
-| Secrets scan                               | no findings                                                                       |
-| Web initial JS                             | 197.0 KB of the 200 KB budget                                                     |
+| Suite                                      | Result                                                                                                         |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| API (full, Testcontainers)                 | **1679 passed, 13 skipped, 0 failed** (203 files passed, 2 skipped)                                            |
+| — of which Phase 30 API tests              | signup 16, face 15, face-template 10, sms-cap 2, student-lock 8, discovery 5, platform face-signup 6, logger 3 |
+| Contracts                                  | 2090 passed                                                                                                    |
+| features-core                              | 158 passed                                                                                                     |
+| i18n                                       | 29 passed                                                                                                      |
+| domain                                     | 37 passed                                                                                                      |
+| api-client / realtime / ui-web / ui-native | 13 / 14 / 25 / 3 passed                                                                                        |
+| Web (unit)                                 | 79 passed                                                                                                      |
+| Mobile (unit, static render)               | 68 passed                                                                                                      |
+| Admin                                      | 24 passed                                                                                                      |
+| Web browser tests (Playwright, real API)   | **32 passed, 1 skipped** (33)                                                                                  |
+| Typecheck / lint                           | 0 errors / 15 of 15 tasks                                                                                      |
+| Boundaries                                 | no violations (1377 modules, 4365 dependencies)                                                                |
+| Contracts diff vs `origin/main`            | no breaking changes                                                                                            |
+| `pnpm audit --prod`                        | no known vulnerabilities                                                                                       |
+| Secrets scan                               | no findings                                                                                                    |
+| Web initial JS                             | 197.1 KB of the 200 KB budget                                                                                  |
+
+The first full API run of this round failed only because the container's Docker daemon had
+stopped overnight (859 tests could not start Postgres); after restarting Docker the run above is
+green. Earlier counts (before the fixes): API 1667 passed, contracts 2080, features-core 157.
 
 The 13 skipped API tests are the existing opt-in ones: real AWS face and real MSG91 provider
 tests (need real keys; not available here), the Python trainer, and two measurement tests. The
@@ -153,6 +199,10 @@ in en + hi. Unit tests added; the browser test now passes end to end.
   native speaker must review them.
 - **Legal:** the notice draft and claim replacements are not reviewed by a lawyer.
 - **Load:** no k6 run for the phone step or face sessions (SMS and Rekognition cost real money).
+- **Owner fixes:** the template retries, the same-face race and the age rule were tested with the
+  development face provider only; real Rekognition IndexFaces/SearchFacesByImage timing and
+  errors and real DetectFaces age ranges were not tested. The Grafana alerts were built and
+  checked as code, not fired in a real Grafana.
 
 ### Decisions made without owner
 
@@ -182,6 +232,22 @@ From the stage log (details in `docs/PROGRESS.md`):
 18. The e2e stack keeps `FACE_SIGNUP_ENABLED=false` and min version 1.1.0; the face spec turns the
     stored flag on and off, so the old ID-first spec still runs unchanged.
 
+From the owner fixes (2026-12-29):
+
+19. Template saves are serialised by one global Postgres try-lock (not a blocking lock): the frame
+    is decrypted before the transaction, a busy lock is retried 20 × 250 ms and then left to the
+    next job run, and is not counted as a failure.
+20. 6 tries with 1/2/4/8/16 min backoff (about half an hour) before "failed" and the alert; the
+    job runs every minute, 50 rows at a time.
+21. A same-face hit found while saving the template (another account's template appeared since
+    the first search) goes to manual review as `duplicate` (or `banned_face`), never refused.
+22. The moderator-approval path is unchanged: it already indexes the face inside the staff action
+    and fails the action if that fails, so the moderator can simply retry.
+23. Apps refresh the status every 30 s while it is "checking" (2 s while activating).
+24. `FACE_SIGNUP_MIN_AGE_LOW` accepts 13–30; the default 18 is the launch value.
+25. Claim replacements name the check ("college email, student ID or a live face check") and use
+    the badge names; "Every member is verified" became "Every account is checked: …".
+
 ### Owner actions (not done by me)
 
 - Review and merge the PR (I never merge).
@@ -189,6 +255,8 @@ From the stage log (details in `docs/PROGRESS.md`):
   `docs/runbooks/launch-checklist.md` section 5a is ticked.
 - Lawyer review of `docs/legal/privacy-notice-face-signup-draft.md`; then bump the notice version,
   in-app notice (en + hi) and store privacy labels together.
+- Add the Grafana alerts `vouch-face-template-failed` / `-pending` when Grafana is set up, and
+  read `docs/runbooks/face-signup.md`.
 - Apply the replacements in `docs/legal/verified-students-claims.md` (app, landing, web meta, store
   listings); check the live store listings yourself.
 - Native-speaker review of the Hindi strings.
@@ -208,3 +276,7 @@ From the stage log (details in `docs/PROGRESS.md`):
 | Legal    | Notice approved and versioned; claims replaced; Hindi reviewed                                                                                                                                                                          |
 | Devices  | Full face sign-up on Android and iOS; camera messages; phone hand-off                                                                                                                                                                   |
 | Go       | Turn the stored flag on in the admin panel for a small rule first; watch SMS spend, sessions and the queue                                                                                                                              |
+
+### Final commit and GitHub CI
+
+- Final commit: see the PR head; CI result recorded below once it finished.

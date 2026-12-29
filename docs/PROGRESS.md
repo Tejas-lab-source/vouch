@@ -353,6 +353,27 @@ discovery pool only (A3).
   phone" hand-off were not run on iOS or Android hardware; mobile screens are tested by
   static rendering with stubbed React Native.
 
+### Owner review fixes (2026-12-29)
+
+The owner replied "Phase 30 is not approved yet" with five fixes, same branch and PR #60, the
+non-stop rule still on, flag off, no merge or deploy.
+
+- **Fix 1 (`48b4b74`):** the face template is saved durably before activation (face check
+  `template_status`, minute job `safety.faceTemplateTick`, 6 tries with backoff, frame kept until
+  saved, global try-lock, crash-adopt, same-face race → manual review), gauges + Grafana alerts,
+  admin panel "Face templates not saved" with an audited Retry. ADR 0140 amendment; runbook
+  `docs/runbooks/face-signup.md`.
+- **Fix 2 (`48b4b74`):** shared `sms-budget.js`; both phone routes set `vouch_sms_cap_reached`.
+- **Fix 3 (`48b4b74`):** `FACE_SIGNUP_MIN_AGE_LOW` (default 18) sends low estimates and no
+  estimate to manual review; never auto-refused, never shown.
+- **Fix 4 (`78cdf3b`):** claim replacements (en + hi) say what was checked; no replacement says a
+  face check proves student status. Not published.
+- **Fix 5 (`940c67c` and the report commit):** all checks on Node 24 — API 1679 passed / 13
+  skipped / 0 failed; Playwright 32 passed / 1 skipped; contracts 2090; features-core 158; other
+  client suites unchanged and green; typecheck, lint, boundaries, contracts diff, audit, secrets
+  clean; web initial JS 197.1 KB / 200 KB. Three test-timing/headroom problems fixed at the cause
+  (details in the report). Decisions 19–25 in the report.
+
 ### Next step
 
 - Phase 30 is complete on the branch and waits for the owner. Exact next step: the owner reviews
