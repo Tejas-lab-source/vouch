@@ -148,6 +148,20 @@ describe(
       );
       return tick.handler({ data: {} });
     }
+    /**
+     * Runs the tick until the check's template is saved (the live minute schedule may hold the
+     * lock or get there first; either way it is saved once), then checks the activation event
+     * was written with it, then waits for the account. Each step fails on its own, so a slow
+     * step is named. @param {string} faceCheckId @param {string} userId
+     */
+    async function savedThenActivated(faceCheckId, userId) {
+      await eventually(async () => {
+        await tickNow();
+        return (await checkRow(faceCheckId)).template_status === 'saved' ? true : null;
+      }, WAIT_MS);
+      expect(await facePassedEvents(userId)).toHaveLength(1);
+      await activated(userId);
+    }
     /** @param {string} name */
     const gauge = async (name) => {
       const metric = b.app.platform.metrics.registry.getSingleMetric(name);
@@ -194,8 +208,7 @@ describe(
 
       // The tick tries again: saved, then activated (identity) through the outbox, once.
       // (The minute schedule may get there first; either way it is saved once.)
-      await tickNow();
-      await activated(user.id);
+      await savedThenActivated(pass.id, user.id);
       expect(await templates(user.id)).toHaveLength(1);
       expect(await collectionFaces(user)).toHaveLength(1);
       // The activation event (identity activates; profiles re-checks the main photo) is written
@@ -276,8 +289,7 @@ describe(
       // After the restart the tick finds the face already in the collection under this account.
       b.face.indexFace = original.indexFace;
       // (The minute schedule may get there first; either way it is saved once.)
-      await tickNow();
-      await activated(user.id);
+      await savedThenActivated(pass.id, user.id);
       const faces = await collectionFaces(user);
       expect(faces).toHaveLength(1);
       expect((await templates(user.id)).map((/** @type {any} */ t) => t.face_id)).toEqual([

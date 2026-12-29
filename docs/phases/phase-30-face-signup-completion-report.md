@@ -65,6 +65,15 @@ stays off; nothing was merged or deployed.
 3. Web `App.test.jsx` "victim help is public" failed once in GitHub CI: the page is a lazy route
    and its chunk took over the 1 s default on a cold runner. It now waits 5 s like the other
    lazy-route tests in that file.
+4. `phase30/discovery` failed in GitHub CI on the approval commit `fd63725`: its face account had
+   no face template, so whenever the photo job ran after the test marked it face-verified, the
+   rule "a face account's main photo must be its verified face" correctly hid it. The setup now
+   builds a real face account (main photo indexed as its template, photo checked as `match`)
+   and waits until every viewer is readable. Product code unchanged.
+5. `face-template` "process stops between indexing and saving" timed out once under parallel
+   load (not reproduced in 12 later runs). The test now runs the tick until the template row
+   is `saved`, checks the activation event, then waits for the account, so a slow step is named.
+   The assertions are the same or stronger.
 
 ### Commits
 

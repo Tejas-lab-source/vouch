@@ -33,11 +33,33 @@ describe('Face accounts in Discover (Phase 30)', () => {
     // are built with its card as a face account.
     face = await b.signUp();
     await b.completeProfile(face, { name: 'Faiza' });
+    // A real face account has a face template, and its main photo must be that face (ADR 0140),
+    // otherwise the photo job hides it (`face_photo`). Index the main photo as this account's
+    // template before marking it face-verified, then let the photo check record the match, so
+    // a photo job that runs late cannot hide the account and race the assertions below.
+    const [main] = await b.infra.admin`SELECT id, key_1080 FROM profiles.photos
+      WHERE user_id = ${face.id} AND status = 'approved' ORDER BY position LIMIT 1`;
+    const bytes = await b.storage.read(main.key_1080, 10 * 1024 * 1024);
+    const { faceId } = await b.face.indexFace(bytes, face.id);
+    await b.infra.admin`INSERT INTO safety.face_templates (face_id, user_id, created_at)
+      VALUES (${faceId}, ${face.id}, now())`;
     await b.infra
       .admin`UPDATE identity.users SET verification_method = 'face' WHERE id = ${face.id}`;
+    const photoJob = /** @type {any} */ (b.app).boot.jobs.find(
+      (/** @type {any} */ j) => j.name === 'profiles.photoVisibility',
+    );
+    await photoJob.handler({ data: { userId: face.id } });
+    await eventually(async () => {
+      const [row] = await b.infra.admin`SELECT p.status, ph.face_match FROM profiles.profiles p
+        JOIN profiles.photos ph ON ph.id = ${main.id} WHERE p.user_id = ${face.id}`;
+      return row?.status === 'active' && row.face_match === 'match' ? row : null;
+    }, WAIT_MS);
     a = await b.signUp();
     c = await b.signUp();
     for (const user of [a, c]) await b.completeProfile(user);
+    for (const user of [face, a, c]) {
+      await eventually(() => source.viewer(user.id, new Date()), WAIT_MS);
+    }
   }, HOOK_TIMEOUT_MS);
   afterAll(async () => {
     await b?.stop();

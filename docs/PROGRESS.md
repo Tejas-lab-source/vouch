@@ -66,7 +66,9 @@ while Phase 29 stays open for its device test (owner override of ROADMAP A.2); P
 **not** approved.
 
 **Owner approval (2026-12-29):** "Approved: Phase 30 complete" (after the five owner review fixes
-and green CI on `6e9d40c`). Recorded on the PR #60 branch; the owner merges. Not merged,
+and green CI on `6e9d40c`). Recorded on the PR #60 branch; the owner merges. CI on the approval commit failed once in
+`phase30/discovery` (a test-setup race: its face account had no template); fixed in the test,
+with a timing hardening of one face-template test (report, items 4–5). Not merged,
 not deployed, `auth.face_signup.v1` stays **off**, no other phase started. Phase 29 stays open
 for its device test.
 
