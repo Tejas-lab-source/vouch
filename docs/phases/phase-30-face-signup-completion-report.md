@@ -247,6 +247,8 @@ From the owner fixes (2026-12-29):
 24. `FACE_SIGNUP_MIN_AGE_LOW` accepts 13–30; the default 18 is the launch value.
 25. Claim replacements name the check ("college email, student ID or a live face check") and use
     the badge names; "Every member is verified" became "Every account is checked: …".
+26. The CI e2e job limit went from 25 to 40 minutes (two Playwright passes of about 11 minutes);
+    no test was removed or split out to make it fit.
 
 ### Owner actions (not done by me)
 
@@ -279,4 +281,13 @@ From the owner fixes (2026-12-29):
 
 ### Final commit and GitHub CI
 
-- Final commit: see the PR head; CI result recorded below once it finished.
+- `6b8edab` (report commit): 10 of 10 checks passed on the pull-request run, including "Lint,
+  format, boundaries, tests" and "Web build, bundle budget and end-to-end tests". The push run of
+  the same commit passed every job but timed out in the e2e job's second Playwright pass at the
+  25-minute limit (`a99df21` had timed out the same way). The job now takes 23–25 minutes, so
+  its limit was raised to 40 minutes in `.github/workflows/ci.yml` (decision 26). The CI runs on
+  `78cdf3b` and `940c67c` were cancelled by the next push, not failed; the first one did fail
+  once on the web "victim help" test, fixed in `6b8edab`.
+- Final commit: the commit that adds this section and the timeout change. GitHub CI on it is
+  given in the PR comment and the chat summary, because a commit cannot record its own CI
+  result.

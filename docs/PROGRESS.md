@@ -372,7 +372,7 @@ non-stop rule still on, flag off, no merge or deploy.
   skipped / 0 failed; Playwright 32 passed / 1 skipped; contracts 2090; features-core 158; other
   client suites unchanged and green; typecheck, lint, boundaries, contracts diff, audit, secrets
   clean; web initial JS 197.1 KB / 200 KB. Three test-timing/headroom problems fixed at the cause
-  (details in the report). Decisions 19–25 in the report.
+  (details in the report). Decisions 19–26 in the report; CI e2e job limit 25 → 40 min.
 
 ### Next step
 
