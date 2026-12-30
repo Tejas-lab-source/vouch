@@ -13,6 +13,8 @@ export const en = Object.freeze({
   'common.back': 'Back',
   'common.retry': 'Try again',
   'common.loading': 'Loading…',
+  'common.wakingUp':
+    'Waking up the server. The first visit after a quiet spell can take up to a minute.',
   'common.close': 'Close',
   'common.signOut': 'Sign out',
   'common.error': 'Something went wrong.',
