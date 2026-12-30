@@ -270,7 +270,7 @@ The HTTP status of each error code is in `packages/contracts/src/common/errors.j
       (`realtime.start()`, see [chat](16-chat.md)).
 20. **`verify`** returns `{ step: 'signedIn' }`. `SignInRoute` now sees `signedIn` and
     navigates to `/`.
-21. **`apps/web/src/app/App.jsx` → `RequireSession` and the home shell**
+21. **`apps/web/src/app/App.jsx` → `RequireSession` and `RequireOnboarded`**
     - `useOnboarding` finds the profile is not finished and redirects to `/onboarding`. With
       `onboarding.v2` on, the app shell opens instead and onboarding continues from inside it.
 

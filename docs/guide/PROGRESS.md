@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/02-sign-up-face-check.md`.
+Step 5: write `features/05-student-status-and-graduation.md`.
 
 ## Checklist
 
@@ -24,9 +24,9 @@ Step 5: write `features/02-sign-up-face-check.md`.
 ### Step 5 · One file per feature (`features/`)
 
 - [x] 01 sign-up-college-email (quality example)
-- [ ] 02 sign-up-face-check
-- [ ] 03 id-card-verification
-- [ ] 04 sign-in-and-sessions
+- [x] 02 sign-up-face-check
+- [x] 03 id-card-verification
+- [x] 04 sign-in-and-sessions
 - [ ] 05 student-status-and-graduation
 - [ ] 06 consents-and-privacy-notice
 - [ ] 07 campus
@@ -91,6 +91,8 @@ These are things found while reading the code. They go into `08-known-issues.md`
   `club.grant_ended.v1`, `event.*`, `host.approved.v1`, `gossip.post_*` (except
   `threat_blocked`), `search.discoverability_changed.v1`, `appeal.decided.v1`.
 - `render.free.yaml` sets `RECS_TRACKING_ENABLED='false'`, while the code default is `true`.
+- `createIdCardUploads` (`POST /v1/verification/id-card/uploads`, ID + selfie) has no web or mobile caller; only the API keeps it.
+- `FACE_DAILY_CAP`: code default 200; `docs/PROGRESS.md` recommends 100 for Render, while the `render.free.yaml` comment says "first: 200".
 - On Supabase Storage there is no lifecycle rule for `uploads/raw/`, and the main bucket is public (`docs/infrastructure.md`).
 - An external service not in the old docs: OpenAI (`TEXT_MODERATION_PROVIDER=openai`) for
   Gossip text checks.
