@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 7: write `06-run-and-debug.md`, `07-glossary.md`, `08-known-issues.md` and `README.md`.
+Step 8: coverage table, re-trace, scripted checks, beginner read-through, PR and CI.
 
 ## Checklist
 
@@ -67,10 +67,10 @@ Step 7: write `06-run-and-debug.md`, `07-glossary.md`, `08-known-issues.md` and 
 
 - [x] `04-full-journey.md`
 - [x] `05-security-and-privacy.md`
-- [ ] `06-run-and-debug.md`
-- [ ] `07-glossary.md`
-- [ ] `08-known-issues.md`
-- [ ] `README.md`
+- [x] `06-run-and-debug.md`
+- [x] `07-glossary.md`
+- [x] `08-known-issues.md`
+- [x] `README.md`
 
 ### Step 8 · Checks
 
@@ -102,6 +102,11 @@ These are things found while reading the code. They go into `08-known-issues.md`
 - No module subscribes to any `event.*` event (feature 21).
 - Radar needs `RADAR_ZONE_SECRET` and `RADAR_ANGLE_SECRET` set before it can turn on (`ready()`).
 - Language: only the victim help page offers Hindi; `loadHindi` has no caller in the apps.
+
+- Fixed during Step 7: feature list row 7 (Campus) said "Working"; the code gates it behind
+  `college_hub.v1` (default false), so it is now "Built but switched off".
+- Fixed during Step 7: `identity.sessions` was written in features 28 and 29; the real table is
+  `identity.auth_sessions`.
 
 ## Blocked or failed items
 

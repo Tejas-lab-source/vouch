@@ -103,7 +103,7 @@ There are two kinds:
    (`rateLimitKey`).
 2. **Use-case** limits (`createRateLimiter` in `apps/api/src/platform/rate-limit.js`). They use a
    fixed window in Redis (`platform:rl:{key}`). Most fail **open** (allowed and logged if Redis is
-   down). Sign-up codes fail **closed** (refused with `TEMPORARILY_UNAVAILABLE`).
+   down). Sensitive ones fail **closed** (refused with `TEMPORARILY_UNAVAILABLE`): email and phone codes, face checks and admin login.
 
 | Setting                              | Default                                | What it limits                                         |
 | ------------------------------------ | -------------------------------------- | ------------------------------------------------------ |

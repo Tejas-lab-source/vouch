@@ -473,7 +473,7 @@ The global per-request limiter of `@fastify/rate-limit` also uses Redis.
 | Limit key (after `platform:rl:`)                                                                                                   | Window                                                 | Feature |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------- |
 | `identity:otp:email15m:{emailHmac}`, `identity:otp:emailDay:{emailHmac}`, `identity:otp:ip:{ip}`, `identity:otp:device:{deviceId}` | 15 min, 24 h, 1 h, 1 h                                 | 1       |
-| `identity:verify:ip:{ip}`                                                                                                          | Not confirmed (see `verify-otp.js`)                    | 1, 2    |
+| `identity:verify:ip:{ip}`                                                                                                          | 15 min (`verifyIp15m`), fails closed                   | 1, 2    |
 | `identity:sms:phoneHour:{hash}`, `identity:sms:phoneDay:{hash}`, `identity:sms:user:{userId}`                                      | 1 h, 24 h, 24 h                                        | 2, 4    |
 | `identity:signup:ip:{ip}`, `identity:signup:device:{hash}`, `identity:facesignup:*`                                                | see `signup-phone.js`, `verify-otp.js`                 | 2       |
 | `identity:refresh:family:{familyId}`                                                                                               | see `refresh.js`                                       | 4       |
