@@ -114,7 +114,7 @@ sequenceDiagram
 
 ## 7. Tables and Redis keys
 
-`identity.users` (status, deleted time), `identity.sessions`, `identity.retained_contacts`,
+`identity.users` (status, deleted time), `identity.auth_sessions`, `identity.retained_contacts`,
 `identity.legal_holds`, `platform.deletion_tasks`, the outbox and inbox tables, and every module's
 own tables. Redis: session revocation messages.
 

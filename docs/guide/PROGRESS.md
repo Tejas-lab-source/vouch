@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 6: write `04-full-journey.md`.
+Step 7: write `06-run-and-debug.md`, `07-glossary.md`, `08-known-issues.md` and `README.md`.
 
 ## Checklist
 
@@ -65,8 +65,8 @@ Step 6: write `04-full-journey.md`.
 
 ### Step 6–7 · Journey and extras
 
-- [ ] `04-full-journey.md`
-- [ ] `05-security-and-privacy.md`
+- [x] `04-full-journey.md`
+- [x] `05-security-and-privacy.md`
 - [ ] `06-run-and-debug.md`
 - [ ] `07-glossary.md`
 - [ ] `08-known-issues.md`

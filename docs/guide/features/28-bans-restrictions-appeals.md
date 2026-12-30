@@ -123,7 +123,7 @@ mistake because…" }` → `{ "appealId": "a-1…", "status": "pending" }`.
 
 `safety.bans`, `safety.appeals`, `safety.feature_restrictions`,
 `safety.feature_restriction_reports`, `identity.banned_emails`, `identity.appeal_tokens`,
-`identity.sessions` (revoked) and `admin.audit_log`. Redis: the appeal IP rate limit and the
+`identity.auth_sessions` (revoked) and `admin.audit_log`. Redis: the appeal IP rate limit and the
 session revocation messages.
 
 ## 8. External services
