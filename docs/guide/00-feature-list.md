@@ -233,7 +233,13 @@ schedule** is a timer, written as five fields (minute hour day month weekday). F
 | safety        | `bulk`     | `safety.slaTick`, `safety.faceTemplateTick`, `safety.retentionTick`                                                                          | `safety.retention-tick` 04:07 daily; `safety.sla-tick` every 5 min; `safety.face-template-tick` every minute                                                                 |
 | search        | `bulk`     | `search.purgeActivity`, `search.tick`                                                                                                        | `search.tick` every 10 min; `search.purgeActivity` 03:23 daily                                                                                                               |
 
-All cron times are in UTC, the server's clock.
+The platform itself adds two more schedules in `startWorkers` (`apps/api/src/platform/boot.js`):
+
+- `platform.retention-tick` at 03:17 daily. It deletes old outbox, inbox and deletion-task rows (`RETENTION_CRON`).
+- `platform.consistency-check` at 04:37 daily. It checks that events were delivered to every listener (`CONSISTENCY_CRON` in `apps/api/src/platform/jobs/consistency.js`).
+
+That makes 31 schedules in all: 29 from modules and 2 from the platform. All cron times are in
+UTC (`upsertJobScheduler(..., { tz: 'UTC' })` in `apps/api/src/platform/jobs.js`).
 
 ## F. Every runtime flag
 

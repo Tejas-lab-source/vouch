@@ -7,18 +7,18 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 3: write `02-tech-and-services.md`.
+Step 4: write `03-database.md`.
 
 ## Checklist
 
 ### Step 1 · Feature list
 
-- [x] `00-feature-list.md` (39 features; 321 endpoints, 62 events, 39 schedules, 23 flags, 42 panels, 22 socket messages)
+- [x] `00-feature-list.md` (39 features; 321 endpoints, 62 events, 31 schedules, 23 flags, 42 panels, 22 socket messages)
 
 ### Step 2–4 · Big picture, technologies, database
 
 - [x] `01-system-overview.md`
-- [ ] `02-tech-and-services.md`
+- [x] `02-tech-and-services.md`
 - [ ] `03-database.md`
 
 ### Step 5 · One file per feature (`features/`)
