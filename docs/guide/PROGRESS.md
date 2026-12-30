@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/21-events.md`.
+Step 5: write `features/24-search.md`.
 
 ## Checklist
 
@@ -43,9 +43,9 @@ Step 5: write `features/21-events.md`.
 - [x] 18 club-feed
 - [x] 19 clubs
 - [x] 20 college-hub
-- [ ] 21 events
-- [ ] 22 gossip
-- [ ] 23 radar
+- [x] 21 events
+- [x] 22 gossip
+- [x] 23 radar
 - [ ] 24 search
 - [ ] 25 notifications
 - [ ] 26 blocks
