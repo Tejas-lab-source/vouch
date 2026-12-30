@@ -40,6 +40,8 @@ export function buildApiClientSource() {
       endpoint.params ? `params: import('zod').input<typeof ${contract}.params>` : null,
       endpoint.query ? `query?: import('zod').input<typeof ${contract}.query>` : null,
       endpoint.body ? `body: import('zod').input<typeof ${contract}.body>` : null,
+      // Upload fix (ADR 0146): raw image bytes (a Blob) instead of a JSON body.
+      endpoint.binaryBody ? 'binary: Blob' : null,
       'signal?: AbortSignal',
     ].filter(Boolean);
     meta.push(
@@ -49,10 +51,10 @@ export function buildApiClientSource() {
       '/**',
       ` * ${endpoint.method} ${endpoint.path} — ${endpoint.summary}`,
       ' * @param {ApiClient} client',
-      ` * @param {{ ${parts.join(', ')} }} ${endpoint.params || endpoint.body ? 'input' : '[input]'}`,
+      ` * @param {{ ${parts.join(', ')} }} ${endpoint.params || endpoint.body || endpoint.binaryBody ? 'input' : '[input]'}`,
       ` * @returns {Promise<import('zod').output<typeof ${contract}.response.schema>>}`,
       ' */',
-      `export const ${endpoint.id} = (client, input${endpoint.params || endpoint.body ? '' : ' = {}'}) =>`,
+      `export const ${endpoint.id} = (client, input${endpoint.params || endpoint.body || endpoint.binaryBody ? '' : ' = {}'}) =>`,
       `  client.call(ENDPOINTS.${endpoint.id}, /** @type {CallInput} */ (input));`,
       '',
     );

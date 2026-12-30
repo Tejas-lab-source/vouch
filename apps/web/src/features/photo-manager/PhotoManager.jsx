@@ -1,5 +1,11 @@
 // @ts-check
-import { moveItem, useDeletePhoto, usePhotoUploads, useReorderPhotos } from '@vouch/features-core';
+import {
+  errorKey,
+  moveItem,
+  useDeletePhoto,
+  usePhotoUploads,
+  useReorderPhotos,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Button,
@@ -15,6 +21,16 @@ import { ACCEPT_ATTRIBUTE } from '../../shared/lib/photo-io.js';
 
 const MAX_PHOTOS = 6;
 
+/**
+ * Upload fix (ADR 0146): why a photo failed (too large, wrong type, HEIC, offline, storage down),
+ * or the general message when there is no specific one.
+ * @param {unknown} error
+ */
+function failedText(error) {
+  const key = errorKey(error);
+  return t(key === 'common.error' ? 'photos.upload.failed' : key);
+}
+
 /** @param {import('@vouch/features-core').UploadState} upload */
 function uploadLabel(upload) {
   switch (upload.phase) {
@@ -26,7 +42,7 @@ function uploadLabel(upload) {
     case 'processing':
       return t('photos.upload.processing');
     case 'failed':
-      return t('photos.upload.failed');
+      return failedText(upload.error);
     case 'approved':
       return t('photos.status.approved');
     case 'rejected':

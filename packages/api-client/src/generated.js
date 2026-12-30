@@ -1275,7 +1275,7 @@ export const createIdCardUploads = (client, input) =>
   client.call(ENDPOINTS.createIdCardUploads, /** @type {CallInput} */ (input));
 
 /**
- * POST /v1/verification/id-documents/uploads — Phase 15A (Path 2): presigned URLs for the front and back of the student ID.
+ * POST /v1/verification/id-documents/uploads — Phase 15A (Path 2): upload targets for the front and back of the student ID.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createIdDocumentUploads.body>, signal?: AbortSignal }} input
  * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createIdDocumentUploads.response.schema>>}
@@ -1293,7 +1293,7 @@ export const createPrivateZone = (client, input) =>
   client.call(ENDPOINTS.createPrivateZone, /** @type {CallInput} */ (input));
 
 /**
- * POST /v1/verification/reference-photo/uploads — Phase 15A: a presigned URL for the reference photo (a clear photo of your face).
+ * POST /v1/verification/reference-photo/uploads — Phase 15A: an upload target for the reference photo (a clear photo of your face).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createReferencePhotoUpload.body>, signal?: AbortSignal }} input
  * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createReferencePhotoUpload.response.schema>>}
@@ -1302,7 +1302,7 @@ export const createReferencePhotoUpload = (client, input) =>
   client.call(ENDPOINTS.createReferencePhotoUpload, /** @type {CallInput} */ (input));
 
 /**
- * POST /v1/media/uploads — Get a presigned URL to upload one photo straight to storage.
+ * POST /v1/media/uploads — Start one photo upload; send it with `uploadMediaContent`, then confirm.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createUpload.body>, signal?: AbortSignal }} input
  * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createUpload.response.schema>>}
@@ -2812,6 +2812,24 @@ export const updateEventV2 = (client, input) =>
  */
 export const updateMyProfile = (client, input) =>
   client.call(ENDPOINTS.updateMyProfile, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/media/uploads/{id}/content — Upload fix (ADR 0146): send the image of an upload through the API, then confirm it.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').uploadMediaContent.params>, binary: Blob, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').uploadMediaContent.response.schema>>}
+ */
+export const uploadMediaContent = (client, input) =>
+  client.call(ENDPOINTS.uploadMediaContent, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/verification/uploads/{uploadId} — Upload fix (ADR 0146): send one verification image (reference photo, ID side, selfie).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').uploadVerificationImage.params>, binary: Blob, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').uploadVerificationImage.response.schema>>}
+ */
+export const uploadVerificationImage = (client, input) =>
+  client.call(ENDPOINTS.uploadVerificationImage, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/auth/verify — Verify the code and sign in, creating the account when needed.
@@ -5041,6 +5059,20 @@ export const ENDPOINTS = Object.freeze({
     id: 'updateMyProfile',
     method: 'PATCH',
     path: '/v1/me/profile',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  uploadMediaContent: {
+    id: 'uploadMediaContent',
+    method: 'PUT',
+    path: '/v1/media/uploads/{id}/content',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  uploadVerificationImage: {
+    id: 'uploadVerificationImage',
+    method: 'PUT',
+    path: '/v1/verification/uploads/{uploadId}',
     auth: 'user',
     idempotency: 'none',
   },

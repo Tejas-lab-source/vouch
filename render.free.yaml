@@ -92,6 +92,7 @@ services:
       - { key: R2_ENDPOINT, sync: false }
       - { key: R2_REGION, sync: false }
       - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       # Login emails: Resend (free, 3,000 a month; needs your domain verified).

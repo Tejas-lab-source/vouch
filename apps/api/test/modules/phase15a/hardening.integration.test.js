@@ -115,11 +115,7 @@ describe('Phase 15A hardening', () => {
       token: owner.token,
       body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
     });
-    const put = await fetch(created.body.photo.url, {
-      method: 'PUT',
-      headers: created.body.photo.headers,
-      body: bytes,
-    });
+    const put = await b.sendImage(owner.token, created.body.photo, bytes);
     expect(put.status).toBe(200);
     await b.call('POST', '/v1/verification/reference-photo', {
       token: owner.token,

@@ -1,12 +1,12 @@
 // @ts-check
 import {
-  ApiError,
   confirmUpload,
   createUpload,
   deleteMyPhoto,
   getMyProfile,
   keys,
   reorderMyPhotos,
+  uploadMediaContent,
 } from '@vouch/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
@@ -27,7 +27,7 @@ export function fitWithin(width, height, max = MAX_EDGE) {
 
 /**
  * @typedef {object} PreparedImage
- * @property {any} body  What `put` sends (a Blob on web and mobile).
+ * @property {any} body  The bytes sent to the API (a Blob on web and mobile).
  * @property {'image/jpeg' | 'image/png' | 'image/webp'} contentType
  * @property {number} sizeBytes
  * @property {number} [width]  Pixels after resizing (Phase 26 follow-up: the club cover check).
@@ -35,47 +35,28 @@ export function fitWithin(width, height, max = MAX_EDGE) {
  *
  * @typedef {object} PhotoIo  The platform parts of an upload.
  * @property {(file: any) => Promise<PreparedImage>} prepare  Resize to `MAX_EDGE` and re-encode
- *   (which also strips EXIF, including location).
- * @property {(request: { url: string, headers: Record<string, string>, body: any, onProgress: (fraction: number) => void, signal?: AbortSignal }) => Promise<void>} put
+ *   (which also strips EXIF, including location). Upload fix (ADR 0146): the prepared image is
+ *   sent to the API (`sendMediaContent`), never straight to storage, so there is no `put`.
  *
  * @typedef {'preparing' | 'uploading' | 'confirming' | 'processing' | 'approved' | 'rejected' | 'pending' | 'failed'} UploadPhase
  *   `pending`: still being reviewed when polling stopped (the profile shows it as pending).
  * @typedef {{ phase: UploadPhase, progress: number, photoId: string | null, error: unknown }} UploadState
  */
 
-/** Headers a browser sets itself and refuses from scripts. */
-const BROWSER_HEADERS = new Set(['content-length', 'host']);
-
 /**
- * `PUT` with upload progress through `XMLHttpRequest` (web and React Native both have it; fetch
- * reports no upload progress).
- * @type {PhotoIo['put']}
+ * Upload fix (ADR 0146): sends a prepared image's bytes to the API (`uploadMediaContent`) over
+ * the signed-in session, which stores them for the upload. Nothing goes from the device to
+ * storage directly, so no storage CORS rule or CSP entry is involved.
+ * @param {import('@vouch/api-client').ApiClient} client
+ * @param {string} uploadId
+ * @param {PreparedImage} image
  */
-export function xhrPut({ url, headers, body, onProgress, signal }) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', url);
-    for (const [name, value] of Object.entries(headers)) {
-      if (!BROWSER_HEADERS.has(name.toLowerCase())) xhr.setRequestHeader(name, value);
-    }
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) onProgress(event.loaded / event.total);
-    };
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300
-        ? resolve()
-        : reject(
-            new ApiError({ code: 'UPLOAD_FAILED', message: 'Upload failed.', status: xhr.status }),
-          );
-    xhr.onerror = () =>
-      reject(new ApiError({ code: 'NETWORK', message: 'Network error.', status: 0 }));
-    signal?.addEventListener('abort', () => xhr.abort());
-    xhr.send(body);
-  });
+export async function sendMediaContent(client, uploadId, image) {
+  await uploadMediaContent(client, { params: { id: uploadId }, binary: image.body });
 }
 
 /**
- * One photo upload: prepare → presign → PUT (with progress) → confirm → poll the profile until
+ * One photo upload: prepare → create → send to the API → confirm → poll the profile until
  * the photo is approved or rejected. Resumable: a failure after the PUT retries only the
  * confirm (idempotent on the upload id); earlier failures start again with a new presign.
  * @param {{
@@ -118,12 +99,8 @@ export async function uploadPhoto({
         body: { contentType: image.contentType, sizeBytes: image.sizeBytes },
       });
       set({ phase: 'uploading', progress: 0 });
-      await io.put({
-        url: target.url,
-        headers: target.headers,
-        body: image.body,
-        onProgress: (progress) => set({ progress }),
-      });
+      await sendMediaContent(client, target.uploadId, image);
+      set({ progress: 1 });
       uploadId = target.uploadId;
       set({ progress: 1 });
     }

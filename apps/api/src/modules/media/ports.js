@@ -63,6 +63,9 @@
  * @typedef {object} ImageProcessor
  * @property {(input: Buffer) => Promise<ProcessedImage>} process
  *   Throws `ImageRejected` (`not_an_image` or `too_large`) for input it refuses.
+ * @property {(input: Buffer, options: { maxEdge: number }) => Promise<{ data: Buffer, width: number, height: number }>} [normalize]
+ *   Upload fix (ADR 0146): a JPEG of at most `maxEdge` px on the long edge, rotated upright and
+ *   with no metadata. Throws `ImageRejected` like `process`.
  * @property {(input: Buffer) => Promise<{ width: number, height: number, color: string } | null>} [describe]
  *   Size and dominant colour (`#rrggbb`) of an encoded variant, for feed placeholders
  *   (Phase 25, ADR 0127). Optional; null when it cannot tell.
@@ -94,7 +97,10 @@
  * @property {import('../../platform/uow.js').UnitOfWork<MediaStores>} uow
  * @property {<T>(fn: (stores: MediaStores) => Promise<T>) => Promise<T>} read
  * @property {StorageProvider} storage
+ * @property {StorageProvider} [privateStorage]  Upload fix (ADR 0146): R2_PRIVATE_BUCKET, for every
+ *   `verification/` object. Without it, `storage`.
  * @property {ImageProcessor} images
+ * @property {<T>(fn: () => Promise<T>) => Promise<T>} [imageSlots]  ADR 0146: images decoded at once.
  * @property {ContentCheck} contentCheck
  * @property {MediaSettings} settings
  * @property {{ now: () => Date }} clock

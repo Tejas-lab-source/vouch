@@ -152,6 +152,36 @@ export function sniffImageType(head) {
   return null;
 }
 
+/** ISO-BMFF brands of HEIC/HEIF (the iPhone camera's default) and AVIF photos. */
+const HEIC_BRANDS = new Set([
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+  'mif1',
+  'msf1',
+]);
+const AVIF_BRANDS = new Set(['avif', 'avis']);
+
+/**
+ * Upload fix (ADR 0146): a photo format the app does not take, recognised from its first bytes,
+ * so the person can be told to choose a JPEG instead of seeing a generic error.
+ * @param {Uint8Array} head  At least the first 12 bytes.
+ * @returns {'heic' | 'avif' | null}
+ */
+export function otherPhotoFormat(head) {
+  if (head.length < 12) return null;
+  if (String.fromCharCode(...head.subarray(4, 8)) !== 'ftyp') return null;
+  const brand = String.fromCharCode(...head.subarray(8, 12));
+  if (HEIC_BRANDS.has(brand)) return 'heic';
+  if (AVIF_BRANDS.has(brand)) return 'avif';
+  return null;
+}
+
 /**
  * @typedef {'pending' | 'uploaded' | 'processing' | 'in_review' | 'approved' | 'rejected' | 'expired'} UploadStatus
  */

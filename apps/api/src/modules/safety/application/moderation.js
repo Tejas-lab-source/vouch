@@ -1,5 +1,6 @@
 // @ts-check
 import { recordAudit } from '../../../platform/uow.js';
+import { AAD } from './path2.js';
 import {
   reportCreated,
   ServiceError,
@@ -486,24 +487,24 @@ export function makeModeration(deps) {
       checkFile(input.idCard);
       checkFile(input.selfie);
       const submissionId = newId();
-      const key = (/** @type {string} */ name, /** @type {string} */ type) =>
-        `verification/${submissionId}/${name}.${EXTENSIONS.get(type)}`;
-      const idKey = key('id', input.idCard.contentType);
-      const selfieKey = key('selfie', input.selfie.contentType);
-      const target = async (/** @type {string} */ k, /** @type {any} */ file) => ({
-        url: await media.privateObjects.presignPut({
-          key: k,
-          contentType: file.contentType,
-          contentLength: file.sizeBytes,
-        }),
-        method: /** @type {const} */ ('PUT'),
-        headers: { 'content-type': file.contentType, 'content-length': String(file.sizeBytes) },
+      // Upload fix (ADR 0146): both images are sent to the API, which seals them as they arrive.
+      const slots = /** @type {any} */ (deps).path2Flow;
+      const apiOrigin = /** @type {any} */ (ctx).apiOrigin;
+      const idCard = await slots.imageSlot({
+        userId,
+        key: `verification/${submissionId}/id`,
+        aad: AAD.idFront(userId),
+        apiOrigin,
       });
-      const idCard = await target(idKey, input.idCard);
-      const selfie = await target(selfieKey, input.selfie);
+      const selfie = await slots.imageSlot({
+        userId,
+        key: `verification/${submissionId}/selfie`,
+        aad: AAD.selfie(userId),
+        apiOrigin,
+      });
       await redis.set(
         `safety:idcard:${submissionId}`,
-        JSON.stringify({ userId, idKey, selfieKey }),
+        JSON.stringify({ userId, idUploadId: idCard.uploadId, selfieUploadId: selfie.uploadId }),
         'EX',
         SUBMISSION_TTL_S,
       );
@@ -542,12 +543,12 @@ export function makeModeration(deps) {
         // Phase 15A: both sides of the ID are sealed; the face check's evidence moves over.
         fields = await /** @type {any} */ (deps).path2Flow.sealSubmission(submission);
       } else {
-        for (const k of [submission.idKey, submission.selfieKey]) {
-          if (!(await media.privateObjects.exists(k))) {
-            throw new ServiceError('UPLOAD_NOT_UPLOADED');
-          }
-        }
-        fields = { idImageKey: submission.idKey, selfieImageKey: submission.selfieKey };
+        const slots = /** @type {any} */ (deps).path2Flow;
+        fields = {
+          idImageKey: await slots.storedImageKey(submission.idUploadId, userId),
+          selfieImageKey: await slots.storedImageKey(submission.selfieUploadId, userId),
+          imagesSealed: true,
+        };
       }
       await uow.run(async ({ stores }) => {
         const inserted = await stores.verifications
@@ -578,9 +579,10 @@ export function makeModeration(deps) {
       row.idImageKey && !row.imagesSealed
         ? await media.privateObjects.signedUrl(row.idImageKey)
         : null,
-    selfieImageUrl: row.selfieImageKey
-      ? await media.privateObjects.signedUrl(row.selfieImageKey)
-      : null,
+    selfieImageUrl:
+      row.selfieImageKey && !row.imagesSealed
+        ? await media.privateObjects.signedUrl(row.selfieImageKey)
+        : null,
     submittedAt: row.submittedAt.toISOString(),
     decidedAt: row.decidedAt?.toISOString() ?? null,
     .../** @type {any} */ (

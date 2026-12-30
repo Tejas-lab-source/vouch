@@ -13990,8 +13990,8 @@
     "/v1/media/uploads": {
       "post": {
         "operationId": "createUpload",
-        "summary": "Get a presigned URL to upload one photo straight to storage.",
-        "description": "Size and content type are fixed in the signature. Photo bytes never pass through the API.",
+        "summary": "Start one photo upload; send it with `uploadMediaContent`, then confirm.",
+        "description": "Upload fix (ADR 0146): clients send the bytes to `uploadMediaContent`. The presigned `url` is still returned for older clients (size and content type are fixed in its signature).",
         "tags": [
           "media"
         ],
@@ -14073,7 +14073,7 @@
         },
         "responses": {
           "201": {
-            "description": "Get a presigned URL to upload one photo straight to storage.",
+            "description": "Start one photo upload; send it with `uploadMediaContent`, then confirm.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14380,6 +14380,225 @@
           },
           "500": {
             "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/media/uploads/{id}/content": {
+      "put": {
+        "operationId": "uploadMediaContent",
+        "summary": "Upload fix (ADR 0146): send the image of an upload through the API, then confirm it.",
+        "description": "The raw image bytes, with `content-type` set to the image type, for an upload created by `createUpload` (or a club or event upload). At most the size given when it was created; the real file type must be JPEG, PNG or WebP. The server stores it where the presigned URL would have, so nothing is sent from the device to storage directly.",
+        "tags": [
+          "media"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "NOT_FOUND",
+          "CONFLICT",
+          "FILE_TOO_LARGE",
+          "UNSUPPORTED_MEDIA_TYPE",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL",
+          "STORAGE_UNAVAILABLE"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Upload id (UUIDv7).",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 10485760
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 10485760
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 10485760
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Upload fix (ADR 0146): send the image of an upload through the API, then confirm it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "uploadId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "description": "Upload id (UUIDv7)."
+                    },
+                    "stored": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "uploadId",
+                    "stored"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error codes: CONFLICT.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error codes: FILE_TOO_LARGE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error codes: UNSUPPORTED_MEDIA_TYPE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error codes: STORAGE_UNAVAILABLE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24251,8 +24470,8 @@
     "/v1/verification/id-documents/uploads": {
       "post": {
         "operationId": "createIdDocumentUploads",
-        "summary": "Phase 15A (Path 2): presigned URLs for the front and back of the student ID.",
-        "description": "After a passed face check (VERIFICATION_STEP_MISSING). Submit with `submitIdCard`. On submit the images are encrypted and the plain uploads deleted; they go 30 days after the decision.",
+        "summary": "Phase 15A (Path 2): upload targets for the front and back of the student ID.",
+        "description": "After a passed face check (VERIFICATION_STEP_MISSING). Send each image to its target with `uploadVerificationImage` (ADR 0146: through the API, which encrypts it; no plain copy is stored), then submit with `submitIdCard`. The images go 30 days after the decision.",
         "tags": [
           "safety"
         ],
@@ -24364,7 +24583,7 @@
         },
         "responses": {
           "201": {
-            "description": "Phase 15A (Path 2): presigned URLs for the front and back of the student ID.",
+            "description": "Phase 15A (Path 2): upload targets for the front and back of the student ID.",
             "content": {
               "application/json": {
                 "schema": {
@@ -24395,6 +24614,12 @@
                             "type": "string"
                           },
                           "description": "Headers the upload request must send."
+                        },
+                        "uploadId": {
+                          "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                         }
                       },
                       "required": [
@@ -24424,6 +24649,12 @@
                             "type": "string"
                           },
                           "description": "Headers the upload request must send."
+                        },
+                        "uploadId": {
+                          "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                         }
                       },
                       "required": [
@@ -24710,8 +24941,8 @@
     "/v1/verification/reference-photo/uploads": {
       "post": {
         "operationId": "createReferencePhotoUpload",
-        "summary": "Phase 15A: a presigned URL for the reference photo (a clear photo of your face).",
-        "description": "Private and never shown on the profile. On submit it is encrypted and the plain upload is deleted; the live face check is matched against it.",
+        "summary": "Phase 15A: an upload target for the reference photo (a clear photo of your face).",
+        "description": "Private and never shown on the profile. Send it with `uploadVerificationImage` (ADR 0146: through the API, which encrypts it; no plain copy is stored), then `submitReferencePhoto`. The live face check is matched against it.",
         "tags": [
           "safety"
         ],
@@ -24798,7 +25029,7 @@
         },
         "responses": {
           "201": {
-            "description": "Phase 15A: a presigned URL for the reference photo (a clear photo of your face).",
+            "description": "Phase 15A: an upload target for the reference photo (a clear photo of your face).",
             "content": {
               "application/json": {
                 "schema": {
@@ -24829,6 +25060,12 @@
                             "type": "string"
                           },
                           "description": "Headers the upload request must send."
+                        },
+                        "uploadId": {
+                          "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                         }
                       },
                       "required": [
@@ -25109,6 +25346,206 @@
           },
           "500": {
             "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/verification/uploads/{uploadId}": {
+      "put": {
+        "operationId": "uploadVerificationImage",
+        "summary": "Upload fix (ADR 0146): send one verification image (reference photo, ID side, selfie).",
+        "description": "The raw image bytes, with `content-type` set to the image type. The id comes from a `create…Uploads` call. The server checks the size and the real file type, re-encodes the image (which removes metadata and fixes rotation), encrypts it in memory and stores only the encrypted copy, in the private bucket. Then submit as before.",
+        "tags": [
+          "safety"
+        ],
+        "security": [
+          {
+            "userBearer": []
+          }
+        ],
+        "x-idempotency": {
+          "mode": "none"
+        },
+        "x-error-codes": [
+          "VALIDATION_FAILED",
+          "UNAUTHENTICATED",
+          "ACCOUNT_BANNED",
+          "NOT_FOUND",
+          "FILE_TOO_LARGE",
+          "UNSUPPORTED_MEDIA_TYPE",
+          "APP_VERSION_UNSUPPORTED",
+          "RATE_LIMITED",
+          "INTERNAL",
+          "STORAGE_UNAVAILABLE"
+        ],
+        "parameters": [
+          {
+            "name": "uploadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          {
+            "name": "x-app-version",
+            "in": "header",
+            "required": true,
+            "description": "Client app version, for example 1.4.0.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 10485760
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 10485760
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 10485760
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Upload fix (ADR 0146): send one verification image (reference photo, ID side, selfie).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "stored": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "stored"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error codes: VALIDATION_FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error codes: UNAUTHENTICATED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error codes: ACCOUNT_BANNED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error codes: NOT_FOUND.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Error codes: FILE_TOO_LARGE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Error codes: UNSUPPORTED_MEDIA_TYPE.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Error codes: APP_VERSION_UNSUPPORTED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Error codes: RATE_LIMITED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error codes: STORAGE_UNAVAILABLE.",
             "content": {
               "application/json": {
                 "schema": {
@@ -26834,6 +27271,12 @@
                             "type": "string"
                           },
                           "description": "Headers the upload request must send."
+                        },
+                        "uploadId": {
+                          "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                         }
                       },
                       "required": [
@@ -26863,6 +27306,12 @@
                             "type": "string"
                           },
                           "description": "Headers the upload request must send."
+                        },
+                        "uploadId": {
+                          "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                         }
                       },
                       "required": [
@@ -93211,7 +93660,8 @@
                           "sms_off",
                           "face_off",
                           "app_version",
-                          "privacy_notice"
+                          "privacy_notice",
+                          "private_bucket"
                         ]
                       }
                     },
@@ -95211,6 +95661,7 @@
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",
                   "UPLOAD_NOT_UPLOADED",
+                  "STORAGE_UNAVAILABLE",
                   "NOT_SERVED",
                   "NOT_MATCHED",
                   "BLOCKED",

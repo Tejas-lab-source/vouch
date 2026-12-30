@@ -1,5 +1,11 @@
 // @ts-check
-import { moveItem, useDeletePhoto, usePhotoUploads, useReorderPhotos } from '@vouch/features-core';
+import {
+  errorKey,
+  moveItem,
+  useDeletePhoto,
+  usePhotoUploads,
+  useReorderPhotos,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Button,
@@ -18,13 +24,23 @@ import { useWindowDimensions, View } from 'react-native';
 
 const MAX_PHOTOS = 6;
 
+/**
+ * Upload fix (ADR 0146): why a photo failed (too large, wrong type, HEIC, offline, storage down),
+ * or the general message when there is no specific one.
+ * @param {unknown} error
+ */
+function failedText(error) {
+  const key = errorKey(error);
+  return t(key === 'common.error' ? 'photos.upload.failed' : key);
+}
+
 /** @param {import('@vouch/features-core').UploadState} upload */
 function uploadLabel(upload) {
   if (upload.phase === 'uploading') {
     return t('photos.upload.uploading', { percent: Math.round(upload.progress * 100) });
   }
   if (upload.phase === 'preparing') return t('photos.upload.preparing');
-  if (upload.phase === 'failed') return t('photos.upload.failed');
+  if (upload.phase === 'failed') return failedText(upload.error);
   if (upload.phase === 'approved') return t('photos.status.approved');
   if (upload.phase === 'rejected') return t('photos.status.rejected');
   return t('photos.upload.processing');

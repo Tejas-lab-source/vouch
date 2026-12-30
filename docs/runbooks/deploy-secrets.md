@@ -18,17 +18,17 @@ node scripts/deploy-preflight.js --env staging
 
 ## Required in both environments
 
-| Name                                       | Kind     | Where to find it                                                                                                                    |
-| ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `RENDER_API_KEY`                           | secret   | Render dashboard → Account settings → API keys → Create API key. One key can serve both environments; keep it in each.              |
-| `CLOUDFLARE_API_TOKEN`                     | secret   | Cloudflare → My profile → API tokens → template "Edit Cloudflare Workers" or a custom token with Account → Cloudflare Pages → Edit. |
-| `RENDER_SERVICE_ID`                        | variable | The API web service (`vouch-api` / `vouch-api-staging`): its dashboard URL ends in `srv-…`; that is the id.                         |
-| `RENDER_BACKUP_SERVICE_ID`                 | variable | The backup cron job (`vouch-backup` / `vouch-backup-staging`), `srv-…` the same way.                                                |
-| `API_URL`, `WEB_URL`, `ADMIN_URL`          | variable | The public origins (no trailing slash).                                                                                             |
-| `CDN_URL`                                  | variable | The public photo CDN origin (R2 custom domain).                                                                                     |
-| `UPLOAD_ORIGIN`                            | variable | The R2 S3 endpoint origin used for direct uploads (allowed by the CSP).                                                             |
-| `CLOUDFLARE_ACCOUNT_ID`                    | variable | Cloudflare dashboard → any zone → Overview, right column "Account ID".                                                              |
-| `PAGES_PROJECT_WEB`, `PAGES_PROJECT_ADMIN` | variable | The Cloudflare Pages project names.                                                                                                 |
+| Name                                       | Kind     | Where to find it                                                                                                                          |
+| ------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `RENDER_API_KEY`                           | secret   | Render dashboard → Account settings → API keys → Create API key. One key can serve both environments; keep it in each.                    |
+| `CLOUDFLARE_API_TOKEN`                     | secret   | Cloudflare → My profile → API tokens → template "Edit Cloudflare Workers" or a custom token with Account → Cloudflare Pages → Edit.       |
+| `RENDER_SERVICE_ID`                        | variable | The API web service (`vouch-api` / `vouch-api-staging`): its dashboard URL ends in `srv-…`; that is the id.                               |
+| `RENDER_BACKUP_SERVICE_ID`                 | variable | The backup cron job (`vouch-backup` / `vouch-backup-staging`), `srv-…` the same way.                                                      |
+| `API_URL`, `WEB_URL`, `ADMIN_URL`          | variable | The public origins (no trailing slash).                                                                                                   |
+| `CDN_URL`                                  | variable | The public photo CDN origin (R2 custom domain).                                                                                           |
+| `UPLOAD_ORIGIN`                            | variable | The storage S3 endpoint origin, added to the CSP. Since ADR 0146 no image goes from the browser to storage, so it is not used by uploads. |
+| `CLOUDFLARE_ACCOUNT_ID`                    | variable | Cloudflare dashboard → any zone → Overview, right column "Account ID".                                                                    |
+| `PAGES_PROJECT_WEB`, `PAGES_PROJECT_ADMIN` | variable | The Cloudflare Pages project names.                                                                                                       |
 
 ## Required in production only
 

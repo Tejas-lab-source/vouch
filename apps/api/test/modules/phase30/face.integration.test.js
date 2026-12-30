@@ -38,9 +38,9 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
   /** A different face each call (the dev provider compares bytes). */
   const newFace = () => jpegWithGps({ width: ++width, height: 800 });
 
-  /** @param {any} target @param {Buffer} bytes */
-  const put = async (target, bytes) => {
-    const res = await fetch(target.url, { method: 'PUT', headers: target.headers, body: bytes });
+  /** Sends the image to its API target (ADR 0146). @param {string} token @param {any} target @param {Buffer} bytes */
+  const put = async (token, target, bytes) => {
+    const res = await b.sendImage(token, target, bytes);
     expect(res.status).toBe(200);
   };
 
@@ -51,7 +51,7 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
       body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
     });
     expect(created.status).toBe(201);
-    await put(created.body.photo, bytes);
+    await put(user.token, created.body.photo, bytes);
     const stored = await b.call('POST', '/v1/verification/reference-photo', {
       token: user.token,
       body: { uploadId: created.body.uploadId },
@@ -361,8 +361,8 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
       },
     });
     expect(created.status).toBe(201);
-    await put(created.body.front, front);
-    await put(created.body.back, back);
+    await put(user.token, created.body.front, front);
+    await put(user.token, created.body.back, back);
     const submitted = await b.call('POST', '/v1/verification/id-card', {
       token: user.token,
       body: { submissionId: created.body.submissionId },

@@ -167,3 +167,32 @@ describe('face sign-up needs the face privacy notice (Phase 32, ADR 0145)', () =
     }
   });
 });
+
+describe('face sign-up needs a private bucket in production (upload fix, ADR 0146)', () => {
+  it('is refused in production without R2_PRIVATE_BUCKET, with its own reason', async () => {
+    const without = createFaceSignupAvailability({
+      config: { ...READY, NODE_ENV: 'production' },
+      flags: stored(true),
+    });
+    expect(await without({})).toEqual({
+      available: false,
+      phoneRequired: true,
+      blocks: ['private_bucket'],
+    });
+    const withBucket = createFaceSignupAvailability({
+      config: { ...READY, NODE_ENV: 'production', R2_PRIVATE_BUCKET: 'vouch-prod-private' },
+      flags: stored(true),
+    });
+    expect(await withBucket({})).toEqual({ available: true, phoneRequired: true, blocks: [] });
+  });
+
+  it('development and tests may keep verification images in the one bucket', async () => {
+    for (const NODE_ENV of ['development', 'test']) {
+      const check = createFaceSignupAvailability({
+        config: { ...READY, NODE_ENV },
+        flags: stored(true),
+      });
+      expect((await check({})).available).toBe(true);
+    }
+  });
+});

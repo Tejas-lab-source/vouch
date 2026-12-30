@@ -87,6 +87,25 @@ export function buildOpenApi() {
         ...parameters(endpoint.query && toJsonSchema(endpoint.query, 'input'), 'query'),
         ...parameters(toJsonSchema(endpoint.headers, 'input'), 'header'),
       ],
+      ...(endpoint.binaryBody
+        ? {
+            requestBody: {
+              required: true,
+              content: Object.fromEntries(
+                endpoint.binaryBody.contentTypes.map((type) => [
+                  type,
+                  {
+                    schema: {
+                      type: 'string',
+                      format: 'binary',
+                      maxLength: endpoint.binaryBody?.maxBytes,
+                    },
+                  },
+                ]),
+              ),
+            },
+          }
+        : {}),
       ...(endpoint.body
         ? {
             requestBody: {

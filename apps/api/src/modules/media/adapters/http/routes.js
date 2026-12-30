@@ -1,5 +1,5 @@
 // @ts-check
-import { confirmUpload, createUpload } from '@vouch/contracts';
+import { confirmUpload, createUpload, uploadMediaContent } from '@vouch/contracts';
 import { contractRoute } from '../../../../platform/routes.js';
 import { clientIpOf } from '../../../../platform/client-ip.js';
 
@@ -18,7 +18,7 @@ function contextOf(request) {
 
 /**
  * HTTP adapter for media.
- * @param {ReturnType<typeof import('../../application/uploads.js').makeUploadUseCases>} handlers
+ * @param {ReturnType<typeof import('../../application/uploads.js').makeUploadUseCases> & { uploadContent: import('../../../../platform/use-case.js').Handler }} handlers
  */
 export function mediaRoutes(handlers) {
   /** @param {import('fastify').FastifyInstance} app */
@@ -29,6 +29,14 @@ export function mediaRoutes(handlers) {
         reply.code(createUpload.response.status);
         return result;
       }),
+    );
+    app.route(
+      contractRoute(uploadMediaContent, async (request) =>
+        handlers.uploadContent(
+          { id: /** @type {any} */ (request.params).id, bytes: request.body },
+          contextOf(request),
+        ),
+      ),
     );
     app.route(
       contractRoute(confirmUpload, async (request, reply) => {

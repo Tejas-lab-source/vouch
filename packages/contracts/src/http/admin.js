@@ -672,7 +672,17 @@ export const getFaceSignupStatus = defineEndpoint({
     status: 200,
     schema: z.strictObject({
       available: z.boolean(),
-      blocks: z.array(z.enum(['flag_off', 'sms_off', 'face_off', 'app_version', 'privacy_notice'])),
+      blocks: z.array(
+        z.enum([
+          'flag_off',
+          'sms_off',
+          'face_off',
+          'app_version',
+          'privacy_notice',
+          // Upload fix (ADR 0146): production has no R2_PRIVATE_BUCKET for verification images.
+          'private_bucket',
+        ]),
+      ),
       phoneRequired: z
         .boolean()
         .optional()

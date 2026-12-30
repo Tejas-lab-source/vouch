@@ -46,6 +46,8 @@ const clubOf = (page = {}) => ({
 function renderPage(club, size = { width: 1500, height: 500 }) {
   /** @type {{ id: string, input: any }[]} */
   const calls = [];
+  /** The upload ids whose image was sent to the API. @type {string[]} */
+  const puts = [];
   const client = {
     call: async (/** @type {any} */ endpoint, /** @type {any} */ input) => {
       calls.push({ id: endpoint.id, input });
@@ -57,6 +59,11 @@ function renderPage(club, size = { width: 1500, height: 500 }) {
           headers: {},
           expiresAt: '2026-12-14T00:00:00Z',
         };
+      }
+      if (endpoint.id === 'uploadMediaContent') {
+        // Upload fix (ADR 0146): the image goes to the API, not to the presigned URL.
+        puts.push(input.params.id);
+        return { uploadId: UPLOAD_ID, stored: true };
       }
       if (endpoint.id === 'confirmUpload') return { uploadId: UPLOAD_ID, status: 'processing' };
       if (endpoint.id === 'updateClubPage') {
@@ -75,8 +82,6 @@ function renderPage(club, size = { width: 1500, height: 500 }) {
       };
     },
   };
-  /** @type {string[]} */
-  const puts = [];
   const photoIo = {
     prepare: async () => ({
       body: new Blob(['x']),
@@ -85,9 +90,6 @@ function renderPage(club, size = { width: 1500, height: 500 }) {
       width: size.width,
       height: size.height,
     }),
-    put: async (/** @type {any} */ req) => {
-      puts.push(req.url);
-    },
   };
   const services = /** @type {any} */ ({
     client,
@@ -155,7 +157,7 @@ describe('club logo and cover in Manage (Phase 26 follow-up)', () => {
       params: { id: CLUB_ID },
       body: { purpose: 'club_cover', file: { contentType: 'image/jpeg', sizeBytes: 1000 } },
     });
-    expect(puts).toEqual(['https://storage.example/put']);
+    expect(puts).toEqual([UPLOAD_ID]);
     const saved = calls.find((c) => c.id === 'updateClubPage');
     expect(saved?.input.body).toEqual({ coverUploadId: UPLOAD_ID });
   });

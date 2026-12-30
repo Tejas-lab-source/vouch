@@ -121,9 +121,9 @@ describe('face sign-up without a phone (Phase 31)', () => {
         phone_verified_at FROM identity.users WHERE id = ${id}`
     )[0];
 
-  /** @param {any} target @param {Buffer} bytes */
-  const put = async (target, bytes) => {
-    const res = await fetch(target.url, { method: 'PUT', headers: target.headers, body: bytes });
+  /** Sends the image to its API target (ADR 0146). @param {string} token @param {any} target @param {Buffer} bytes */
+  const put = async (token, target, bytes) => {
+    const res = await b.sendImage(token, target, bytes);
     expect(res.status).toBe(200);
   };
 
@@ -134,7 +134,7 @@ describe('face sign-up without a phone (Phase 31)', () => {
       body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
     });
     expect(created.status).toBe(201);
-    await put(created.body.photo, bytes);
+    await put(user.token, created.body.photo, bytes);
     const stored = await at('POST', '/v1/verification/reference-photo', {
       token: user.token,
       body: { uploadId: created.body.uploadId },

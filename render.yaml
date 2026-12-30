@@ -120,6 +120,7 @@ services:
       # Storage: Cloudflare R2 (checklist B4).
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       # Email: Resend (B7).
@@ -249,6 +250,7 @@ services:
       # Storage: Cloudflare R2 (checklist B4).
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       # Email: Resend (B7).
@@ -290,6 +292,7 @@ services:
         fromDatabase: { name: vouch-db, property: connectionString }
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       - { key: BACKUP_RETENTION_DAYS, value: '14' }
@@ -379,6 +382,7 @@ services:
       - { key: RECS_TRACKING_ENABLED, value: 'true' }
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       - { key: EMAIL_PROVIDER, value: resend }
@@ -415,6 +419,7 @@ services:
         fromDatabase: { name: vouch-db-staging, property: connectionString }
       - { key: R2_ACCOUNT_ID, sync: false }
       - { key: R2_BUCKET, sync: false }
+      - { key: R2_PRIVATE_BUCKET, sync: false }
       - { key: R2_ACCESS_KEY_ID, sync: false }
       - { key: R2_SECRET_ACCESS_KEY, sync: false }
       - { key: BACKUP_RETENTION_DAYS, value: '7' }

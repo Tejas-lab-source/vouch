@@ -22,8 +22,13 @@ Each face setting is `sync: false` in `render.free.yaml`, so a Blueprint sync ne
    operator from `packages/i18n/src/operator.js`), or set it to `2026-12-draft-5`. Never pin an older
    version: face sign-up stays closed (`privacy_notice`) under any notice that does not describe it
    or still has a placeholder.
-10. Deploy, check `/health`, then Admin → Flags shows only the block `flag_off`.
-11. Last: Admin → Flags → `auth.face_signup.v1` on **with no rules**. Sign-up happens before anyone
+10. `R2_PRIVATE_BUCKET` = a storage bucket with **no public access** (ADR 0146), for example
+    `vouch-private`, created first in the storage dashboard (Supabase: Storage → New bucket, public
+    off). Every reference photo, live-check frame and ID image is encrypted by the API and stored
+    only there. Without it production shows the block `private_bucket` and face sign-up stays
+    closed.
+11. Deploy, check `/health`, then Admin → Flags shows only the block `flag_off`.
+12. Last: Admin → Flags → `auth.face_signup.v1` on **with no rules**. Sign-up happens before anyone
     is signed in, so no rule can ever match: any rule (percent, college, cohort, users, platform,
     version) turns face sign-up off for everyone. Admin shows a warning if the flag has rules. To
     limit numbers, lower `FACE_DAILY_CAP` instead. Keep `FACE_SIGNUP_ENABLED=false` in Render: the
@@ -31,6 +36,19 @@ Each face setting is `sync: false` in `render.free.yaml`, so a Blueprint sync ne
 
 **Lawyer review** of the notice (`2026-12-draft-5`, still marked draft) is required before any
 public marketing of face sign-up and before opening Vouch to more colleges.
+
+## A photo is refused (ADR 0146)
+
+The app shows the reason. The API logs `request rejected` with the error `code` and status, and a
+storage failure also as `storage write failed` / `verification image not stored` with `code`,
+`where` and the error's name; never the image, its key or the member.
+
+- `FILE_TOO_LARGE` / `UNSUPPORTED_MEDIA_TYPE` (`format: heic`): the member picks another photo
+  (the apps shrink and convert photos first, so this is rare).
+- `STORAGE_UNAVAILABLE` (503): the API could not write to storage. Check the storage dashboard,
+  `R2_ENDPOINT`, the access key and that `R2_PRIVATE_BUCKET` exists. Nothing plain was stored.
+- `TEMPORARILY_UNAVAILABLE` "Too many photos": more than 10 images at once on one instance; the
+  member tries again in a minute.
 
 ## Switching off quickly
 

@@ -148,7 +148,7 @@ describe('hosted events client rules (Phase 23)', () => {
     expect(api.calls[2]?.body).toEqual({ hideFromFeed: false, trustedContact: null });
   });
 
-  it('uploads a cover through the media pipeline: create, put, confirm', async () => {
+  it('uploads a cover through the media pipeline: create, send to the API, confirm', async () => {
     const upload = '01936f3e-8a4b-7c2d-9e1f-000000000399';
     const api = fakeApi({
       'POST /v1/events/uploads': (body) => [
@@ -161,15 +161,15 @@ describe('hosted events client rules (Phase 23)', () => {
           expiresAt: '2026-12-31T10:00:00Z',
         },
       ],
+      'PUT /v1/media/uploads/:id/content': () => [200, { uploadId: upload, stored: true }],
       'POST /v1/media/uploads/:id/confirm': () => [202, { uploadId: upload, status: 'processing' }],
     });
     const io = {
       prepare: vi.fn(async () => ({
-        body: 'b',
+        body: new Blob(['b'], { type: 'image/jpeg' }),
         contentType: /** @type {const} */ ('image/jpeg'),
         sizeBytes: 3,
       })),
-      put: vi.fn(async () => {}),
     };
     const { Wrapper } = wrapper(api, { photoIo: io });
     const { result } = renderHook(() => useEventUpload(), { wrapper: Wrapper });
@@ -182,7 +182,7 @@ describe('hosted events client rules (Phase 23)', () => {
       purpose: 'event_cover',
       file: { contentType: 'image/jpeg', sizeBytes: 3 },
     });
-    expect(io.put).toHaveBeenCalledOnce();
+    expect(api.count('PUT /v1/media/uploads/:id/content')).toBe(1); // ADR 0146: through the API
     expect(api.count('POST /v1/media/uploads/:id/confirm')).toBe(1);
   });
 

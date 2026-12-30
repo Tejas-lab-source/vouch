@@ -842,6 +842,29 @@ Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED
 - After 4 seconds it explains the wait: the free-plan API sleeps when idle and can take up to a
   minute to answer its first request (`common.wakingUp`).
 
+## Fix — face sign-up photo step and photo uploads (2026-12-30, ADR 0146)
+
+### Fixed
+
+- The face sign-up reference photo failed with "Something went wrong" in production. Images are
+  now sent to the API over the signed-in session instead of straight from the browser to storage,
+  so no storage CORS rule or CSP host is involved: `uploadVerificationImage`
+  (`PUT /v1/verification/uploads/{uploadId}`) and `uploadMediaContent`
+  (`PUT /v1/media/uploads/{id}/content`).
+- The apps shrink and rotate every photo first (JPEG, long edge 2048); HEIC is converted where the
+  browser can, otherwise refused with its own message.
+- Each failure has its own message (file too large, HEIC or other type, unreadable, no
+  connection, storage unavailable, missing step, busy), in English and Hindi.
+- The face-consent checkbox is the same size as the privacy one.
+
+### Security
+
+- Verification images (reference photo, ID images, selfie) are checked, stripped of metadata,
+  re-encoded and encrypted in memory; only the encrypted copy is stored. Path 1 ID images are now
+  encrypted too. At most 2 images are decoded at once (8 waiting) per instance.
+- `R2_PRIVATE_BUCKET`: every `verification/` object goes to a private bucket; older objects stay
+  readable. In production face sign-up is unavailable without it (Admin block `private_bucket`).
+
 ## Phase 32 — Face sign-up production readiness (no phone; flag off)
 
 ### Added

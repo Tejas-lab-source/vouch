@@ -1,8 +1,10 @@
 # media
 
-Photo uploads straight to object storage by presigned URL, and the image worker that checks,
-cleans, resizes and moderates them. Photo bytes never pass through the API process. Storage is
-Cloudflare R2 in production and SeaweedFS locally (ADR 0012).
+Photo uploads, and the image worker that checks, cleans, resizes and moderates them. Since ADR
+0146 the apps send every image to the API over the signed-in session (no browser-to-storage
+upload, so no storage CORS or CSP host is needed); the API checks the real type and size and
+writes it. Storage is Cloudflare R2 or Supabase Storage in production and SeaweedFS locally (ADR
+0012).
 
 ## Public API (`api.js`)
 
@@ -25,8 +27,14 @@ Phase 10 adds:
 
 - `listInReview({ afterId, limit })`: photos waiting for review, with 5-minute signed URLs of
   the held variants
-- `privateObjects`: presign, exists, a signed read and delete, only under `verification/`
-  (ID-card images). They are never public.
+- `privateObjects`: write, exists, read, a signed read and delete, only under `verification/`
+  (reference photos, live-check frames, ID-card images). They are never public. With
+  `R2_PRIVATE_BUCKET` set (ADR 0146) every write goes to that private bucket; reads and deletes
+  look there first and then in the main bucket, so older objects stay readable.
+- `prepareVerificationImage(bytes)` (ADR 0146): checks the size and real type (HEIC and AVIF are
+  refused by name), then rotates, strips all metadata and re-encodes as JPEG at most 2048 px, in
+  memory. At most 2 images are decoded at once and 8 wait; more get `TEMPORARILY_UNAVAILABLE`
+  (a 512 MB instance). The safety module encrypts the result before it is stored.
 - The job `media.reviewAlert` (hourly): `vouch_photo_reviews_overdue` and an error log while
   any photo has been in review for more than 48 hours.
 
@@ -34,12 +42,17 @@ Phase 10 adds:
 
 | Route                                 | Auth | Use case                                                             |
 | ------------------------------------- | ---- | -------------------------------------------------------------------- |
-| `POST /v1/media/uploads`              | user | `createUpload`: presigned PUT with the exact size and type signed    |
+| `POST /v1/media/uploads`              | user | `createUpload`: an upload row with the exact size and type           |
+| `PUT /v1/media/uploads/{id}/content`  | user | `uploadContent` (ADR 0146): the image bytes, checked and stored      |
 | `POST /v1/media/uploads/{id}/confirm` | user | `confirmUpload`: checks the object (HEAD), emits `photo.uploaded.v1` |
 
-The client PUTs the file to the returned `url` with the returned `content-type` (its HTTP
-client sets `content-length`). Storage refuses any other size or type with 403, and confirm
-refuses with `UPLOAD_NOT_UPLOADED` unless the stored object matches.
+The client PUTs the file to `uploadMediaContent` (body: the image, at most `UPLOAD_MAX_BYTES`).
+The API refuses an empty body or an image whose real type differs from the one started
+(`UNSUPPORTED_MEDIA_TYPE`, with `details.format` for HEIC or AVIF), a larger one
+(`FILE_TOO_LARGE`), and a finished upload (`CONFLICT`); a storage failure is
+`STORAGE_UNAVAILABLE`, logged with its code only. Confirm refuses with `UPLOAD_NOT_UPLOADED`
+unless the stored object matches. `createUpload` still returns a presigned `url` for older
+app builds; the current apps never use it.
 
 ## Events
 
@@ -92,8 +105,9 @@ id and cannot be linked to the account or to the user's other photos.
 
 ## Browser uploads (CORS)
 
-The web app `PUT`s photos straight to the presigned URL, so the bucket needs one CORS rule
-(`uploadCorsRule` in `adapters/storage/s3.js`):
+Since ADR 0146 the apps send images to the API, so no bucket needs a CORS rule. The rule below
+(`uploadCorsRule` in `adapters/storage/s3.js`) stays applied locally only for older app builds
+that still PUT to a presigned URL:
 
 | Field          | Value                                                                    |
 | -------------- | ------------------------------------------------------------------------ |

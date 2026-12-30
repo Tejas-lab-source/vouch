@@ -45,7 +45,7 @@ export const FACE_NOTICE = Object.freeze({ PRIVACY_NOTICE_VERSION: '2026-12-draf
  * runtime listening on a random port (REST, sockets and workers), captured email, alerts and
  * pushes, a switchable content check, and admin accounts with real TOTP sign-in.
  * @param {Record<string, string>} [env]
- * @param {{ logStream?: import('pino').DestinationStream }} [options]  Captures every log line at debug level (Radar's sentinel scan).
+ * @param {{ logStream?: import('pino').DestinationStream, createPrivateBucket?: boolean }} [options]  `logStream` captures every log line at debug level (Radar's sentinel scan).
  */
 export async function startBackend(env = {}, options = {}) {
   // Phase 30: the apps send the minimum supported version when a test raises it.
@@ -71,6 +71,17 @@ export async function startBackend(env = {}, options = {}) {
     WAIT_MS,
   );
   await storage.write('uploads/warm-up', Buffer.from('x'), { contentType: 'text/plain' });
+  // Upload fix (ADR 0146): the private bucket for verification images, when a test sets one
+  // (`options.createPrivateBucket: false` leaves it missing, to test storage failures).
+  const privateStorage = env.R2_PRIVATE_BUCKET
+    ? createS3Storage({
+        endpoint: s3.endpoint,
+        accessKeyId: TEST_STORAGE.accessKeyId,
+        secretAccessKey: TEST_STORAGE.secretAccessKey,
+        bucket: env.R2_PRIVATE_BUCKET,
+      })
+    : null;
+  if (privateStorage && options.createPrivateBucket !== false) await privateStorage.ensureBucket();
 
   /** @type {{ to: string, code: string }[]} */
   const mail = [];
@@ -349,7 +360,24 @@ export async function startBackend(env = {}, options = {}) {
   const tokenFor = (id) => keys.sign({ sub: id, sid: randomUUID() });
 
   /**
-   * Uploads one photo through the real presign → PUT → confirm path.
+   * Upload fix (ADR 0146): sends image bytes to an API upload path (a verification target's
+   * `url`, or `/v1/media/uploads/{id}/content`) as the signed-in user, the way the apps do.
+   * @param {string} token @param {{ url: string } | string} target @param {Buffer} bytes
+   * @param {string} [contentType]
+   */
+  async function sendImage(token, target, bytes, contentType = 'image/jpeg') {
+    const path = typeof target === 'string' ? target : new URL(target.url).pathname;
+    const response = await app.http.inject({
+      method: 'PUT',
+      url: path,
+      headers: { ...H, authorization: `Bearer ${token}`, 'content-type': contentType },
+      payload: bytes,
+    });
+    return { status: response.statusCode, body: response.body ? response.json() : null };
+  }
+
+  /**
+   * Uploads one photo the way the apps do: create → send the bytes to the API → confirm.
    * @param {string} token
    */
   async function uploadPhoto(token) {
@@ -359,11 +387,7 @@ export async function startBackend(env = {}, options = {}) {
       body: { contentType: 'image/jpeg', sizeBytes: bytes.length },
     });
     if (created.status !== 201) throw new Error(`upload ${created.status}`);
-    const put = await fetch(created.body.url, {
-      method: 'PUT',
-      headers: { 'content-type': 'image/jpeg' },
-      body: bytes,
-    });
+    const put = await sendImage(token, `/v1/media/uploads/${created.body.uploadId}/content`, bytes);
     if (put.status !== 200) throw new Error(`put ${put.status}`);
     await call('POST', `/v1/media/uploads/${created.body.uploadId}/confirm`, { token, body: {} });
     return /** @type {string} */ (created.body.uploadId);
@@ -598,6 +622,7 @@ export async function startBackend(env = {}, options = {}) {
     face,
     faceCompares,
     storage,
+    privateStorage,
     infra,
     s3,
     keys,
@@ -616,6 +641,7 @@ export async function startBackend(env = {}, options = {}) {
     signUpFaceNoPhone,
     tokenFor,
     uploadPhoto,
+    sendImage,
     uploadReaches,
     completeProfile,
     activateProfile,

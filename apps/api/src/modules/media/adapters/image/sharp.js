@@ -53,6 +53,23 @@ export function createSharpProcessor({ maxPixels, quality }) {
         return null;
       }
     },
+    async normalize(buffer, { maxEdge }) {
+      const meta = await header(buffer);
+      const width = meta.autoOrient?.width ?? meta.width;
+      const height = meta.autoOrient?.height ?? meta.height;
+      if (!width || !height) throw new ImageRejected('not_an_image');
+      if (width * height > maxPixels) throw new ImageRejected('too_large');
+      try {
+        const { data, info } = await sharp(buffer, input)
+          .rotate()
+          .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
+          .jpeg({ quality: 88 })
+          .toBuffer({ resolveWithObject: true });
+        return { data, width: info.width, height: info.height };
+      } catch {
+        throw new ImageRejected('not_an_image');
+      }
+    },
     async process(buffer) {
       const meta = await header(buffer);
       const width = meta.autoOrient?.width ?? meta.width;

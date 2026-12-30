@@ -25,6 +25,7 @@ import {
 } from '@vouch/api-client';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFlags, useServices } from '../react.jsx';
+import { sendMediaContent } from '../photos/index.js';
 
 /**
  * Phase 15B: the club feed for web and mobile (ADRs 0043–0045). Posts show the club, never a
@@ -357,7 +358,9 @@ export async function uploadClubImage({ client, io, file, create, onProgress = (
   const image = await io.prepare(file);
   check?.(image);
   const target = await create({ contentType: image.contentType, sizeBytes: image.sizeBytes });
-  await io.put({ url: target.url, headers: target.headers, body: image.body, onProgress });
+  onProgress(0);
+  await sendMediaContent(client, target.uploadId, image);
+  onProgress(1);
   await confirmUpload(client, { params: { id: target.uploadId }, body: {} });
   return /** @type {string} */ (target.uploadId);
 }

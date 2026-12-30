@@ -1,9 +1,10 @@
 // @ts-check
-import { ApiError, keys } from '@vouch/api-client';
+import { keys } from '@vouch/api-client';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createLogAnalytics,
+  errorKey,
   fitWithin,
   mergePage,
   needsProfileUpgrade,
@@ -65,24 +66,14 @@ const slowServerError = async () => {
 };
 
 describe('photo upload state machine', () => {
-  const io = (/** @type {{ failPut?: number }} */ { failPut = 0 } = {}) => {
-    let puts = 0;
-    return {
-      puts: () => puts,
-      prepare: vi.fn(async () => ({
-        body: 'bytes',
-        contentType: /** @type {const} */ ('image/jpeg'),
-        sizeBytes: 5,
-      })),
-      put: vi.fn(async (/** @type {any} */ { onProgress, headers }) => {
-        puts += 1;
-        expect(headers['content-type']).toBe('image/jpeg');
-        onProgress(0.5);
-        if (puts <= failPut) throw new ApiError({ code: 'NETWORK', message: 'x', status: 0 });
-        onProgress(1);
-      }),
-    };
-  };
+  /** The platform part: only `prepare` (ADR 0146: the bytes go to the API, not to storage). */
+  const io = () => ({
+    prepare: vi.fn(async () => ({
+      body: new Blob(['bytes'], { type: 'image/jpeg' }),
+      contentType: /** @type {const} */ ('image/jpeg'),
+      sizeBytes: 5,
+    })),
+  });
   const presign = (/** @type {number} */ n) => () =>
     /** @type {[number, unknown]} */ ([
       201,
@@ -94,10 +85,13 @@ describe('photo upload state machine', () => {
         expiresAt: '2026-11-22T10:00:00.000Z',
       },
     ]);
+  const stored = (/** @type {number} */ n) => () =>
+    /** @type {[number, unknown]} */ ([200, { uploadId: ID(n), stored: true }]);
 
-  it('goes preparing → uploading (progress) → confirming → processing → approved, polling the profile', async () => {
+  it('goes preparing → uploading → confirming → processing → approved, sending the bytes to the API', async () => {
     const api = fakeApi({
       'POST /v1/media/uploads': presign(1),
+      'PUT /v1/media/uploads/:id/content': stored(1),
       'POST /v1/media/uploads/:id/confirm': () => [202, { uploadId: ID(1), status: 'processing' }],
       'GET /v1/me/profile': (_b, n) => [
         200,
@@ -117,24 +111,32 @@ describe('photo upload state machine', () => {
     expect([...new Set(seen)]).toEqual([
       'preparing',
       'uploading 0',
-      'uploading 0.5',
       'uploading 1',
       'confirming',
       'processing',
       'approved',
     ]);
     expect(api.count('GET /v1/me/profile')).toBe(2);
+    // The image went to our API as raw JPEG bytes, never to the storage URL.
+    const sent = api.calls.find((c) => c.route === 'PUT /v1/media/uploads/:id/content');
+    expect(sent?.headers['content-type']).toBe('image/jpeg');
+    expect(sent?.body).toBeInstanceOf(Blob);
   });
 
-  it('a failed PUT ends in failed; a retry presigns again; a failed confirm retries only the confirm', async () => {
+  it('a failed send ends in failed with its reason; a retry creates again; a failed confirm retries only the confirm', async () => {
     const api = fakeApi({
       'POST /v1/media/uploads': presign(2),
+      'PUT /v1/media/uploads/:id/content': (_b, n) =>
+        n === 0
+          ? [413, { error: { code: 'FILE_TOO_LARGE', message: 'x' } }]
+          : [200, { uploadId: ID(2), stored: true }],
       'POST /v1/media/uploads/:id/confirm': (_b, n) =>
         n === 0 ? serverError() : [202, { uploadId: ID(2), status: 'rejected' }],
     });
-    const files = io({ failPut: 1 });
+    const files = io();
     const first = await uploadPhoto({ client: api.client, io: files, file: {}, onState: () => {} });
     expect(first).toMatchObject({ state: { phase: 'failed' }, uploadId: null });
+    expect(errorKey(first.state.error)).toBe('upload.error.tooLarge');
     const second = await uploadPhoto({
       client: api.client,
       io: files,
@@ -151,12 +153,13 @@ describe('photo upload state machine', () => {
     });
     expect(third.state.phase).toBe('rejected');
     expect(api.count('POST /v1/media/uploads')).toBe(2); // not again on the confirm retry
-    expect(files.puts()).toBe(2);
+    expect(api.count('PUT /v1/media/uploads/:id/content')).toBe(2);
   });
 
   it('stops polling after the timeout and reports pending (held for review)', async () => {
     const api = fakeApi({
       'POST /v1/media/uploads': presign(3),
+      'PUT /v1/media/uploads/:id/content': stored(3),
       'POST /v1/media/uploads/:id/confirm': () => [202, { uploadId: ID(3), status: 'processing' }],
       'GET /v1/me/profile': () => [200, profile({ photos: [photo(3, 'pending')] })],
     });

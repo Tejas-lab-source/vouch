@@ -103,6 +103,11 @@ const UploadTarget = z.strictObject({
   url: z.url({ protocol: /^https?$/ }),
   method: z.literal('PUT'),
   headers: z.record(z.string(), z.string()).describe('Headers the upload request must send.'),
+  uploadId: Uuidv7.optional().describe(
+    'Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the ' +
+      'signed-in session. `url` is that API route; verification images never go to storage ' +
+      'from the device.',
+  ),
 });
 
 export const createIdCardUploads = defineEndpoint({
@@ -179,10 +184,11 @@ export const createIdDocumentUploads = defineEndpoint({
   method: 'POST',
   path: '/v1/verification/id-documents/uploads',
   auth: 'user',
-  summary: 'Phase 15A (Path 2): presigned URLs for the front and back of the student ID.',
+  summary: 'Phase 15A (Path 2): upload targets for the front and back of the student ID.',
   description:
-    'After a passed face check (VERIFICATION_STEP_MISSING). Submit with `submitIdCard`. On submit ' +
-    'the images are encrypted and the plain uploads deleted; they go 30 days after the decision.',
+    'After a passed face check (VERIFICATION_STEP_MISSING). Send each image to its target with ' +
+    '`uploadVerificationImage` (ADR 0146: through the API, which encrypts it; no plain copy is ' +
+    'stored), then submit with `submitIdCard`. The images go 30 days after the decision.',
   body: z.strictObject({ front: ImageFile, back: ImageFile }),
   response: {
     status: 201,
@@ -235,10 +241,11 @@ export const createReferencePhotoUpload = defineEndpoint({
   method: 'POST',
   path: '/v1/verification/reference-photo/uploads',
   auth: 'user',
-  summary: 'Phase 15A: a presigned URL for the reference photo (a clear photo of your face).',
+  summary: 'Phase 15A: an upload target for the reference photo (a clear photo of your face).',
   description:
-    'Private and never shown on the profile. On submit it is encrypted and the plain upload is ' +
-    'deleted; the live face check is matched against it.',
+    'Private and never shown on the profile. Send it with `uploadVerificationImage` (ADR 0146: ' +
+    'through the API, which encrypts it; no plain copy is stored), then `submitReferencePhoto`. ' +
+    'The live face check is matched against it.',
   body: z.strictObject({ photo: ImageFile }),
   response: {
     status: 201,
@@ -257,6 +264,24 @@ export const submitReferencePhoto = defineEndpoint({
   body: z.strictObject({ uploadId: Uuidv7 }),
   response: { status: 201, schema: z.strictObject({ stored: z.literal(true) }) },
   errors: ['FORBIDDEN', 'NOT_FOUND', 'UPLOAD_NOT_UPLOADED'],
+});
+
+export const uploadVerificationImage = defineEndpoint({
+  id: 'uploadVerificationImage',
+  module: 'safety',
+  method: 'PUT',
+  path: '/v1/verification/uploads/{uploadId}',
+  auth: 'user',
+  summary: 'Upload fix (ADR 0146): send one verification image (reference photo, ID side, selfie).',
+  description:
+    'The raw image bytes, with `content-type` set to the image type. The id comes from a ' +
+    '`create…Uploads` call. The server checks the size and the real file type, re-encodes the ' +
+    'image (which removes metadata and fixes rotation), encrypts it in memory and stores only ' +
+    'the encrypted copy, in the private bucket. Then submit as before.',
+  params: z.strictObject({ uploadId: Uuidv7 }),
+  binaryBody: { contentTypes: [...ImageContentType.options], maxBytes: MAX_UPLOAD_BYTES },
+  response: { status: 200, schema: z.strictObject({ stored: z.literal(true) }) },
+  errors: ['NOT_FOUND', 'UNSUPPORTED_MEDIA_TYPE', 'FILE_TOO_LARGE', 'STORAGE_UNAVAILABLE'],
 });
 
 export const startFaceCheck = defineEndpoint({
@@ -538,6 +563,7 @@ export const safetyEndpoints = [
   getVerificationStatus,
   createReferencePhotoUpload,
   submitReferencePhoto,
+  uploadVerificationImage,
   startFaceCheck,
   completeFaceCheck,
   createFaceCheckWebLink,

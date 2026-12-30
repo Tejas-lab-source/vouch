@@ -83,11 +83,14 @@ export async function startStack() {
     COOKIE_SECRET: 'e2e-cookie-secret-0123456789abcdef0123',
     // Encrypts admin TOTP secrets (32 bytes, base64); a fixed test-only value.
     ADMIN_TOTP_KEY: Buffer.alloc(32, 7).toString('base64'),
-    // SeaweedFS stands in for R2 and the CDN; the browser uploads to it directly (CORS).
+    // SeaweedFS stands in for R2 and the CDN. Images are sent to the API, which stores them.
     R2_ENDPOINT: storage.endpoint,
     R2_ACCESS_KEY_ID: TEST_STORAGE.accessKeyId,
     R2_SECRET_ACCESS_KEY: TEST_STORAGE.secretAccessKey,
     R2_BUCKET: TEST_STORAGE.bucket,
+    // Upload fix (ADR 0146): verification images go to their own private bucket (created by
+    // the API at start), as production must be set; the API, never the browser, writes them.
+    R2_PRIVATE_BUCKET: 'vouch-e2e-private',
     CDN_BASE_URL: storage.publicBaseUrl,
     CORS_ORIGINS: `http://127.0.0.1:${webPort},http://127.0.0.1:${adminPort},http://127.0.0.1:${mobilePort}`,
     MODERATION_PROVIDER: 'dev',

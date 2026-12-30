@@ -11,6 +11,7 @@ import {
   startFaceCheckFromLink,
   submitIdCard,
   submitReferencePhoto,
+  uploadVerificationImage,
   verifyPhone,
 } from '@vouch/api-client';
 import { useEffect, useState } from 'react';
@@ -81,20 +82,22 @@ export function faceSignupDone(status, { upgrade = false } = {}) {
 }
 
 /**
- * Uploads a file to a presigned target. `body` is a Blob (web) or file URI fetch (mobile).
- * @param {{ url: string, headers: Record<string, string> }} target @param {Blob} body
- * @param {typeof fetch} [fetchImpl]
+ * Upload fix (ADR 0146): sends one prepared verification image to the API over the signed-in
+ * session. Verification images never go from the device to storage directly.
+ * @param {import('@vouch/api-client').ApiClient} client
+ * @param {{ uploadId?: string }} target  From a `create…Uploads` call.
+ * @param {import('../photos/index.js').PreparedImage} image
  */
-export async function putToTarget(target, body, fetchImpl = globalThis.fetch.bind(globalThis)) {
-  const response = await fetchImpl(target.url, { method: 'PUT', headers: target.headers, body });
-  if (!response.ok) throw new Error(`upload failed (${response.status})`);
+export async function sendVerificationImage(client, target, image) {
+  if (!target.uploadId) throw new Error('upload target has no id');
+  await uploadVerificationImage(client, {
+    params: { uploadId: target.uploadId },
+    binary: image.body,
+  });
 }
 
-/** @typedef {{ type: string, size: number }} FileLike */
-const asImageFile = (/** @type {FileLike} */ f) => ({
-  contentType: /** @type {'image/jpeg' | 'image/png' | 'image/webp'} */ (f.type),
-  sizeBytes: f.size,
-});
+/** @param {import('../photos/index.js').PreparedImage} image */
+const asImageFile = (image) => ({ contentType: image.contentType, sizeBytes: image.sizeBytes });
 
 /** Path 2 steps as hooks. Every step refreshes the status, which drives the screen. */
 /**
@@ -111,7 +114,16 @@ export function pollInterval(status) {
 }
 
 export function useVerification() {
-  const { client, session } = useServices();
+  const { client, session, photoIo } = useServices();
+  /**
+   * Shrinks to at most 2048 px, fixes the rotation and re-encodes as JPEG on the device (as
+   * profile photos are), so a large camera photo is never refused for its size.
+   * @param {any} file
+   */
+  const prepare = (file) => {
+    if (!photoIo) throw new Error('no photoIo service');
+    return photoIo.prepare(file);
+  };
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: VERIFICATION_KEY });
   const status = useQuery({
@@ -131,12 +143,13 @@ export function useVerification() {
       onSuccess: refresh,
     }),
     uploadReference: useMutation({
-      /** @param {Blob & FileLike} file */
+      /** @param {any} file  A picked image, as the platform's `photoIo.prepare` takes it. */
       mutationFn: async (file) => {
+        const image = await prepare(file);
         const created = await createReferencePhotoUpload(client, {
-          body: { photo: asImageFile(file) },
+          body: { photo: asImageFile(image) },
         });
-        await putToTarget(created.photo, file);
+        await sendVerificationImage(client, created.photo, image);
         return submitReferencePhoto(client, { body: { uploadId: created.uploadId } });
       },
       onSuccess: refresh,
@@ -160,13 +173,15 @@ export function useVerification() {
       await queryClient.resetQueries();
     },
     uploadId: useMutation({
-      /** @param {{ front: Blob & FileLike, back: Blob & FileLike }} files */
+      /** @param {{ front: any, back: any }} files  Picked images, as `photoIo.prepare` takes them. */
       mutationFn: async ({ front, back }) => {
+        const frontImage = await prepare(front);
+        const backImage = await prepare(back);
         const created = await createIdDocumentUploads(client, {
-          body: { front: asImageFile(front), back: asImageFile(back) },
+          body: { front: asImageFile(frontImage), back: asImageFile(backImage) },
         });
-        await putToTarget(created.front, front);
-        await putToTarget(created.back, back);
+        await sendVerificationImage(client, created.front, frontImage);
+        await sendVerificationImage(client, created.back, backImage);
         return submitIdCard(client, { body: { submissionId: created.submissionId } });
       },
       onSuccess: refresh,

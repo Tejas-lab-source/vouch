@@ -9,11 +9,23 @@ const REVIEW_ALERT_HOURS = 48;
 /**
  * The photo review queue (Phase 10) and private ID-card objects. Photos held for review and
  * ID images are never public: staff see them only through 5-minute signed URLs.
- * @param {Pick<import('../ports.js').MediaDeps, 'read' | 'storage' | 'clock' | 'logger' | 'settings'> & { metrics?: { setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void } }} deps
+ * @param {Pick<import('../ports.js').MediaDeps, 'read' | 'storage' | 'privateStorage' | 'clock' | 'logger'> & { metrics?: { setGauge: (name: string, help: string, labels: Record<string, string>, value: number) => void } }} deps
  */
-export function makeReview({ read, storage, clock, logger, settings, metrics }) {
+export function makeReview({ read, storage, privateStorage, clock, logger, metrics }) {
   /** @param {string} key */
   const signed = (key) => storage.presignGet({ key, expiresInSeconds: PRIVATE_URL_TTL_SECONDS });
+  /** Where `verification/` objects are written (ADR 0146). */
+  const vault = privateStorage ?? storage;
+  /**
+   * The bucket that holds `key`: the private one, else (an object from before
+   * R2_PRIVATE_BUCKET was set) the main one, else null.
+   * @param {string} key
+   */
+  const holderOf = async (key) => {
+    if ((await vault.head(key)) !== null) return vault;
+    if (vault !== storage && (await storage.head(key)) !== null) return storage;
+    return null;
+  };
 
   /** @param {string} key */
   const assertPrivateKey = (key) => {
@@ -60,41 +72,40 @@ export function makeReview({ read, storage, clock, logger, settings, metrics }) 
       return { overdue };
     },
 
-    /** Private objects under `verification/` (ID cards, selfies; Phase 15A: sealed images). */
+    /**
+     * Private objects under `verification/` (ID images, reference photos, face frames; all sealed
+     * since the upload fix). Upload fix (ADR 0146): they live in R2_PRIVATE_BUCKET when it is set
+     * (`privateStorage`); an object written before it was set is still read, found and deleted
+     * in the main bucket. Nothing here presigns an upload: verification images reach storage
+     * only through the API, encrypted.
+     */
     privateObjects: {
-      /** @param {{ key: string, contentType: string, contentLength: number }} input */
-      presignPut: async ({ key, contentType, contentLength }) => {
-        assertPrivateKey(key);
-        return storage.presignPut({
-          key,
-          contentType,
-          contentLength,
-          expiresInSeconds: settings.uploadUrlTtlSeconds,
-        });
-      },
       /** @param {string} key */
       exists: async (key) => {
         assertPrivateKey(key);
-        return (await storage.head(key)) !== null;
+        return (await holderOf(key)) !== null;
       },
       /** @param {string} key */
       signedUrl: async (key) => {
         assertPrivateKey(key);
-        return signed(key);
+        const holder = (await holderOf(key)) ?? vault;
+        return holder.presignGet({ key, expiresInSeconds: PRIVATE_URL_TTL_SECONDS });
       },
       /** @param {readonly string[]} objectKeys */
       remove: async (objectKeys) => {
         objectKeys.forEach(assertPrivateKey);
-        if (objectKeys.length > 0) await storage.remove(objectKeys);
+        if (objectKeys.length === 0) return;
+        await vault.remove(objectKeys);
+        if (vault !== storage) await storage.remove(objectKeys);
       },
       /**
-       * Reads a private object (Phase 15A: safety seals uploads with PII encryption, then
-       * deletes the plain copy). At most `maxBytes`.
+       * Reads a private object, at most `maxBytes` (safety opens sealed images with it).
        * @param {string} key @param {number} maxBytes
        */
       read: async (key, maxBytes) => {
         assertPrivateKey(key);
-        return storage.read(key, maxBytes);
+        const holder = (await holderOf(key)) ?? vault;
+        return holder.read(key, maxBytes);
       },
       /**
        * Writes an already-encrypted private object (never served by the CDN).
@@ -102,7 +113,7 @@ export function makeReview({ read, storage, clock, logger, settings, metrics }) 
        */
       write: async (key, body) => {
         assertPrivateKey(key);
-        await storage.write(key, body, { contentType: 'application/octet-stream' });
+        await vault.write(key, body, { contentType: 'application/octet-stream' });
       },
     },
   };

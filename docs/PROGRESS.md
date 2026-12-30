@@ -59,6 +59,27 @@ These phases are merged to main with their flags off, but the owner has not yet 
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
 
+## Urgent fix: face sign-up photo step (owner, 2026-12-30)
+
+**Owner request (2026-12-30):** "Urgent fix, one PR: the face sign-up photo step fails in production
+with 'Something went wrong'. Work without stopping. Do not merge, deploy or change flags." Outside
+the phase plan; Phase 32 stays at "Report sent". Branch `claude/face-photo-upload-fix-1798625055`
+from main `ef3e6d1`. ADR 0146.
+
+Decisions taken without the owner (non-stop rule):
+
+- Images go to the API for **every** upload (profile, post, club and event images too), not only
+  verification: profile photos used the same browser-to-storage PUT, so they shared the risk.
+- The presigned `url` stays in `createUpload` responses, and the verification target keeps
+  `url`/`method`/`headers` (now pointing at the API), for older app builds. Contracts additive.
+- The `UPLOAD_ORIGIN` deploy variable is left as is (still accepted, no longer needed), so no
+  deploy setting changes.
+- Limits: 2 images decoded at once per process, 8 waiting; verification images at most 2048 px.
+- The privacy notice is unchanged: no statement became untrue (its "kept, encrypted" now holds for
+  every verification image). It names Cloudflare for storage while production uses Supabase; that
+  predates this fix and is listed for the owner.
+- Old verification photos are not migrated (the owner: no real users; none needed).
+
 ## Phase 32 run (owner, 2026-12-30)
 
 **Owner approval (2026-12-30):** "Approved: Phase 32: make face sign-up production ready for

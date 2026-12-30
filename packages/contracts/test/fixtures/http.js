@@ -786,6 +786,11 @@ export const httpFixtures = {
       },
     ],
   },
+  'uploadMediaContent.params': { valid: [{ id: s.ID }], invalid: [{ id: s.UUID4 }] },
+  'uploadMediaContent.response': {
+    valid: [{ uploadId: s.ID, stored: true }],
+    invalid: [{ uploadId: s.ID, stored: false }],
+  },
   'confirmUpload.params': { valid: [{ id: s.ID }], invalid: [{ id: s.UUID4 }] },
   'confirmUpload.body': { valid: [{}], invalid: [{ force: true }] },
   'confirmUpload.response': {
@@ -1118,9 +1123,25 @@ export const httpFixtures = {
         photo: { url: 'https://r2.example.com/a', method: 'PUT', headers: {} },
         expiresAt: s.TS,
       },
+      {
+        uploadId: s.ID,
+        photo: {
+          uploadId: s.ID,
+          url: 'https://api.example.com/v1/verification/uploads/x',
+          method: 'PUT',
+          headers: { 'content-type': 'image/jpeg' },
+        },
+        expiresAt: s.TS,
+      },
     ],
     invalid: [{ uploadId: s.ID, expiresAt: s.TS }],
   },
+  // Upload fix (ADR 0146): the image goes to the API; its target carries the id.
+  'uploadVerificationImage.params': {
+    valid: [{ uploadId: s.ID }],
+    invalid: [{ uploadId: s.UUID4 }],
+  },
+  'uploadVerificationImage.response': { valid: [{ stored: true }], invalid: [{ stored: false }] },
   'submitReferencePhoto.body': { valid: [{ uploadId: s.ID }], invalid: [{ uploadId: 'x' }] },
   'submitReferencePhoto.response': { valid: [{ stored: true }], invalid: [{ stored: false }] },
   'startFaceCheck.body': { valid: [{}], invalid: [{ simulate: 'pass' }] },

@@ -1,10 +1,15 @@
 // @ts-check
 import { EVENTS } from '@vouch/contracts';
+import { createSharpProcessor } from '../../../src/modules/media/adapters/image/sharp.js';
+import { VERIFICATION_MAX_EDGE } from '../../../src/modules/media/application/direct.js';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createConsumer } from '../../../src/platform/events/consume.js';
 import { HOOK_TIMEOUT_MS, eventually } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
 import { startBackend, WAIT_MS, FACE_NOTICE } from '../phase10/harness.js';
+
+/** The API's image processor, to know the bytes it stores for a reference photo. */
+const stored = createSharpProcessor({ maxPixels: 40_000_000, quality: 82 });
 
 /**
  * Phase 30, owner fixes 1 and 3 (ADR 0140).
@@ -58,11 +63,7 @@ describe(
         body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
       });
       expect(created.status).toBe(201);
-      const res = await fetch(created.body.photo.url, {
-        method: 'PUT',
-        headers: created.body.photo.headers,
-        body: bytes,
-      });
+      const res = await b.sendImage(user.token, created.body.photo, bytes);
       expect(res.status).toBe(200);
       const stored = await b.call('POST', '/v1/verification/reference-photo', {
         token: user.token,
@@ -76,7 +77,15 @@ describe(
       const user = await b.signUpFace();
       const bytes = face ?? (await newFace());
       await referencePhoto(user, bytes);
-      return { ...user, face: bytes };
+      // Upload fix (ADR 0146): the API stores (and the face provider sees) its clean copy.
+      return {
+        ...user,
+        face: (
+          await /** @type {NonNullable<typeof stored.normalize>} */ (stored.normalize)(bytes, {
+            maxEdge: VERIFICATION_MAX_EDGE,
+          })
+        ).data,
+      };
     }
 
     /** @param {any} user */

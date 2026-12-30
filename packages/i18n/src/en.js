@@ -21,6 +21,16 @@ export const en = Object.freeze({
   'common.close': 'Close',
   'common.signOut': 'Sign out',
   'common.error': 'Something went wrong.',
+  // Upload fix (ADR 0146): why a photo could not be sent, one message per cause.
+  'upload.error.tooLarge': 'That photo is too large. Choose a smaller photo (under 10 MB).',
+  'upload.error.type': 'That file type is not supported. Choose a JPEG, PNG or WebP photo.',
+  'upload.error.heic':
+    'HEIC photos are not supported. Choose a JPEG, or set your camera to "Most Compatible" and take the photo again.',
+  'upload.error.unreadable': 'That photo could not be opened. Choose another photo.',
+  'upload.error.storage': 'Photos cannot be saved right now. Try again in a few minutes.',
+  'upload.error.step': 'A step before this one is not finished yet. Go back and finish it first.',
+  'upload.error.again': 'The photo did not arrive. Choose it again and retry.',
+  'upload.error.busy': 'Too many photos are being sent right now. Try again in a minute.',
   'common.offline': 'You are offline. We will reconnect automatically.',
 
   // Sign in

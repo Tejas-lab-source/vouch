@@ -22,6 +22,8 @@ import { BaseHeaders, IdempotentHeaders } from '../common/headers.js';
  * @property {z.ZodObject} [params]
  * @property {z.ZodObject} [query]
  * @property {z.ZodType} [body]
+ * @property {{ contentTypes: string[], maxBytes: number }} [binaryBody]  Upload fix (ADR 0146): the
+ *   body is raw bytes (an image), not JSON. The server checks size and the real file type.
  * @property {{ status: number, schema: z.ZodType }} response
  * @property {ErrorCodeName[]} [errors]  Endpoint-specific error codes.
  */
@@ -73,6 +75,9 @@ export function defineEndpoint(input) {
     throw new Error(
       `${input.id}: idempotency 'body' needs an idempotencyField present in the body`,
     );
+  }
+  if (input.binaryBody && input.body) {
+    throw new Error(`${input.id}: an endpoint has a JSON body or a binary body, not both`);
   }
   if (idempotency === 'path' && !pathParams.includes(input.idempotencyField ?? '')) {
     throw new Error(
