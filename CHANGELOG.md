@@ -867,6 +867,21 @@ Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED
   deploy.
 - Launch checklist 5a and the face sign-up runbook describe the no-phone route.
 
+### Fix round (owner)
+
+- Operator details in one place (`packages/i18n/src/operator.js`); notice `2026-12-draft-5` names
+  the operator, grievance officer, email and 180-day legal retention and is now the default notice;
+  older notices unchanged. `GRIEVANCE_EMAIL` removed from the deploy settings.
+- Test: no `[placeholder]` or `.example` address in the notice in use, any face notice, en/hi
+  strings or the public pages; face sign-up unavailable while its notice has one.
+- The notice says the age range is an estimate, never that we checked someone is an adult.
+- Admin warns when `auth.face_signup.v1` has rules (any rule turns it off for everyone); runbook
+  and checklist: enable with no rules, `FACE_DAILY_CAP=100` recommended, lawyer review required
+  before public marketing or more colleges.
+- Face sign-up walkthrough fixes: correct held and activating messages (mail link, Sign out),
+  no sideways scroll on phones, form first on phones, centred verify card, photo preview and front
+  camera, step names, no "Continue on your phone" on a phone.
+
 ### Security
 
 - `minimatch` override raised to `^11.0.25` (GHSA-p9q2-3w37-w9wr, via `@fastify/swagger-ui`), found by

@@ -112,6 +112,42 @@ Decisions taken without the owner (non-stop rule), each reversible:
 9. **Deploy workflow:** staging and production each check their environment first and skip every
    step cleanly when it is not set up; production runs only when staging reports `deployed`.
 
+### Fix round (owner, 2026-12-30)
+
+Owner message: "Phase 32 is nearly approved. Make these fixes on the same branch, without
+stopping. Do not merge, deploy or turn on the flag." Grievance and support email confirmed by the
+owner: the address in `packages/i18n/src/operator.js` (asked twice; the owner kept it although
+Render's `SUPPORT_EMAIL` is a different address today — the owner changes Render, not this branch).
+
+1. **Operator details in one place:** `packages/i18n/src/operator.js` (operator Tejas Sangvi, an
+   individual with no registered company yet, Noida, Uttar Pradesh, India; grievance officer; email;
+   legal retention 180 days = the configured `LEGAL_RETENTION_DAYS` default). Notice
+   `2026-12-draft-5` is built from it, the grievance page, web/mobile config and the landing build
+   read it, and a test keeps `SUPPORT_EMAIL` and `LEGAL_RETENTION_DAYS` defaults equal to it.
+   `GRIEVANCE_EMAIL` is no longer a deploy setting. Older notices are unchanged (consent records).
+   The visible "draft" label stays.
+2. **Draft-5 is now the default notice** (supersedes decision 6): the notice in use must have no
+   placeholder, and draft-4 keeps its placeholders as a record. After merge every member accepts
+   draft-5 at their next sign-in (unless Render pins `PRIVACY_NOTICE_VERSION`), and the
+   `privacy_notice` block clears by default; the flag remains the only switch.
+3. **Placeholder test:** the notice in use, every face notice, all English and Hindi strings and the
+   web, admin and rendered landing pages contain no `[placeholder]` or `.example` address. Face
+   sign-up is unavailable while its notice has one (`faceNoticeReady`).
+4. **Age:** the notice says the age range is estimated, not proof of age; it never says we checked
+   that someone is an adult (test in `claims.test.js` and `privacy-notice.test.js`).
+5. **Flag rules:** "for a small group first" removed. Sign-up happens before anyone is signed in,
+   so any rule turns face sign-up off for everyone: enable with **no rules**. Admin → Flags warns
+   when `auth.face_signup.v1` has rules.
+6. **Docs:** recommended `FACE_DAILY_CAP=100` in Render (code default stays 200); the checklist
+   requires **lawyer review** before any public marketing and before opening to more colleges.
+7. **First-time walkthrough** (phone 390×844, laptop 1366×768, plus a held sign-up), screenshots in
+   `docs/phases/phase-32-walkthrough/`. Fixed: a held or activating face sign-up was told "a
+   moderator is checking your ID" (now: a person will look, with a mail link and Sign out, or a
+   loading state while the account is set up); the details page was wider than a phone; the
+   campus picture pushed every step below the fold on phones; the verify card sat to the left on a
+   laptop; the photo step had no preview or front-camera hint; "Step 3 of 4" lost its step name;
+   "Continue on your phone" showed on phones; the college hint mentioned a student ID.
+
 ## Phase 31 run (owner, 2026-12-29)
 
 **Owner approval (2026-12-29):** "Approved: start Phase 31: face sign-up without phone OTP (for

@@ -386,6 +386,7 @@ function withOperator(sections) {
   }));
 }
 
+/** @type {PrivacyNotice} */
 const V2026_12_DRAFT_5 = {
   version: '2026-12-draft-5',
   effectiveDate: '2027-01-20',

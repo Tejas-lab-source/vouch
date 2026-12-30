@@ -153,6 +153,46 @@ h2.w-title {
   background: var(--color-surface-muted);
   color: var(--color-text-muted);
 }
+/* Phase 32: a page with only the card (verification steps) is centred on every screen. */
+.w-auth--solo {
+  justify-items: center;
+}
+.w-auth > * {
+  min-width: 0;
+}
+/* Phase 32: a long college name or a date field never makes the card wider than a phone. */
+.w-auth__panel > *,
+.w-auth__card {
+  min-width: 0;
+  max-width: 100%;
+}
+.w-auth__card select,
+.w-auth__card input {
+  min-width: 0;
+  max-width: 100%;
+}
+.w-photo-preview {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto var(--space-4);
+  border-radius: var(--radius-card);
+  object-fit: cover;
+}
+@media (max-width: 899px) {
+  /* Phase 32: once a face sign-up has started, the form comes first on phones. */
+  .w-auth:has(.w-face-flow) .w-auth__art {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .w-auth.w-auth--solo {
+    grid-template-columns: minmax(0, 26rem);
+    grid-template-rows: auto;
+    justify-content: center;
+    align-content: start;
+  }
+}
 @media (min-width: 900px) {
   /* Brand over the form on the left; the framed art on the right. */
   .w-auth {

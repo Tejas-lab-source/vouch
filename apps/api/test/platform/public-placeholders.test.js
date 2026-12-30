@@ -30,16 +30,18 @@ const visible = (/** @type {string} */ html) =>
  */
 describe('no placeholder in anything public (Phase 32)', () => {
   it('finds bracketed fields and .example addresses, not ordinary words', () => {
+    const found = placeholdersIn(
+      'Write to [grievance@vouch.example] or [LEGAL_RETENTION_DAYS] days; mail you@example.com.',
+    );
+    expect(found).toContain('[grievance@vouch.example]');
+    expect(found).toContain('[LEGAL_RETENTION_DAYS]');
+    expect(found).toContain('grievance@vouch.example');
+    expect(found).toContain('you@example.com');
+    expect(placeholdersIn('support@vouch.example')).toEqual(['support@vouch.example']);
+    expect(placeholdersIn('see https://example.org/x')).toEqual(['https://example.org/x']);
     expect(
-      placeholdersIn('Write to [grievance@vouch.example] or [LEGAL_RETENTION_DAYS] days'),
-    ).toEqual([
-      '[grievance@vouch.example]',
-      '[LEGAL_RETENTION_DAYS]',
-      'grievance@vouch.example',
-      'vouch.example',
-    ]);
-    expect(placeholdersIn('support@vouch.example')).toContain('support@vouch.example');
-    expect(placeholdersIn('for example, a photo; see https://vouchapp.store')).toEqual([]);
+      placeholdersIn('for example, a photo; see https://vouchapp.store or someone@gmail.com.'),
+    ).toEqual([]);
   });
 
   it('the notice in use (the server default) has none and names the operator', () => {
