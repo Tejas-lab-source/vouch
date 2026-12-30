@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Open the PR and wait for CI to pass.
+Done. The PR is open (Tejas-lab-source/vouch#67) and CI passed. Waiting for the owner to review. Do not merge.
 
 ## Checklist
 
@@ -79,7 +79,7 @@ Open the PR and wait for CI to pass.
 - [x] Script: paths, function names, links, Mermaid rendering
 - [x] Beginner read-through
 - [x] `pnpm format:check` passes
-- [ ] PR open, CI green
+- [x] PR open, CI green (one flaky web unit test timed out once and passed on its single re-run)
 
 ## Coverage (Step 8)
 
