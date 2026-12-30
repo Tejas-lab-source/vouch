@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/37-background-jobs.md`.
+Step 6: write `04-full-journey.md`.
 
 ## Checklist
 
@@ -59,9 +59,9 @@ Step 5: write `features/37-background-jobs.md`.
 - [x] 34 admin-console
 - [x] 35 admin-verification-queues
 - [x] 36 app-config
-- [ ] 37 background-jobs
-- [ ] 38 operator-scripts
-- [ ] 39 health-and-monitoring
+- [x] 37 background-jobs
+- [x] 38 operator-scripts
+- [x] 39 health-and-monitoring
 
 ### Step 6–7 · Journey and extras
 
@@ -97,6 +97,11 @@ These are things found while reading the code. They go into `08-known-issues.md`
 - On Supabase Storage there is no lifecycle rule for `uploads/raw/`, and the main bucket is public (`docs/infrastructure.md`).
 - An external service not in the old docs: OpenAI (`TEXT_MODERATION_PROVIDER=openai`) for
   Gossip text checks.
+
+- Radar 2.0 UI (P29F) is still pending in `docs/PROGRESS.md`; the backend is built.
+- No module subscribes to any `event.*` event (feature 21).
+- Radar needs `RADAR_ZONE_SECRET` and `RADAR_ANGLE_SECRET` set before it can turn on (`ready()`).
+- Language: only the victim help page offers Hindi; `loadHindi` has no caller in the apps.
 
 ## Blocked or failed items
 
