@@ -13,7 +13,7 @@ strand anyone. Render syncs never reset the face settings, and the deploy workfl
 - **Legal:** the face notice (`2026-12-draft-5`) and the Hindi text are drafts. They are **not yet
   reviewed by a lawyer** or a native speaker; this is said in the docs only, not in the app.
 
-Branch `claude/lucid-rubin-foq2uj`, from `main` `30e5610`. Approval: "Approved: Phase 32: make face
+Branch `claude/phase-32-face-production-179860474530448`, from `main` `30e5610`. Approval: "Approved: Phase 32: make face
 sign-up production ready for everyone…", under the non-stop rule. Decisions: `docs/PROGRESS.md`
 ("Phase 32 run"). ADR 0145. No open PR existed to reuse.
 

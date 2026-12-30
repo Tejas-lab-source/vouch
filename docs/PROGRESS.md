@@ -66,7 +66,8 @@ everyone (email OTP + photo + live face check, no phone). This replaces my earli
 testers-mode prompts: do not build a testers mode, and reuse any useful work from an open PR. Work
 without stopping. Record decisions in docs/PROGRESS.md. Do not merge, deploy, turn on the flag or
 change production settings. Phase 29 stays open." No open PR existed to reuse. Branch
-`claude/lucid-rubin-foq2uj` from main `30e5610`. Nothing merged or deployed; `auth.face_signup.v1`
+`claude/phase-32-face-production-179860474530448` from main `30e5610` (the session branch `claude/lucid-rubin-foq2uj` still held
+already-merged Phase 29 history on the remote, and force-push is not allowed). Nothing merged or deployed; `auth.face_signup.v1`
 stays **off**; no production setting changed. ADR 0145.
 
 Decisions taken without the owner (non-stop rule), each reversible:
