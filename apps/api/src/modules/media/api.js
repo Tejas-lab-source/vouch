@@ -3,6 +3,7 @@ import { PRIVATE_PHOTO_PREFIX } from './application/private-photos.js';
 import { makeProcessing } from './application/process.js';
 import { makeRelease } from './application/release.js';
 import { makeReview } from './application/review.js';
+import { makeDirectUploads } from './application/direct.js';
 import { makeUploadUseCases } from './application/uploads.js';
 
 /**
@@ -17,8 +18,9 @@ import { makeUploadUseCases } from './application/uploads.js';
  *   held for review (Phase 10 calls it). Idempotent.
  * - `listInReview({ afterId, limit })`: photos waiting for review, with 5-minute signed URLs.
  * - `readPhoto(key)`: a stored photo variant's bytes (Phase 15A, verification requests).
- * - `privateObjects`: presigned upload, existence check, signed read and delete for private
- *   `verification/` objects (ID-card images, Phase 10).
+ * - `privateObjects`: existence check, signed read, read, encrypted write and delete for private
+ *   `verification/` objects, in R2_PRIVATE_BUCKET when set (ADR 0146). No presigned upload.
+ * - `prepareVerificationImage(bytes)`: ADR 0146, a checked, re-encoded verification image.
  * - Phase 15B (ADR 0040): `createUpload({ userId, purpose, contentType, sizeBytes })` for the
  *   club purposes (`post_image`, `club_logo`, `club_proof`; the caller checks the grant),
  *   `uploadOf(uploadId)` (owner, purpose, status) and `takeProof(uploadId, userId)`, which reads
@@ -31,6 +33,7 @@ export function createMediaApi(deps) {
   const base = deps.settings.cdnBaseUrl.replace(/\/+$/, '');
   const { listInReview, privateObjects } = makeReview(deps);
   const uploads = makeUploadUseCases(deps);
+  const direct = makeDirectUploads(deps, deps.imageSlots);
   return {
     /**
      * @param {{ userId: string, purpose: 'post_image' | 'club_logo' | 'club_cover' | 'club_proof' | 'event_cover' | 'event_organiser_doc', contentType: 'image/jpeg' | 'image/png' | 'image/webp', sizeBytes: number }} input
@@ -103,6 +106,12 @@ export function createMediaApi(deps) {
     },
     listInReview,
     privateObjects,
+    /**
+     * Upload fix (ADR 0146): a verification image sent to the API, checked (size, real type)
+     * and re-encoded as a JPEG of at most 2048 px, upright, with no metadata. Kept in memory: the
+     * caller encrypts it before `privateObjects.write`.
+     */
+    prepareVerificationImage: direct.prepareVerificationImage,
     deleteObjects,
     releaseUpload,
     resolveReview,

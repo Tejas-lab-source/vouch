@@ -25,6 +25,8 @@ export const AAD = Object.freeze({
   frame: (/** @type {string} */ userId) => `safety.liveness:${userId}`,
   idFront: (/** @type {string} */ userId) => `safety.id_front:${userId}`,
   idBack: (/** @type {string} */ userId) => `safety.id_back:${userId}`,
+  // Upload fix (ADR 0146): the selfie of a student-ID sign-up (Path 1) is sealed too.
+  selfie: (/** @type {string} */ userId) => `safety.selfie:${userId}`,
 });
 
 /**
@@ -140,28 +142,83 @@ export function makePath2(deps) {
     if (!EXTENSIONS.has(file.contentType)) throw new ServiceError('UNSUPPORTED_MEDIA_TYPE');
   };
 
-  /** @param {string} key @param {{ contentType: string, sizeBytes: number }} file */
-  const target = async (key, file) => ({
-    url: await media.privateObjects.presignPut({
-      key,
-      contentType: file.contentType,
-      contentLength: file.sizeBytes,
-    }),
-    method: /** @type {const} */ ('PUT'),
-    headers: { 'content-type': file.contentType, 'content-length': String(file.sizeBytes) },
-  });
+  /**
+   * Upload fix (ADR 0146): one verification image the device will send to the API
+   * (`uploadVerificationImage`). Nothing is presigned: the record says which user may send it,
+   * the sealed key it will be stored under and the AAD it is sealed with.
+   * @param {{ userId: string, key: string, aad: string, apiOrigin?: string }} input
+   */
+  async function imageSlot({ userId, key, aad, apiOrigin }) {
+    const uploadId = newId();
+    await redis.set(
+      `safety:vimg:${uploadId}`,
+      JSON.stringify({ userId, key: `${key}.jpg.enc`, aad, stored: false }),
+      'EX',
+      UPLOAD_TTL_S,
+    );
+    return {
+      uploadId,
+      url: `${apiOrigin ?? 'http://localhost'}/v1/verification/uploads/${uploadId}`,
+      method: /** @type {const} */ ('PUT'),
+      headers: { 'content-type': 'image/jpeg' },
+    };
+  }
 
   /**
-   * Reads a plain upload, stores it sealed next to it (`.enc`), and deletes the plain copy.
-   * @param {string} plainKey @param {string} aad @returns {Promise<string>} the sealed key
+   * The sealed key of an image this user sent, or UPLOAD_NOT_UPLOADED (NOT_FOUND for an unknown
+   * id or another user's).
+   * @param {string | undefined} uploadId @param {string} userId
    */
-  async function seal(plainKey, aad) {
-    const bytes = await media.privateObjects.read(plainKey, settings.uploadMaxBytes);
-    const sealedKey = `${plainKey}.enc`;
-    await media.privateObjects.write(sealedKey, pii.seal(bytes, aad));
-    await media.privateObjects.remove([plainKey]);
-    return sealedKey;
+  async function storedImageKey(uploadId, userId) {
+    const raw = uploadId ? await redis.get(`safety:vimg:${uploadId}`) : null;
+    const record = raw ? JSON.parse(raw) : null;
+    if (!record || record.userId !== userId) throw new ServiceError('NOT_FOUND');
+    if (!record.stored || !(await media.privateObjects.exists(record.key))) {
+      throw new ServiceError('UPLOAD_NOT_UPLOADED');
+    }
+    return /** @type {string} */ (record.key);
   }
+
+  /**
+   * Upload fix (ADR 0146): stores one verification image sent to the API. Media checks the size
+   * and the real type and re-encodes it (upright, no metadata, at most 2048 px); it is sealed
+   * here in memory and only the sealed copy is written, to the private bucket. The plain image
+   * is never written to storage, disk or logs.
+   */
+  const storeVerificationImage = useCase(
+    'safety.storeVerificationImage',
+    /** @param {{ uploadId: string, bytes: unknown }} input */
+    async (input, ctx) => {
+      const userId = userIdOf(ctx);
+      const raw = await redis.get(`safety:vimg:${input.uploadId}`);
+      const record = raw ? JSON.parse(raw) : null;
+      if (!record || record.userId !== userId) throw new ServiceError('NOT_FOUND');
+      const jpeg = await media.prepareVerificationImage(input.bytes);
+      const sealed = pii.seal(jpeg, record.aad);
+      // No plain copy outlives this call: the clean JPEG and the request body are wiped.
+      jpeg.fill(0);
+      if (Buffer.isBuffer(input.bytes)) input.bytes.fill(0);
+      try {
+        await media.privateObjects.write(record.key, sealed);
+      } catch (error) {
+        deps.logger.warn(
+          {
+            code: 'STORAGE_UNAVAILABLE',
+            where: 'safety.storeVerificationImage',
+            error: /** @type {any} */ (error)?.name ?? 'Error',
+          },
+          'verification image not stored',
+        );
+        throw new ServiceError('STORAGE_UNAVAILABLE', { cause: error });
+      }
+      await redis.set(
+        `safety:vimg:${input.uploadId}`,
+        JSON.stringify({ ...record, stored: true }),
+        'KEEPTTL',
+      );
+      return { stored: /** @type {const} */ (true) };
+    },
+  );
 
   /**
    * Opens a sealed image and records why, in one transaction.
@@ -264,17 +321,15 @@ export function makePath2(deps) {
       if (!known.biometricConsent) throw missing('Agree to the live face check first.');
       if (!phoneStepDone(known)) throw missing('Verify your phone number first.');
       checkFile(input.photo);
-      const uploadId = newId();
-      const key = `verification/ref/${uploadId}.${EXTENSIONS.get(input.photo.contentType)}`;
-      const photo = await target(key, input.photo);
-      await redis.set(
-        `safety:ref:${uploadId}`,
-        JSON.stringify({ userId, key, contentType: input.photo.contentType }),
-        'EX',
-        UPLOAD_TTL_S,
-      );
+      const id = newId();
+      const photo = await imageSlot({
+        userId,
+        key: `verification/ref/${id}`,
+        aad: AAD.reference(userId),
+        apiOrigin: /** @type {any} */ (ctx).apiOrigin,
+      });
       return {
-        uploadId,
+        uploadId: photo.uploadId,
         photo,
         expiresAt: new Date(clock.now().getTime() + UPLOAD_TTL_S * 1000).toISOString(),
       };
@@ -288,22 +343,16 @@ export function makePath2(deps) {
       const userId = userIdOf(ctx);
       const mode = (await facts(userId)).mode;
       if (mode === 'request' || mode === 'upgrade') throw new ServiceError('FORBIDDEN');
-      const raw = await redis.get(`safety:ref:${input.uploadId}`);
-      const upload = raw ? JSON.parse(raw) : null;
-      if (!upload || upload.userId !== userId) throw new ServiceError('NOT_FOUND');
-      if (!(await media.privateObjects.exists(upload.key))) {
-        throw new ServiceError('UPLOAD_NOT_UPLOADED');
-      }
-      const sealedKey = await seal(upload.key, AAD.reference(userId));
+      const sealedKey = await storedImageKey(input.uploadId, userId);
       const previous = await uow.run(({ stores }) =>
         stores.path2.setReferencePhoto(userId, {
           objectKey: sealedKey,
-          contentType: upload.contentType,
+          contentType: 'image/jpeg',
           at: clock.now(),
         }),
       );
       if (previous && previous !== sealedKey) await media.privateObjects.remove([previous]);
-      await redis.del(`safety:ref:${input.uploadId}`);
+      await redis.del(`safety:vimg:${input.uploadId}`);
       return { stored: /** @type {const} */ (true) };
     },
   );
@@ -736,18 +785,25 @@ export function makePath2(deps) {
       checkFile(input.front);
       checkFile(input.back);
       const submissionId = newId();
-      const key = (/** @type {string} */ name, /** @type {string} */ type) =>
-        `verification/${submissionId}/${name}.${EXTENSIONS.get(type)}`;
-      const idKey = key('id', input.front.contentType);
-      const backKey = key('id-back', input.back.contentType);
-      const front = await target(idKey, input.front);
-      const back = await target(backKey, input.back);
+      const apiOrigin = /** @type {any} */ (ctx).apiOrigin;
+      const front = await imageSlot({
+        userId,
+        key: `verification/${submissionId}/id`,
+        aad: AAD.idFront(userId),
+        apiOrigin,
+      });
+      const back = await imageSlot({
+        userId,
+        key: `verification/${submissionId}/id-back`,
+        aad: AAD.idBack(userId),
+        apiOrigin,
+      });
       await redis.set(
         `safety:idcard:${submissionId}`,
         JSON.stringify({
           userId,
-          idKey,
-          backKey,
+          frontUploadId: front.uploadId,
+          backUploadId: back.uploadId,
           path: known.mode === 'upgrade' ? 'face_upgrade' : 'path2',
           faceCheckId: latest.id,
         }),
@@ -766,21 +822,21 @@ export function makePath2(deps) {
   /**
    * The review row of a Path 2 submission: seals both sides of the ID and moves the passed
    * check's frame and scores onto the review. Called by `submitIdCard`.
-   * @param {{ userId: string, idKey: string, backKey: string, faceCheckId: string, path?: string }} submission
+   * @param {{ userId: string, frontUploadId?: string, backUploadId?: string, faceCheckId: string, path?: string }} submission
    */
   async function sealSubmission(submission) {
     const { userId } = submission;
-    for (const k of [submission.idKey, submission.backKey]) {
-      if (!(await media.privateObjects.exists(k))) throw new ServiceError('UPLOAD_NOT_UPLOADED');
-    }
+    // Upload fix (ADR 0146): both sides were sealed as they arrived.
+    const idImageKey = await storedImageKey(submission.frontUploadId, userId);
+    const idBackImageKey = await storedImageKey(submission.backUploadId, userId);
     const check = await read((stores) => stores.path2.faceCheck(submission.faceCheckId));
     if (check?.status !== 'passed' || !check.frameKey) {
       throw missing('Finish the live face check first.');
     }
     return {
       path: submission.path === 'face_upgrade' ? 'face_upgrade' : 'path2',
-      idImageKey: await seal(submission.idKey, AAD.idFront(userId)),
-      idBackImageKey: await seal(submission.backKey, AAD.idBack(userId)),
+      idImageKey,
+      idBackImageKey,
       selfieImageKey: null,
       livenessFrameKey: check.frameKey,
       faceCheckId: check.id,
@@ -886,7 +942,10 @@ export function makePath2(deps) {
     const choice = new Map([
       ['id_front', { key: row.idImageKey, aad: AAD.idFront(row.userId), sealed: row.imagesSealed }],
       ['id_back', { key: row.idBackImageKey, aad: AAD.idBack(row.userId), sealed: true }],
-      ['selfie', { key: row.selfieImageKey, aad: '', sealed: false }],
+      [
+        'selfie',
+        { key: row.selfieImageKey, aad: AAD.selfie(row.userId), sealed: row.imagesSealed },
+      ],
       [
         'reference',
         { key: reference?.objectKey ?? null, aad: AAD.reference(row.userId), sealed: true },
@@ -1250,6 +1309,9 @@ export function makePath2(deps) {
     completeFaceCheckFromLink,
     createIdDocumentUploads,
     sealSubmission,
+    imageSlot,
+    storedImageKey,
+    storeVerificationImage,
     reviewExtras,
     verificationImage,
     openFrame,

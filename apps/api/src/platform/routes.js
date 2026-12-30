@@ -24,6 +24,8 @@ export const PENDING_REVIEW_ROUTES = new Set([
   'completeFaceCheck',
   'createFaceCheckWebLink',
   'createIdDocumentUploads',
+  // Upload fix (ADR 0146): the images of those steps are sent to the API.
+  'uploadVerificationImage',
   'securityNotMe',
   // Phase 15A, Stage 5: a student-ID account verifying again gives the consent again.
   'giveBiometricConsent',
@@ -42,7 +44,25 @@ export function contractRoute(endpoint, handler) {
   return {
     method: endpoint.method,
     url: endpoint.path.replace(/\{([a-zA-Z]+)\}/g, ':$1'),
-    config: { auth: endpoint.auth, allowPendingReview: PENDING_REVIEW_ROUTES.has(endpoint.id) },
+    config: {
+      auth: endpoint.auth,
+      allowPendingReview: PENDING_REVIEW_ROUTES.has(endpoint.id),
+      ...(endpoint.binaryBody ? { binaryBody: true } : {}),
+    },
+    // Upload fix (ADR 0146): an image route takes up to its limit; every other route keeps the
+    // server's small JSON limit.
+    ...(endpoint.binaryBody
+      ? {
+          bodyLimit: endpoint.binaryBody.maxBytes,
+          // A request that is not signed in is refused before its body is read, so nobody can
+          // make the server hold up to `maxBytes` per request without a session (512 MB
+          // instance). `authenticate` and the rate limiter have run (onRequest); `enforce`
+          // (preValidation) would only refuse it after the whole body was buffered.
+          preParsing: async (/** @type {any} */ request) => {
+            if (request.authError) throw request.authError;
+          },
+        }
+      : {}),
     schema: {
       ...(endpoint.params ? { params: endpoint.params } : {}),
       ...(endpoint.query ? { querystring: endpoint.query } : {}),

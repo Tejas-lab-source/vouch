@@ -70,6 +70,8 @@ export const ERROR_STATUS = Object.freeze({
   FILE_TOO_LARGE: 413,
   PHOTO_LIMIT_REACHED: 409,
   UPLOAD_NOT_UPLOADED: 409,
+  // Upload fix (ADR 0146): the photo could not be stored (storage down or not set up).
+  STORAGE_UNAVAILABLE: 503,
   // Matching and safety
   NOT_SERVED: 409,
   NOT_MATCHED: 403,

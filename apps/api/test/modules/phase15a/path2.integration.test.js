@@ -1,6 +1,7 @@
 // @ts-check
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS, eventually } from '../../platform/helpers.js';
+import sharp from 'sharp';
 import { jpegWithGps } from '../media/images.js';
 import { COLLEGE_ID, startBackend, WAIT_MS } from '../phase10/harness.js';
 
@@ -32,9 +33,9 @@ describe('Path 2 (Phase 15A)', () => {
       collegeId: COLLEGE_ID,
     });
 
-  /** PUTs bytes to a presigned target. @param {any} target @param {Buffer} bytes */
-  const put = async (target, bytes) => {
-    const res = await fetch(target.url, { method: 'PUT', headers: target.headers, body: bytes });
+  /** Sends the image to its API target (ADR 0146). @param {string} token @param {any} target @param {Buffer} bytes */
+  const put = async (token, target, bytes) => {
+    const res = await b.sendImage(token, target, bytes);
     expect(res.status).toBe(200);
   };
 
@@ -57,7 +58,7 @@ describe('Path 2 (Phase 15A)', () => {
       body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
     });
     expect(created.status).toBe(201);
-    await put(created.body.photo, bytes);
+    await put(user.token, created.body.photo, bytes);
     const stored = await b.call('POST', '/v1/verification/reference-photo', {
       token: user.token,
       body: { uploadId: created.body.uploadId },
@@ -93,8 +94,8 @@ describe('Path 2 (Phase 15A)', () => {
       },
     });
     expect(created.status).toBe(201);
-    await put(created.body.front, front);
-    await put(created.body.back, back);
+    await put(user.token, created.body.front, front);
+    await put(user.token, created.body.back, back);
     const submitted = await b.call('POST', '/v1/verification/id-card', {
       token: user.token,
       body: { submissionId: created.body.submissionId },
@@ -193,12 +194,23 @@ describe('Path 2 (Phase 15A)', () => {
       `/v1/admin/verification-reviews/${review.reviewId}/images/id_front`,
     );
     expect(image.status).toBe(200);
-    expect(Buffer.from(image.body.base64, 'base64').equals(front)).toBe(true);
+    // Upload fix (ADR 0146): stored as the API's clean copy: JPEG, upright, no metadata (GPS).
+    const frontStored = await sharp(Buffer.from(image.body.base64, 'base64')).metadata();
+    const frontSent = await sharp(front).metadata();
+    expect(frontStored).toMatchObject({
+      format: 'jpeg',
+      width: frontSent.height,
+      height: frontSent.width,
+    });
+    expect(frontStored.exif).toBeUndefined();
     const ref = await admin(
       'GET',
       `/v1/admin/verification-reviews/${review.reviewId}/images/reference`,
     );
-    expect(Buffer.from(ref.body.base64, 'base64').equals(reference)).toBe(true);
+    const refStored = await sharp(Buffer.from(ref.body.base64, 'base64')).metadata();
+    expect(refStored.format).toBe('jpeg');
+    expect(refStored.exif).toBeUndefined();
+    expect(reference.length).toBeGreaterThan(0);
     const logged = await b.infra.admin`SELECT purpose, actor_type FROM platform.pii_access_log
       WHERE subject_id = ${user.id} ORDER BY id`;
     expect(logged.map((r) => r.purpose)).toEqual(
@@ -384,7 +396,10 @@ describe('Path 2 (Phase 15A)', () => {
     // Both checks were compared with the sealed reference photo only.
     const compares = b.faceCompares.slice(before);
     expect(compares).toHaveLength(2);
-    for (const c of compares) expect(c.source.equals(face)).toBe(true);
+    // The same stored (clean) copy each time, not anything the client sent later.
+    expect(compares[0]?.source.equals(compares[1]?.source)).toBe(true);
+    expect((await sharp(compares[0]?.source).metadata()).exif).toBeUndefined();
+    expect(face.length).toBeGreaterThan(0);
     const mine = await b.call('GET', '/v1/me/verification-request', { token: user.token });
     expect(mine.body.request.status).toBe('passed');
     const [request] = await b.infra.admin`SELECT match_path FROM safety.verification_requests

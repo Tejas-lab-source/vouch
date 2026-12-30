@@ -58,11 +58,32 @@ const ERROR_KEYS = new Map([
   ['FACE_CHECK_LIMIT', 'face.error.limit'],
   ['FACE_CHECKS_PAUSED', 'face.error.paused'],
   ['NETWORK', 'common.offline'],
+  // Upload fix (ADR 0146): every way sending a photo can fail has its own message.
+  ['FILE_TOO_LARGE', 'upload.error.tooLarge'],
+  ['UNSUPPORTED_MEDIA_TYPE', 'upload.error.type'],
+  ['IMAGE_UNREADABLE', 'upload.error.unreadable'],
+  ['STORAGE_UNAVAILABLE', 'upload.error.storage'],
+  ['VERIFICATION_STEP_MISSING', 'upload.error.step'],
+  ['UPLOAD_NOT_UPLOADED', 'upload.error.again'],
+  ['UPLOAD_FAILED', 'upload.error.again'],
 ]);
 
 /** @param {unknown} error @returns {import('@vouch/i18n').MessageKey} */
 export function errorKey(error) {
   const code = error instanceof ApiError ? error.code : '';
+  if (
+    code === 'UNSUPPORTED_MEDIA_TYPE' &&
+    /** @type {ApiError} */ (error).details?.format === 'heic'
+  ) {
+    return 'upload.error.heic';
+  }
+  // Too many photos at once (the server's image queue is full) rather than general overload.
+  if (
+    code === 'TEMPORARILY_UNAVAILABLE' &&
+    /photos/i.test(/** @type {ApiError} */ (error).message)
+  ) {
+    return 'upload.error.busy';
+  }
   return /** @type {any} */ (ERROR_KEYS.get(code) ?? 'common.error');
 }
 

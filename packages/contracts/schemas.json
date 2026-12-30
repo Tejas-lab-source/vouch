@@ -55,6 +55,7 @@
     "FILE_TOO_LARGE": 413,
     "PHOTO_LIMIT_REACHED": 409,
     "UPLOAD_NOT_UPLOADED": 409,
+    "STORAGE_UNAVAILABLE": 503,
     "NOT_SERVED": 409,
     "NOT_MATCHED": 403,
     "BLOCKED": 403,
@@ -10010,6 +10011,77 @@
         "additionalProperties": false
       }
     },
+    "uploadMediaContent": {
+      "module": "media",
+      "method": "PUT",
+      "path": "/v1/media/uploads/{id}/content",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "NOT_FOUND",
+        "CONFLICT",
+        "FILE_TOO_LARGE",
+        "UNSUPPORTED_MEDIA_TYPE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL",
+        "STORAGE_UNAVAILABLE"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Upload id (UUIDv7)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "uploadId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "Upload id (UUIDv7)."
+          },
+          "stored": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "uploadId",
+          "stored"
+        ],
+        "additionalProperties": false
+      }
+    },
     "getDeck": {
       "module": "discovery",
       "method": "GET",
@@ -17052,6 +17124,12 @@
                   "type": "string"
                 },
                 "description": "Headers the upload request must send."
+              },
+              "uploadId": {
+                "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
               }
             },
             "required": [
@@ -17081,6 +17159,12 @@
                   "type": "string"
                 },
                 "description": "Headers the upload request must send."
+              },
+              "uploadId": {
+                "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
               }
             },
             "required": [
@@ -17294,6 +17378,12 @@
                   "type": "string"
                 },
                 "description": "Headers the upload request must send."
+              },
+              "uploadId": {
+                "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
               }
             },
             "required": [
@@ -17356,6 +17446,68 @@
           ]
         },
         "body": {
+          "type": "object",
+          "properties": {
+            "uploadId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "uploadId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "stored": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "stored"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "uploadVerificationImage": {
+      "module": "safety",
+      "method": "PUT",
+      "path": "/v1/verification/uploads/{uploadId}",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "NOT_FOUND",
+        "FILE_TOO_LARGE",
+        "UNSUPPORTED_MEDIA_TYPE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL",
+        "STORAGE_UNAVAILABLE"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
           "type": "object",
           "properties": {
             "uploadId": {
@@ -18308,6 +18460,12 @@
                   "type": "string"
                 },
                 "description": "Headers the upload request must send."
+              },
+              "uploadId": {
+                "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
               }
             },
             "required": [
@@ -18337,6 +18495,12 @@
                   "type": "string"
                 },
                 "description": "Headers the upload request must send."
+              },
+              "uploadId": {
+                "description": "Upload fix (ADR 0146): send the image to `uploadVerificationImage` with this id, over the signed-in session. `url` is that API route; verification images never go to storage from the device.",
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
               }
             },
             "required": [
@@ -65836,7 +66000,8 @@
                 "sms_off",
                 "face_off",
                 "app_version",
-                "privacy_notice"
+                "privacy_notice",
+                "private_bucket"
               ]
             }
           },
@@ -67188,6 +67353,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -67478,6 +67644,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -67974,6 +68141,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -68434,6 +68602,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -68894,6 +69063,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -69408,6 +69578,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -69921,6 +70092,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -70381,6 +70553,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -70841,6 +71014,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -71008,6 +71182,7 @@
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
                         "UPLOAD_NOT_UPLOADED",
+                        "STORAGE_UNAVAILABLE",
                         "NOT_SERVED",
                         "NOT_MATCHED",
                         "BLOCKED",
@@ -76825,6 +77000,7 @@
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",
                   "UPLOAD_NOT_UPLOADED",
+                  "STORAGE_UNAVAILABLE",
                   "NOT_SERVED",
                   "NOT_MATCHED",
                   "BLOCKED",

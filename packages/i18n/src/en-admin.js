@@ -129,6 +129,9 @@ export const enAdmin = Object.freeze({
   // Phase 32 (ADR 0145)
   'admin.faceSignup.block.privacyNotice':
     'The privacy notice (PRIVACY_NOTICE_VERSION) does not describe face sign-up yet. Set it to 2026-12-draft-5 or later.',
+  // Upload fix (ADR 0146)
+  'admin.faceSignup.block.privateBucket':
+    'No private bucket for verification images (set R2_PRIVATE_BUCKET in Render: a bucket with no public access).',
   // Phase 31 (ADR 0144): FACE_SIGNUP_PHONE_REQUIRED.
   'admin.faceSignup.phoneRequired':
     'Phone step: required. Sign-up starts with an SMS code (FACE_SIGNUP_PHONE_REQUIRED=true).',

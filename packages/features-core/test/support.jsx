@@ -17,7 +17,9 @@ export function fakeApi(routes) {
     async (/** @type {string} */ url, /** @type {any} */ init) => {
       const u = new URL(url);
       const key = `${init.method} ${u.pathname.replace(/[0-9a-f-]{36}/g, ':id')}`;
-      const body = init.body ? JSON.parse(init.body) : undefined;
+      // Upload fix (ADR 0146): image bodies are Blobs, recorded as they are.
+      const json = (init.headers?.['content-type'] ?? '').startsWith('application/json');
+      const body = init.body ? (json ? JSON.parse(init.body) : init.body) : undefined;
       calls.push({ route: key, body, headers: init.headers });
       const n = counts.get(key) ?? 0;
       counts.set(key, n + 1);

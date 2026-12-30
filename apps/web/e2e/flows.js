@@ -232,3 +232,70 @@ export async function openChat(page, name) {
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   return page.getByRole('log', { name: `Messages with ${name}` });
 }
+
+/**
+ * Upload fix (ADR 0146): serves every page with the production `_headers` that
+ * `scripts/pages-headers.js` writes for Cloudflare Pages (the same Content-Security-Policy and
+ * Permissions-Policy), built without any storage upload host: images now go to the API, so
+ * `connect-src` has only the API (and its socket), the live check's AWS hosts and 'self'. The
+ * placeholder API origin becomes this stack's API; `upgrade-insecure-requests` is dropped
+ * because the local stack is plain HTTP. Returns the CSP violations the pages reported.
+ * @param {import('@playwright/test').BrowserContext} context
+ * @returns {Promise<{ csp: string, violations: () => Promise<string[]> }>}
+ */
+export async function useProductionHeaders(context) {
+  const { pagesHeaders } = await import('../../../scripts/pages-headers.js');
+  const placeholder = 'https://api.vouch.invalid';
+  const file = pagesHeaders({ app: 'web', api: placeholder, cdn: 'https://cdn.vouch.invalid' });
+  /** The value of one header line of the `_headers` file. @param {string} name */
+  const header = (name) => {
+    const line = file.split('\n').find((l) => l.startsWith(`  ${name}: `));
+    return /** @type {string} */ (line?.slice(name.length + 4));
+  };
+  const crossOrigin = process.env.E2E_CROSS_ORIGIN === '1';
+  const api = new URL(crossOrigin ? /** @type {string} */ (process.env.E2E_API_URL) : BASE())
+    .origin;
+  const csp = header('Content-Security-Policy')
+    .replaceAll(placeholder, api)
+    .replaceAll('wss://api.vouch.invalid', api.replace(/^http/, 'ws'))
+    .replace(/;\s*upgrade-insecure-requests/, '');
+  const permissions = header('Permissions-Policy');
+  await context.addInitScript(() => {
+    const g = /** @type {any} */ (globalThis);
+    g.__cspViolations = [];
+    g.document.addEventListener('securitypolicyviolation', (/** @type {any} */ event) => {
+      g.__cspViolations.push(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  await context.route(`${BASE()}/**`, async (route) => {
+    if (route.request().resourceType() !== 'document') return route.fallback();
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: {
+        ...response.headers(),
+        'content-security-policy': csp,
+        'permissions-policy': permissions,
+        'x-content-type-options': 'nosniff',
+        'referrer-policy': 'strict-origin-when-cross-origin',
+        'cross-origin-opener-policy': 'same-origin',
+      },
+    });
+  });
+  /** @type {string[]} */
+  const seen = [];
+  context.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) seen.push(message.text());
+  });
+  return {
+    csp,
+    violations: async () => {
+      const fromPages = await Promise.all(
+        context
+          .pages()
+          .map((p) => p.evaluate(() => /** @type {any} */ (globalThis).__cspViolations ?? [])),
+      );
+      return [...seen, ...fromPages.flat()];
+    },
+  };
+}

@@ -57,8 +57,11 @@ h2.w-title {
   color: var(--color-text);
 }
 .w-check input {
+  /* Never shrink: next to a long, wrapping label (face consent) the box was squeezed smaller. */
+  flex: none;
   width: 20px;
   height: 20px;
+  margin: 0;
   accent-color: var(--color-primary);
 }
 .w-fineprint {

@@ -27,6 +27,16 @@ async function main() {
     bucket: config.R2_BUCKET,
   });
   await storage.ensureBucket();
+  // Upload fix (ADR 0146): the private bucket for verification/ objects, when set. It needs no
+  // CORS rule: only the API reads and writes it.
+  if (config.R2_PRIVATE_BUCKET) {
+    await createS3Storage({
+      endpoint: config.R2_ENDPOINT,
+      accessKeyId: config.R2_ACCESS_KEY_ID,
+      secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+      bucket: config.R2_PRIVATE_BUCKET,
+    }).ensureBucket();
+  }
   const origins = config.CORS_ORIGINS.length > 0 ? config.CORS_ORIGINS : DEV_WEB_ORIGINS;
   await storage.applyUploadCors(origins);
   process.stdout.write(

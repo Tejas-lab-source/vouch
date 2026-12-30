@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
+import { jpegWithGps } from '../media/images.js';
 import { collect, COLLEGE_ID, startBackend, WAIT_MS } from './harness.js';
 
 describe('safety part 2: reports, moderation, bans, ID-card reviews (Phase 10)', () => {
@@ -269,7 +270,7 @@ describe('safety part 2: reports, moderation, bans, ID-card reviews (Phase 10)',
     expect((await b.call('GET', '/v1/config', { token: student.token })).status).toBe(200);
     expect((await b.call('GET', '/v1/me/devices', { token: student.token })).status).toBe(200);
 
-    const bytes = Buffer.from('fake-jpeg-bytes-for-an-id-card');
+    const bytes = await jpegWithGps({ width: 640, height: 400 });
     const uploads = await b.call('POST', '/v1/verification/id-card/uploads', {
       token: student.token,
       body: {
@@ -283,9 +284,10 @@ describe('safety part 2: reports, moderation, bans, ID-card reviews (Phase 10)',
       body: { submissionId: uploads.body.submissionId },
     });
     expect(early.body.error.code).toBe('UPLOAD_NOT_UPLOADED');
+    // Upload fix (ADR 0146): the images go to the API, which encrypts them; never to storage.
     for (const target of [uploads.body.idCard, uploads.body.selfie]) {
-      expect(new URL(target.url).pathname).toContain('/verification/');
-      const put = await fetch(target.url, { method: 'PUT', headers: target.headers, body: bytes });
+      expect(new URL(target.url).pathname).toMatch(/^\/v1\/verification\/uploads\//);
+      const put = await b.sendImage(student.token, target, bytes);
       expect(put.status).toBe(200);
     }
     const submitted = await b.call('POST', '/v1/verification/id-card', {
@@ -302,11 +304,28 @@ describe('safety part 2: reports, moderation, bans, ID-card reviews (Phase 10)',
     const queue = await b.call('GET', '/v1/admin/verification-reviews', { token: moderatorToken });
     const item = queue.body.items.find((/** @type {any} */ r) => r.userId === student.publicId);
     expect(item).toMatchObject({ status: 'pending', decidedAt: null });
-    expect((await fetch(item.idImageUrl)).status).toBe(200);
-    expect((await fetch(item.selfieImageUrl)).status).toBe(200);
-    // The images are private: the public CDN base does not serve them.
-    const key = new URL(item.idImageUrl).pathname.split('/vouch/')[1];
-    expect((await fetch(`${b.s3.publicBaseUrl}/${key}`)).status).toBeGreaterThanOrEqual(400);
+    // Encrypted: no URL; the moderator reads each one decrypted (and logged).
+    expect(item).toMatchObject({
+      idImageUrl: null,
+      selfieImageUrl: null,
+      images: ['id_front', 'selfie'],
+    });
+    for (const kind of ['id_front', 'selfie']) {
+      const image = await b.call(
+        'GET',
+        `/v1/admin/verification-reviews/${item.reviewId}/images/${kind}`,
+        { token: moderatorToken },
+      );
+      expect(image.status).toBe(200);
+      expect(image.body.contentType).toBe('image/jpeg');
+    }
+    // Only the encrypted copy is stored, under verification/ and not publicly readable.
+    const [row] = await b.infra.admin`SELECT id_image_key FROM safety.verification_reviews
+      WHERE id = ${item.reviewId}`;
+    expect(row.id_image_key).toMatch(/^verification\/.*\.enc$/);
+    expect(
+      (await fetch(`${b.s3.publicBaseUrl}/${row.id_image_key}`)).status,
+    ).toBeGreaterThanOrEqual(400);
 
     const decided = await b.call(
       'POST',

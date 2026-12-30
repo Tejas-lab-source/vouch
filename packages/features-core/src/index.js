@@ -155,10 +155,10 @@ export {
   MAX_EDGE,
   moveItem,
   uploadPhoto,
+  sendMediaContent,
   useDeletePhoto,
   usePhotoUploads,
   useReorderPhotos,
-  xhrPut,
 } from './photos/index.js';
 export {
   collegeChip,
@@ -259,7 +259,7 @@ export {
   RESEND_SECONDS,
   useResendCountdown,
   openFaceCheckOnWeb,
-  putToTarget,
+  sendVerificationImage,
   runNativeFaceCheck,
   useFaceCheckLink,
   useVerification,

@@ -1,5 +1,5 @@
 // @ts-check
-import { fitWithin, xhrPut } from '@vouch/features-core';
+import { fitWithin } from '@vouch/features-core';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 /**
@@ -25,4 +25,4 @@ export async function prepareImage(asset) {
 }
 
 /** @type {import('@vouch/features-core').PhotoIo} */
-export const nativePhotoIo = { prepare: prepareImage, put: xhrPut };
+export const nativePhotoIo = { prepare: prepareImage };

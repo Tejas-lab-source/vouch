@@ -85,17 +85,17 @@ describe('club feed hooks (Phase 15B)', () => {
     expect(result.current.feed.posts[0]?.interested).toBe(false);
   });
 
-  it('uploads a club image: prepare, presign, put, confirm', async () => {
+  it('uploads a club image: prepare, create, send to the API, confirm', async () => {
     const api = fakeApi({
+      'PUT /v1/media/uploads/:id/content': () => [200, { uploadId: ID(5), stored: true }],
       'POST /v1/media/uploads/:id/confirm': () => [202, { uploadId: ID(5), status: 'processing' }],
     });
     const io = {
       prepare: vi.fn(async () => ({
-        body: 'b',
+        body: new Blob(['b'], { type: 'image/jpeg' }),
         contentType: /** @type {const} */ ('image/jpeg'),
         sizeBytes: 3,
       })),
-      put: vi.fn(async () => {}),
     };
     const create = vi.fn(async () => ({
       uploadId: ID(5),
@@ -107,7 +107,7 @@ describe('club feed hooks (Phase 15B)', () => {
     const id = await uploadClubImage({ client: api.client, io, file: {}, create });
     expect(id).toBe(ID(5));
     expect(create).toHaveBeenCalledWith({ contentType: 'image/jpeg', sizeBytes: 3 });
-    expect(io.put).toHaveBeenCalledOnce();
+    expect(api.count('PUT /v1/media/uploads/:id/content')).toBe(1); // ADR 0146: through the API
     expect(api.count('POST /v1/media/uploads/:id/confirm')).toBe(1);
   });
 

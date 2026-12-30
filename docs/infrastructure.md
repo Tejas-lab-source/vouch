@@ -221,24 +221,34 @@ reviewer: every promotion waits for approval.
 Cloudflare R2 needs a Visa or Mastercard. Until one is available, production can keep photos in
 Supabase Storage (free plan, 1 GB, no card) through its S3 endpoint:
 
-| Variable                                   | Value                                                                 |
-| ------------------------------------------ | --------------------------------------------------------------------- |
-| `R2_ACCOUNT_ID`                            | empty                                                                 |
-| `R2_ENDPOINT`                              | `https://<project-ref>.supabase.co/storage/v1/s3`                     |
-| `R2_REGION`                                | the project region, for example `ap-south-1`                          |
-| `R2_BUCKET`                                | the bucket name, for example `vouch-prod`                             |
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an S3 access key from Storage settings                                |
-| `CDN_BASE_URL`                             | `https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>` |
+| Variable                                   | Value                                                                  |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `R2_ACCOUNT_ID`                            | empty                                                                  |
+| `R2_ENDPOINT`                              | `https://<project-ref>.supabase.co/storage/v1/s3`                      |
+| `R2_REGION`                                | the project region, for example `ap-south-1`                           |
+| `R2_BUCKET`                                | the bucket name, for example `vouch-prod`                              |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | an S3 access key from Storage settings                                 |
+| `CDN_BASE_URL`                             | `https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>`  |
+| `R2_PRIVATE_BUCKET`                        | a second bucket with **no public access**, for example `vouch-private` |
 
-The web build's `pages-headers.js` takes `--cdn https://<project-ref>.supabase.co --upload
-https://<project-ref>.supabase.co`.
+`R2_PRIVATE_BUCKET` (ADR 0146) holds every `verification/` object: reference photos, live-check
+frames and student-ID images. Create it in the Supabase dashboard (Storage → New bucket, public
+off) and set it in Render (`sync: false`). In production face sign-up stays unavailable until it
+is set, and Admin → Face sign-up says why. Existing objects in the public bucket stay readable.
+
+Images are sent to the API, never from the browser to storage (ADR 0146), so the web build needs
+no storage host in `connect-src`: `pages-headers.js` takes only `--cdn
+https://<project-ref>.supabase.co` (an `--upload` origin, or the `UPLOAD_ORIGIN` variable, is
+still accepted but no longer needed).
 
 Differences from R2 to accept while this lasts:
 
-- The bucket is public, so every object is readable by anyone who has its key. There is no
-  CDN rule limiting reads to `photos/`, `posts/`, `clubs/` and `events/`. Keys hold random ids
-  and `verification/` documents are sealed (`.enc`), but keep the ID-card path off.
-- There is no lifecycle rule for `uploads/raw/`, so abandoned uploads stay until cleaned by hand.
+- The main bucket is public, so every object in it is readable by anyone who has its key.
+  There is no CDN rule limiting reads to `photos/`, `posts/`, `clubs/` and `events/`. Keys hold
+  random ids. Verification images are encrypted by the API (`.enc`) and kept in the private
+  bucket (`R2_PRIVATE_BUCKET`), never in the public one.
+- There is no lifecycle rule for `uploads/raw/`, so abandoned uploads stay until cleaned by hand
+  (only profile, post, club and event images use it; verification images never do).
 - A free project pauses after about a week without activity, and photos stop loading until it
   is restored in the Supabase dashboard.
 

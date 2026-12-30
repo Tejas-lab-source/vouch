@@ -49,11 +49,7 @@ describe('face sign-up under attack (Phase 32)', () => {
       token: user.token,
       body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
     });
-    await fetch(created.body.photo.url, {
-      method: 'PUT',
-      headers: created.body.photo.headers,
-      body: bytes,
-    });
+    await b.sendImage(user.token, created.body.photo, bytes);
     const stored = await b.call('POST', '/v1/verification/reference-photo', {
       token: user.token,
       body: { uploadId: created.body.uploadId },

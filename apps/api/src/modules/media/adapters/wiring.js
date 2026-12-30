@@ -5,6 +5,7 @@ import { lockKey } from '../../../platform/locks.js';
 import { makeProcessing } from '../application/process.js';
 import { makeRelease } from '../application/release.js';
 import { makeRetention } from '../application/retention.js';
+import { createImageSlots, makeDirectUploads } from '../application/direct.js';
 import { makeUploadUseCases } from '../application/uploads.js';
 import { createPipelineContentCheck } from './content-check/pipeline.js';
 import { createSharpProcessor } from './image/sharp.js';
@@ -14,6 +15,7 @@ import { createS3Storage } from './storage/s3.js';
 /**
  * @typedef {object} MediaOverrides  Test seams.
  * @property {import('../ports.js').StorageProvider} [storage]
+ * @property {import('../ports.js').StorageProvider} [privateStorage]  ADR 0146.
  * @property {import('../ports.js').ContentCheck} [contentCheck]
  */
 
@@ -26,20 +28,28 @@ export function buildMediaDeps(ctx) {
   const { config, db, clock, logger } = ctx;
   /** @type {MediaOverrides} */
   const overrides = ctx.overrides?.media ?? {};
+  /** @param {string} name */
+  const bucket = (name) =>
+    createS3Storage({
+      endpoint: config.R2_ENDPOINT,
+      accountId: config.R2_ACCOUNT_ID,
+      region: config.R2_REGION,
+      accessKeyId: config.R2_ACCESS_KEY_ID,
+      secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+      bucket: name,
+    });
   return {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('media', createMediaStores),
     read: (fn) => db.read('media', (/** @type {any} */ tx) => fn(createMediaStores(tx))),
-    storage:
-      overrides.storage ??
-      createS3Storage({
-        endpoint: config.R2_ENDPOINT,
-        accountId: config.R2_ACCOUNT_ID,
-        region: config.R2_REGION,
-        accessKeyId: config.R2_ACCESS_KEY_ID,
-        secretAccessKey: config.R2_SECRET_ACCESS_KEY,
-        bucket: config.R2_BUCKET,
-      }),
+    storage: overrides.storage ?? bucket(config.R2_BUCKET),
+    // Upload fix (ADR 0146): every verification/ object in the private bucket, when set.
+    ...(overrides.privateStorage
+      ? { privateStorage: overrides.privateStorage }
+      : config.R2_PRIVATE_BUCKET && !overrides.storage
+        ? { privateStorage: bucket(config.R2_PRIVATE_BUCKET) }
+        : {}),
+    imageSlots: createImageSlots(),
     images: createSharpProcessor({
       maxPixels: config.IMAGE_MAX_PIXELS,
       quality: config.IMAGE_WEBP_QUALITY,
@@ -82,6 +92,7 @@ export function buildMediaDeps(ctx) {
 export function buildMediaHandlers(deps) {
   return {
     ...makeUploadUseCases(deps),
+    uploadContent: makeDirectUploads(deps, deps.imageSlots).uploadContent,
     processing: makeProcessing(deps),
     release: makeRelease(deps),
     purgeUploads: makeRetention(deps),

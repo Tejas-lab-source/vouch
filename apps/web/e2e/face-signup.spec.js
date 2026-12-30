@@ -2,7 +2,7 @@
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 import { seriousViolations } from './axe.js';
-import { BASE, makeJpeg } from './flows.js';
+import { BASE, makeJpeg, useProductionHeaders } from './flows.js';
 import { codeAfter, codeCount } from './stack.js';
 
 /** Runs SQL in the stack's database (the API package owns the driver). @param {(sql: any) => Promise<any>} fn */
@@ -30,6 +30,15 @@ async function setFlag(on) {
   await new Promise((resolve) => setTimeout(resolve, 32_000));
 }
 
+// Upload fix (ADR 0146): a page served through `route.fulfill` (the production headers, below)
+// counts as a public site to Chromium, which then refuses its calls to the loopback API (local
+// network access). In production both sites are public, so the check is off for these tests only.
+test.use({
+  launchOptions: {
+    args: ['--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'],
+  },
+});
+
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
@@ -52,6 +61,14 @@ test('Phase 30: phone first, any email, details, reference photo, live check, ac
   test.setTimeout(240_000);
   await setFlag(true);
   const context = await browser.newContext({ baseURL: BASE() });
+  // Upload fix (ADR 0146): the production headers, with no storage host in connect-src.
+  const headers = await useProductionHeaders(context);
+  expect(headers.csp).toContain('connect-src');
+  /** Every request that sends a body up, by method and URL. @type {string[]} */
+  const sent = [];
+  context.on('request', (request) => {
+    if (request.method() === 'PUT') sent.push(request.url());
+  });
   const page = await context.newPage();
   const email = `e2e-face-${Date.now()}@personal.example.com`;
   // A fresh Indian mobile number for this run (one account per phone).
@@ -92,6 +109,14 @@ test('Phase 30: phone first, any email, details, reference photo, live check, ac
   await page.getByLabel('Your college').selectOption({ index: 1 });
   await page.getByLabel(/I agree to the privacy notice/).check();
   await page.getByLabel(/I agree to a short live face check/).check();
+  // Upload fix (ADR 0146): the two consent boxes are the same size (the long face text no longer
+  // squeezes its box).
+  const box = async (/** @type {RegExp} */ name) =>
+    /** @type {{ width: number, height: number }} */ (await page.getByLabel(name).boundingBox());
+  const privacyBox = await box(/I agree to the privacy notice/);
+  const faceBox = await box(/I agree to a short live face check/);
+  expect(faceBox.width).toBeCloseTo(privacyBox.width, 0);
+  expect(faceBox.height).toBeCloseTo(privacyBox.height, 0);
   expect(await seriousViolations(page)).toEqual([]);
   await page.getByRole('button', { name: 'Create my account' }).click();
 
@@ -99,12 +124,24 @@ test('Phase 30: phone first, any email, details, reference photo, live check, ac
   await expect(page.getByRole('heading', { name: 'A clear photo of your face' })).toBeVisible({
     timeout: 15_000,
   });
+  const upload = page.waitForResponse(
+    (r) => r.request().method() === 'PUT' && /\/v1\/verification\/uploads\//.test(r.url()),
+  );
   await page.getByLabel('Reference photo').setInputFiles({
     name: 'me.jpg',
     mimeType: 'image/jpeg',
     buffer: await makeJpeg(page, 20),
   });
   await page.getByRole('button', { name: 'Continue' }).click();
+  // The photo went to the API over the session (JPEG, prepared in the browser), and nowhere else.
+  const put = await upload;
+  expect(put.status()).toBe(200);
+  expect(put.request().headers()['content-type']).toBe('image/jpeg');
+  expect(put.request().headers().authorization).toMatch(/^Bearer /);
+  const api = new URL(
+    process.env.E2E_CROSS_ORIGIN === '1' ? /** @type {string} */ (process.env.E2E_API_URL) : BASE(),
+  ).origin;
+  expect(sent.every((url) => new URL(url).origin === api)).toBe(true);
 
   // The live check (development provider: the outcome is chosen).
   await expect(page.getByRole('heading', { name: 'A short live face check' })).toBeVisible();
@@ -123,6 +160,8 @@ test('Phase 30: phone first, any email, details, reference photo, live check, ac
       ORDER BY u.created_at DESC LIMIT 1`,
   );
   expect(rows[0]).toMatchObject({ status: 'active', verification_method: 'face' });
+  // Nothing the step needed was blocked by the production Content-Security-Policy.
+  expect(await headers.violations()).toEqual([]);
   await context.close();
 });
 

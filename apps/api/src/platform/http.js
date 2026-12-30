@@ -130,6 +130,13 @@ export async function buildHttpServer({
       })
     )
   );
+  // Upload fix (ADR 0146): image routes read the raw body into one Buffer (at most the route's
+  // `bodyLimit`; every other route keeps BODY_LIMIT_BYTES). Any image type is parsed, so a HEIC
+  // photo gets a clear UNSUPPORTED_MEDIA_TYPE from the route instead of a generic 415.
+  /** @type {import('fastify').FastifyBodyParser<Buffer>} */
+  const rawBody = (_request, body, done) => done(null, body);
+  app.addContentTypeParser(/^image\/[\w.+-]+$/, { parseAs: 'buffer' }, rawBody);
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, rawBody);
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(createErrorHandler(reportError));

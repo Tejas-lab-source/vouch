@@ -89,6 +89,8 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   PROFILE_INCOMPLETE: 'Finish your profile first.',
   UNSUPPORTED_MEDIA_TYPE: 'Upload a JPEG, PNG or WebP image.',
   FILE_TOO_LARGE: 'This file is too large.',
+  // Upload fix (ADR 0146): the API could not write to storage; nothing plain was kept.
+  STORAGE_UNAVAILABLE: 'Photos cannot be saved right now. Try again in a few minutes.',
   PHOTO_LIMIT_REACHED: 'You have reached the photo limit. Remove one to add another.',
   UPLOAD_NOT_UPLOADED: 'The upload did not finish. Try uploading again.',
   NOT_SERVED: 'Swipe on people from your deck.',
@@ -150,10 +152,17 @@ export function toErrorResponse(error, requestId) {
 /**
  * Converts framework errors (validation, rate limit, malformed JSON, 404) into AppErrors.
  * @param {any} error
+ * @param {{ binary?: boolean }} [route]  `binary`: the route takes a raw image body.
  * @returns {unknown}
  */
-export function normaliseError(error) {
+export function normaliseError(error, { binary = false } = {}) {
   if (error instanceof AppError) return error;
+  // Upload fix (ADR 0146): on an image upload route, a body over the limit is a file too large,
+  // and a body that is not an image is an unsupported type.
+  if (binary && error?.statusCode === 413) return new AppError('FILE_TOO_LARGE');
+  if (binary && error?.statusCode === 415) {
+    return new AppError('UNSUPPORTED_MEDIA_TYPE', { message: 'Send a JPEG, PNG or WebP image.' });
+  }
   if (error instanceof ServiceError) {
     const custom = error.message !== error.code ? error.message : undefined;
     return new AppError(error.code, { message: custom, details: error.details, cause: error });
@@ -195,7 +204,9 @@ export function normaliseError(error) {
 export function createErrorHandler(report = () => {}) {
   return (error, request, reply) => {
     const radar = isRadarUrl(request.url);
-    let normalised = normaliseError(error);
+    let normalised = normaliseError(error, {
+      binary: Boolean(/** @type {any} */ (request.routeOptions?.config)?.binaryBody),
+    });
     // Radar routes (Phase 18, ADR 0070): a validation error names no field and quotes no value.
     if (radar && normalised instanceof AppError && normalised.code === 'VALIDATION_FAILED') {
       // (Its message is fixed text; only `details` carries zod's field names and input.)

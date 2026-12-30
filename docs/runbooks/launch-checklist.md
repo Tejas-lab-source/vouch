@@ -85,8 +85,8 @@ Owner checklist items (A1, B2, …) are in `docs/phases/PHASE-15.md`; resources 
 
 Face sign-up stays off (`FACE_SIGNUP_ENABLED=false`, no stored flag) until every line is ticked.
 The admin Flags panel shows "Face sign-up: available / not available" with each block
-(`flag_off`, `face_off`, `app_version`, `privacy_notice`, and `sms_off` only while the phone step
-is required). **The free plan runs the no-phone route** (`FACE_SIGNUP_PHONE_REQUIRED=false`, Phase
+(`flag_off`, `face_off`, `app_version`, `privacy_notice`, `private_bucket` in production without
+`R2_PRIVATE_BUCKET` (ADR 0146), and `sms_off` only while the phone step is required). **The free plan runs the no-phone route** (`FACE_SIGNUP_PHONE_REQUIRED=false`, Phase
 31–32): email code + reference photo + live face check. The rows marked _phone step only_ are not
 needed for it. Exact settings and their order: `docs/runbooks/face-signup.md`.
 
@@ -97,6 +97,7 @@ needed for it. Exact settings and their order: `docs/runbooks/face-signup.md`.
 | ☐   | **AWS (ap-south-1):** IAM user `vouch-face` has `CreateFaceLivenessSession`, `GetFaceLivenessSessionResults`, `CompareFaces`, `IndexFaces`, `SearchFacesByImage`, `DeleteFaces`, `CreateCollection`, `DescribeCollection` **and `DetectFaces`** (Phase 30, decision 9); budget alert on                              |          |
 | ☐   | **AWS:** the face collection exists; the liveness client role (`FACE_LIVENESS_CLIENT_ROLE_ARN`, only `rekognition:StartFaceLivenessSession`) works from a real phone                                                                                                                                                 |          |
 | ☐   | **Render:** `FACE_AWS_ACCESS_KEY_ID`, `FACE_AWS_SECRET_ACCESS_KEY`, `FACE_LIVENESS_CLIENT_ROLE_ARN` set **before** `FACE_PROVIDER=rekognition`; thresholds left at 95 / 90 / 90 and 3 attempts a day; `PII_ENCRYPTION_KEY` set                                                                                       |          |
+| ☐   | **Storage (ADR 0146):** a private bucket (no public access) exists and Render `R2_PRIVATE_BUCKET` names it; after a test sign-up, the bucket holds only `verification/….enc` objects and the public bucket has no new `verification/` object                                                                         |          |
 | ☐   | **Render (Phase 32):** `FACE_DAILY_CAP=100` (recommended to start; code default 200); the alert "Face checks paused: FACE_DAILY_CAP reached" routes to on-call                                                                                                                                                       |          |
 | ☐   | **Render:** `FACE_SIGNUP_MIN_AGE_LOW` left at 18 (a face sign-up whose estimated age range starts lower goes to a person)                                                                                                                                                                                            |          |
 | ☐   | **Render:** `APP_MIN_SUPPORTED_VERSION=1.1.0` (web and admin send 1.1.0; on mobile only after the 1.1.0 builds are live in both stores)                                                                                                                                                                              |          |

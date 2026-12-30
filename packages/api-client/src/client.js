@@ -16,6 +16,8 @@
  * @property {Record<string, string>} [params]
  * @property {Record<string, string | number | boolean | undefined>} [query]
  * @property {unknown} [body]
+ * @property {Blob} [binary]  Upload fix (ADR 0146): raw bytes (an image) sent as the body, with the
+ *   Blob's own type as `content-type`. A retry after a token refresh sends the same Blob again.
  * @property {AbortSignal} [signal]
  */
 
@@ -136,7 +138,8 @@ export function createApiClient({
     const send = async (token) => {
       /** @type {Record<string, string>} */
       const headers = { accept: 'application/json', 'x-app-version': appVersion };
-      if (input.body !== undefined) headers['content-type'] = 'application/json';
+      if (input.binary) headers['content-type'] = input.binary.type || 'application/octet-stream';
+      else if (input.body !== undefined) headers['content-type'] = 'application/json';
       if (idempotencyKey) headers['idempotency-key'] = idempotencyKey;
       if (token) headers.authorization = `Bearer ${token}`;
       try {
@@ -145,7 +148,11 @@ export function createApiClient({
           headers,
           credentials,
           signal: input.signal,
-          ...(input.body !== undefined ? { body: JSON.stringify(input.body) } : {}),
+          ...(input.binary
+            ? { body: input.binary }
+            : input.body !== undefined
+              ? { body: JSON.stringify(input.body) }
+              : {}),
         });
       } catch (cause) {
         if (/** @type {any} */ (cause)?.name === 'AbortError') throw cause;

@@ -257,6 +257,13 @@ export const EnvSchema = z
     R2_ACCESS_KEY_ID: z.string().min(1),
     R2_SECRET_ACCESS_KEY: z.string().min(1),
     R2_BUCKET: z.string().min(1),
+    R2_PRIVATE_BUCKET: z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'Upload fix (ADR 0146): a private bucket (no public access) for every verification/ object: reference photos, face frames and ID images, encrypted. Same endpoint and keys as R2_BUCKET. Required for face sign-up in production.',
+      ),
     R2_ENDPOINT: z
       .url()
       .optional()

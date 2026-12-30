@@ -139,17 +139,19 @@ function PhoneStep({ v }) {
   );
 }
 
-/** Picks one image and returns it as a Blob with its type and size. */
+/**
+ * Picks one image and returns the picker's asset. Upload fix (ADR 0146): the verification hook
+ * shrinks it to 2048 px and re-encodes it as JPEG on the device (`photoIo.prepare`, which also
+ * reads iPhone HEIC photos), then sends it to the API.
+ * @returns {Promise<{ uri: string, width: number, height: number } | null>}
+ */
 async function pickImage() {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     exif: false,
     quality: 0.9,
   });
-  const asset = result.canceled ? null : result.assets.at(0);
-  if (!asset) return null;
-  const blob = await (await fetch(asset.uri)).blob();
-  return /** @type {Blob & { type: string, size: number }} */ (blob);
+  return (result.canceled ? null : result.assets.at(0)) ?? null;
 }
 
 /** @param {{ v: ReturnType<typeof useVerification> }} props */

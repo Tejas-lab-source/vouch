@@ -51,11 +51,7 @@ describe('face checks: the service-wide daily cap (Phase 32)', () => {
       body: { photo: { contentType: 'image/jpeg', sizeBytes: bytes.length } },
     });
     expect(created.status).toBe(201);
-    const put = await fetch(created.body.photo.url, {
-      method: 'PUT',
-      headers: created.body.photo.headers,
-      body: bytes,
-    });
+    const put = await b.sendImage(user.token, created.body.photo, bytes);
     expect(put.status).toBe(200);
     const stored = await b.call('POST', '/v1/verification/reference-photo', {
       token: user.token,
