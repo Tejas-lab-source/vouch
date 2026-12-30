@@ -13,6 +13,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { idle } from '@vouch/realtime';
 import { Component, lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from 'react-router';
+import { AppLoading } from './AppLoading.jsx';
 import { HomeTab, StudentOnly } from './HomeTab.jsx';
 import { reportError } from './monitoring.js';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage.jsx';
@@ -95,11 +96,7 @@ function SessionRestore({ children }) {
       .finally(() => setReady(true));
   }, [session]);
   if (!ready) {
-    return (
-      <main className="w-page" aria-busy="true" aria-label={t('common.loading')}>
-        <Skeleton height={32} />
-      </main>
-    );
+    return <AppLoading />;
   }
   return <>{children}</>;
 }
@@ -120,11 +117,7 @@ function RequireOnboarded() {
     (!onboarding.step && !onboarding.isError) ||
     (config.isLoading && onboarding.step !== 'done')
   ) {
-    return (
-      <main className="w-page" aria-busy="true" aria-label={t('common.loading')}>
-        <Skeleton height={32} />
-      </main>
-    );
+    return <AppLoading />;
   }
   if (
     /** @type {{ code?: string } | null} */ (onboarding.error)?.code === 'ACCOUNT_PENDING_REVIEW'

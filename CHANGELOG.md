@@ -831,3 +831,13 @@ Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED
   sign-up's step count. The face sign-up notice waits for the config before continuing.
 - Admin panel list columns: up to 16 (was 12; additive widening).
 - "Phone + face sign-up" status title → "Face sign-up"; neutral "not available" text.
+
+## Fix — visible web loading screen (2026-12-30)
+
+### Changed
+
+- Web: while the session and first data load, the app shows the wordmark, a spinner and
+  "Loading…" (`AppLoading`) instead of a faint grey bar that was nearly invisible in dark mode,
+  so a slow first answer looked like a blank page.
+- After 4 seconds it explains the wait: the free-plan API sleeps when idle and can take up to a
+  minute to answer its first request (`common.wakingUp`).
