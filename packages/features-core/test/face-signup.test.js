@@ -363,7 +363,10 @@ describe('face check failures and browser support (Phase 32)', () => {
       [{ state: 'TIMEOUT' }, 'face.error.slow'],
       [{ state: 'SERVER_ERROR' }, 'face.error.service'],
       [{ state: 'RUNTIME_ERROR' }, 'face.error.service'],
-      [{ state: 'SERVER_ERROR', error: { name: 'SessionNotFoundException' } }, 'face.error.expired'],
+      [
+        { state: 'SERVER_ERROR', error: { name: 'SessionNotFoundException' } },
+        'face.error.expired',
+      ],
       [{ state: 'SERVER_ERROR', error: { name: 'ExpiredTokenException' } }, 'face.error.expired'],
     ]);
     for (const [error, key] of cases) expect(cameraHelpKey(error)).toBe(key);
@@ -399,14 +402,17 @@ describe('face check failures and browser support (Phase 32)', () => {
 describe('an unfinished face sign-up resumes at the right step (Phase 32)', () => {
   it('follows the server state, whatever device or sign-in comes next', () => {
     const base = { phoneVerified: false, idCard: 'none', accountCheck: 'none' };
-    const at = (/** @type {any} */ s) => nextVerificationStep(/** @type {any} */ ({ ...base, ...s }));
+    const at = (/** @type {any} */ s) =>
+      nextVerificationStep(/** @type {any} */ ({ ...base, ...s }));
     expect(at({ referencePhoto: false, faceCheck: 'none' })).toBe('reference');
     expect(at({ referencePhoto: true, faceCheck: 'none' })).toBe('face');
     // A check left open by a closed page or a server restart reads as not passed: start again.
     expect(at({ referencePhoto: true, faceCheck: 'failed' })).toBe('face');
     expect(at({ referencePhoto: true, faceCheck: 'started' })).toBe('face');
     // Held for a moderator: waiting, never asked to redo anything.
-    expect(at({ referencePhoto: true, faceCheck: 'passed', accountCheck: 'checking' })).toBe('waiting');
+    expect(at({ referencePhoto: true, faceCheck: 'passed', accountCheck: 'checking' })).toBe(
+      'waiting',
+    );
     expect(at({ referencePhoto: true, faceCheck: 'passed', accountCheck: 'passed' })).toBe('done');
   });
 });

@@ -189,8 +189,8 @@ describe('Render Blueprint safety for face sign-up (Phase 32, ADR 0145)', () => 
       'FACE_AWS_SECRET_ACCESS_KEY',
       'FACE_LIVENESS_CLIENT_ROLE_ARN',
     ]) {
-      expect(yaml, key).toMatch(new RegExp(`\\{ key: ${key}, sync: false \\}`));
-      expect(yaml, key).not.toMatch(new RegExp(`\\{ key: ${key}, value:`));
+      expect(yaml.includes(`{ key: ${key}, sync: false }`), key).toBe(true);
+      expect(yaml.includes(`{ key: ${key}, value:`), key).toBe(false);
     }
     // Nothing in the file turns face sign-up or the face provider on.
     expect(yaml).not.toMatch(/FACE_SIGNUP_ENABLED, value: '?true/);

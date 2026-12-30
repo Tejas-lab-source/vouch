@@ -122,7 +122,8 @@ describe('face sign-up under attack (Phase 32)', () => {
     await addReference(user);
     const token = await link(user);
     const before = (
-      await b.infra.admin`SELECT count(*)::int AS n FROM safety.face_checks WHERE user_id = ${user.id}`
+      await b.infra
+        .admin`SELECT count(*)::int AS n FROM safety.face_checks WHERE user_id = ${user.id}`
     )[0].n;
     const raced = await Promise.all(
       [1, 2, 3].map(() =>
@@ -134,7 +135,8 @@ describe('face sign-up under attack (Phase 32)', () => {
     for (const r of raced.filter((x) => x.status !== 201))
       expect(r.body.error.code).toBe('SECURITY_LINK_INVALID');
     const after = (
-      await b.infra.admin`SELECT count(*)::int AS n FROM safety.face_checks WHERE user_id = ${user.id}`
+      await b.infra
+        .admin`SELECT count(*)::int AS n FROM safety.face_checks WHERE user_id = ${user.id}`
     )[0].n;
     expect(after).toBe(before + 1);
 

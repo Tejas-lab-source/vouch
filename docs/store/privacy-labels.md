@@ -109,10 +109,10 @@ Other Play answers:
 Add these entries in App Store Connect and the Google Play Data safety form **before** face sign-up
 is switched on (`auth.face_signup.v1`); they are true only once it is. Not yet reviewed by a lawyer.
 
-| Data                                                        | Purpose                                     | Linked to user | Tracking |
-| ----------------------------------------------------------- | ------------------------------------------- | -------------- | -------- |
-| Sensitive info / Biometric: face template, live-check frame | App functionality, fraud prevention, safety | Yes            | No       |
-| Photos: reference photo of the face                         | App functionality, fraud prevention         | Yes            | No       |
+| Data                                                         | Purpose                                     | Linked to user | Tracking |
+| ------------------------------------------------------------ | ------------------------------------------- | -------------- | -------- |
+| Sensitive info / Biometric: face template, live-check frame  | App functionality, fraud prevention, safety | Yes            | No       |
+| Photos: reference photo of the face                          | App functionality, fraud prevention         | Yes            | No       |
 | Contact info / Email address (any address, not only college) | Account management                          | Yes            | No       |
 
 No phone number is collected while `FACE_SIGNUP_PHONE_REQUIRED=false`. If the phone step is turned

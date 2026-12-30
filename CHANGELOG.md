@@ -866,4 +866,3 @@ Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED
 - Deploy workflow: staging and production skip cleanly when not set up; production needs a staging
   deploy.
 - Launch checklist 5a and the face sign-up runbook describe the no-phone route.
-

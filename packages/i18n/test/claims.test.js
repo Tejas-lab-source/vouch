@@ -5,7 +5,9 @@ import { en } from '../src/en.js';
 import { hi } from '../src/hi.js';
 
 const root = new URL('../../../', import.meta.url);
-const read = (/** @type {string} */ path) => readFileSync(new URL(path, root), 'utf8');
+const read = (/** @type {string} */ path) =>
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed repository paths
+  readFileSync(new URL(path, root), 'utf8');
 
 /**
  * Phase 32 (ADR 0145, docs/legal/verified-students-claims.md): public wording is true both

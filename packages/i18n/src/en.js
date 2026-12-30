@@ -8,7 +8,8 @@ export const en = Object.freeze({
   'app.name': 'Vouch',
   // Phase 32 (claims rows 1 and 2): true with face sign-up off and on; never says a face check
   // proves someone is a student.
-  'app.tagline': 'Dating for college life. Every account is checked: college email, student ID or a live face check.',
+  'app.tagline':
+    'Dating for college life. Every account is checked: college email, student ID or a live face check.',
 
   // Common
   'common.continue': 'Continue',

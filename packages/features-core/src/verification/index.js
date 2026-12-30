@@ -255,7 +255,11 @@ export function cameraHelpKey(error) {
   const names = [e?.name, e?.state, e?.code, inner?.name].filter((v) => typeof v === 'string');
   // Phase 32: an expired or unknown session (the AWS error names), before the generic states.
   for (const name of names)
-    if (/SessionNotFound|ExpiredToken|TokenExpired|ValidationException|session_expired/i.test(String(name)))
+    if (
+      /SessionNotFound|ExpiredToken|TokenExpired|ValidationException|session_expired/i.test(
+        String(name),
+      )
+    )
       return 'face.error.expired';
   for (const name of names) {
     if (/NotAllowed|Permission|Security|CAMERA_ACCESS|denied/i.test(String(name))) {
@@ -275,7 +279,9 @@ export function cameraHelpKey(error) {
     if (/MOBILE_LANDSCAPE/i.test(String(name))) return 'face.error.landscape';
     if (/CONNECTION_TIMEOUT|^TIMEOUT$|NetworkError|Failed to fetch/i.test(String(name)))
       return 'face.error.slow';
-    if (/SERVER_ERROR|RUNTIME_ERROR|ServiceUnavailable|InternalServer|Throttling/i.test(String(name)))
+    if (
+      /SERVER_ERROR|RUNTIME_ERROR|ServiceUnavailable|InternalServer|Throttling/i.test(String(name))
+    )
       return 'face.error.service';
   }
   return null;

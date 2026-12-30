@@ -57,11 +57,17 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
   });
 
   it('web: no wildcard, no unsafe-eval, and the face region follows --face-region', () => {
-    const file = pagesHeaders({ app: 'web', api: 'https://api.example.app', faceRegion: 'eu-west-1' });
+    const file = pagesHeaders({
+      app: 'web',
+      api: 'https://api.example.app',
+      faceRegion: 'eu-west-1',
+    });
     const policy = csp(file);
     expect(file).not.toContain('*.');
     expect(file).not.toContain("'unsafe-eval'");
-    expect(policy.get('connect-src')).toContain('wss://streaming-rekognition.eu-west-1.amazonaws.com');
+    expect(policy.get('connect-src')).toContain(
+      'wss://streaming-rekognition.eu-west-1.amazonaws.com',
+    );
     expect(() =>
       pagesHeaders({ app: 'web', api: 'https://api.example.app', faceRegion: 'evil.com/x' }),
     ).toThrow(/face-region/);

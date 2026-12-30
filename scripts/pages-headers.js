@@ -27,7 +27,15 @@ const FACE_REGION = 'ap-south-1';
 
 /** @param {string} region */
 function livenessStream(region) {
-  if (!/^[a-z]{2}(-[a-z]+)+-\d$/.test(region)) throw new Error(`bad --face-region: ${region}`);
+  // An AWS region: letters-…-digit, e.g. ap-south-1 or us-gov-west-1 (checked part by part).
+  const parts = region.split('-');
+  const ok =
+    parts.length >= 3 &&
+    parts.length <= 4 &&
+    /^[a-z]{2}$/.test(parts[0]) &&
+    parts.slice(1, -1).every((p) => /^[a-z]+$/.test(p)) &&
+    /^\d$/.test(parts.at(-1) ?? '');
+  if (!ok) throw new Error(`bad --face-region: ${region}`);
   return `wss://streaming-rekognition.${region}.amazonaws.com`;
 }
 
@@ -141,8 +149,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exitCode = 1;
   } else {
     const file = join(dist, '_headers');
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
     const { 'face-region': faceRegion, ...rest } = values;
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- the build folder given
     await writeFile(file, pagesHeaders({ ...rest, app, ...(faceRegion ? { faceRegion } : {}) }));
     process.stdout.write(`wrote ${file}\n`);
   }

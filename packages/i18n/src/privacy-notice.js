@@ -420,7 +420,10 @@ const V2026_12_DRAFT_5 = {
         {
           ...section,
           paragraphs: section.paragraphs.map((p) =>
-            p.replace('Vouch is only for students aged 18 or over.', 'Vouch is only for people aged 18 or over.'),
+            p.replace(
+              'Vouch is only for students aged 18 or over.',
+              'Vouch is only for people aged 18 or over.',
+            ),
           ),
         },
       ];

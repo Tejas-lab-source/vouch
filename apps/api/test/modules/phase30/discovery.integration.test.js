@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCandidateSource } from '../../../src/modules/discovery/adapters/pg/candidate-source.js';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
-import { startBackend, WAIT_MS , FACE_NOTICE } from '../phase10/harness.js';
+import { startBackend, WAIT_MS, FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 30, Stage 4 (ADR 0139, owner decision 1, corrections A3 and A4): face-verified

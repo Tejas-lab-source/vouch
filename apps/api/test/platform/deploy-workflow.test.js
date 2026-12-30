@@ -2,7 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const workflow = readFileSync(new URL('../../../../.github/workflows/deploy.yml', import.meta.url), 'utf8');
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed repository file
+const workflow = readFileSync(
+  new URL('../../../../.github/workflows/deploy.yml', import.meta.url),
+  'utf8',
+);
 /** The text of one job (from its key to the next job or the end). @param {string} name */
 const job = (name) => {
   const start = workflow.indexOf(`\n  ${name}:\n`);
@@ -19,7 +23,9 @@ describe('deploy workflow (Phase 32)', () => {
     const production = job('production');
     expect(production).toMatch(/needs: staging\n/);
     expect(production).toMatch(/\n {4}if: needs\.staging\.outputs\.deployed == 'true'\n/);
-    expect(job('staging')).toMatch(/outputs:\n {6}deployed: \$\{\{ steps\.setup\.outputs\.ready \}\}/);
+    expect(job('staging')).toMatch(
+      /outputs:\n {6}deployed: \$\{\{ steps\.setup\.outputs\.ready \}\}/,
+    );
   });
 
   it('every named step after the setup check waits for it, in both jobs', () => {

@@ -67,9 +67,11 @@ function describeIssues(error, prefix = '') {
  */
 function withProductionDefaults(env) {
   if (env.NODE_ENV !== 'production') return env;
-  const out = { ...env };
-  for (const key of ['FACE_PROVIDER', 'SMS_PROVIDER']) if (!out[key]) out[key] = 'off';
-  return out;
+  return {
+    ...env,
+    FACE_PROVIDER: env.FACE_PROVIDER || 'off',
+    SMS_PROVIDER: env.SMS_PROVIDER || 'off',
+  };
 }
 
 /**

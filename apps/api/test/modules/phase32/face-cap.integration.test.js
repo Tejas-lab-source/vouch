@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
-import { startBackend , FACE_NOTICE } from '../phase10/harness.js';
+import { startBackend, FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 32 (ADR 0145): FACE_DAILY_CAP, the service-wide daily limit on live face-check sessions.
@@ -17,7 +17,8 @@ describe('face checks: the service-wide daily cap (Phase 32)', () => {
   const CAP = 3;
 
   beforeAll(async () => {
-    b = await startBackend({ ...FACE_NOTICE,
+    b = await startBackend({
+      ...FACE_NOTICE,
       APP_MIN_SUPPORTED_VERSION: '1.1.0',
       SMS_PROVIDER: 'off',
       FACE_SIGNUP_PHONE_REQUIRED: 'false',
@@ -73,11 +74,11 @@ describe('face checks: the service-wide daily cap (Phase 32)', () => {
     const users = [];
     for (let i = 0; i < CAP + 2; i += 1) users.push(await ready());
     const before = await sessions();
-    for (let i = 0; i < CAP; i += 1) expect((await start(users[i])).status).toBe(201);
+    for (const user of users.slice(0, CAP)) expect((await start(user)).status).toBe(201);
     expect(await gauge()).toBe(0);
     expect(await sessions()).toBe(before + CAP);
 
-    const capped = await start(users[CAP]);
+    const capped = await start(users.at(CAP));
     expect(capped.status).toBe(503);
     expect(capped.body.error.code).toBe('FACE_CHECKS_PAUSED');
     expect(capped.body.error.message).toMatch(/tomorrow/);

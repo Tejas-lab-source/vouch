@@ -59,7 +59,8 @@ export const enFace = Object.freeze({
   'face.error.service':
     'The face check service is not responding right now. Nothing was saved. Try again in a few minutes.',
   'face.error.expired': 'This face check timed out. Start a new one.',
-  'face.error.limit': 'You have used today’s face checks. Try again tomorrow. Your progress is saved.',
+  'face.error.limit':
+    'You have used today’s face checks. Try again tomorrow. Your progress is saved.',
   'face.error.paused':
     'Face checks are paused for today because of high demand. Try again tomorrow. Your progress is saved.',
   'face.unsupported':

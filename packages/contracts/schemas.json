@@ -65835,7 +65835,8 @@
                 "flag_off",
                 "sms_off",
                 "face_off",
-                "app_version"
+                "app_version",
+                "privacy_notice"
               ]
             }
           },

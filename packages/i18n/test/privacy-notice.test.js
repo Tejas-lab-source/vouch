@@ -167,7 +167,9 @@ describe('privacy notice 2026-12-draft-5 (Phase 32, face sign-up)', () => {
 
   it('covers face data, purpose, AWS as processor, the automated decision, review, retention, withdrawal and deletion', () => {
     expect(text).toMatch(/where Vouch offers it/);
-    expect(text).toMatch(/separate consent to process your face data before any photo or camera step/);
+    expect(text).toMatch(
+      /separate consent to process your face data before any photo or camera step/,
+    );
     expect(text).toMatch(/Amazon Web Services \(Mumbai\)/);
     expect(text).toMatch(/as our processor/);
     expect(text).toMatch(/Automated decision/);
@@ -181,7 +183,9 @@ describe('privacy notice 2026-12-draft-5 (Phase 32, face sign-up)', () => {
 
   it('never says a face check proves someone is a student', () => {
     expect(text).toMatch(/does not show that you are a student/);
-    expect(text).not.toMatch(/face check (proves|confirms|shows) (that )?(you are|they are) a student/i);
+    expect(text).not.toMatch(
+      /face check (proves|confirms|shows) (that )?(you are|they are) a student/i,
+    );
     expect(text).toMatch(/only for people aged 18 or over/);
     expect(text).not.toMatch(/only for students aged 18/);
   });

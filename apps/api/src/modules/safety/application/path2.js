@@ -519,7 +519,10 @@ export function makePath2(deps) {
           // Phase 32: the key is reserved on the check first, so a restart between this write
           // and the decision leaves a tracked frame (deleted by `abandonTick`), never a lost one.
           const frameKey = await uow.run(({ stores }) =>
-            stores.path2.reserveFrame(faceCheckId, `verification/frames/${faceCheckId}/${newId()}.enc`),
+            stores.path2.reserveFrame(
+              faceCheckId,
+              `verification/frames/${faceCheckId}/${newId()}.enc`,
+            ),
           );
           if (!frameKey) throw new Error('face check already decided');
           reservedKey = frameKey;

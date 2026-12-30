@@ -93,10 +93,14 @@ describe('face checks across a server sleep or restart (Phase 32)', () => {
     expect(await accountStatus(user.id)).not.toBe('active');
     const again = await start(user);
     expect(again.status).toBe(201);
-    const done = await b.call('POST', `/v1/verification/face-check/${again.body.faceCheckId}/result`, {
-      token: user.token,
-      body: { simulate: 'pass' },
-    });
+    const done = await b.call(
+      'POST',
+      `/v1/verification/face-check/${again.body.faceCheckId}/result`,
+      {
+        token: user.token,
+        body: { simulate: 'pass' },
+      },
+    );
     expect(done.body.status).toBe('passed');
   });
 

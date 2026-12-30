@@ -672,9 +672,7 @@ export const getFaceSignupStatus = defineEndpoint({
     status: 200,
     schema: z.strictObject({
       available: z.boolean(),
-      blocks: z.array(
-        z.enum(['flag_off', 'sms_off', 'face_off', 'app_version', 'privacy_notice']),
-      ),
+      blocks: z.array(z.enum(['flag_off', 'sms_off', 'face_off', 'app_version', 'privacy_notice'])),
       phoneRequired: z
         .boolean()
         .optional()

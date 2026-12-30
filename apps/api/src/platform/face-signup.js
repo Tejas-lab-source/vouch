@@ -69,7 +69,8 @@ export function createFaceSignupAvailability({ config, flags }) {
       compareVersions(config.APP_MIN_SUPPORTED_VERSION ?? '0.0.0', FACE_SIGNUP_MIN_APP_VERSION) < 0
     )
       blocks.push('app_version');
-    if (!FACE_SIGNUP_NOTICES.includes(config.PRIVACY_NOTICE_VERSION ?? '')) blocks.push('privacy_notice');
+    if (!FACE_SIGNUP_NOTICES.includes(config.PRIVACY_NOTICE_VERSION ?? ''))
+      blocks.push('privacy_notice');
     return { available: blocks.length === 0, phoneRequired, blocks };
   };
 }

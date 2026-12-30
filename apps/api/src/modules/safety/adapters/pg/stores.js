@@ -313,7 +313,8 @@ export function createSafetyStores(tx) {
         const oldest = row?.oldest ? new Date(row.oldest).getTime() : null;
         return {
           pending: Number(row?.n ?? 0),
-          oldestSeconds: oldest === null ? 0 : Math.max(0, Math.round((now.getTime() - oldest) / 1000)),
+          oldestSeconds:
+            oldest === null ? 0 : Math.max(0, Math.round((now.getTime() - oldest) / 1000)),
         };
       },
       /** Phase 15A: the liveness frame goes at the decision. */
@@ -687,8 +688,9 @@ export function createSafetyStores(tx) {
       /** Phase 32: every face-check session of the whole service since a time (FACE_DAILY_CAP). */
       allFaceChecksSince: async (since) =>
         Number(
-          (await tx`SELECT count(*)::int AS n FROM safety.face_checks WHERE created_at >= ${since}`)[0]
-            ?.n ?? 0,
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.face_checks WHERE created_at >= ${since}`
+          )[0]?.n ?? 0,
         ),
       /** Phase 30: provider errors of the age estimate since a time (retry once, then review). */
       ageFailuresSince: async (userId, since) =>
