@@ -255,6 +255,11 @@ describe('the live check on the web (Phase 30)', () => {
   });
 
   it('shows no development buttons unless the server reports the development provider', async () => {
+    // Phase 32: the check first asks whether the browser has a camera API (jsdom has none).
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({}) },
+    });
     const start = vi.fn(async () => ({
       faceCheckId: 'f',
       sessionId: 's',
@@ -265,5 +270,15 @@ describe('the live check on the web (Phase 30)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start/ }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     expect(screen.queryByText(/simulate|pretend/i)).toBeNull();
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+  });
+
+  it('tells a browser without a camera API before any check is started (Phase 32)', async () => {
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+    const start = vi.fn();
+    wrap(<FaceCheck start={start} finish={vi.fn()} onPassed={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Start/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Chrome, Safari or Firefox/);
+    expect(start).not.toHaveBeenCalled();
   });
 });

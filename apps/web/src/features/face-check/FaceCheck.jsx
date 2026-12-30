@@ -1,5 +1,5 @@
 // @ts-check
-import { cameraHelpKey, errorKey } from '@vouch/features-core';
+import { cameraHelpKey, errorKey, faceCheckSupport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button } from '@vouch/ui-web';
 import { lazy, Suspense, useState } from 'react';
@@ -28,8 +28,14 @@ export function FaceCheck({ start, finish, onPassed, phoneLink }) {
   const [link, setLink] = useState(/** @type {string | null} */ (null));
 
   const begin = async () => {
-    setBusy(true);
     setMessage(null);
+    // Phase 32: a browser that cannot run the check is told so before a session is spent.
+    const unsupported = faceCheckSupport();
+    if (unsupported) {
+      setMessage(t(unsupported));
+      return;
+    }
+    setBusy(true);
     try {
       setStarted(await start());
     } catch (e) {

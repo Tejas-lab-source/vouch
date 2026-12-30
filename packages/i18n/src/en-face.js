@@ -52,6 +52,18 @@ export const enFace = Object.freeze({
   'face.camera.none': 'We could not find a camera. Continue on your phone instead.',
   'face.camera.busy': 'Another app is using the camera. Close it, then try again.',
   'face.camera.light': 'Find good, even light and look straight at the camera.',
+  // Phase 32 (ADR 0145): every way the live check can fail gets its own plain message.
+  'face.error.landscape': 'Hold your phone upright (portrait), then try again.',
+  'face.error.slow':
+    'Your connection is too slow for the face check. Move to stronger Wi-Fi or mobile signal and try again.',
+  'face.error.service':
+    'The face check service is not responding right now. Nothing was saved. Try again in a few minutes.',
+  'face.error.expired': 'This face check timed out. Start a new one.',
+  'face.error.limit': 'You have used today’s face checks. Try again tomorrow. Your progress is saved.',
+  'face.error.paused':
+    'Face checks are paused for today because of high demand. Try again tomorrow. Your progress is saved.',
+  'face.unsupported':
+    'This browser cannot run the face check. Open this page in the latest Chrome, Safari or Firefox, or use “Continue on your phone”.',
   'face.continueOnPhone': 'Continue on your phone',
   'face.continueOnPhone.body':
     'Open this link on your phone to finish the live check there. It works once and expires soon.',

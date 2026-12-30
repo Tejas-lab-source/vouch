@@ -54,6 +54,9 @@ const ERROR_KEYS = new Map([
   ['FEATURE_DISABLED', 'auth.face.unavailable'],
   ['TEMPORARILY_UNAVAILABLE', 'auth.face.tryLater'],
   ['RATE_LIMITED', 'auth.rateLimited'],
+  // Phase 32 (ADR 0145): the person's own daily face checks, and the service-wide daily cap.
+  ['FACE_CHECK_LIMIT', 'face.error.limit'],
+  ['FACE_CHECKS_PAUSED', 'face.error.paused'],
   ['NETWORK', 'common.offline'],
 ]);
 

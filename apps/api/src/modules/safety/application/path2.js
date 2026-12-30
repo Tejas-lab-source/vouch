@@ -11,6 +11,8 @@ const TEMPLATE_BACKOFF_MS = 60_000;
 const TEMPLATE_LOCK_TRIES = 20;
 const TEMPLATE_LOCK_WAIT_MS = 250;
 const UPLOAD_TTL_S = 3600;
+/** Phase 32: an open face check is closed as abandoned after this (AWS sessions last 3 minutes). */
+const ABANDON_AFTER_MS = 30 * 60 * 1000;
 const EXTENSIONS = new Map([
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],
@@ -452,6 +454,8 @@ export function makePath2(deps) {
       frameKey: null,
       dedupeHits: [],
     };
+    /** Phase 32: the frame key reserved on the check (shared by retries of this check). */
+    let reservedKey = /** @type {string | null} */ (null);
     /** Phase 30: the age estimate of a face sign-up ('ok', 'minor' or 'unavailable'). */
     let age = /** @type {'ok' | 'minor' | 'unavailable' | null} */ (null);
     try {
@@ -512,7 +516,13 @@ export function makePath2(deps) {
             banned: banned.has(h.externalId),
           }));
           // Only the best frame is kept, sealed, until the moderator decides (ADR 0032).
-          const frameKey = `verification/frames/${faceCheckId}/${newId()}.enc`;
+          // Phase 32: the key is reserved on the check first, so a restart between this write
+          // and the decision leaves a tracked frame (deleted by `abandonTick`), never a lost one.
+          const frameKey = await uow.run(({ stores }) =>
+            stores.path2.reserveFrame(faceCheckId, `verification/frames/${faceCheckId}/${newId()}.enc`),
+          );
+          if (!frameKey) throw new Error('face check already decided');
+          reservedKey = frameKey;
           await media.privateObjects.write(frameKey, pii.seal(frame, AAD.frame(userId)));
           outcome.frameKey = frameKey;
           outcome.status = 'passed';
@@ -538,10 +548,9 @@ export function makePath2(deps) {
       outcome.status = 'failed';
       outcome.decision = null;
       outcome.reviewReason = null;
-      if (outcome.frameKey) {
-        await media.privateObjects.remove([outcome.frameKey]).catch(() => {});
-        outcome.frameKey = null;
-      }
+      // Phase 32: a reserved frame is deleted once this failure is recorded (below); another
+      // request for the same check may share the key, so it is never deleted before that.
+      outcome.frameKey = null;
     }
     const now = clock.now();
     const recorded = await uow.run(async ({ stores }) => {
@@ -577,9 +586,14 @@ export function makePath2(deps) {
       }
       return done;
     });
+    if (recorded && reservedKey && outcome.status !== 'passed') {
+      await media.privateObjects.remove([reservedKey]).catch((/** @type {unknown} */ err) => {
+        deps.logger.warn({ err, faceCheckId }, 'failed face check frame not deleted');
+      });
+    }
     if (!recorded) {
-      // A concurrent request recorded first: its outcome stands; this frame is not kept.
-      if (outcome.frameKey) await media.privateObjects.remove([outcome.frameKey]);
+      // A concurrent request recorded first: its outcome stands. Its frame (the same reserved
+      // key) belongs to that outcome, so nothing is deleted here.
       const stored = await read((stores) => stores.path2.faceCheck(faceCheckId));
       return { status: stored.status, attemptsLeftToday: await attemptsLeft(userId) };
     }
@@ -1054,7 +1068,29 @@ export function makePath2(deps) {
    * The minute tick (owner fix 1): saves due templates and publishes the alert gauges.
    * @returns {Promise<{ tried: number, saved: number, pending: number, failed: number }>}
    */
+  /**
+   * Phase 32 (ADR 0145): closes checks whose result was never read after
+   * `ABANDON_AFTER_MS` (the page was closed, or the server slept or restarted mid-check), so
+   * nobody is stuck: the check is not a used attempt, any reserved frame is deleted, and the
+   * person simply starts a new check. Nobody is activated by it (only `complete` activates).
+   */
+  async function abandonTick() {
+    const cutoff = new Date(clock.now().getTime() - ABANDON_AFTER_MS);
+    const open = await read((stores) => stores.path2.abandonedChecks(cutoff, 200));
+    let closed = 0;
+    for (const row of open) {
+      const done = await uow.run(({ stores }) => stores.path2.abandonCheck(row.id, clock.now()));
+      if (!done) continue;
+      closed += 1;
+      if (row.frameKey) await media.privateObjects.remove([row.frameKey]).catch(() => {});
+    }
+    return { closed };
+  }
+
   async function templateTick() {
+    await abandonTick().catch((/** @type {unknown} */ err) => {
+      deps.logger.warn({ err }, 'abandoned face checks not closed');
+    });
     const due = await read((stores) => stores.path2.templatesDue(clock.now(), 50));
     let saved = 0;
     for (const id of due) if ((await saveTemplate(id)) === 'saved') saved += 1;
@@ -1205,6 +1241,7 @@ export function makePath2(deps) {
     // Owner fix 1: the face template of an automatic approval, saved before activation.
     saveTemplate,
     templateTick,
+    abandonTick,
     listFailedTemplates,
     retryFailedTemplate,
   };

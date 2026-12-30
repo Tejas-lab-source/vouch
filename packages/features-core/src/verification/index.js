@@ -240,7 +240,9 @@ export async function openFaceCheckOnWeb({ webLink, openUrl }) {
  * (`@vouch/i18n/face`), or null for any other error. Reads browser `getUserMedia` errors, the
  * AWS liveness component's error states and the native modules' codes; never shows raw text.
  * @param {unknown} error
- * @returns {'face.camera.denied' | 'face.camera.none' | 'face.camera.busy' | 'face.camera.light' | null}
+ * Phase 32: also a phone held sideways, a slow connection, the AWS service failing and an
+ * expired check session, so each gets its own plain message.
+ * @returns {FaceHelpKey | null}
  */
 export function cameraHelpKey(error) {
   const e =
@@ -251,11 +253,17 @@ export function cameraHelpKey(error) {
     e?.error && typeof e.error === 'object' ? e.error : null
   );
   const names = [e?.name, e?.state, e?.code, inner?.name].filter((v) => typeof v === 'string');
+  // Phase 32: an expired or unknown session (the AWS error names), before the generic states.
+  for (const name of names)
+    if (/SessionNotFound|ExpiredToken|TokenExpired|ValidationException|session_expired/i.test(String(name)))
+      return 'face.error.expired';
   for (const name of names) {
     if (/NotAllowed|Permission|Security|CAMERA_ACCESS|denied/i.test(String(name))) {
       return 'face.camera.denied';
     }
-    if (/NotFound|Overconstrained|DevicesNotFound|no_camera|NO_CAMERA/i.test(String(name))) {
+    if (
+      /NotFound|NOT_FOUND|Overconstrained|DevicesNotFound|no_camera|NO_CAMERA/i.test(String(name))
+    ) {
       return 'face.camera.none';
     }
     if (/NotReadable|TrackStart|AbortError|in_use|busy/i.test(String(name))) {
@@ -264,8 +272,36 @@ export function cameraHelpKey(error) {
     if (/FRAMERATE|FACE_DISTANCE|LIGHT|FRESHNESS|MULTIPLE_FACES|low_light/i.test(String(name))) {
       return 'face.camera.light';
     }
+    if (/MOBILE_LANDSCAPE/i.test(String(name))) return 'face.error.landscape';
+    if (/CONNECTION_TIMEOUT|^TIMEOUT$|NetworkError|Failed to fetch/i.test(String(name)))
+      return 'face.error.slow';
+    if (/SERVER_ERROR|RUNTIME_ERROR|ServiceUnavailable|InternalServer|Throttling/i.test(String(name)))
+      return 'face.error.service';
   }
   return null;
+}
+
+/**
+ * @typedef {'face.camera.denied' | 'face.camera.none' | 'face.camera.busy' | 'face.camera.light'
+ *   | 'face.error.landscape' | 'face.error.slow' | 'face.error.service' | 'face.error.expired'} FaceHelpKey
+ */
+
+/**
+ * Phase 32 (ADR 0145): whether this browser can run the live face check (AWS liveness needs a
+ * secure page, the camera API, WebAssembly and WebSockets). Returns null when it can, or the key
+ * of a helpful message (open the latest Chrome, Safari or Firefox, or continue on a phone). In-app
+ * browsers that hide the camera API land here too.
+ * @param {any} [env]  `globalThis` in a browser; injectable for tests.
+ * @returns {'face.unsupported' | null}
+ */
+export function faceCheckSupport(env = globalThis) {
+  const ok =
+    env?.isSecureContext !== false &&
+    typeof env?.navigator?.mediaDevices?.getUserMedia === 'function' &&
+    typeof env?.WebAssembly === 'object' &&
+    typeof env?.WebAssembly?.instantiate === 'function' &&
+    typeof env?.WebSocket === 'function';
+  return ok ? null : 'face.unsupported';
 }
 
 /** Seconds before a new code may be asked for (the server's own limit is the real one). */
