@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/31-safety-help-and-notices.md`.
+Step 5: write `features/34-admin-console.md`.
 
 ## Checklist
 
@@ -53,9 +53,9 @@ Step 5: write `features/31-safety-help-and-notices.md`.
 - [x] 28 bans-restrictions-appeals
 - [x] 29 account-deletion-and-export
 - [x] 30 grievances-and-lawful-requests
-- [ ] 31 safety-help-and-notices
-- [ ] 32 appearance-and-language
-- [ ] 33 landing-page
+- [x] 31 safety-help-and-notices
+- [x] 32 appearance-and-language
+- [x] 33 landing-page
 - [ ] 34 admin-console
 - [ ] 35 admin-verification-queues
 - [ ] 36 app-config
