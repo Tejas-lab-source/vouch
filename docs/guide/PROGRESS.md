@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/08-onboarding.md`.
+Step 5: write `features/11-profile-privacy.md`.
 
 ## Checklist
 
@@ -30,9 +30,9 @@ Step 5: write `features/08-onboarding.md`.
 - [x] 05 student-status-and-graduation
 - [x] 06 consents-and-privacy-notice
 - [x] 07 campus
-- [ ] 08 onboarding
-- [ ] 09 profiles
-- [ ] 10 photos-and-moderation
+- [x] 08 onboarding
+- [x] 09 profiles
+- [x] 10 photos-and-moderation
 - [ ] 11 profile-privacy
 - [ ] 12 discovery-and-recommendations
 - [ ] 13 discovery-settings-and-clusters
