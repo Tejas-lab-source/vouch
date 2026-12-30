@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/14-swipes-and-likes.md`.
+Step 5: write `features/18-club-feed.md`.
 
 ## Checklist
 
@@ -36,10 +36,10 @@ Step 5: write `features/14-swipes-and-likes.md`.
 - [x] 11 profile-privacy
 - [x] 12 discovery-and-recommendations
 - [x] 13 discovery-settings-and-clusters
-- [ ] 14 swipes-and-likes
-- [ ] 15 matches
-- [ ] 16 chat
-- [ ] 17 chat-games
+- [x] 14 swipes-and-likes
+- [x] 15 matches
+- [x] 16 chat
+- [x] 17 chat-games
 - [ ] 18 club-feed
 - [ ] 19 clubs
 - [ ] 20 college-hub
