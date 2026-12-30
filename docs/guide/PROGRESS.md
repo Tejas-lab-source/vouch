@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/05-student-status-and-graduation.md`.
+Step 5: write `features/08-onboarding.md`.
 
 ## Checklist
 
@@ -27,9 +27,9 @@ Step 5: write `features/05-student-status-and-graduation.md`.
 - [x] 02 sign-up-face-check
 - [x] 03 id-card-verification
 - [x] 04 sign-in-and-sessions
-- [ ] 05 student-status-and-graduation
-- [ ] 06 consents-and-privacy-notice
-- [ ] 07 campus
+- [x] 05 student-status-and-graduation
+- [x] 06 consents-and-privacy-notice
+- [x] 07 campus
 - [ ] 08 onboarding
 - [ ] 09 profiles
 - [ ] 10 photos-and-moderation
@@ -93,6 +93,7 @@ These are things found while reading the code. They go into `08-known-issues.md`
 - `render.free.yaml` sets `RECS_TRACKING_ENABLED='false'`, while the code default is `true`.
 - `createIdCardUploads` (`POST /v1/verification/id-card/uploads`, ID + selfie) has no web or mobile caller; only the API keeps it.
 - `FACE_DAILY_CAP`: code default 200; `docs/PROGRESS.md` recommends 100 for Render, while the `render.free.yaml` comment says "first: 200".
+- Campus change requests: `GET /v1/admin/campus-requests` and its decision route exist, but `apps/admin` has no screen for them (API only).
 - On Supabase Storage there is no lifecycle rule for `uploads/raw/`, and the main bucket is public (`docs/infrastructure.md`).
 - An external service not in the old docs: OpenAI (`TEXT_MODERATION_PROVIDER=openai`) for
   Gossip text checks.
