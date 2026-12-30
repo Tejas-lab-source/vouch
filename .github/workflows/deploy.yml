@@ -46,6 +46,8 @@ jobs:
   staging:
     name: Staging
     needs: ci
+    outputs:
+      deployed: ${{ steps.setup.outputs.ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment:
@@ -55,6 +57,20 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       RELEASE: ${{ github.sha }}
     steps:
+      # Phase 32 (ADR 0145): a job whose environment is not set up yet skips every step cleanly
+      # (a notice, a green run) instead of failing. Production runs only after staging deployed.
+      - name: Is staging set up?
+        id: setup
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+        run: |
+          if [ -n "$RENDER_API_KEY" ] && [ -n "$RENDER_SERVICE_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=staging skipped::The staging environment has no RENDER_API_KEY or RENDER_SERVICE_ID, so nothing was deployed. Production will not run."
+          fi
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -65,9 +81,11 @@ jobs:
           cache: pnpm
 
       - name: Install
+        if: steps.setup.outputs.ready == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Check deploy secrets and variables
+        if: steps.setup.outputs.ready == 'true'
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -94,16 +112,20 @@ jobs:
         run: node scripts/deploy-preflight.js --env staging
 
       - name: Record the live API deploy (for the rollback rehearsal)
+        if: steps.setup.outputs.ready == 'true'
         id: previous
         run: echo "id=$(node scripts/render-deploy.js current --service '${{ vars.RENDER_SERVICE_ID }}')" >> "$GITHUB_OUTPUT"
 
       - name: Deploy the API (migrations run as the pre-deploy command)
+        if: steps.setup.outputs.ready == 'true'
         run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_SERVICE_ID }}' --commit "$RELEASE"
 
       - name: Deploy the backup job
+        if: steps.setup.outputs.ready == 'true'
         run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_BACKUP_SERVICE_ID }}' --commit "$RELEASE"
 
       - name: Build and deploy web and admin to Cloudflare Pages
+        if: steps.setup.outputs.ready == 'true'
         env:
           DEPLOY_ENV: staging
           API_URL: ${{ vars.API_URL }}
@@ -126,12 +148,15 @@ jobs:
         run: scripts/deploy-pages.sh
 
       - name: Smoke suite (read-only)
+        if: steps.setup.outputs.ready == 'true'
         run: node scripts/smoke.js --api '${{ vars.API_URL }}' --web '${{ vars.WEB_URL }}' --admin '${{ vars.ADMIN_URL }}'
 
       - name: Install Chromium for Playwright
+        if: steps.setup.outputs.ready == 'true'
         run: pnpm --filter @vouch/web exec playwright install --with-deps chromium
 
       - name: Browser checks (read-only)
+        if: steps.setup.outputs.ready == 'true'
         env:
           REMOTE_WEB_URL: ${{ vars.WEB_URL }}
           REMOTE_ADMIN_URL: ${{ vars.ADMIN_URL }}
@@ -139,7 +164,7 @@ jobs:
         run: pnpm --filter @vouch/web e2e:remote
 
       - name: Rollback rehearsal (roll back, smoke, redeploy)
-        if: inputs.rehearse_rollback && steps.previous.outputs.id != ''
+        if: steps.setup.outputs.ready == 'true' && (inputs.rehearse_rollback && steps.previous.outputs.id != '')
         run: |
           node scripts/render-deploy.js rollback --service '${{ vars.RENDER_SERVICE_ID }}' --to '${{ steps.previous.outputs.id }}'
           node scripts/smoke.js --api '${{ vars.API_URL }}'
@@ -149,6 +174,8 @@ jobs:
   production:
     name: Production
     needs: staging
+    # Phase 32: never deploys by itself when staging was skipped or not set up.
+    if: needs.staging.outputs.deployed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Required reviewers on this environment: the owner approves each promotion.
@@ -159,6 +186,20 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       RELEASE: ${{ github.sha }}
     steps:
+      # Phase 32 (ADR 0145): a job whose environment is not set up yet skips every step cleanly
+      # (a notice, a green run) instead of failing. Production runs only after staging deployed.
+      - name: Is production set up?
+        id: setup
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+        run: |
+          if [ -n "$RENDER_API_KEY" ] && [ -n "$RENDER_SERVICE_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=production skipped::The production environment has no RENDER_API_KEY or RENDER_SERVICE_ID, so nothing was deployed."
+          fi
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -169,9 +210,11 @@ jobs:
           cache: pnpm
 
       - name: Install
+        if: steps.setup.outputs.ready == 'true'
         run: pnpm install --frozen-lockfile
 
       - name: Check deploy secrets and variables
+        if: steps.setup.outputs.ready == 'true'
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -198,24 +241,28 @@ jobs:
         run: node scripts/deploy-preflight.js --env production
 
       - name: Record the live API deploy (the rollback target)
+        if: steps.setup.outputs.ready == 'true'
         id: previous
         run: echo "id=$(node scripts/render-deploy.js current --service '${{ vars.RENDER_SERVICE_ID }}')" >> "$GITHUB_OUTPUT"
 
       - name: Deploy the API (the commit that passed on staging)
+        if: steps.setup.outputs.ready == 'true'
         id: api
         run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_SERVICE_ID }}' --commit "$RELEASE"
 
       - name: Deploy the backup job
+        if: steps.setup.outputs.ready == 'true'
         run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_BACKUP_SERVICE_ID }}' --commit "$RELEASE"
 
       # Phase 17: deck builds, consumers and jobs run in their own service. Skipped until the
       # owner creates it and sets the RENDER_WORKER_SERVICE_ID variable. The API service runs
       # `ROLE=serve` only once the worker exists (docs/runbooks/recommendations.md).
       - name: Deploy the worker
-        if: ${{ vars.RENDER_WORKER_SERVICE_ID != '' }}
+        if: steps.setup.outputs.ready == 'true' && (vars.RENDER_WORKER_SERVICE_ID != '')
         run: node scripts/render-deploy.js deploy --service '${{ vars.RENDER_WORKER_SERVICE_ID }}' --commit "$RELEASE"
 
       - name: Build and deploy web and admin to Cloudflare Pages
+        if: steps.setup.outputs.ready == 'true'
         env:
           DEPLOY_ENV: production
           API_URL: ${{ vars.API_URL }}
@@ -238,9 +285,11 @@ jobs:
         run: scripts/deploy-pages.sh
 
       - name: Smoke suite (read-only)
+        if: steps.setup.outputs.ready == 'true'
         run: node scripts/smoke.js --api '${{ vars.API_URL }}' --web '${{ vars.WEB_URL }}' --admin '${{ vars.ADMIN_URL }}'
 
       - name: Watch for 10 minutes (5xx share above 2% fails)
+        if: steps.setup.outputs.ready == 'true'
         env:
           METRICS_SCRAPE_TOKEN: ${{ secrets.METRICS_SCRAPE_TOKEN }}
         run: node scripts/deploy-watch.js --api '${{ vars.API_URL }}' --minutes 10 --max-error 0.02
@@ -248,7 +297,7 @@ jobs:
       # Migrations are expand-only (ADR 0006), so the previous API runs on the new schema.
       # Web and admin stay on the new build: contracts are additive, so it works with either API.
       - name: Roll the API back to the previous deploy
-        if: failure() && steps.api.conclusion != 'skipped' && steps.previous.outputs.id != ''
+        if: steps.setup.outputs.ready == 'true' && (failure() && steps.api.conclusion != 'skipped' && steps.previous.outputs.id != '')
         run: |
           node scripts/render-deploy.js rollback --service '${{ vars.RENDER_SERVICE_ID }}' --to '${{ steps.previous.outputs.id }}'
           node scripts/smoke.js --api '${{ vars.API_URL }}'
