@@ -3,7 +3,7 @@ import { AppServicesProvider, createFeatureRegistry } from '@vouch/features-core
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { HomeTab, StudentOnly } from '../src/app/HomeTab.jsx';
 import {
   FaceAccountsNotice,
@@ -284,6 +284,12 @@ describe('the live check on the web (Phase 30)', () => {
 });
 
 describe('the verify screen after a face sign-up (Phase 32 walkthrough)', () => {
+  // The page and its imports are compiled once here, with time for a slow CI machine; the tests
+  // below then measure only what the page does (the first one timed out in CI compiling it).
+  beforeAll(async () => {
+    await import('../src/pages/verify/VerifyPage.jsx');
+  }, 60_000);
+
   /** @param {Record<string, unknown>} status */
   const status = (status) => ({
     getVerificationStatus: () => ({

@@ -164,7 +164,8 @@ describe('Event covers (Phase 23 follow-up)', () => {
     const fetch = /** @type {any} */ (
       async (/** @type {string} */ url, /** @type {any} */ init) => {
         const path = new URL(url).pathname;
-        calls.push({ path, body: init.body ? JSON.parse(init.body) : undefined });
+        const json = typeof init.body === 'string';
+        calls.push({ path, body: json ? JSON.parse(init.body) : init.body });
         const reply =
           path === '/v1/events/uploads'
             ? [
@@ -177,9 +178,11 @@ describe('Event covers (Phase 23 follow-up)', () => {
                   expiresAt: '2026-12-31T10:00:00Z',
                 },
               ]
-            : path.endsWith('/confirm')
-              ? [202, { uploadId: UPLOAD, status: 'processing' }]
-              : [404, {}];
+            : path.endsWith('/content')
+              ? [200, { uploadId: UPLOAD, stored: true }]
+              : path.endsWith('/confirm')
+                ? [202, { uploadId: UPLOAD, status: 'processing' }]
+                : [404, {}];
         return new Response(JSON.stringify(reply[1]), {
           status: /** @type {number} */ (reply[0]),
           headers: { 'content-type': 'application/json' },
@@ -193,8 +196,11 @@ describe('Event covers (Phase 23 follow-up)', () => {
       tokens: { get: () => 'token', refresh: async () => 'token' },
     });
     const photoIo = {
-      prepare: async () => ({ body: 'b', contentType: 'image/jpeg', sizeBytes: 3 }),
-      put: async () => {},
+      prepare: async () => ({
+        body: new Blob(['b'], { type: 'image/jpeg' }),
+        contentType: 'image/jpeg',
+        sizeBytes: 1,
+      }),
     };
     const queryClient = new QueryClient();
     queryClient.setQueryData(['vouch', 'hosted-events', 'config'], {
@@ -221,10 +227,13 @@ describe('Event covers (Phase 23 follow-up)', () => {
         'Cover image uploaded. It is checked before your event goes live.',
       ),
     );
+    // Upload fix (ADR 0146): the image goes to the API (as the Blob), then is confirmed.
     expect(calls.map((c) => c.path)).toEqual([
       '/v1/events/uploads',
+      `/v1/media/uploads/${UPLOAD}/content`,
       `/v1/media/uploads/${UPLOAD}/confirm`,
     ]);
+    expect(calls[1]?.body).toBeInstanceOf(Blob);
     expect(calls[0]?.body.purpose).toBe('event_cover');
     expect(screen.getByRole('button', { name: 'Remove cover image' })).toBeTruthy();
   });
