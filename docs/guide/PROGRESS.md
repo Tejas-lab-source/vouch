@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/01-sign-up-college-email.md` (quality example).
+Step 5: write `features/02-sign-up-face-check.md`.
 
 ## Checklist
 
@@ -23,7 +23,7 @@ Step 5: write `features/01-sign-up-college-email.md` (quality example).
 
 ### Step 5 · One file per feature (`features/`)
 
-- [ ] 01 sign-up-college-email (quality example)
+- [x] 01 sign-up-college-email (quality example)
 - [ ] 02 sign-up-face-check
 - [ ] 03 id-card-verification
 - [ ] 04 sign-in-and-sessions
