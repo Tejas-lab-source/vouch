@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/11-profile-privacy.md`.
+Step 5: write `features/14-swipes-and-likes.md`.
 
 ## Checklist
 
@@ -33,9 +33,9 @@ Step 5: write `features/11-profile-privacy.md`.
 - [x] 08 onboarding
 - [x] 09 profiles
 - [x] 10 photos-and-moderation
-- [ ] 11 profile-privacy
-- [ ] 12 discovery-and-recommendations
-- [ ] 13 discovery-settings-and-clusters
+- [x] 11 profile-privacy
+- [x] 12 discovery-and-recommendations
+- [x] 13 discovery-settings-and-clusters
 - [ ] 14 swipes-and-likes
 - [ ] 15 matches
 - [ ] 16 chat
