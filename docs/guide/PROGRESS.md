@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/34-admin-console.md`.
+Step 5: write `features/37-background-jobs.md`.
 
 ## Checklist
 
@@ -56,9 +56,9 @@ Step 5: write `features/34-admin-console.md`.
 - [x] 31 safety-help-and-notices
 - [x] 32 appearance-and-language
 - [x] 33 landing-page
-- [ ] 34 admin-console
-- [ ] 35 admin-verification-queues
-- [ ] 36 app-config
+- [x] 34 admin-console
+- [x] 35 admin-verification-queues
+- [x] 36 app-config
 - [ ] 37 background-jobs
 - [ ] 38 operator-scripts
 - [ ] 39 health-and-monitoring
