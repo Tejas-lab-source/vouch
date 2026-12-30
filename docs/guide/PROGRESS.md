@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 5: write `features/27-reports-and-warnings.md`.
+Step 5: write `features/31-safety-help-and-notices.md`.
 
 ## Checklist
 
@@ -49,10 +49,10 @@ Step 5: write `features/27-reports-and-warnings.md`.
 - [x] 24 search
 - [x] 25 notifications
 - [x] 26 blocks
-- [ ] 27 reports-and-warnings
-- [ ] 28 bans-restrictions-appeals
-- [ ] 29 account-deletion-and-export
-- [ ] 30 grievances-and-lawful-requests
+- [x] 27 reports-and-warnings
+- [x] 28 bans-restrictions-appeals
+- [x] 29 account-deletion-and-export
+- [x] 30 grievances-and-lawful-requests
 - [ ] 31 safety-help-and-notices
 - [ ] 32 appearance-and-language
 - [ ] 33 landing-page
