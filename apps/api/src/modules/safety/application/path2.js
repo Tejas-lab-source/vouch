@@ -11,6 +11,8 @@ const TEMPLATE_BACKOFF_MS = 60_000;
 const TEMPLATE_LOCK_TRIES = 20;
 const TEMPLATE_LOCK_WAIT_MS = 250;
 const UPLOAD_TTL_S = 3600;
+/** Phase 32: an open face check is closed as abandoned after this (AWS sessions last 3 minutes). */
+const ABANDON_AFTER_MS = 30 * 60 * 1000;
 const EXTENSIONS = new Map([
   ['image/jpeg', 'jpg'],
   ['image/png', 'png'],
@@ -32,6 +34,7 @@ export const AAD = Object.freeze({
  * @property {number} livenessMinConfidence  LIVENESS_MIN_CONFIDENCE.
  * @property {number} attemptsPerDay  FACE_CHECK_ATTEMPTS_PER_DAY.
  * @property {number} [sessionsPerDay]  Phase 30: FACE_SESSIONS_PER_DAY, provider errors included.
+ * @property {number} [dailyCap]  Phase 32: FACE_DAILY_CAP, live face sessions per UTC day, service-wide.
  * @property {number} [minorAge]  Phase 30: MODERATION_MINOR_AGE; a lower age estimate is held for review.
  * @property {number} [faceSignupMinAgeLow]  Owner fix 3: FACE_SIGNUP_MIN_AGE_LOW; a face sign-up whose estimated age range starts lower goes to a person.
  * @property {number} webLinkTtlMinutes  FACE_WEB_FALLBACK_TTL_MINUTES.
@@ -307,6 +310,50 @@ export function makePath2(deps) {
 
   // --- face check -----------------------------------------------------------------------
 
+  /** @param {0 | 1} value */
+  const capGauge = (value) =>
+    /** @type {any} */ (deps).metrics?.setGauge(
+      'vouch_face_cap_reached',
+      'Phase 32: 1 while FACE_DAILY_CAP is refusing new face checks (fails closed), else 0.',
+      {},
+      value,
+    );
+
+  /**
+   * Phase 32 (ADR 0145): the service-wide bill guard. Counts one session against FACE_DAILY_CAP
+   * before AWS is called, for every entry point (sign-up, the phone link, a moderator's request).
+   * The counter is an atomic Redis INCR per UTC day; when the key is missing (a new day, or Redis
+   * lost its data on a restart) it is first seeded from today's sessions in Postgres, so a restart
+   * never resets the day. Redis down fails closed. At the cap: FACE_CHECKS_PAUSED and the
+   * `vouch_face_cap_reached` alert; it clears with the first session the next day.
+   */
+  async function takeFaceBudget() {
+    const cap = settings.dailyCap ?? 200;
+    const now = clock.now();
+    const day = now.toISOString().slice(0, 10);
+    const key = `safety:face:cap:${day}`;
+    let count;
+    try {
+      if ((await redis.exists(key)) === 0) {
+        const since = new Date(`${day}T00:00:00.000Z`);
+        const used = await read((stores) => stores.path2.allFaceChecksSince(since));
+        await redis.set(key, String(used), 'EX', 2 * 24 * 3600, 'NX');
+      }
+      count = await redis.incr(key);
+    } catch (err) {
+      /** @type {any} */ (deps).logger?.error({ err }, 'face daily cap unavailable; refusing');
+      throw new ServiceError('TEMPORARILY_UNAVAILABLE');
+    }
+    if (count > cap) {
+      // Undo this request's count so the number stays the sessions actually started.
+      await redis.decr(key).catch(() => {});
+      /** @type {any} */ (deps).logger?.warn({ cap }, 'face daily cap reached');
+      capGauge(1);
+      throw new ServiceError('FACE_CHECKS_PAUSED');
+    }
+    return key;
+  }
+
   /** @param {string} userId @param {boolean} viaLink */
   async function start(userId, viaLink) {
     const known = await facts(userId);
@@ -326,7 +373,16 @@ export function makePath2(deps) {
       }
     }
     if ((await attemptsLeft(userId)) === 0) throw new ServiceError('FACE_CHECK_LIMIT');
-    const { sessionId } = await face.createLivenessSession();
+    const budgetKey = await takeFaceBudget();
+    let sessionId;
+    try {
+      ({ sessionId } = await face.createLivenessSession());
+    } catch (err) {
+      // No session was made (and none is billed): give the count back.
+      await redis.decr(budgetKey).catch(() => {});
+      throw err;
+    }
+    capGauge(0);
     const faceCheckId = newId();
     await uow.run(({ stores }) =>
       stores.path2.insertFaceCheck({
@@ -398,6 +454,8 @@ export function makePath2(deps) {
       frameKey: null,
       dedupeHits: [],
     };
+    /** Phase 32: the frame key reserved on the check (shared by retries of this check). */
+    let reservedKey = /** @type {string | null} */ (null);
     /** Phase 30: the age estimate of a face sign-up ('ok', 'minor' or 'unavailable'). */
     let age = /** @type {'ok' | 'minor' | 'unavailable' | null} */ (null);
     try {
@@ -458,7 +516,16 @@ export function makePath2(deps) {
             banned: banned.has(h.externalId),
           }));
           // Only the best frame is kept, sealed, until the moderator decides (ADR 0032).
-          const frameKey = `verification/frames/${faceCheckId}/${newId()}.enc`;
+          // Phase 32: the key is reserved on the check first, so a restart between this write
+          // and the decision leaves a tracked frame (deleted by `abandonTick`), never a lost one.
+          const frameKey = await uow.run(({ stores }) =>
+            stores.path2.reserveFrame(
+              faceCheckId,
+              `verification/frames/${faceCheckId}/${newId()}.enc`,
+            ),
+          );
+          if (!frameKey) throw new Error('face check already decided');
+          reservedKey = frameKey;
           await media.privateObjects.write(frameKey, pii.seal(frame, AAD.frame(userId)));
           outcome.frameKey = frameKey;
           outcome.status = 'passed';
@@ -484,10 +551,9 @@ export function makePath2(deps) {
       outcome.status = 'failed';
       outcome.decision = null;
       outcome.reviewReason = null;
-      if (outcome.frameKey) {
-        await media.privateObjects.remove([outcome.frameKey]).catch(() => {});
-        outcome.frameKey = null;
-      }
+      // Phase 32: a reserved frame is deleted once this failure is recorded (below); another
+      // request for the same check may share the key, so it is never deleted before that.
+      outcome.frameKey = null;
     }
     const now = clock.now();
     const recorded = await uow.run(async ({ stores }) => {
@@ -523,9 +589,14 @@ export function makePath2(deps) {
       }
       return done;
     });
+    if (recorded && reservedKey && outcome.status !== 'passed') {
+      await media.privateObjects.remove([reservedKey]).catch((/** @type {unknown} */ err) => {
+        deps.logger.warn({ err, faceCheckId }, 'failed face check frame not deleted');
+      });
+    }
     if (!recorded) {
-      // A concurrent request recorded first: its outcome stands; this frame is not kept.
-      if (outcome.frameKey) await media.privateObjects.remove([outcome.frameKey]);
+      // A concurrent request recorded first: its outcome stands. Its frame (the same reserved
+      // key) belongs to that outcome, so nothing is deleted here.
       const stored = await read((stores) => stores.path2.faceCheck(faceCheckId));
       return { status: stored.status, attemptsLeftToday: await attemptsLeft(userId) };
     }
@@ -603,7 +674,24 @@ export function makePath2(deps) {
         if (found.faceCheckId) throw new ServiceError('SECURITY_LINK_INVALID');
         return found;
       });
-      const started = await start(link.userId, true);
+      // Phase 32 (attacker review): two requests with the same link at the same moment must
+      // not open two AWS sessions. One claim per link (fail closed); released if the start fails.
+      const claim = `safety:facelink:claim:${hash(input.token)}`;
+      let claimed;
+      try {
+        claimed = await redis.set(claim, '1', 'EX', 600, 'NX');
+      } catch (err) {
+        deps.logger.error({ err }, 'face link claim unavailable; refusing');
+        throw new ServiceError('TEMPORARILY_UNAVAILABLE');
+      }
+      if (claimed !== 'OK') throw new ServiceError('SECURITY_LINK_INVALID');
+      let started;
+      try {
+        started = await start(link.userId, true);
+      } catch (err) {
+        await redis.del(claim).catch(() => {});
+        throw err;
+      }
       await uow.run(({ stores }) =>
         stores.path2.attachLink(hash(input.token), started.faceCheckId),
       );
@@ -1000,7 +1088,29 @@ export function makePath2(deps) {
    * The minute tick (owner fix 1): saves due templates and publishes the alert gauges.
    * @returns {Promise<{ tried: number, saved: number, pending: number, failed: number }>}
    */
+  /**
+   * Phase 32 (ADR 0145): closes checks whose result was never read after
+   * `ABANDON_AFTER_MS` (the page was closed, or the server slept or restarted mid-check), so
+   * nobody is stuck: the check is not a used attempt, any reserved frame is deleted, and the
+   * person simply starts a new check. Nobody is activated by it (only `complete` activates).
+   */
+  async function abandonTick() {
+    const cutoff = new Date(clock.now().getTime() - ABANDON_AFTER_MS);
+    const open = await read((stores) => stores.path2.abandonedChecks(cutoff, 200));
+    let closed = 0;
+    for (const row of open) {
+      const done = await uow.run(({ stores }) => stores.path2.abandonCheck(row.id, clock.now()));
+      if (!done) continue;
+      closed += 1;
+      if (row.frameKey) await media.privateObjects.remove([row.frameKey]).catch(() => {});
+    }
+    return { closed };
+  }
+
   async function templateTick() {
+    await abandonTick().catch((/** @type {unknown} */ err) => {
+      deps.logger.warn({ err }, 'abandoned face checks not closed');
+    });
     const due = await read((stores) => stores.path2.templatesDue(clock.now(), 50));
     let saved = 0;
     for (const id of due) if ((await saveTemplate(id)) === 'saved') saved += 1;
@@ -1017,6 +1127,21 @@ export function makePath2(deps) {
       'Phase 30: face templates that failed every retry; staff must retry them (alert).',
       {},
       counts.failed,
+    );
+    // Phase 32: every held account (face sign-up, duplicate, age, student-ID) waits for a
+    // moderator; the alert fires when the oldest has waited 30 minutes.
+    const waiting = await read((stores) => stores.verifications.pendingStats(clock.now()));
+    metrics?.setGauge(
+      'vouch_verification_reviews_pending',
+      'Phase 32: accounts held in Verification reviews, waiting for a moderator.',
+      {},
+      waiting.pending,
+    );
+    metrics?.setGauge(
+      'vouch_verification_review_oldest_seconds',
+      'Phase 32: how long the oldest held account has waited for a moderator (0 when none).',
+      {},
+      waiting.oldestSeconds,
     );
     return { tried: due.length, saved, ...counts };
   }
@@ -1136,6 +1261,7 @@ export function makePath2(deps) {
     // Owner fix 1: the face template of an automatic approval, saved before activation.
     saveTemplate,
     templateTick,
+    abandonTick,
     listFailedTemplates,
     retryFailedTemplate,
   };

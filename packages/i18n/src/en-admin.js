@@ -115,6 +115,8 @@ export const enAdmin = Object.freeze({
   'admin.flags.on': 'On',
   'admin.flags.off': 'Off',
   'admin.flags.toggle': 'Turn {key} {state}',
+  'admin.flags.faceRules':
+    'Warning: this flag has {count} rule(s). Sign-up happens before anyone is signed in, so no rule can match and face sign-up stays off for everyone. Remove every rule and turn it on with no rules.',
   // Phase 30 (A1): why new phone + face sign-ups are not available.
   'admin.faceSignup.title': 'Face sign-up',
   'admin.faceSignup.available': 'available',
@@ -124,6 +126,9 @@ export const enAdmin = Object.freeze({
   'admin.faceSignup.block.faceOff': 'Face checks are off (FACE_PROVIDER).',
   'admin.faceSignup.block.appVersion':
     'The minimum app version ({minAppVersion}) is below 1.1.0 (APP_MIN_SUPPORTED_VERSION).',
+  // Phase 32 (ADR 0145)
+  'admin.faceSignup.block.privacyNotice':
+    'The privacy notice (PRIVACY_NOTICE_VERSION) does not describe face sign-up yet. Set it to 2026-12-draft-5 or later.',
   // Phase 31 (ADR 0144): FACE_SIGNUP_PHONE_REQUIRED.
   'admin.faceSignup.phoneRequired':
     'Phone step: required. Sign-up starts with an SMS code (FACE_SIGNUP_PHONE_REQUIRED=true).',

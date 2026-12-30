@@ -1017,6 +1017,29 @@ export const ALERTS = [
     summary:
       'Many approved face sign-ups are waiting for their face template (retries running). The face provider may be failing or throttled.',
   },
+  // Phase 32 (ADR 0145): a held account must not wait unseen, and the face bill guard is visible.
+  {
+    uid: 'vouch-verification-review-waiting',
+    title: 'Held account waiting for a moderator over 30 minutes',
+    expr: `max(vouch_verification_review_oldest_seconds{${P}})`,
+    op: 'gt',
+    threshold: 1800,
+    for: '0s',
+    severity: 'warning',
+    summary:
+      'An account is held in Admin: Verification reviews (face sign-up, possible duplicate, age or student ID). Decide it (docs/runbooks/face-signup.md).',
+  },
+  {
+    uid: 'vouch-face-cap',
+    title: 'Face checks paused: FACE_DAILY_CAP reached',
+    expr: `max(vouch_face_cap_reached{${P}})`,
+    op: 'gt',
+    threshold: 0,
+    for: '0s',
+    severity: 'warning',
+    summary:
+      'New live face checks are refused until tomorrow (FACE_DAILY_CAP). Check for abuse before raising the cap (docs/runbooks/face-signup.md).',
+  },
   // Phase 21 (ADRs 0092, 0094): Search writes no request logs, so these are how we notice trouble.
   {
     uid: 'vouch-search-people-p95',

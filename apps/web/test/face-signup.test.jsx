@@ -255,6 +255,11 @@ describe('the live check on the web (Phase 30)', () => {
   });
 
   it('shows no development buttons unless the server reports the development provider', async () => {
+    // Phase 32: the check first asks whether the browser has a camera API (jsdom has none).
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: async () => ({}) },
+    });
     const start = vi.fn(async () => ({
       faceCheckId: 'f',
       sessionId: 's',
@@ -265,5 +270,66 @@ describe('the live check on the web (Phase 30)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start/ }));
     await waitFor(() => expect(start).toHaveBeenCalled());
     expect(screen.queryByText(/simulate|pretend/i)).toBeNull();
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+  });
+
+  it('tells a browser without a camera API before any check is started (Phase 32)', async () => {
+    Reflect.deleteProperty(navigator, 'mediaDevices');
+    const start = vi.fn();
+    wrap(<FaceCheck start={start} finish={vi.fn()} onPassed={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: /Start/ }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Chrome, Safari or Firefox/);
+    expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('the verify screen after a face sign-up (Phase 32 walkthrough)', () => {
+  /** @param {Record<string, unknown>} status */
+  const status = (status) => ({
+    getVerificationStatus: () => ({
+      phoneVerified: false,
+      referencePhoto: true,
+      faceCheck: 'passed',
+      idCard: 'none',
+      ...status,
+    }),
+  });
+
+  it('a held sign-up is told a person will look, never "your ID", with a way to ask and sign out', async () => {
+    const { VerifyPage } = await import('../src/pages/verify/VerifyPage.jsx');
+    wrap(<VerifyPage />, { calls: status({ accountCheck: 'checking' }) });
+    const held = await screen.findByText(/A person at Vouch needs to look at your sign-up/);
+    expect(held).toBeTruthy();
+    expect(screen.queryByText(/checking your ID/)).toBeNull();
+    expect(screen.getByRole('link', { name: /Questions\? Write to/ }).getAttribute('href')).toMatch(
+      /^mailto:/,
+    );
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+  });
+
+  it('a passed check shows a loading state while the account is set up', async () => {
+    const { VerifyPage } = await import('../src/pages/verify/VerifyPage.jsx');
+    wrap(<VerifyPage />, { calls: status({ accountCheck: 'none' }) });
+    expect(await screen.findByText(/Setting up your account/)).toBeTruthy();
+    expect(screen.queryByText(/checking your ID/)).toBeNull();
+  });
+
+  it('names the step after its count ("Step 3 of 4 · Photo")', async () => {
+    const { VerifyPage } = await import('../src/pages/verify/VerifyPage.jsx');
+    wrap(<VerifyPage />, {
+      calls: status({ accountCheck: 'none', referencePhoto: false, faceCheck: 'none' }),
+    });
+    expect(await screen.findByText('Step 3 of 4 · Photo')).toBeTruthy();
+  });
+
+  it('hides "Continue on your phone" on a phone-sized touch screen', () => {
+    const original = globalThis.matchMedia;
+    globalThis.matchMedia = /** @type {any} */ (() => ({ matches: true }));
+    try {
+      wrap(<FaceCheck start={vi.fn()} finish={vi.fn()} onPassed={() => {}} phoneLink={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: 'Continue on your phone' })).toBeNull();
+    } finally {
+      globalThis.matchMedia = original;
+    }
   });
 });

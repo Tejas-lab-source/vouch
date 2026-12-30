@@ -306,6 +306,17 @@ export function createSafetyStores(tx) {
               WHERE user_id = ${userId} AND status = 'pending'`
           )[0]
         ) ?? null,
+      /** Phase 32: accounts held for a person to check, and how long the oldest has waited. */
+      pendingStats: async (now) => {
+        const [row] = await tx`SELECT count(*)::int AS n, min(submitted_at) AS oldest
+          FROM safety.verification_reviews WHERE status = 'pending'`;
+        const oldest = row?.oldest ? new Date(row.oldest).getTime() : null;
+        return {
+          pending: Number(row?.n ?? 0),
+          oldestSeconds:
+            oldest === null ? 0 : Math.max(0, Math.round((now.getTime() - oldest) / 1000)),
+        };
+      },
       /** Phase 15A: the liveness frame goes at the decision. */
       clearFrame: async (id) => {
         await tx`UPDATE safety.verification_reviews SET liveness_frame_key = NULL WHERE id = ${id}`;
@@ -671,7 +682,14 @@ export function createSafetyStores(tx) {
           (
             await tx`SELECT count(*)::int AS n FROM safety.face_checks
               WHERE user_id = ${userId} AND created_at >= ${since}
-                AND (${!attemptsOnly} OR failure IS DISTINCT FROM 'provider')`
+                AND (${!attemptsOnly} OR failure IS NULL OR failure NOT IN ('provider', 'abandoned'))`
+          )[0]?.n ?? 0,
+        ),
+      /** Phase 32: every face-check session of the whole service since a time (FACE_DAILY_CAP). */
+      allFaceChecksSince: async (since) =>
+        Number(
+          (
+            await tx`SELECT count(*)::int AS n FROM safety.face_checks WHERE created_at >= ${since}`
           )[0]?.n ?? 0,
         ),
       /** Phase 30: provider errors of the age estimate since a time (retry once, then review). */
@@ -697,6 +715,32 @@ export function createSafetyStores(tx) {
               liveness_confidence = ${f.livenessConfidence}, similarity = ${f.similarity},
               frame_key = ${f.frameKey}, dedupe_hits = ${tx.json(f.dedupeHits)}, completed_at = ${f.at},
               decision = ${f.decision ?? null}, review_reason = ${f.reviewReason ?? null}
+            WHERE id = ${id} AND status = 'started'`
+        ).count === 1,
+      /**
+       * Phase 32: reserves the key of the frame a still-open check is about to write, before the
+       * write, so a crash between the write and the decision never leaves an untracked frame. A
+       * retry of the same check reuses the reserved key. Null when the check is already decided.
+       */
+      reserveFrame: async (id, key) =>
+        /** @type {string | null} */ (
+          (
+            await tx`UPDATE safety.face_checks SET frame_key = COALESCE(frame_key, ${key})
+              WHERE id = ${id} AND status = 'started' RETURNING frame_key`
+          )[0]?.frameKey ?? null
+        ),
+      /** Phase 32: open checks older than the cutoff (result never read), oldest first. */
+      abandonedChecks: async (before, limit) =>
+        /** @type {any} */ (
+          await tx`SELECT id, frame_key FROM safety.face_checks
+            WHERE status = 'started' AND created_at < ${before}
+            ORDER BY created_at LIMIT ${limit}`
+        ),
+      /** Phase 32: closes an open check as abandoned (not a used attempt); false if decided. */
+      abandonCheck: async (id, at) =>
+        (
+          await tx`UPDATE safety.face_checks SET status = 'failed', failure = 'abandoned',
+              frame_key = NULL, completed_at = ${at}
             WHERE id = ${id} AND status = 'started'`
         ).count === 1,
       /** The passed check's frame moves to the review; the check no longer owns it. */

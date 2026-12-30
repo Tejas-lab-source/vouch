@@ -1,4 +1,5 @@
 // @ts-check
+import { OPERATOR } from '@vouch/i18n/operator';
 
 /** @type {Record<string, string | undefined>} */
 const env = /** @type {any} */ (import.meta).env ?? {};
@@ -23,9 +24,7 @@ export const TURNSTILE_SITE_KEY = /** @type {string | undefined} */ (
   /** @type {any} */ (import.meta).env?.VITE_TURNSTILE_SITE_KEY
 );
 /**
- * The grievance officer's address shown on the privacy page (DPDP). A placeholder until the
- * owner provides the real one (Phase 15, `VITE_GRIEVANCE_EMAIL`).
+ * The grievance officer's address shown on the privacy page (DPDP). Phase 32: from the one place
+ * the operator's details live (`@vouch/i18n/operator`).
  */
-export const GRIEVANCE_EMAIL =
-  /** @type {string | undefined} */ (/** @type {any} */ (import.meta).env?.VITE_GRIEVANCE_EMAIL) ??
-  'grievance@vouch.example';
+export const GRIEVANCE_EMAIL = OPERATOR.email;

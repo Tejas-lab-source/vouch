@@ -3,7 +3,7 @@ import { adminGetFaceSignupStatus } from '@vouch/api-client';
 import { t } from '@vouch/i18n';
 import { useQuery } from '@tanstack/react-query';
 
-/** @typedef {'flag_off' | 'sms_off' | 'face_off' | 'app_version'} Block */
+/** @typedef {'flag_off' | 'sms_off' | 'face_off' | 'app_version' | 'privacy_notice'} Block */
 
 /** Each block's explanation. */
 const BLOCK_KEYS = new Map(
@@ -13,6 +13,7 @@ const BLOCK_KEYS = new Map(
       sms_off: 'admin.faceSignup.block.smsOff',
       face_off: 'admin.faceSignup.block.faceOff',
       app_version: 'admin.faceSignup.block.appVersion',
+      privacy_notice: 'admin.faceSignup.block.privacyNotice',
     }),
   ),
 );

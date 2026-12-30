@@ -8,6 +8,17 @@
 > (off by default), the one-time notice with that switch before a student sees any face-verified
 > account, the "Face verified" badge and no college chip on face accounts.
 
+## Status (Phase 32, ADR 0145): rows 1–11 and 14 applied
+
+Phase 32 applied rows 1–10 and 14 (English and Hindi drafts) with wording that is **true both
+before and after** face sign-up is switched on: it lists the three checks (college email, student
+ID, live face check) and offers the face route "where it is offered", so nothing becomes false when
+the flag changes. Row 11 is the new notice version `2026-12-draft-5` (shipped, not the default).
+Face sign-up cannot open until `PRIVACY_NOTICE_VERSION` names it (`privacy_notice` block). Rows 12
+(store labels) and 13 (store listings) remain the owner's. Guarded by
+`packages/i18n/test/claims.test.js`. The Hindi texts still need a native speaker's review, and
+the notice still needs a lawyer's review (see `privacy-notice-face-signup-draft.md`).
+
 Searched: `packages/i18n/src` (all English and Hindi catalogs), `packages/i18n/src/privacy-notice.js`,
 `apps/landing/index.html`, `apps/web/index.html`, `apps/mobile/app.json`, `docs/store/`.
 

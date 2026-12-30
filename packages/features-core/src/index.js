@@ -250,6 +250,7 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  */
 export {
   cameraHelpKey,
+  faceCheckSupport,
   faceSignupDone,
   faceSignupSteps,
   isActivating,

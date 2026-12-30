@@ -164,8 +164,8 @@ describe('club feed hardening (Phase 15B, Stage 5)', () => {
     const user = await b.signUp();
     const fresh = await b.call('GET', '/v1/me/consents/notice', { token: user.token });
     expect(fresh.body).toEqual({
-      current: '2026-12-draft-4',
-      accepted: '2026-12-draft-4',
+      current: '2026-12-draft-5',
+      accepted: '2026-12-draft-5',
       needed: false,
     });
     // A beta account that agreed to the previous notice.
@@ -180,12 +180,12 @@ describe('club feed hardening (Phase 15B, Stage 5)', () => {
     expect(wrong.body.error.code).toBe('VALIDATION_FAILED');
     const agreed = await b.call('POST', '/v1/me/consents/notice', {
       token: user.token,
-      body: { noticeVersion: '2026-12-draft-4' },
+      body: { noticeVersion: '2026-12-draft-5' },
     });
-    expect(agreed.body).toMatchObject({ accepted: '2026-12-draft-4', needed: false });
+    expect(agreed.body).toMatchObject({ accepted: '2026-12-draft-5', needed: false });
     const rows = await b.infra.admin`SELECT notice_version, purposes FROM identity.consents
       WHERE user_id = ${user.id} ORDER BY granted_at`;
-    expect(rows.map((r) => r.notice_version)).toEqual(['2026-12-draft', '2026-12-draft-4']);
+    expect(rows.map((r) => r.notice_version)).toEqual(['2026-12-draft', '2026-12-draft-5']);
     expect(rows[1]?.purposes).toEqual(rows[0]?.purposes);
   }, 60_000);
 });

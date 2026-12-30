@@ -237,7 +237,8 @@ describe('camera help (Phase 30)', () => {
     expect(cameraHelpKey({ name: 'NotReadableError' })).toBe('face.camera.busy');
     expect(cameraHelpKey({ state: 'CAMERA_FRAMERATE_ERROR' })).toBe('face.camera.light');
     expect(cameraHelpKey({ state: 'FACE_DISTANCE_ERROR' })).toBe('face.camera.light');
-    expect(cameraHelpKey({ state: 'SERVER_ERROR' })).toBeNull();
+    // Phase 32 (ADR 0145): AWS failing now has its own message instead of the generic one.
+    expect(cameraHelpKey({ state: 'SERVER_ERROR' })).toBe('face.error.service');
     expect(cameraHelpKey(new Error('boom'))).toBeNull();
     expect(cameraHelpKey(null)).toBeNull();
   });
@@ -346,5 +347,72 @@ describe('face sign-up without the phone step (Phase 31, ADR 0144)', () => {
       'face',
     ]);
     expect(faceSignupSteps(/** @type {any} */ ({ phoneVerified: true }))).toHaveLength(5);
+  });
+});
+
+describe('face check failures and browser support (Phase 32)', () => {
+  it('gives each liveness failure its own message', async () => {
+    const { cameraHelpKey } = await import('../src/verification/index.js');
+    const cases = /** @type {const} */ ([
+      [{ state: 'CAMERA_ACCESS_ERROR' }, 'face.camera.denied'],
+      [{ state: 'DEFAULT_CAMERA_NOT_FOUND_ERROR' }, 'face.camera.none'],
+      [{ name: 'NotReadableError' }, 'face.camera.busy'],
+      [{ state: 'CAMERA_FRAMERATE_ERROR' }, 'face.camera.light'],
+      [{ state: 'MOBILE_LANDSCAPE_ERROR' }, 'face.error.landscape'],
+      [{ state: 'CONNECTION_TIMEOUT' }, 'face.error.slow'],
+      [{ state: 'TIMEOUT' }, 'face.error.slow'],
+      [{ state: 'SERVER_ERROR' }, 'face.error.service'],
+      [{ state: 'RUNTIME_ERROR' }, 'face.error.service'],
+      [
+        { state: 'SERVER_ERROR', error: { name: 'SessionNotFoundException' } },
+        'face.error.expired',
+      ],
+      [{ state: 'SERVER_ERROR', error: { name: 'ExpiredTokenException' } }, 'face.error.expired'],
+    ]);
+    for (const [error, key] of cases) expect(cameraHelpKey(error)).toBe(key);
+    expect(cameraHelpKey(new Error('boom'))).toBeNull();
+    expect(cameraHelpKey(null)).toBeNull();
+  });
+
+  it('maps the personal limit and the daily cap to "try again tomorrow"', async () => {
+    const { errorKey } = await import('../src/auth.js');
+    const { ApiError } = await import('@vouch/api-client');
+    const err = (/** @type {string} */ code) => new ApiError({ code, message: 'x', status: 429 });
+    expect(errorKey(err('FACE_CHECK_LIMIT'))).toBe('face.error.limit');
+    expect(errorKey(err('FACE_CHECKS_PAUSED'))).toBe('face.error.paused');
+    expect(errorKey(err('TEMPORARILY_UNAVAILABLE'))).toBe('auth.face.tryLater');
+  });
+
+  it('tells an unsupported browser before a session is spent', async () => {
+    const { faceCheckSupport } = await import('../src/verification/index.js');
+    const good = {
+      isSecureContext: true,
+      navigator: { mediaDevices: { getUserMedia: () => {} } },
+      WebAssembly: { instantiate: () => {} },
+      WebSocket: function WebSocket() {},
+    };
+    expect(faceCheckSupport(good)).toBeNull();
+    expect(faceCheckSupport({ ...good, isSecureContext: false })).toBe('face.unsupported');
+    expect(faceCheckSupport({ ...good, navigator: {} })).toBe('face.unsupported');
+    expect(faceCheckSupport({ ...good, WebAssembly: undefined })).toBe('face.unsupported');
+    expect(faceCheckSupport({ ...good, WebSocket: undefined })).toBe('face.unsupported');
+  });
+});
+
+describe('an unfinished face sign-up resumes at the right step (Phase 32)', () => {
+  it('follows the server state, whatever device or sign-in comes next', () => {
+    const base = { phoneVerified: false, idCard: 'none', accountCheck: 'none' };
+    const at = (/** @type {any} */ s) =>
+      nextVerificationStep(/** @type {any} */ ({ ...base, ...s }));
+    expect(at({ referencePhoto: false, faceCheck: 'none' })).toBe('reference');
+    expect(at({ referencePhoto: true, faceCheck: 'none' })).toBe('face');
+    // A check left open by a closed page or a server restart reads as not passed: start again.
+    expect(at({ referencePhoto: true, faceCheck: 'failed' })).toBe('face');
+    expect(at({ referencePhoto: true, faceCheck: 'started' })).toBe('face');
+    // Held for a moderator: waiting, never asked to redo anything.
+    expect(at({ referencePhoto: true, faceCheck: 'passed', accountCheck: 'checking' })).toBe(
+      'waiting',
+    );
+    expect(at({ referencePhoto: true, faceCheck: 'passed', accountCheck: 'passed' })).toBe('done');
   });
 });

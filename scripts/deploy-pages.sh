@@ -2,7 +2,7 @@
 # Builds apps/web and apps/admin for one environment and uploads them to Cloudflare Pages
 # (Phase 15). Run by .github/workflows/deploy.yml with the GitHub environment's variables:
 #   DEPLOY_ENV, API_URL, CDN_URL, UPLOAD_ORIGIN, SENTRY_INGEST, SENTRY_ORG,
-#   SENTRY_DSN_WEB, SENTRY_DSN_ADMIN, TURNSTILE_SITE_KEY, GRIEVANCE_EMAIL,
+#   SENTRY_DSN_WEB, SENTRY_DSN_ADMIN, TURNSTILE_SITE_KEY,
 #   PAGES_PROJECT_WEB, PAGES_PROJECT_ADMIN, CLOUDFLARE_ACCOUNT_ID, RELEASE (the commit)
 # and secrets CLOUDFLARE_API_TOKEN and SENTRY_AUTH_TOKEN (optional: no source-map upload).
 # With PAGES_PROJECT_LANDING, SITE_URL and WEB_URL set, the landing page is deployed too.
@@ -20,7 +20,6 @@ build_app() {
     VITE_RELEASE="$RELEASE" \
     VITE_SENTRY_DSN="$dsn" \
     VITE_TURNSTILE_SITE_KEY="${TURNSTILE_SITE_KEY:-}" \
-    VITE_GRIEVANCE_EMAIL="${GRIEVANCE_EMAIL:-}" \
     SENTRY_PROJECT_WEB=vouch-web SENTRY_PROJECT_ADMIN=vouch-admin \
     pnpm --filter "@vouch/${app}" build
   if [ -n "$(find "apps/${app}/dist" -name '*.map' -print -quit)" ]; then
@@ -53,9 +52,9 @@ deploy_app web "$PAGES_PROJECT_WEB"
 deploy_app admin "$PAGES_PROJECT_ADMIN"
 
 if [ -n "${PAGES_PROJECT_LANDING:-}" ]; then
-  : "${SITE_URL:?}" "${WEB_URL:?}" "${GRIEVANCE_EMAIL:?}"
+  : "${SITE_URL:?}" "${WEB_URL:?}"
   echo "== build landing"
-  SITE_URL="$SITE_URL" WEB_URL="$WEB_URL" GRIEVANCE_EMAIL="$GRIEVANCE_EMAIL" node scripts/landing-build.js
+  SITE_URL="$SITE_URL" WEB_URL="$WEB_URL" node scripts/landing-build.js
   node scripts/pages-headers.js apps/landing/dist --app landing
   deploy_app landing "$PAGES_PROJECT_LANDING"
 fi

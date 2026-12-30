@@ -11,6 +11,7 @@ const READY = {
   SMS_PROVIDER: 'msg91',
   FACE_PROVIDER: 'rekognition',
   APP_MIN_SUPPORTED_VERSION: '1.1.0',
+  PRIVACY_NOTICE_VERSION: '2026-12-draft-5',
 };
 
 /** A flag store whose stored value wins over the env fallback, like `platform/flags.js`. */
@@ -78,7 +79,7 @@ describe('face sign-up availability (Phase 30, owner correction A1)', () => {
     expect(await check()).toEqual({
       available: false,
       phoneRequired: true,
-      blocks: ['flag_off', 'sms_off', 'face_off', 'app_version'],
+      blocks: ['flag_off', 'sms_off', 'face_off', 'app_version', 'privacy_notice'],
     });
   });
 
@@ -127,5 +128,42 @@ describe('face sign-up without the phone step (Phase 31, ADR 0144)', () => {
     expect(facePhoneRequired({})).toBe(true);
     expect(facePhoneRequired({ FACE_SIGNUP_PHONE_REQUIRED: true })).toBe(true);
     expect(facePhoneRequired({ FACE_SIGNUP_PHONE_REQUIRED: false })).toBe(false);
+  });
+});
+
+describe('face sign-up needs the face privacy notice (Phase 32, ADR 0145)', () => {
+  it('is refused while PRIVACY_NOTICE_VERSION does not describe the face route', async () => {
+    for (const version of [undefined, '2026-12-draft-4', '2026-11-draft', 'made-up']) {
+      const check = createFaceSignupAvailability({
+        config: { ...READY, FACE_SIGNUP_PHONE_REQUIRED: false, PRIVACY_NOTICE_VERSION: version },
+        flags: stored(true),
+      });
+      expect(await check({})).toEqual({
+        available: false,
+        phoneRequired: false,
+        blocks: ['privacy_notice'],
+      });
+    }
+  });
+
+  it('every face notice version ships in the apps and covers the route', async () => {
+    const { FACE_SIGNUP_NOTICES } = await import('@vouch/contracts');
+    const { privacyNotice } = await import('@vouch/i18n/privacy-notice');
+    expect(FACE_SIGNUP_NOTICES.length).toBeGreaterThan(0);
+    for (const version of FACE_SIGNUP_NOTICES) {
+      const text = JSON.stringify(privacyNotice(version));
+      for (const needed of [
+        /live face check/,
+        /separate consent/,
+        /Amazon Web Services/,
+        /processor/,
+        /Automated decision/,
+        /moderator/,
+        /withdraw/,
+        /deleted/,
+        /does not show that you are a student/,
+      ])
+        expect(text).toMatch(needed);
+    }
   });
 });

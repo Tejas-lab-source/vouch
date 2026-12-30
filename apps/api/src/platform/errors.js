@@ -51,6 +51,7 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   PHONE_IN_USE: 'This phone number is already used by another account.',
   FACE_CHECK_FAILED: 'The face check did not pass. Try again in good light, facing the camera.',
   FACE_CHECK_LIMIT: 'You have used today’s face checks. Try again tomorrow.',
+  FACE_CHECKS_PAUSED: 'Face checks are paused for today. Try again tomorrow.',
   VERIFICATION_STEP_MISSING: 'Finish the earlier verification step first.',
   SIGNUP_TICKET_INVALID: 'Your phone check has expired. Verify your phone number again.',
   STUDENT_VERIFICATION_REQUIRED:

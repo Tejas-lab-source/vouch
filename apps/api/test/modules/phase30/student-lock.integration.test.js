@@ -2,7 +2,7 @@
 import { ENDPOINTS } from '@vouch/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS, eventually } from '../../platform/helpers.js';
-import { startBackend, WAIT_MS } from '../phase10/harness.js';
+import { startBackend, WAIT_MS, FACE_NOTICE } from '../phase10/harness.js';
 import { STUDENT_LOCK_EXEMPT } from '../../../src/platform/student-status.js';
 
 /** The modules whose every user endpoint needs a verified student (owner decision D1). */
@@ -35,6 +35,7 @@ describe('Student-ID lock (Phase 30)', () => {
 
   beforeAll(async () => {
     b = await startBackend({
+      ...FACE_NOTICE,
       APP_MIN_SUPPORTED_VERSION: '1.1.0',
       RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: '1000',
       RATE_LIMIT_OTP_IP_HOUR: '1000',

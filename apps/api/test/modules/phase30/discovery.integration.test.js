@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCandidateSource } from '../../../src/modules/discovery/adapters/pg/candidate-source.js';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
-import { startBackend, WAIT_MS } from '../phase10/harness.js';
+import { startBackend, WAIT_MS, FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 30, Stage 4 (ADR 0139, owner decision 1, corrections A3 and A4): face-verified
@@ -26,7 +26,7 @@ describe('Face accounts in Discover (Phase 30)', () => {
   let c;
 
   beforeAll(async () => {
-    b = await startBackend({ APP_MIN_SUPPORTED_VERSION: '1.1.0' });
+    b = await startBackend({ ...FACE_NOTICE, APP_MIN_SUPPORTED_VERSION: '1.1.0' });
     source = createCandidateSource({ db: b.app.platform.db });
     // The face account: a complete profile whose account is then made face-verified (the face
     // flow itself is covered in face.integration.test.js). Made first, so the students' decks

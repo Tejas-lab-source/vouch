@@ -50,7 +50,7 @@ export const EnvSchema = z
       .string()
       .regex(/^\d+\.\d+\.\d+$/)
       .default('0.0.0'),
-    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-4'),
+    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-5'),
     METRICS_PORT: z.coerce
       .number()
       .int()
@@ -601,6 +601,18 @@ export const EnvSchema = z
         'Face-check sessions a day, including ones that end in a provider error (those do not use ' +
           'up the FACE_CHECK_ATTEMPTS_PER_DAY attempts).',
       ),
+    // Phase 32 (ADR 0145): the service-wide bill guard for live face checks.
+    FACE_DAILY_CAP: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100000)
+      .default(200)
+      .describe(
+        'Most live face-check sessions per UTC day across the whole service (sign-up, the phone ' +
+          'link and moderator requests). Counted before AWS is called; at the cap no session ' +
+          'starts (FACE_CHECKS_PAUSED, fails closed) and the "Face checks paused" alert fires.',
+      ),
     FACE_SIGNUP_MIN_AGE_LOW: z.coerce
       .number()
       .int()
@@ -690,11 +702,12 @@ export const EnvSchema = z
     // live in the environment, never in the database.
     SUPPORT_EMAIL: z
       .email()
-      .default('support@vouch.example')
+      // Phase 32: the operator's address (packages/i18n/src/operator.js; a test keeps them equal).
+      .default('tejasannant@gmail.com')
       .describe(
         'The address students are shown when they need to contact us (Phase 18). Served to the ' +
-          'web and mobile apps by GET /v1/config. The default is a placeholder: production must ' +
-          'set a real, monitored address before Radar is turned on.',
+          'web and mobile apps by GET /v1/config. Defaults to the operator address in ' +
+          'packages/i18n/src/operator.js.',
       ),
     RADAR_ENABLED: z
       .stringbool()

@@ -130,6 +130,8 @@ const EXPECTED_MIGRATIONS = [
   '20270101100300_profiles_candidates_v3',
   '20270101100400_identity_face_upgrade',
   '20270101100500_safety_face_template',
+  // Phase 32 (ADR 0145): abandoned face checks.
+  '20270102100000_safety_face_abandoned',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */

@@ -156,7 +156,6 @@ reviewer: every promotion waits for approval.
 | `SENTRY_ORG`, `SENTRY_INGEST`                                       | variable | both            | B9; the ingest origin (`https://o….ingest.sentry.io`) |
 | `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN`                                | variable | both            | B9 (DSNs are public)                                  |
 | `TURNSTILE_SITE_KEY`                                                | variable | each its own    | B6 (public)                                           |
-| `GRIEVANCE_EMAIL`                                                   | variable | both            | C1                                                    |
 
 `PAGES_PROJECT_LANDING` is optional on staging.
 
@@ -261,3 +260,9 @@ It reads `DATABASE_URL` and the `R2_*` storage settings (the same values as Rend
 `pnpm --filter @vouch/api demo:remove` deletes every row that points at a demo id, in any table,
 including what members did with demo people (swipes, messages). Photo files stay in storage
 under random keys with nothing linking to them.
+
+**Operator details (Phase 32).** The operator's name, address, grievance officer, public email and
+legal retention days live in one file, `packages/i18n/src/operator.js`. The privacy notice in use,
+the grievance page, the privacy settings screens (web and mobile) and the landing page read it; the
+old `GRIEVANCE_EMAIL` variable is no longer used. Changing the details there and publishing a new
+notice version is the whole procedure.

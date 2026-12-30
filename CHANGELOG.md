@@ -841,3 +841,48 @@ Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED
   so a slow first answer looked like a blank page.
 - After 4 seconds it explains the wait: the free-plan API sleeps when idle and can take up to a
   minute to answer its first request (`common.wakingUp`).
+
+## Phase 32 — Face sign-up production readiness (no phone; flag off)
+
+### Added
+
+- Web headers allow the camera and the AWS face check: `camera=(self)`, the liveness CDN and the
+  ap-south-1 streaming WebSocket in connect-src, `'wasm-unsafe-eval'` (web only; `--face-region`).
+- `FACE_DAILY_CAP` (default 200): a service-wide daily limit on live face sessions, before AWS is
+  called, fail closed, with `FACE_CHECKS_PAUSED` and the "Face checks paused" alert; the "Held account
+  waiting for a moderator" alert.
+- Privacy notice `2026-12-draft-5` for the face route (shipped, not the default) and the
+  `privacy_notice` availability block.
+- Clear messages for every way a live check can fail, and an unsupported-browser check.
+- Abandoned face checks are closed after 30 minutes without using an attempt (migration
+  `20270102100000_safety_face_abandoned`); the frame key is reserved before it is written.
+
+### Changed
+
+- Public wording (app tagline, audience line, web and landing pages) is true with face sign-up off
+  and on, and never says a face check proves student status (English + Hindi drafts).
+- `render.free.yaml`: face settings are `sync: false`; production treats a missing `FACE_PROVIDER` /
+  `SMS_PROVIDER` as `off`.
+- Deploy workflow: staging and production skip cleanly when not set up; production needs a staging
+  deploy.
+- Launch checklist 5a and the face sign-up runbook describe the no-phone route.
+
+### Fix round (owner)
+
+- Operator details in one place (`packages/i18n/src/operator.js`); notice `2026-12-draft-5` names
+  the operator, grievance officer, email and 180-day legal retention and is now the default notice;
+  older notices unchanged. `GRIEVANCE_EMAIL` removed from the deploy settings.
+- Test: no `[placeholder]` or `.example` address in the notice in use, any face notice, en/hi
+  strings or the public pages; face sign-up unavailable while its notice has one.
+- The notice says the age range is an estimate, never that we checked someone is an adult.
+- Admin warns when `auth.face_signup.v1` has rules (any rule turns it off for everyone); runbook
+  and checklist: enable with no rules, `FACE_DAILY_CAP=100` recommended, lawyer review required
+  before public marketing or more colleges.
+- Face sign-up walkthrough fixes: correct held and activating messages (mail link, Sign out),
+  no sideways scroll on phones, form first on phones, centred verify card, photo preview and front
+  camera, step names, no "Continue on your phone" on a phone.
+
+### Security
+
+- `minimatch` override raised to `^11.0.25` (GHSA-p9q2-3w37-w9wr, via `@fastify/swagger-ui`), found by
+  `pnpm audit --prod` in CI.

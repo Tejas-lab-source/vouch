@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
-import { COLLEGE_ID, startBackend } from '../phase10/harness.js';
+import { COLLEGE_ID, startBackend, FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 30, owner fix 2: both phone routes (the Path 2 phone step and the phone-first face
@@ -16,6 +16,7 @@ describe('SMS daily cap alert on both phone routes (Phase 30)', () => {
 
   beforeAll(async () => {
     b = await startBackend({
+      ...FACE_NOTICE,
       APP_MIN_SUPPORTED_VERSION: '1.1.0',
       SMS_DAILY_CAP: '1',
       RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: '1000',

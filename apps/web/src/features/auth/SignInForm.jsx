@@ -101,9 +101,11 @@ export function SignInForm() {
 
   if (faceSignup) {
     return (
-      <Suspense fallback={<Skeleton height={44} />}>
-        <FaceSignup onBack={() => setFaceSignup(false)} />
-      </Suspense>
+      <div className="w-face-flow">
+        <Suspense fallback={<Skeleton height={44} />}>
+          <FaceSignup onBack={() => setFaceSignup(false)} />
+        </Suspense>
+      </div>
     );
   }
 

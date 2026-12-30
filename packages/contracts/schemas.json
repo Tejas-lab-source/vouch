@@ -30,6 +30,7 @@
     "PHONE_IN_USE": 409,
     "FACE_CHECK_FAILED": 422,
     "FACE_CHECK_LIMIT": 429,
+    "FACE_CHECKS_PAUSED": 503,
     "VERIFICATION_STEP_MISSING": 409,
     "APPEAL_EXISTS": 409,
     "LAWFUL_APPROVERS_UNAVAILABLE": 409,
@@ -17400,7 +17401,8 @@
         "APP_VERSION_UNSUPPORTED",
         "FACE_CHECK_LIMIT",
         "RATE_LIMITED",
-        "INTERNAL"
+        "INTERNAL",
+        "FACE_CHECKS_PAUSED"
       ],
       "request": {
         "headers": {
@@ -17668,7 +17670,8 @@
         "APP_VERSION_UNSUPPORTED",
         "FACE_CHECK_LIMIT",
         "RATE_LIMITED",
-        "INTERNAL"
+        "INTERNAL",
+        "FACE_CHECKS_PAUSED"
       ],
       "request": {
         "headers": {
@@ -65832,7 +65835,8 @@
                 "flag_off",
                 "sms_off",
                 "face_off",
-                "app_version"
+                "app_version",
+                "privacy_notice"
               ]
             }
           },
@@ -67159,6 +67163,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -67448,6 +67453,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -67943,6 +67949,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -68402,6 +68409,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -68861,6 +68869,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -69374,6 +69383,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -69886,6 +69896,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -70345,6 +70356,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -70804,6 +70816,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -70970,6 +70983,7 @@
                         "PHONE_IN_USE",
                         "FACE_CHECK_FAILED",
                         "FACE_CHECK_LIMIT",
+                        "FACE_CHECKS_PAUSED",
                         "VERIFICATION_STEP_MISSING",
                         "APPEAL_EXISTS",
                         "LAWFUL_APPROVERS_UNAVAILABLE",
@@ -76786,6 +76800,7 @@
                   "PHONE_IN_USE",
                   "FACE_CHECK_FAILED",
                   "FACE_CHECK_LIMIT",
+                  "FACE_CHECKS_PAUSED",
                   "VERIFICATION_STEP_MISSING",
                   "APPEAL_EXISTS",
                   "LAWFUL_APPROVERS_UNAVAILABLE",

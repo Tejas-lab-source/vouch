@@ -95,6 +95,9 @@ export async function startStack() {
     // default (as in production); e2e/face-signup.spec.js turns the stored flag on and off.
     APP_MIN_SUPPORTED_VERSION: '1.1.0',
     FACE_SIGNUP_ENABLED: 'false',
+    // Phase 32 (ADR 0145): face sign-up opens only under a face privacy notice (`FACE_SIGNUP_NOTICES`),
+    // as production must be set before the flag goes on.
+    PRIVACY_NOTICE_VERSION: '2026-12-draft-5',
     // Phase 18: Radar is on for the e2e stack (it is off in production); no wait between pings.
     RADAR_ENABLED: 'true',
     RADAR_PING_MIN_SECONDS: '0',

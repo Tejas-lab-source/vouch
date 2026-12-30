@@ -268,10 +268,17 @@ export const startFaceCheck = defineEndpoint({
   summary: 'Phase 15A: start a short live face check.',
   description:
     'Needs a verified phone, biometric consent and a reference photo (VERIFICATION_STEP_MISSING). ' +
-    '`FACE_CHECK_ATTEMPTS_PER_DAY` attempts a day (FACE_CHECK_LIMIT).',
+    '`FACE_CHECK_ATTEMPTS_PER_DAY` attempts a day (FACE_CHECK_LIMIT). Phase 32: at the service-wide ' +
+    '`FACE_DAILY_CAP` no session starts until the next day (FACE_CHECKS_PAUSED).',
   body: EmptyBody,
   response: { status: 201, schema: FaceCheckStart },
-  errors: ['FORBIDDEN', 'VERIFICATION_STEP_MISSING', 'FACE_CHECK_LIMIT', 'FEATURE_DISABLED'],
+  errors: [
+    'FORBIDDEN',
+    'VERIFICATION_STEP_MISSING',
+    'FACE_CHECK_LIMIT',
+    'FACE_CHECKS_PAUSED',
+    'FEATURE_DISABLED',
+  ],
 });
 
 export const completeFaceCheck = defineEndpoint({
@@ -317,7 +324,13 @@ export const startFaceCheckFromLink = defineEndpoint({
   summary: 'Phase 15A: start the face check from a web-fallback link (no sign-in on that browser).',
   body: z.strictObject({ token: LinkToken }),
   response: { status: 201, schema: FaceCheckStart },
-  errors: ['SECURITY_LINK_INVALID', 'FACE_CHECK_LIMIT', 'RATE_LIMITED', 'FEATURE_DISABLED'],
+  errors: [
+    'SECURITY_LINK_INVALID',
+    'FACE_CHECK_LIMIT',
+    'FACE_CHECKS_PAUSED',
+    'RATE_LIMITED',
+    'FEATURE_DISABLED',
+  ],
 });
 
 export const completeFaceCheckFromLink = defineEndpoint({

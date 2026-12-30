@@ -87,18 +87,11 @@ export function checkDeployConfig(target, env) {
   const required = [...COMMON_REQUIRED, ...(target === 'production' ? PRODUCTION_REQUIRED : [])];
   // The landing page is optional; when its project is set, its inputs are required.
   if (!blank('PAGES_PROJECT_LANDING')) {
-    required.push(
-      {
-        name: 'SITE_URL',
-        kind: 'variable',
-        why: 'landing page origin (PAGES_PROJECT_LANDING is set)',
-      },
-      {
-        name: 'GRIEVANCE_EMAIL',
-        kind: 'variable',
-        why: 'shown on the landing page (PAGES_PROJECT_LANDING is set)',
-      },
-    );
+    required.push({
+      name: 'SITE_URL',
+      kind: 'variable',
+      why: 'landing page origin (PAGES_PROJECT_LANDING is set)',
+    });
   }
   return {
     missing: required.filter((item) => blank(item.name)),

@@ -166,6 +166,8 @@ export function buildSafetyDeps(ctx) {
       attemptsPerDay: config.FACE_CHECK_ATTEMPTS_PER_DAY ?? 3,
       // Phase 30 (owner correction A5): provider errors count here, not in the attempts.
       sessionsPerDay: config.FACE_SESSIONS_PER_DAY ?? 10,
+      // Phase 32 (ADR 0145): the service-wide daily cap, counted before AWS is called.
+      dailyCap: config.FACE_DAILY_CAP ?? 200,
       minorAge: config.MODERATION_MINOR_AGE ?? 18,
       // Phase 30 (owner fix 3): the low end of the age estimate a face sign-up needs to be
       // activated automatically (otherwise a person reviews it).

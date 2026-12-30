@@ -59,12 +59,28 @@ function describeIssues(error, prefix = '') {
 }
 
 /**
+ * Phase 32 (ADR 0145): on Render the paid-provider settings are `sync: false` (a Blueprint sync
+ * never resets them), so one may be missing or empty on a new service. In production a missing
+ * or empty FACE_PROVIDER or SMS_PROVIDER means `off` (refuse, safely) instead of the development
+ * default, so the API still starts. Other environments are unchanged.
+ * @param {Record<string, string | undefined>} env
+ */
+function withProductionDefaults(env) {
+  if (env.NODE_ENV !== 'production') return env;
+  return {
+    ...env,
+    FACE_PROVIDER: env.FACE_PROVIDER || 'off',
+    SMS_PROVIDER: env.SMS_PROVIDER || 'off',
+  };
+}
+
+/**
  * Parses and validates the environment. Throws ConfigError so the process refuses to boot.
  * @param {Record<string, string | undefined>} [env]
  * @returns {Readonly<Config>}
  */
 export function loadConfig(env = process.env) {
-  const parsed = EnvSchema.safeParse(env);
+  const parsed = EnvSchema.safeParse(withProductionDefaults(env));
   if (!parsed.success) throw new ConfigError(describeIssues(parsed.error));
 
   const keys = JwtKeysSchema.safeParse(parsed.data.JWT_SIGNING_KEYS);

@@ -22,11 +22,23 @@ const CLUSTER_ID = '01936f3e-8a4b-7c2d-9e1f-0a1b2c3d4e60';
 export const ADMIN_TOTP_KEY = Buffer.alloc(32, 7).toString('base64');
 export const WAIT_MS = 45_000;
 const DEFAULT_APP_VERSION = '1.0.0';
+/** The notice the running backend asks for (its PRIVACY_NOTICE_VERSION); set by `startBackend`. */
+let noticeVersion = '2026-12-draft-5';
+
 export const SIGNUP = {
   birthDate: '2005-01-31',
   gradYear: 2028,
-  consent: { noticeVersion: '2026-12-draft-4', purposes: ['matching'] },
+  /** Phase 32: the consent names the notice the backend runs with (face tests use draft-5). */
+  get consent() {
+    return { noticeVersion, purposes: ['matching'] };
+  },
 };
+
+/**
+ * Phase 32 (ADR 0145): face sign-up is available only with a notice that describes it, so the
+ * face tests start the backend with this setting.
+ */
+export const FACE_NOTICE = Object.freeze({ PRIVACY_NOTICE_VERSION: '2026-12-draft-5' });
 
 /**
  * The Phase 10 backend stack: Postgres, Redis and S3 storage (Testcontainers), one `all`
@@ -38,6 +50,7 @@ export const SIGNUP = {
 export async function startBackend(env = {}, options = {}) {
   // Phase 30: the apps send the minimum supported version when a test raises it.
   const H = { 'x-app-version': env.APP_MIN_SUPPORTED_VERSION ?? DEFAULT_APP_VERSION };
+  noticeVersion = env.PRIVACY_NOTICE_VERSION ?? '2026-12-draft-5';
   const [infra, s3] = await Promise.all([startInfra(), startTestStorage()]);
   const keys = await makeKeys({ kid: 'active-1' });
   await infra.admin`INSERT INTO platform.campus_clusters (id, name, city) VALUES (${CLUSTER_ID}, 'Test', 'Pune')`;

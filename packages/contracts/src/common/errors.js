@@ -39,6 +39,8 @@ export const ERROR_STATUS = Object.freeze({
   PHONE_IN_USE: 409,
   FACE_CHECK_FAILED: 422,
   FACE_CHECK_LIMIT: 429,
+  // Phase 32 (ADR 0145): FACE_DAILY_CAP, the service-wide daily limit, was reached (fails closed).
+  FACE_CHECKS_PAUSED: 503,
   VERIFICATION_STEP_MISSING: 409,
   APPEAL_EXISTS: 409,
   LAWFUL_APPROVERS_UNAVAILABLE: 409,

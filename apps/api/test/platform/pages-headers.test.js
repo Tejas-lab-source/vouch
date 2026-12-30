@@ -20,7 +20,7 @@ const csp = (file) =>
   );
 
 describe('Cloudflare Pages headers (Phase 15)', () => {
-  it('web: the API (HTTPS and WSS), uploads, CDN images, Turnstile and Sentry; nothing else', () => {
+  it('web: the API (HTTPS and WSS), uploads, CDN images, Turnstile, Sentry and the live face check; nothing else', () => {
     const file = pagesHeaders({
       app: 'web',
       api: 'https://api.example.app/ignored/path',
@@ -35,18 +35,42 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
       'wss://api.example.app',
       'https://acc.r2.cloudflarestorage.com',
       'https://o1.ingest.sentry.io',
+      // Phase 32: the face model and WASM files, and the ap-south-1 video stream.
+      'https://cdn.liveness.rekognition.amazonaws.com',
+      'wss://streaming-rekognition.ap-south-1.amazonaws.com',
     ]);
-    expect(policy.get('script-src')).toEqual(["'self'", 'https://challenges.cloudflare.com']);
+    expect(policy.get('script-src')).toEqual([
+      "'self'",
+      "'wasm-unsafe-eval'",
+      'https://challenges.cloudflare.com',
+    ]);
     expect(policy.get('img-src')).toContain('https://cdn.example.app');
     expect(policy.get('frame-ancestors')).toEqual(["'none'"]);
     expect(policy.get('object-src')).toEqual(["'none'"]);
     expect(file).toContain('Strict-Transport-Security: max-age=31536000');
     expect(file).toMatch(/\/assets\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/);
     expect(file).not.toContain('X-Robots-Tag');
-    // Radar needs the browser to ask for location on this site only.
+    // Radar asks for location and the live face check for the camera, on this site only.
     expect(file).toContain(
-      'Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()',
+      'Permissions-Policy: camera=(self), microphone=(), geolocation=(self), payment=()',
     );
+  });
+
+  it('web: no wildcard, no unsafe-eval, and the face region follows --face-region', () => {
+    const file = pagesHeaders({
+      app: 'web',
+      api: 'https://api.example.app',
+      faceRegion: 'eu-west-1',
+    });
+    const policy = csp(file);
+    expect(file).not.toContain('*.');
+    expect(file).not.toContain("'unsafe-eval'");
+    expect(policy.get('connect-src')).toContain(
+      'wss://streaming-rekognition.eu-west-1.amazonaws.com',
+    );
+    expect(() =>
+      pagesHeaders({ app: 'web', api: 'https://api.example.app', faceRegion: 'evil.com/x' }),
+    ).toThrow(/face-region/);
   });
 
   it('admin: no Turnstile, no socket, no uploads, and not indexed', () => {
@@ -61,6 +85,10 @@ describe('Cloudflare Pages headers (Phase 15)', () => {
     expect(policy.get('frame-src')).toEqual(["'none'"]);
     expect(file).toContain('X-Robots-Tag: noindex, nofollow');
     expect(file).toContain('geolocation=()');
+    // Phase 32: the camera and the face check are for the web app only.
+    expect(file).toContain('camera=()');
+    expect(file).not.toContain('liveness');
+    expect(file).not.toContain('wasm-unsafe-eval');
   });
 
   it('refuses a non-HTTPS origin', () => {

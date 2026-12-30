@@ -39,6 +39,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 | 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
+| 32  | Face sign-up production readiness (no phone; flag off)                            | Report sent                                   | 2026-12-30               | —                          | phases/phase-32-face-production-readiness-report.md  |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -57,6 +58,95 @@ These phases are merged to main with their flags off, but the owner has not yet 
 - **Phase 26 — College Hub + College Clubs:** PRs #48 (stages A–F), #49 (contracts v1 restored),
   #50 (club cover upload, placeholder logo) and #51 (exception cleanup) are merged; flags
   `college_hub.v1` and `clubs.v1` off. No completion report beyond `audits/PHASE_26_AUDIT.md`.
+
+## Phase 32 run (owner, 2026-12-30)
+
+**Owner approval (2026-12-30):** "Approved: Phase 32: make face sign-up production ready for
+everyone (email OTP + photo + live face check, no phone). This replaces my earlier camera-fix and
+testers-mode prompts: do not build a testers mode, and reuse any useful work from an open PR. Work
+without stopping. Record decisions in docs/PROGRESS.md. Do not merge, deploy, turn on the flag or
+change production settings. Phase 29 stays open." No open PR existed to reuse. Branch
+`claude/phase-32-face-production-179860474530448` from main `30e5610` (the session branch `claude/lucid-rubin-foq2uj` still held
+already-merged Phase 29 history on the remote, and force-push is not allowed). Nothing merged or deployed; `auth.face_signup.v1`
+stays **off**; no production setting changed. ADR 0145.
+
+Decisions taken without the owner (non-stop rule), each reversible:
+
+1. **CSP / camera (web only):** `camera=(self)`, microphone still blocked; connect-src adds exactly
+   `https://cdn.liveness.rekognition.amazonaws.com` (BlazeFace model + TFJS WASM, read from the
+   installed `@aws-amplify/ui-react-liveness` 3.7.0) and
+   `wss://streaming-rekognition.ap-south-1.amazonaws.com`; script-src adds `'wasm-unsafe-eval'`
+   (needed to compile the WASM). No wildcard, no `'unsafe-eval'`. Admin and landing unchanged.
+   Proved in Chromium with the production build and the exact headers (no CSP violation).
+2. **Cloudflare Pages** builds from main with `scripts/pages-headers.js` (the live headers match its
+   output exactly), so the change ships with the next Pages build; no setting to change.
+3. **`FACE_DAILY_CAP` (default 200):** one Redis counter per UTC day shared by sign-up, the phone
+   link and moderator requests, taken before AWS is called, seeded from Postgres if Redis lost it,
+   fails closed (Redis down → `TEMPORARILY_UNAVAILABLE`); over the cap → 503 `FACE_CHECKS_PAUSED`
+   "try again tomorrow" and the alert "Face checks paused". Held accounts waiting over 30 minutes
+   also alert.
+4. **Abuse limits rechecked** for the no-phone route: Turnstile, email/IP/device OTP limits, 3 face
+   sign-ups per device and 20 per IP a day (fail closed), 3 attempts / 10 sessions per person a
+   day, plus the cap. The device id is client-chosen, so the IP limit, captcha and cap are the
+   backstop (documented).
+5. **Wording:** claims rows 1–10 and 14 replaced with text that is true before and after the flag
+   (lists the three checks; "where it is offered"); never says a face check proves student
+   status. Hindi drafts marked for review.
+6. **Notice:** new version `2026-12-draft-5` (face data, purpose, AWS as processor, automated
+   decision, manual review, retention, withdrawal, deletion) ships but is **not** the default, so
+   merging asks nobody to re-accept. A new availability block `privacy_notice` keeps face sign-up
+   closed until `PRIVACY_NOTICE_VERSION` names a face notice (`FACE_SIGNUP_NOTICES`), so every face
+   member has accepted it plus the separate face-data consent (already enforced before any photo
+   or camera step). "Not reviewed by a lawyer" is stated in the docs only.
+7. **Reliability:** separate messages for camera denied / none / busy, poor light, phone sideways,
+   slow network, AWS down, session expired, personal limit and daily cap; unsupported browsers are
+   told before a session is spent. A check left open 30 minutes (closed page, server sleep or
+   restart) is closed as `abandoned` (migration `20270102100000`): not a used attempt, nobody
+   activated, and its frame key is now reserved before the write so a crash never leaves an
+   untracked frame.
+8. **Render:** face settings in `render.free.yaml` are `sync: false` (Render's docs: a sync
+   overwrites fixed values but ignores `sync: false` keys after creation); in production a missing
+   or empty `FACE_PROVIDER` / `SMS_PROVIDER` means `off`, so the API starts. Web and admin send
+   `1.1.0`, accepted by `APP_MIN_SUPPORTED_VERSION=1.1.0`. `render.yaml` (paid plans, unused) left
+   as is.
+9. **Deploy workflow:** staging and production each check their environment first and skip every
+   step cleanly when it is not set up; production runs only when staging reports `deployed`.
+
+### Fix round (owner, 2026-12-30)
+
+Owner message: "Phase 32 is nearly approved. Make these fixes on the same branch, without
+stopping. Do not merge, deploy or turn on the flag." Grievance and support email confirmed by the
+owner: the address in `packages/i18n/src/operator.js` (asked twice; the owner kept it although
+Render's `SUPPORT_EMAIL` is a different address today — the owner changes Render, not this branch).
+
+1. **Operator details in one place:** `packages/i18n/src/operator.js` (operator Tejas Sangvi, an
+   individual with no registered company yet, Noida, Uttar Pradesh, India; grievance officer; email;
+   legal retention 180 days = the configured `LEGAL_RETENTION_DAYS` default). Notice
+   `2026-12-draft-5` is built from it, the grievance page, web/mobile config and the landing build
+   read it, and a test keeps `SUPPORT_EMAIL` and `LEGAL_RETENTION_DAYS` defaults equal to it.
+   `GRIEVANCE_EMAIL` is no longer a deploy setting. Older notices are unchanged (consent records).
+   The visible "draft" label stays.
+2. **Draft-5 is now the default notice** (supersedes decision 6): the notice in use must have no
+   placeholder, and draft-4 keeps its placeholders as a record. After merge every member accepts
+   draft-5 at their next sign-in (unless Render pins `PRIVACY_NOTICE_VERSION`), and the
+   `privacy_notice` block clears by default; the flag remains the only switch.
+3. **Placeholder test:** the notice in use, every face notice, all English and Hindi strings and the
+   web, admin and rendered landing pages contain no `[placeholder]` or `.example` address. Face
+   sign-up is unavailable while its notice has one (`faceNoticeReady`).
+4. **Age:** the notice says the age range is estimated, not proof of age; it never says we checked
+   that someone is an adult (test in `claims.test.js` and `privacy-notice.test.js`).
+5. **Flag rules:** "for a small group first" removed. Sign-up happens before anyone is signed in,
+   so any rule turns face sign-up off for everyone: enable with **no rules**. Admin → Flags warns
+   when `auth.face_signup.v1` has rules.
+6. **Docs:** recommended `FACE_DAILY_CAP=100` in Render (code default stays 200); the checklist
+   requires **lawyer review** before any public marketing and before opening to more colleges.
+7. **First-time walkthrough** (phone 390×844, laptop 1366×768, plus a held sign-up), screenshots in
+   `docs/phases/phase-32-walkthrough/`. Fixed: a held or activating face sign-up was told "a
+   moderator is checking your ID" (now: a person will look, with a mail link and Sign out, or a
+   loading state while the account is set up); the details page was wider than a phone; the
+   campus picture pushed every step below the fold on phones; the verify card sat to the left on a
+   laptop; the photo step had no preview or front-camera hint; "Step 3 of 4" lost its step name;
+   "Continue on your phone" showed on phones; the college hint mentioned a student ID.
 
 ## Phase 31 run (owner, 2026-12-29)
 

@@ -8,6 +8,10 @@ export const enFace = Object.freeze({
   'face.title': 'Sign up with your phone',
   'face.verify.title': 'Check it’s you',
   'face.verify.done': 'You are face verified. Taking you in…',
+  'face.verify.activating': 'Your face check passed. Setting up your account…',
+  'face.verify.held':
+    'Thanks. A person at Vouch needs to look at your sign-up before your account opens. This usually takes less than a day. You can close this page and sign in again later with the same email.',
+  'face.verify.help': 'Questions? Write to {email}.',
   'face.intro':
     'For students without a college email: your phone, any email, a photo of your face and a short live check.',
   // Phase 31 (ADR 0144): without the phone step. No mention of a phone or an SMS code.
@@ -40,7 +44,7 @@ export const enFace = Object.freeze({
   'face.email.phoneVerified': 'Phone verified: {phone}',
   'face.details.college': 'Your college',
   'face.details.collegeHint':
-    'Used to suggest people nearby. It is never shown on your profile until your student ID is checked.',
+    'Used to suggest people nearby. Your profile never shows a college unless you later add your student ID.',
   'face.details.collegeRequired': 'Choose your college.',
   'face.details.gradYear': 'Graduation year',
   'face.details.biometric':
@@ -52,6 +56,19 @@ export const enFace = Object.freeze({
   'face.camera.none': 'We could not find a camera. Continue on your phone instead.',
   'face.camera.busy': 'Another app is using the camera. Close it, then try again.',
   'face.camera.light': 'Find good, even light and look straight at the camera.',
+  // Phase 32 (ADR 0145): every way the live check can fail gets its own plain message.
+  'face.error.landscape': 'Hold your phone upright (portrait), then try again.',
+  'face.error.slow':
+    'Your connection is too slow for the face check. Move to stronger Wi-Fi or mobile signal and try again.',
+  'face.error.service':
+    'The face check service is not responding right now. Nothing was saved. Try again in a few minutes.',
+  'face.error.expired': 'This face check timed out. Start a new one.',
+  'face.error.limit':
+    'You have used today’s face checks. Try again tomorrow. Your progress is saved.',
+  'face.error.paused':
+    'Face checks are paused for today because of high demand. Try again tomorrow. Your progress is saved.',
+  'face.unsupported':
+    'This browser cannot run the face check. Open this page in the latest Chrome, Safari or Firefox, or use “Continue on your phone”.',
   'face.continueOnPhone': 'Continue on your phone',
   'face.continueOnPhone.body':
     'Open this link on your phone to finish the live check there. It works once and expires soon.',

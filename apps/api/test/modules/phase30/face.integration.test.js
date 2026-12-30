@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS, eventually } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
-import { COLLEGE_ID, startBackend, WAIT_MS } from '../phase10/harness.js';
+import { COLLEGE_ID, startBackend, WAIT_MS, FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 30, Stage 3 (ADR 0140): the face sign-up after the account exists. Reference photo →
@@ -22,6 +22,7 @@ describe('Face sign-up: face check and activation (Phase 30)', () => {
 
   beforeAll(async () => {
     b = await startBackend({
+      ...FACE_NOTICE,
       APP_MIN_SUPPORTED_VERSION: '1.1.0',
       RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: '1000',
       RATE_LIMIT_OTP_IP_HOUR: '1000',

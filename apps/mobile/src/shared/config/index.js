@@ -1,4 +1,5 @@
 // @ts-check
+import { OPERATOR } from '@vouch/i18n/operator';
 import Constants from 'expo-constants';
 
 /** expo-constants' default export (typed as the module namespace under nodenext). */
@@ -25,10 +26,8 @@ export const WEB_URL = /** @type {string} */ (
   expo.expoConfig?.extra?.webUrl ?? 'http://localhost:5173'
 );
 
-/** The grievance officer's address (DPDP); a placeholder until the owner provides it (Phase 15). */
-export const GRIEVANCE_EMAIL =
-  /** @type {string | undefined} */ (expo.expoConfig?.extra?.grievanceEmail) ??
-  'grievance@vouch.example';
+/** The grievance officer's address (DPDP). Phase 32: from `@vouch/i18n/operator`, the one place. */
+export const GRIEVANCE_EMAIL = OPERATOR.email;
 
 /**
  * Cloudflare Turnstile (public site key, `extra.turnstileSiteKey` from TURNSTILE_SITE_KEY at build

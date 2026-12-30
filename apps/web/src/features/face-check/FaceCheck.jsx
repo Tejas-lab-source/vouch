@@ -1,10 +1,20 @@
 // @ts-check
-import { cameraHelpKey, errorKey } from '@vouch/features-core';
+import { cameraHelpKey, errorKey, faceCheckSupport } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button } from '@vouch/ui-web';
 import { lazy, Suspense, useState } from 'react';
 
 const FaceLiveness = lazy(() => import('./FaceLiveness.jsx'));
+
+/**
+ * Phase 32: true on a phone-sized touch screen, where "Continue on your phone" makes no sense.
+ */
+function onPhone() {
+  return (
+    typeof globalThis.matchMedia === 'function' &&
+    globalThis.matchMedia('(pointer: coarse) and (max-width: 899px)').matches
+  );
+}
 
 /**
  * "A short live face check" (Phase 15A). With the real provider, AWS's liveness component
@@ -28,8 +38,14 @@ export function FaceCheck({ start, finish, onPassed, phoneLink }) {
   const [link, setLink] = useState(/** @type {string | null} */ (null));
 
   const begin = async () => {
-    setBusy(true);
     setMessage(null);
+    // Phase 32: a browser that cannot run the check is told so before a session is spent.
+    const unsupported = faceCheckSupport();
+    if (unsupported) {
+      setMessage(t(unsupported));
+      return;
+    }
+    setBusy(true);
     try {
       setStarted(await start());
     } catch (e) {
@@ -76,7 +92,7 @@ export function FaceCheck({ start, finish, onPassed, phoneLink }) {
         <Button block loading={busy} onClick={() => void begin()}>
           {t('verify.face.start')}
         </Button>
-        {phoneLink ? (
+        {phoneLink && !onPhone() ? (
           link ? (
             <div role="status">
               <p className="w-muted">{t('face.continueOnPhone.body')}</p>
