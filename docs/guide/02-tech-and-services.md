@@ -1,5 +1,7 @@
 # 02 · Technologies and external services
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This page lists the tools Vouch is built with and the outside services it uses. Every library
 here was taken from a `package.json` (or `requirements.txt`) in the repository.
 

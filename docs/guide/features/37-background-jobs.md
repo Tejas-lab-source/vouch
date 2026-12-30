@@ -1,5 +1,7 @@
 # Feature 37 · Background jobs, schedules and the outbox
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Much of Vouch's work happens after the user's request has finished. Examples: sending a push,

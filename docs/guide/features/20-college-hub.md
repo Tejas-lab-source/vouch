@@ -1,5 +1,7 @@
 # Feature 20 · College Hub
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 The College Hub is one page, `/college`, about the student's own college and campus. It has up

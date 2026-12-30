@@ -1,5 +1,7 @@
 # Feature 11 · Profile privacy (public or private)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 A member chooses **public** or **private**. A public profile shows in full to everyone who may see

@@ -1,5 +1,7 @@
 # Feature 35 · Admin verification queues
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 These are the staff screens where people check identity by eye. There are three queues:

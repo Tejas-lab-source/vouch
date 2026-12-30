@@ -1,5 +1,7 @@
 # Feature 33 · Landing page
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 The landing page is the public front page of Vouch. It explains what the app is, shows the

@@ -1,5 +1,7 @@
 # Feature 03 · Student ID card check
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 A student sends photos of both sides of their college ID card. A moderator looks at them next to

@@ -1,5 +1,7 @@
 # 01 · The big picture
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This page explains how Vouch fits together. Read it before the feature pages.
 
 ## 1. What Vouch is and who uses it
@@ -321,7 +323,8 @@ sequenceDiagram
 
 The same steps in words. Each step gives the file and function:
 
-1. **Click.** `apps/web/src/pages/discover/DiscoverPage.jsx` calls the `useSwipe` hook from
+1. **Click.** `apps/web/src/pages/discover/DiscoverPage.jsx` shows `DeckWidget`
+   (`apps/web/src/widgets/deck/DeckWidget.jsx`), which calls the `useSwipe` hook from
    `packages/features-core/src/swipe/index.js`.
 2. **Hook.** `useSwipe` → `mutationFn` calls the generated `swipe(client, { body })` from
    `packages/api-client/src/generated.js`. A **hook** is a React function that keeps state and

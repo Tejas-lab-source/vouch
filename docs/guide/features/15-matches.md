@@ -1,5 +1,7 @@
 # Feature 15 · Matches
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 When two people like each other, a **match** is made. Both get a real-time "new match" message

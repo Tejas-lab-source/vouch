@@ -1,5 +1,7 @@
 # Feature 12 · Discovery and recommendations (the deck)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 The Discover tab shows a stack of profile cards, called the **deck**, one at a time. A background
@@ -108,11 +110,15 @@ sequenceDiagram
      `congestion`, `cfScorer` and `relevanceScorer`. Each returns a score and a reason, or "does
      not apply".
    - **Ranker:** `createHandTunedRanker` (`apps/api/src/modules/discovery/adapters/ranker/hand-tuned.js`)
-     → `rank` (`apps/api/src/modules/discovery/domain/ranking.js`): a weighted total, a gate that
-     pushes down people who are shown too often (the exposure cap), a limit on new users at the
-     top, at most 3 cards in a row with the same top interest, and every few slots an
-     "exploration" card from outside the top. With `recs.ranking.v1` off, only `LEGACY_SCORERS`
-     count.
+     → `rank` (`apps/api/src/modules/discovery/domain/ranking.js`). It adds the scores into a
+     weighted total. Then it applies four fairness rules:
+     - people shown too often are pushed down (the exposure cap);
+     - only a few new users can sit at the top;
+     - at most 3 cards in a row share the same top interest;
+     - every few slots, an "exploration" card from outside the top is mixed in.
+
+     With `recs.ranking.v1` off, only `LEGACY_SCORERS` count.
+
    - `reasonsFor` / `encodeReasons` (`apps/api/src/modules/discovery/domain/reasons.js`) store the
      "why" for each card.
    - `decks.write(...)` (`apps/api/src/modules/discovery/adapters/redis/deck-store.js`) writes

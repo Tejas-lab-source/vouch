@@ -1,5 +1,7 @@
 # Run it locally and debug it
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This page shows how to run Vouch on your own computer, where to look when something breaks, and
 how to follow one request through the system. The steps come from `README.md`,
 `docker-compose.yml`, `package.json` and `packages/contracts/src/env.js`.

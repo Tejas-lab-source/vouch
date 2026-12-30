@@ -1,5 +1,7 @@
 # Feature 21 · Events (student meet-ups)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Verified students can **host** small events, such as a study group, a cricket match or a trip.
@@ -136,9 +138,9 @@ sequenceDiagram
    `checkPause` → `shouldPauseHost` pauses a host with 2 upheld reports in 60 days or an average
    below 2.5 over at least 5 ratings.
 10. **The job `events.tick`** (every 10 minutes, `apps/api/src/modules/events/application/lifecycle.js`
-    → `tick`): marks events `ended`, sends reminders 2 hours before, asks guests to rate,
-    archives old events after 30 days, deletes private addresses 48 hours after the end, deletes
-    organiser documents after 30 days, and checks host pauses.
+    → `tick`) does six small chores. It marks events `ended`. It sends reminders 2 hours before.
+    It asks guests to rate. It archives old events after 30 days. It deletes private addresses
+    48 hours after the end and organiser documents after 30 days. It also checks host pauses.
 11. **Staff:** `apps/api/src/modules/events/application/staff.js` → approvals (`decide`,
     `cancel`), categories, localities and the address-access view, under `/v1/admin/events/...`.
 12. **Feed:** `feedItems` / `feedPage` in `lifecycle.js` give up to `EVENTS_FEED_PER_PAGE` (2)

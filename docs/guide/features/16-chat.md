@@ -1,5 +1,7 @@
 # Feature 16 · Chat
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Every match gets a private chat. Messages go over a **WebSocket**, a connection that stays open so
@@ -90,8 +92,8 @@ sequenceDiagram
      `chat.length` (1 to 1,000 characters), `chat.linkLimiter` (`countLinks` / `linkRule` from
      `packages/domain/src/text-safety.js`) and `chat.blockCheck`. A block is reported as
      `CONVERSATION_CLOSED`, never as a block. A refusal → `MESSAGE_REJECTED` with the reason.
-   - In one transaction (`uow.run`): lock the conversation, return the old message if this
-     `clientMsgId` was already sent (safe retries), `recordSend` gives the next `seq` and any
+   - In one transaction (`uow.run`): lock the conversation. If this `clientMsgId` was already
+     sent, return the old message (so retries are safe). `recordSend` gives the next `seq` and any
      milestones (for example, both people have sent messages) → `conversation.milestone.v1`
      (used by discovery for learning). Insert into `chat.messages`.
    - `scanMessage` (the rules `money_request`, `sextortion`, `minor_age` and `threat` in

@@ -1,5 +1,7 @@
 # Feature 25 · Notifications (push and staff email)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Vouch sends **push notifications** (the small messages that pop up on a phone's lock screen) for

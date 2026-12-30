@@ -1,5 +1,7 @@
 # Feature 30 · Grievances and lawful requests
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Two legal tools. A **grievance** is a complaint from anyone, even without an account: for

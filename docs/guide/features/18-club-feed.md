@@ -1,5 +1,7 @@
 # Feature 18 · Club feed
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 The Feed tab shows posts from student clubs: events ("Hackathon on Saturday") and updates. Members
@@ -115,7 +117,8 @@ sequenceDiagram
    `clubs.createClubPost` (`apps/api/src/modules/clubs/application/posts.js`):
    - `limitWrites` (`clubs:posts:user:{uid}` 30 an hour) and `poster` (needs a club grant →
      `CLUB_ACCESS_REQUIRED`).
-   - `checkText` → `checkFeedText` / `checkFeedLink` (`packages/domain/src/text-safety.js`):
+   - `checkText` (`apps/api/src/modules/clubs/application/posts.js`) → `checkFeedText` /
+     `checkFeedLink` (`packages/domain/src/text-safety.js`):
      blocked link hosts → `LINK_NOT_ALLOWED`; risky words mark the post for review.
    - `checkUploads`: each photo must be uploaded first (`UPLOAD_NOT_UPLOADED`), with media purpose
      `post_image` ([feature 10](10-photos-and-moderation.md)).

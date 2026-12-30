@@ -1,5 +1,7 @@
 # Feature 31 · Safety help, in-chat tips and safety notices
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 These are the small safety helpers around the app. A **victim help page** explains what to do

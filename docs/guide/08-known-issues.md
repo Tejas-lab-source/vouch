@@ -1,5 +1,7 @@
 # Known issues, unfinished parts and doc mismatches
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This page only **lists** what was found while reading the code for this guide. Nothing here was
 fixed: the guide is documentation only. Each item says where to look, so it can be checked.
 

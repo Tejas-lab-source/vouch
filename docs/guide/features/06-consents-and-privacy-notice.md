@@ -1,5 +1,7 @@
 # Feature 06 · Consents and the privacy notice
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Vouch records what each person agreed to, and when. At sign-up everyone accepts the privacy
@@ -53,7 +55,8 @@ sequenceDiagram
 2. **Sign-up consent:** written inside the sign-up transaction (feature 01 step 17.6). ID-card and
    face sign-ups add the purpose `biometric`.
 3. **Notice check:** `apps/web/src/widgets/app-shell/AppShell.jsx` shows
-   `apps/web/src/features/notice-consent/NoticeConsentGate.jsx`. It calls `getNoticeConsent`
+   `apps/web/src/features/notice-consent/NoticeConsentGate.jsx`. It uses the `useNoticeConsent` hook
+   (`packages/features-core/src/settings/index.js`), which calls `getNoticeConsent`
    (`GET /v1/me/consents/notice`). **`apps/api/src/modules/identity/application/biometric.js` →
    `makeBiometricConsent` → `noticeConsentOf`** finds the latest unwithdrawn row with a purpose
    other than `biometric` or `radar` and answers `{ current, accepted, needed }`.

@@ -1,5 +1,7 @@
 # Feature 24 · People search
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 People search lets a student look for someone by first name, or by filters such as college,
@@ -87,9 +89,13 @@ sequenceDiagram
      `crypto.order` (never alphabetical, never by sign-up time).
    - The shown people are saved in Redis `search:shown:{uid}` for 1 hour.
    - `afterSearch` writes a keyed record of the query **shape** (an HMAC, so the real query cannot
-     be read back) to `search.activity`, and checks four patterns: the same person searched for
-     again and again, searches that hit people who blocked you, many name variants in a burst,
-     and many limit hits. Each raises an alert at most once a day (`raise`, Redis
+     be read back) to `search.activity`. Then it checks four warning patterns:
+     - the same person searched for again and again;
+     - searches that hit people who blocked you;
+     - many name variants in a burst;
+     - many limit hits.
+
+     Each raises an alert at most once a day (`raise`, Redis
      `search:anom:{uid}:{kind}`), stored in `search.anomalies`, and emits `search.anomaly.v1`.
 6. **Automatic restriction:** safety's `onSearchAnomaly`
    (`apps/api/src/modules/safety/adapters/wiring.js`) restricts search for a person with 3 or more

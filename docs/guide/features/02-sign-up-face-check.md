@@ -1,5 +1,7 @@
 # Feature 02 · Sign-up with a face check (no college email)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Some students have no college email. This route lets them join with **any** email. Optionally they

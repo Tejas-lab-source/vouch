@@ -1,5 +1,7 @@
 # Feature 36 · App config and feature flags
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 When the app starts, it asks the server one question: "what should I show?". The answer,

@@ -1,5 +1,7 @@
 # Feature 39 · Health checks, metrics, logs and error tracking
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 This is how the team knows the server is alive and healthy. **Health checks** answer "am I

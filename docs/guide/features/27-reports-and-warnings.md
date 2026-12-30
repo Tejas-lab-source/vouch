@@ -1,5 +1,7 @@
 # Feature 27 · Reports and warnings
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Any user can **report** a person (from a profile, chat, radar or event) or a piece of content (a

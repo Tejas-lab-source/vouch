@@ -1,5 +1,7 @@
 # Feature 32 · Appearance (theme) and language
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 The user can choose how the app looks: **System**, **Light** or **Dark**. The choice is saved

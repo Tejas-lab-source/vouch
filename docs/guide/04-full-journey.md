@@ -1,5 +1,7 @@
 # How everything works together: Aarav's journey
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This page follows one new student, **Aarav**, from the landing page to deleting his account.
 At each stage it shows which modules, tables, events and outside services do the work, and
 links to the feature page that explains every step in detail.

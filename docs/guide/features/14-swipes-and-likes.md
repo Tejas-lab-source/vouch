@@ -1,5 +1,7 @@
 # Feature 14 · Swipes and likes
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 On a card, a member swipes right (**like**) or left (**pass**). A like is saved in Postgres at

@@ -1,5 +1,7 @@
 # Feature 23 · Radar (who is nearby on campus)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Radar shows students who are near you on campus right now, without ever showing exactly where

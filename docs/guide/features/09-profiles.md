@@ -1,5 +1,7 @@
 # Feature 09 · Profiles
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 A profile is what other students see: first name, age, college, photos, bio, interests, prompts

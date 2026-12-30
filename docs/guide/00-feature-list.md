@@ -1,5 +1,7 @@
 # 00 · The full feature list (the checklist)
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This file lists **every feature** in Vouch. The rest of the guide uses it as a checklist:
 each row links to the guide page that explains that feature in depth.
 

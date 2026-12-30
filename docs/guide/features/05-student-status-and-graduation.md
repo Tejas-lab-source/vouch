@@ -1,5 +1,7 @@
 # Feature 05 · Student status and graduation
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Vouch is for current students. Two rules keep it that way. **Student verified**: some parts of the

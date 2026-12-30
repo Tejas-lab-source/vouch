@@ -1,5 +1,7 @@
 # Feature 34 · Admin console (sign-in, panels, users, flags, audit log)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 The admin console is a separate web app (`apps/admin`) for staff. Staff sign in with an email,

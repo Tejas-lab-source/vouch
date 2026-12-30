@@ -1,5 +1,7 @@
 # Feature 13 · Discovery settings and clusters
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Members choose **whom they see** (the college filter: only my college, or all colleges) and **who

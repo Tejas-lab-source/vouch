@@ -1,5 +1,7 @@
 # Feature 28 · Bans, feature restrictions and appeals
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 There are two levels of punishment. A **ban** suspends the whole account: the person is signed

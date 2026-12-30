@@ -1,5 +1,7 @@
 # Feature 29 · Account deletion and data export
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 A user can **download** all the personal data Vouch holds about them, and **delete** their

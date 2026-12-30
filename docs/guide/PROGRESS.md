@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 8: coverage table, re-trace, scripted checks, beginner read-through, PR and CI.
+Open the PR and wait for CI to pass.
 
 ## Checklist
 
@@ -74,12 +74,41 @@ Step 8: coverage table, re-trace, scripted checks, beginner read-through, PR and
 
 ### Step 8 · Checks
 
-- [ ] Coverage table (features, routes, events, tables, flags)
-- [ ] Re-trace every feature
-- [ ] Script: paths, function names, links, Mermaid rendering
-- [ ] Beginner read-through
-- [ ] `pnpm format:check` passes
+- [x] Coverage table (features, routes, events, tables, flags)
+- [x] Re-trace every feature
+- [x] Script: paths, function names, links, Mermaid rendering
+- [x] Beginner read-through
+- [x] `pnpm format:check` passes
 - [ ] PR open, CI green
+
+## Coverage (Step 8)
+
+Checked by scripts against the code, not by hand. "Covered" means the item is named in at least
+one guide page (not counting this file).
+
+| What                       | Source in the code                                          | Total                                   | Covered                                                                                 | Missing |
+| -------------------------- | ----------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- | ------- |
+| Features                   | `docs/guide/00-feature-list.md`                             | 39                                      | 39 pages, each with all 12 sections                                                     | 0       |
+| API routes (method + path) | `packages/contracts/openapi.json`                           | 321                                     | 321 (method and path on one line)                                                       | 0       |
+| Domain events              | `packages/contracts/src/events/*.js`                        | 62                                      | 62                                                                                      | 0       |
+| Database tables            | migrations (live schema dump)                               | 120 (116 tables + 4 monthly partitions) | 116 by name; the 4 `discovery.interactions_y…` partitions explained in `03-database.md` | 0       |
+| Feature flags              | `FLAG_REGISTRY` in `apps/api/src/platform/flag-registry.js` | 23                                      | 23                                                                                      | 0       |
+| Background jobs            | `jobs.handlers` in every `manifest.js`                      | 39                                      | 39                                                                                      | 0       |
+| Schedules                  | `schedules` in every `manifest.js`                          | 29                                      | 29                                                                                      | 0       |
+| Modules                    | `apps/api/src/modules/`                                     | 14                                      | 14                                                                                      | 0       |
+
+Other checks:
+
+- File paths, code names and relative links: 0 problems (every path exists, every code name is
+  found in the repository, every link resolves).
+- File-local re-trace: 279 code names checked next to the file they are named with. 13 are
+  named next to a different file on purpose (a setting, an error code or a caller in the same
+  sentence); each was read by hand and is correct.
+- Mermaid: 62 diagrams rendered, 0 failed.
+- No line numbers, no real emails and no secrets (`scripts/secrets-scan.js`: no findings).
+- Prettier: all files formatted.
+- Beginner read-through: the longest sentences were split, and every page now links to the
+  glossary and the index.
 
 ## Notes kept for later files
 

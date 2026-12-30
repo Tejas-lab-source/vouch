@@ -1,5 +1,7 @@
 # Feature 26 · Blocks
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 A **block** makes two people invisible to each other everywhere in Vouch: the deck, matches,

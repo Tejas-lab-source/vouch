@@ -1,5 +1,7 @@
 # Feature 38 · Operator scripts
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Some jobs have no button in any app, on purpose. An **operator** (the person who runs the

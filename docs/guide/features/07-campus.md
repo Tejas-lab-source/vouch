@@ -1,5 +1,7 @@
 # Feature 07 · Campus
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Some colleges have more than one campus, for example "Sector 62" and "Sector 128". The college always

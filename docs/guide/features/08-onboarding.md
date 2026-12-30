@@ -1,5 +1,7 @@
 # Feature 08 · Onboarding
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Right after sign-up, a new member fills in their profile over 12 short screens: name and gender,
@@ -74,11 +76,14 @@ sequenceDiagram
 5. **Saving answers:** each form calls `updateMyProfile` (`PATCH /v1/me/profile`) or
    `putProfileSection` for prompts. These are explained in [feature 09](09-profiles.md). Every
    change goes through **`applyChange`** (`apps/api/src/modules/profiles/application/changes.js`):
-   - `requirementsOf` → `missingRequirements` (`apps/api/src/modules/profiles/domain/profile.js`).
-     The required parts are name, gender, who they are interested in, at least
-     `MIN_APPROVED_PHOTOS` (2) approved photos, looking for, a bio of at least `MIN_BIO_LENGTH`
-     (30) characters, at least `MIN_INTERESTS` (3) interests, at least `MIN_PROMPTS` (1) prompt,
-     and a privacy choice.
+   - `requirementsOf` (`apps/api/src/modules/profiles/application/changes.js`) → `missingRequirements`
+     (`apps/api/src/modules/profiles/domain/profile.js`).
+     The required parts are:
+     - name, gender, who they are interested in, and what they are looking for;
+     - at least `MIN_APPROVED_PHOTOS` (2) approved photos;
+     - a bio of at least `MIN_BIO_LENGTH` (30) characters;
+     - at least `MIN_INTERESTS` (3) interests and `MIN_PROMPTS` (1) prompt;
+     - a privacy choice.
    - `nextStatus`: `active` when nothing is missing, otherwise `pending`. A `hidden` profile stays
      hidden.
    - A profile is never active under 18 (`ageOn` against `AGE.MIN`).

@@ -1,5 +1,7 @@
 # Feature 04 · Sign-in and sessions
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 A returning member signs in with the same email and code flow as sign-up. After that the app stays

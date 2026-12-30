@@ -1,5 +1,7 @@
 # Feature 17 · Chat games
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Inside a chat, a member can invite their match to a small game, such as Truth or Dare, Would You

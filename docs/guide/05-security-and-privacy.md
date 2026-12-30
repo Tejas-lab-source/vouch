@@ -1,5 +1,7 @@
 # Security and privacy
 
+> New word? See the [glossary](07-glossary.md). All pages: [guide index](README.md).
+
 This page explains, in one place, how Vouch protects accounts and personal data. Each part links to
 the feature page that shows the full code flow.
 

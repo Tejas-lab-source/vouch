@@ -1,5 +1,7 @@
 # Feature 22 · Gossip (anonymous campus posts)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Gossip lets verified students post short anonymous messages for their college, under a nickname

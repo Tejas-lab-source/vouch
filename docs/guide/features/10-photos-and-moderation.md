@@ -1,5 +1,7 @@
 # Feature 10 · Photos and moderation
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Members add 2 to 6 profile photos. Each photo goes through the API, is resized to two sizes, and is

@@ -1,5 +1,7 @@
 # Feature 19 · Clubs (access, pages, members and handovers)
 
+> New word? See the [glossary](../07-glossary.md). All pages: [guide index](../README.md).
+
 ## 1. What it does
 
 Student clubs can post in the feed ([feature 18](18-club-feed.md)), but only students who run a
@@ -24,9 +26,9 @@ I cannot see the production Admin flags; these are the code defaults only.
 
 ## 3. What the user sees
 
-1. On "Post for your club" (`ClubAccessPage`) they choose their club or propose a new one, say
-   their role, add the club link and a proof photo, give the faculty coordinator's name and email,
-   accept the posting guidelines and pass a captcha.
+1. On "Post for your club" (`ClubAccessPage`) they choose their club or propose a new one. They
+   say their role and add the club link and a proof photo. They give the faculty coordinator's
+   name and email. Then they accept the posting guidelines and pass a captcha.
 2. They see "Request sent". Later they get an email that it was approved or rejected.
 3. With a grant, `ClubPostingPage` lets them write posts and see their own posts.
 4. With `clubs.v1` on: a directory of clubs, and a club page (`ClubPage`) with the about text,
