@@ -163,3 +163,51 @@ describe('production before the paid services are bought', () => {
     await expect(face.deleteFace('face-1')).resolves.toBeUndefined();
   });
 });
+
+describe('Render Blueprint safety for face sign-up (Phase 32, ADR 0145)', () => {
+  it('starts in production with FACE_PROVIDER and SMS_PROVIDER missing or empty, meaning off', () => {
+    for (const value of [undefined, '']) {
+      const env = { ...clean(launchEnv()), FACE_PROVIDER: value, SMS_PROVIDER: value };
+      const config = loadConfig(env);
+      expect(config.FACE_PROVIDER).toBe('off');
+      expect(config.SMS_PROVIDER).toBe('off');
+    }
+    // Development keeps its own default.
+    expect(loadConfig(testEnv()).FACE_PROVIDER).toBe('dev');
+  });
+
+  it('keeps every face setting the owner changes out of Blueprint syncs, and never on by default', async () => {
+    const { readFileSync } = await import('node:fs');
+    const yaml = readFileSync(new URL('../../../../../render.free.yaml', import.meta.url), 'utf8');
+    for (const key of [
+      'FACE_PROVIDER',
+      'FACE_SIGNUP_ENABLED',
+      'PRIVACY_NOTICE_VERSION',
+      'APP_MIN_SUPPORTED_VERSION',
+      'FACE_DAILY_CAP',
+      'FACE_AWS_ACCESS_KEY_ID',
+      'FACE_AWS_SECRET_ACCESS_KEY',
+      'FACE_LIVENESS_CLIENT_ROLE_ARN',
+    ]) {
+      expect(yaml, key).toMatch(new RegExp(`\\{ key: ${key}, sync: false \\}`));
+      expect(yaml, key).not.toMatch(new RegExp(`\\{ key: ${key}, value:`));
+    }
+    // Nothing in the file turns face sign-up or the face provider on.
+    expect(yaml).not.toMatch(/FACE_SIGNUP_ENABLED, value: '?true/);
+    expect(yaml).not.toMatch(/FACE_PROVIDER, value: '?rekognition/);
+  });
+
+  it('the web and admin apps send a version that APP_MIN_SUPPORTED_VERSION=1.1.0 accepts', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { FACE_SIGNUP_MIN_APP_VERSION } = await import('@vouch/contracts');
+    const { compareVersions } = await import('../../../src/platform/flags.js');
+    for (const app of ['web', 'admin']) {
+      const src = readFileSync(
+        new URL(`../../../../${app}/src/shared/config/index.js`, import.meta.url),
+        'utf8',
+      );
+      const version = /APP_VERSION = '(\d+\.\d+\.\d+)'/.exec(src)?.[1] ?? '0.0.0';
+      expect(compareVersions(version, FACE_SIGNUP_MIN_APP_VERSION), app).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
