@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
-import { COLLEGE_ID, DOMAIN, SIGNUP, startBackend, WAIT_MS } from '../phase10/harness.js';
+import { COLLEGE_ID, DOMAIN, SIGNUP, startBackend, WAIT_MS , FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 30, Stage 2 (ADR 0138): the phone-first face sign-up on the real stack: phone → SMS
@@ -21,7 +21,7 @@ describe('face sign-up, phone first (Phase 30)', () => {
   let n = 0;
 
   beforeAll(async () => {
-    b = await startBackend({
+    b = await startBackend({ ...FACE_NOTICE,
       APP_MIN_SUPPORTED_VERSION: '1.1.0',
       // Every request here comes from one test IP; the per-device limit keeps its default (5).
       RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: '1000',

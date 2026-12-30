@@ -142,3 +142,47 @@ describe('privacy notice 2026-12-draft-4 (Phase 17)', () => {
       expect(notice.sections.map((s) => s.heading)).toContain(section.heading);
   });
 });
+
+describe('privacy notice 2026-12-draft-5 (Phase 32, face sign-up)', () => {
+  const notice = /** @type {import('../src/privacy-notice.js').PrivacyNotice} */ (
+    privacyNotice('2026-12-draft-5')
+  );
+  const text = JSON.stringify(notice);
+
+  it('ships as a draft but is not the default, so merging asks nobody to agree again', () => {
+    expect(notice.status).toBe('draft');
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-4');
+    for (const earlier of [
+      '2026-11-draft',
+      '2026-12-draft',
+      '2026-12-draft-2',
+      '2026-12-draft-3',
+      '2026-12-draft-4',
+    ])
+      expect(privacyNotice(earlier)?.version).toBe(earlier);
+    const earlier = /** @type {any} */ (privacyNotice('2026-12-draft-4'));
+    for (const section of earlier.sections)
+      expect(notice.sections.map((s) => s.heading)).toContain(section.heading);
+  });
+
+  it('covers face data, purpose, AWS as processor, the automated decision, review, retention, withdrawal and deletion', () => {
+    expect(text).toMatch(/where Vouch offers it/);
+    expect(text).toMatch(/separate consent to process your face data before any photo or camera step/);
+    expect(text).toMatch(/Amazon Web Services \(Mumbai\)/);
+    expect(text).toMatch(/as our processor/);
+    expect(text).toMatch(/Automated decision/);
+    expect(text).toMatch(/never refuse an account automatically because of an age estimate/);
+    expect(text).toMatch(/trained moderator looks at it and decides/);
+    expect(text).toMatch(/withdraw your face consent/);
+    expect(text).toMatch(/Deleting your account deletes all of your face data/);
+    expect(text).toMatch(/do not ask for your mobile number/);
+    expect(text).toMatch(/Face-verified members and what others see/);
+  });
+
+  it('never says a face check proves someone is a student', () => {
+    expect(text).toMatch(/does not show that you are a student/);
+    expect(text).not.toMatch(/face check (proves|confirms|shows) (that )?(you are|they are) a student/i);
+    expect(text).toMatch(/only for people aged 18 or over/);
+    expect(text).not.toMatch(/only for students aged 18/);
+  });
+});

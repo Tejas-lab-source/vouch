@@ -354,6 +354,81 @@ const V2026_12_DRAFT_4 = {
   }),
 };
 
+/**
+ * Phase 32 (ADR 0145): joining with a live face check instead of a college email (no phone). True
+ * both before and after face sign-up is switched on: the face route is described as offered
+ * "where Vouch offers it". Turning face sign-up on requires PRIVACY_NOTICE_VERSION to name this
+ * version or a later one with these sections (`FACE_SIGNUP_NOTICES` in @vouch/contracts), so
+ * every new face member has accepted it; existing members are asked again at their next sign-in
+ * when the server's version changes (the usual rule). Not the default until the owner switches
+ * it. LEGAL REVIEW REQUIRED (docs/legal/privacy-notice-face-signup-draft.md).
+ * @type {PrivacyNotice}
+ */
+const V2026_12_DRAFT_5 = {
+  version: '2026-12-draft-5',
+  effectiveDate: '2027-01-20',
+  status: 'draft',
+  sections: V2026_12_DRAFT_4.sections.flatMap((section) => {
+    if (section.heading === 'What we collect') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'If you do not have a college email, and where Vouch offers it, you can join with a live face check instead: any email address you use (checked with a code), a clear photo of your face (the reference photo), a short live face check, your date of birth, the college you say you attend and your expected graduation year. We do not ask for your mobile number to join this way. To stop one device being used to make many accounts, we count sign-ups from a one-way fingerprint of the app installation for 24 hours.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'Biometric data (the live face check)') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'If you join with a live face check, the check is part of joining, and we ask for a separate consent to process your face data before any photo or camera step. If you do not agree, you can join with a college email instead.',
+            'Purpose: to check that you are a real, live person, that the person in the live check is the person in your reference photo, that you have only one account, and that you are an adult. A face check does not show that you are a student, and we never say it does.',
+            'Amazon Web Services (Mumbai) runs the live check, compares it with your reference photo, searches the face templates of other Vouch accounts, and estimates an age range from the live check. It does this only on our instructions, as our processor, and does not keep the video.',
+            'Automated decision: if every check passes, including an estimated age range that starts at 18 or over, your account is switched on automatically. If any check cannot confirm you (for example the estimated age range starts under 18, no estimate could be made, or your face looks like another account’s), a trained moderator looks at it and decides. We never refuse an account automatically because of an age estimate. You can ask for a person to review any decision through the grievance contact below.',
+            'The age estimate, the comparison scores and the reason an account was held for review are kept with the record of the check, seen only by our staff, never shown to other members, and deleted when your account is deleted, unless the account is banned or a legal hold applies.',
+            'You can withdraw your face consent at any time in Settings. We then delete your face template, reference photo and any kept frame. An account that joined with a live face check then goes back to waiting until you verify again, or you can delete it. Deleting your account deletes all of your face data, unless the account is banned or a legal hold applies.',
+          ],
+        },
+        {
+          heading: 'Face-verified members and what others see',
+          paragraphs: [
+            'Members who joined with a college email or an approved student ID are verified students. Members who joined with a live face check are “Face verified”: we checked that they are a real adult person with one account, not that they are a student of a particular college. Their profile says “Face verified” and never shows a college, and they cannot use the parts of Vouch that are only for verified students until a moderator approves their student ID.',
+            'Before you first see a face-verified member, we tell you, and you can choose “Only show verified students” at any time in Settings. With it on, you see only verified students, and only verified students see you.',
+            'A face-verified member can upload a student ID later. A moderator compares it with the reference photo and confirms the college it shows; a correction to the chosen college is recorded.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'How long we keep it') {
+      return [
+        {
+          ...section,
+          paragraphs: [
+            ...section.paragraphs,
+            'Face sign-up: the face template and reference photo while your account exists; one frame of the live check, encrypted, until a moderator decides (30 days at most) or the template is saved; the age estimate, scores and review reason with the record of the check; the device sign-up count for 24 hours. All are deleted when your account is deleted, unless the account is banned or a legal hold applies.',
+          ],
+        },
+      ];
+    }
+    if (section.heading === 'Age') {
+      return [
+        {
+          ...section,
+          paragraphs: section.paragraphs.map((p) =>
+            p.replace('Vouch is only for students aged 18 or over.', 'Vouch is only for people aged 18 or over.'),
+          ),
+        },
+      ];
+    }
+    return [section];
+  }),
+};
+
 /** Every published version, by version id. */
 export const PRIVACY_NOTICES = Object.freeze(
   new Map([
@@ -362,10 +437,14 @@ export const PRIVACY_NOTICES = Object.freeze(
     [V2026_12_DRAFT_2.version, V2026_12_DRAFT_2],
     [V2026_12_DRAFT_3.version, V2026_12_DRAFT_3],
     [V2026_12_DRAFT_4.version, V2026_12_DRAFT_4],
+    [V2026_12_DRAFT_5.version, V2026_12_DRAFT_5],
   ]),
 );
 
-/** The version the clients ship with (the server's PRIVACY_NOTICE_VERSION must name one). */
+/**
+ * The server's default version (PRIVACY_NOTICE_VERSION). Phase 32: 2026-12-draft-5 ships too, but
+ * is not the default, so merging does not ask everyone to agree again; the owner switches it.
+ */
 export const LATEST_PRIVACY_NOTICE = V2026_12_DRAFT_4.version;
 
 /**

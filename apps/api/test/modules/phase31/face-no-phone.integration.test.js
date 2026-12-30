@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
-import { COLLEGE_ID, SIGNUP, startBackend, WAIT_MS } from '../phase10/harness.js';
+import { COLLEGE_ID, SIGNUP, startBackend, WAIT_MS , FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 31 (ADR 0144): face sign-up without the phone step (FACE_SIGNUP_PHONE_REQUIRED=false),
@@ -36,7 +36,7 @@ describe('face sign-up without a phone (Phase 31)', () => {
   };
 
   beforeAll(async () => {
-    b = await startBackend({ ...LIMITS, SMS_PROVIDER: 'off', FACE_SIGNUP_PHONE_REQUIRED: 'false' });
+    b = await startBackend({ ...FACE_NOTICE, ...LIMITS, SMS_PROVIDER: 'off', FACE_SIGNUP_PHONE_REQUIRED: 'false' });
     phone = await b.startInstance({
       ROLE: 'api',
       SMS_PROVIDER: 'dev',

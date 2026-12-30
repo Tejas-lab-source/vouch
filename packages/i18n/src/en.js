@@ -6,7 +6,9 @@
  */
 export const en = Object.freeze({
   'app.name': 'Vouch',
-  'app.tagline': 'Dating for verified college students.',
+  // Phase 32 (claims rows 1 and 2): true with face sign-up off and on; never says a face check
+  // proves someone is a student.
+  'app.tagline': 'Dating for college life. Every account is checked: college email, student ID or a live face check.',
 
   // Common
   'common.continue': 'Continue',
@@ -496,7 +498,8 @@ export const en = Object.freeze({
 
   // Brand and design (design update): copy only, no new data.
   'brand.motto': 'Meet. Match. Belong.',
-  'brand.audience': 'Only for verified college students in India',
+  'brand.audience':
+    'Made for college life in India. Students are verified by college email or student ID; any other member by a live face check.',
   'brand.headline.lead': 'Your campus is full of people',
   'brand.headline.gold': "you haven't met",
   'brand.headline.end': 'yet.',

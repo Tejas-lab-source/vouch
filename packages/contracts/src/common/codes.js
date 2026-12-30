@@ -103,6 +103,14 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
  */
 export const FACE_SIGNUP_MIN_APP_VERSION = '1.1.0';
 
+/**
+ * Phase 32 (ADR 0145): the privacy-notice versions that describe joining with a live face check
+ * (face data, purpose, AWS as processor, the automated decision and manual review, retention,
+ * withdrawal and deletion). Face sign-up is available only while PRIVACY_NOTICE_VERSION is one
+ * of these, so every new face member has accepted that text. Each must ship in @vouch/i18n.
+ */
+export const FACE_SIGNUP_NOTICES = Object.freeze(['2026-12-draft-5']);
+
 /** Age bounds for preferences (users themselves must be 18+). */
 export const AGE = Object.freeze({ MIN: 18, MAX: 99 });
 

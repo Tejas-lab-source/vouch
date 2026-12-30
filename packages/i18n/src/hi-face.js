@@ -7,6 +7,11 @@
  * @type {Partial<Record<import('./translator.js').MessageKey, string>>}
  */
 export const hiFace = {
+  // Phase 32 (claims rows 1 and 2). NEEDS REVIEW by a native speaker.
+  'app.tagline':
+    'कॉलेज लाइफ़ के लिए डेटिंग। हर अकाउंट की जाँच होती है: कॉलेज ईमेल, स्टूडेंट आईडी या लाइव फ़ेस चेक से।',
+  'brand.audience':
+    'भारत की कॉलेज लाइफ़ के लिए। छात्रों की पुष्टि कॉलेज ईमेल या स्टूडेंट आईडी से होती है; बाकी किसी भी सदस्य की जाँच लाइव फ़ेस चेक से होती है।',
   'auth.face.ticketInvalid': 'आपकी फ़ोन जाँच की समय-सीमा खत्म हो गई। अपना फ़ोन नंबर फिर से सत्यापित करें।',
   'student.required.title': 'सत्यापित छात्रों के लिए',
   'student.required.body':

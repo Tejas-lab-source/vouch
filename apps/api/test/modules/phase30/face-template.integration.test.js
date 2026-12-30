@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createConsumer } from '../../../src/platform/events/consume.js';
 import { HOOK_TIMEOUT_MS, eventually } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
-import { startBackend, WAIT_MS } from '../phase10/harness.js';
+import { startBackend, WAIT_MS , FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 30, owner fixes 1 and 3 (ADR 0140).
@@ -32,7 +32,7 @@ describe(
     let original;
 
     beforeAll(async () => {
-      b = await startBackend({
+      b = await startBackend({ ...FACE_NOTICE,
         APP_MIN_SUPPORTED_VERSION: '1.1.0',
         RATE_LIMIT_SIGNUP_PHONE_IP_HOUR: '1000',
         RATE_LIMIT_OTP_IP_HOUR: '1000',

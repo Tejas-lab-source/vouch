@@ -10,6 +10,19 @@
 > and everyone is asked to accept it again. Items in **[square brackets]** are for the lawyer to
 > decide or confirm.
 
+## Phase 32 status (ADR 0145)
+
+> **Not yet reviewed by a lawyer.** The text of sections 1a, 2, 2a, 3, 4 and 5a (the no-phone
+> route) is now built into the apps as notice version **`2026-12-draft-5`**
+> (`packages/i18n/src/privacy-notice.js`), status `draft`. It ships in every app build but is
+> **not** the default: `PRIVACY_NOTICE_VERSION` stays `2026-12-draft-4` until the owner changes
+> it. Face sign-up stays closed (`privacy_notice` block on the staff page) until the server's
+> version is one listed in `FACE_SIGNUP_NOTICES` (`packages/contracts/src/common/codes.js`), so no
+> face member can join without having accepted this text and the separate face-data consent.
+> Changing the setting asks every existing member to accept the new version at their next
+> sign-in (the usual notice-version rule). The in-app text says nothing about legal review; this
+> note stays in the docs only. The Hindi notice is prepared after the lawyer approves the English.
+
 ## What changes and why
 
 Phase 30 adds a second way to join Vouch for people who do not have a college email: a

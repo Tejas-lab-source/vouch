@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { jpegWithGps } from '../media/images.js';
-import { startBackend } from '../phase10/harness.js';
+import { startBackend , FACE_NOTICE } from '../phase10/harness.js';
 
 /**
  * Phase 32 (ADR 0145): FACE_DAILY_CAP, the service-wide daily limit on live face-check sessions.
@@ -17,7 +17,7 @@ describe('face checks: the service-wide daily cap (Phase 32)', () => {
   const CAP = 3;
 
   beforeAll(async () => {
-    b = await startBackend({
+    b = await startBackend({ ...FACE_NOTICE,
       APP_MIN_SUPPORTED_VERSION: '1.1.0',
       SMS_PROVIDER: 'off',
       FACE_SIGNUP_PHONE_REQUIRED: 'false',

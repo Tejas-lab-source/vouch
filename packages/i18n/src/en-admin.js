@@ -124,6 +124,9 @@ export const enAdmin = Object.freeze({
   'admin.faceSignup.block.faceOff': 'Face checks are off (FACE_PROVIDER).',
   'admin.faceSignup.block.appVersion':
     'The minimum app version ({minAppVersion}) is below 1.1.0 (APP_MIN_SUPPORTED_VERSION).',
+  // Phase 32 (ADR 0145)
+  'admin.faceSignup.block.privacyNotice':
+    'The privacy notice (PRIVACY_NOTICE_VERSION) does not describe face sign-up yet. Set it to 2026-12-draft-5 or later.',
   // Phase 31 (ADR 0144): FACE_SIGNUP_PHONE_REQUIRED.
   'admin.faceSignup.phoneRequired':
     'Phone step: required. Sign-up starts with an SMS code (FACE_SIGNUP_PHONE_REQUIRED=true).',
