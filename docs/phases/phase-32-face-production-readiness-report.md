@@ -70,7 +70,21 @@ are the backstop against many accounts from one device.
 ### Checks (Node 24.24.0)
 
 typecheck, lint, format, boundaries, contracts check and diff, secrets scan: all pass. Web bundle
-197.5 KB of 200 KB. Test counts are in the chat report and the PR.
+197.5 KB of 200 KB. `pnpm audit --prod` clean after raising the `minimatch` override (a new
+advisory, GHSA-p9q2-3w37-w9wr, found by CI).
+
+| Suite                                          | Passed                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| API (real Postgres, Redis, S3)                 | 1,729 (13 skipped: real-provider and timing tests, as before) |
+| contracts                                      | 2,090                                                         |
+| features-core / domain / api-client / realtime | 166 / 37 / 13 / 14                                            |
+| web / admin / mobile                           | 87 / 28 / 70                                                  |
+| i18n / ui-web / ui-tokens / ui-native          | 35 / 25 / 8 / 3                                               |
+| web end-to-end (CI, Playwright)                | 32 (1 skipped, as before)                                     |
+
+CI on `0331359`: all 10 jobs green. The e2e stack now runs under the face notice
+(`PRIVACY_NOTICE_VERSION=2026-12-draft-5`), because the new gate correctly hid face sign-up under
+draft-4.
 
 ### Browser proof (CSP)
 
