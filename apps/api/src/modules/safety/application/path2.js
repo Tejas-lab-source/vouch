@@ -671,7 +671,24 @@ export function makePath2(deps) {
         if (found.faceCheckId) throw new ServiceError('SECURITY_LINK_INVALID');
         return found;
       });
-      const started = await start(link.userId, true);
+      // Phase 32 (attacker review): two requests with the same link at the same moment must
+      // not open two AWS sessions. One claim per link (fail closed); released if the start fails.
+      const claim = `safety:facelink:claim:${hash(input.token)}`;
+      let claimed;
+      try {
+        claimed = await redis.set(claim, '1', 'EX', 600, 'NX');
+      } catch (err) {
+        deps.logger.error({ err }, 'face link claim unavailable; refusing');
+        throw new ServiceError('TEMPORARILY_UNAVAILABLE');
+      }
+      if (claimed !== 'OK') throw new ServiceError('SECURITY_LINK_INVALID');
+      let started;
+      try {
+        started = await start(link.userId, true);
+      } catch (err) {
+        await redis.del(claim).catch(() => {});
+        throw err;
+      }
       await uow.run(({ stores }) =>
         stores.path2.attachLink(hash(input.token), started.faceCheckId),
       );
