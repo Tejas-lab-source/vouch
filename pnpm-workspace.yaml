@@ -34,5 +34,9 @@ overrides:
   # via react-native-svg > css-select 5 > domutils 3. The DomUtils functions css-select 5 calls
   # (getChildren, getParent, getSiblings, getText, existsOne, findOne, findAll, ...) keep their API in 4.1.
   'domutils@<4.1.0': ^4.1.2
+  # 2026-12-30: pnpm audit --prod (ua-parser-js GHSA-xmcr-vgrj-vxj8, moderate ReDoS), via
+  # expo-device (0.7.x) and expo > react-native-web > fbjs (1.0.x). Patch releases of each line.
+  'ua-parser-js@>=0.1.0 <0.7.42': ^0.7.42
+  'ua-parser-js@>=1.0.0 <1.0.42': ^1.0.42
   '@expo/cli': 58.1.19
   '@expo/router-server': 58.0.21
