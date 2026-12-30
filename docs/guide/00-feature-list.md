@@ -370,7 +370,7 @@ Radar campus areas (`features/radar-areas`) and the face sign-up status card
 
 ## I. Database tables
 
-The 118 tables (109 owned by modules plus 9 platform tables) are explained in
+The 116 tables (107 owned by modules plus 9 platform tables; monthly and hash partitions not counted) are explained in
 [03-database.md](03-database.md).
 
 ## Appendix · Every API endpoint, by feature

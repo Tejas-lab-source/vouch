@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 4: write `03-database.md`.
+Step 5: write `features/01-sign-up-college-email.md` (quality example).
 
 ## Checklist
 
@@ -19,7 +19,7 @@ Step 4: write `03-database.md`.
 
 - [x] `01-system-overview.md`
 - [x] `02-tech-and-services.md`
-- [ ] `03-database.md`
+- [x] `03-database.md`
 
 ### Step 5 · One file per feature (`features/`)
 
@@ -91,6 +91,7 @@ These are things found while reading the code. They go into `08-known-issues.md`
   `club.grant_ended.v1`, `event.*`, `host.approved.v1`, `gossip.post_*` (except
   `threat_blocked`), `search.discoverability_changed.v1`, `appeal.decided.v1`.
 - `render.free.yaml` sets `RECS_TRACKING_ENABLED='false'`, while the code default is `true`.
+- On Supabase Storage there is no lifecycle rule for `uploads/raw/`, and the main bucket is public (`docs/infrastructure.md`).
 - An external service not in the old docs: OpenAI (`TEXT_MODERATION_PROVIDER=openai`) for
   Gossip text checks.
 
