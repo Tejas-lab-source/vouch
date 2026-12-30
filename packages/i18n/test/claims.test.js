@@ -38,6 +38,14 @@ describe('public claims (Phase 32)', () => {
     expect(pages.landing).toMatch(/does not confirm their college/);
   });
 
+  it('never says we checked or confirmed that someone is an adult (age is only estimated)', () => {
+    const everything = { ...pages, ...Object.fromEntries(Object.entries(en)) };
+    for (const [where, text] of Object.entries(everything))
+      expect(String(text), where).not.toMatch(
+        /(checked|confirm\w*|verif\w*|proves?)[^.]{0,30}(an adult|real adult|over 18|18 or (over|older))/i,
+      );
+  });
+
   it('names what was checked, and has Hindi drafts for the app texts', () => {
     expect(en['app.tagline']).toMatch(/college email, student ID or a live face check/);
     expect(hi['app.tagline']).toBeTruthy();

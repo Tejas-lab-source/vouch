@@ -6,13 +6,15 @@
  * (EB Garamond and Inter, WOFF2) and the illustrations are copied next to the page: no request
  * leaves the site.
  *
- *   SITE_URL=https://example.app WEB_URL=https://app.example.app \
- *   GRIEVANCE_EMAIL=grievance@example.app node scripts/landing-build.js
+ *   SITE_URL=https://example.app WEB_URL=https://app.example.app node scripts/landing-build.js
+ *
+ * The grievance address comes from packages/i18n/src/operator.js (Phase 32).
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OPERATOR } from '../packages/i18n/src/operator.js';
 import { cssVariables, light, wordmark } from '../packages/ui-tokens/src/index.js';
 
 /** The self-hosted font files the page uses (from @fontsource, via @vouch/ui-web). */
@@ -150,7 +152,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await buildLanding(dist, {
     SITE_URL: process.env.SITE_URL,
     WEB_URL: process.env.WEB_URL,
-    GRIEVANCE_EMAIL: process.env.GRIEVANCE_EMAIL,
+    // Phase 32: the operator's details live in one place (packages/i18n/src/operator.js).
+    GRIEVANCE_EMAIL: OPERATOR.email,
   });
   process.stdout.write(
     'wrote apps/landing/dist: index.html, fonts/, art/, og.png, favicon.svg, robots.txt, sitemap.xml\n',

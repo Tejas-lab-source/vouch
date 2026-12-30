@@ -67,7 +67,7 @@ try {
       batch.map((u) => ({
         id: randomUUID(),
         user_id: u.id,
-        notice_version: env.PRIVACY_NOTICE_VERSION ?? '2026-12-draft-4',
+        notice_version: env.PRIVACY_NOTICE_VERSION ?? '2026-12-draft-5',
         text_version: RADAR_CONSENT_VERSION,
         purposes: ['radar'],
       })),

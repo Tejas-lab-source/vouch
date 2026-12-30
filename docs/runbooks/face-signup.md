@@ -14,15 +14,23 @@ Each face setting is `sync: false` in `render.free.yaml`, so a Blueprint sync ne
 2. `FACE_AWS_SECRET_ACCESS_KEY` = its secret (secret)
 3. `FACE_LIVENESS_CLIENT_ROLE_ARN` = `arn:aws:iam::<account>:role/vouch-face-liveness-client`
 4. `FACE_AWS_REGION` = `ap-south-1` (already in the file)
-5. `FACE_DAILY_CAP` = `200`
+5. `FACE_DAILY_CAP` = `100` (recommended to start; the code default is 200)
 6. `APP_MIN_SUPPORTED_VERSION` = `1.1.0`
 7. `FACE_SIGNUP_PHONE_REQUIRED` = `false` (already in the file)
 8. `FACE_PROVIDER` = `rekognition` — only after 1–3 (a missing key stops the API starting)
-9. Deploy, check `/health`, then Admin → Flags shows only the blocks `flag_off` and `privacy_notice`.
-10. After the lawyer's approval: `PRIVACY_NOTICE_VERSION` = `2026-12-draft-5` (every member accepts
-    the new notice at their next sign-in; the `privacy_notice` block clears).
-11. Last: Admin → Flags → `auth.face_signup.v1` on, for a small rule first. Keep
-    `FACE_SIGNUP_ENABLED=false` in Render: the stored flag is the switch.
+9. `PRIVACY_NOTICE_VERSION`: leave it unset (the default is `2026-12-draft-5`, which names the
+   operator from `packages/i18n/src/operator.js`), or set it to `2026-12-draft-5`. Never pin an older
+   version: face sign-up stays closed (`privacy_notice`) under any notice that does not describe it
+   or still has a placeholder.
+10. Deploy, check `/health`, then Admin → Flags shows only the block `flag_off`.
+11. Last: Admin → Flags → `auth.face_signup.v1` on **with no rules**. Sign-up happens before anyone
+    is signed in, so no rule can ever match: any rule (percent, college, cohort, users, platform,
+    version) turns face sign-up off for everyone. Admin shows a warning if the flag has rules. To
+    limit numbers, lower `FACE_DAILY_CAP` instead. Keep `FACE_SIGNUP_ENABLED=false` in Render: the
+    stored flag is the switch.
+
+**Lawyer review** of the notice (`2026-12-draft-5`, still marked draft) is required before any
+public marketing of face sign-up and before opening Vouch to more colleges.
 
 ## Switching off quickly
 

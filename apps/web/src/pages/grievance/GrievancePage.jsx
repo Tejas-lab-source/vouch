@@ -1,7 +1,7 @@
 // @ts-check
 import { useGrievance } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
-import { NOTICE_PLACEHOLDERS } from '@vouch/i18n/privacy-notice';
+import { OPERATOR } from '@vouch/i18n/operator';
 import { Button, Input } from '@vouch/ui-web';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
@@ -129,8 +129,8 @@ export function GrievancePage() {
       </form>
       <p className="w-muted">
         {t('grievance.officer', {
-          name: NOTICE_PLACEHOLDERS.grievanceOfficer,
-          email: NOTICE_PLACEHOLDERS.grievanceEmail,
+          name: OPERATOR.grievanceOfficer,
+          email: OPERATOR.email,
         })}
       </p>
     </main>

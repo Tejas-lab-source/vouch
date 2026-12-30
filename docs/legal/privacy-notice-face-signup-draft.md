@@ -110,13 +110,13 @@ or whether two separate versions are needed]**
 
 ## 5. Retention table additions
 
-| Data                                   | Why                                      | What we keep                                                                                     |
-| -------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Mobile number                          | One account per person; safety; sign-in  | Fingerprint + encrypted number while the account exists; as today for banned accounts            |
-| The SMS sign-up check (before joining) | To prove the number is yours             | A random one-time ticket, 30 minutes, stored only as a fingerprint; the number sealed with it    |
-| Claimed college, graduation year       | Suggestions in your area; graduation     | While the account exists; replaced by the confirmed college after a student ID is approved       |
-| Age-range estimate, comparison scores  | To confirm a real adult; duplicate check | **[confirm retention]**                                                                          |
-| Why an account was held for review     | So a moderator can decide                | Visible to staff only; with the review record **[confirm retention]**; never shown to the member |
+| Data                                   | Why                                                          | What we keep                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Mobile number                          | One account per person; safety; sign-in                      | Fingerprint + encrypted number while the account exists; as today for banned accounts            |
+| The SMS sign-up check (before joining) | To prove the number is yours                                 | A random one-time ticket, 30 minutes, stored only as a fingerprint; the number sealed with it    |
+| Claimed college, graduation year       | Suggestions in your area; graduation                         | While the account exists; replaced by the confirmed college after a student ID is approved       |
+| Age-range estimate, comparison scores  | To estimate an age range (not proof of age); duplicate check | **[confirm retention]**                                                                          |
+| Why an account was held for review     | So a moderator can decide                                    | Visible to staff only; with the review record **[confirm retention]**; never shown to the member |
 
 ### 5a. Without the phone step
 

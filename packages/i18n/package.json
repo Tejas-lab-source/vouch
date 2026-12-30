@@ -14,6 +14,8 @@
     ".": "./src/index.js",
     "./club-guidelines": "./src/club-guidelines.js",
     "./privacy-notice": "./src/privacy-notice.js",
+    "./operator": "./src/operator.js",
+    "./placeholders": "./src/placeholders.js",
     "./privacy-notice-versions": "./src/privacy-notice-versions.js",
     "./radar": "./src/strings/radar.js",
     "./gossip": "./src/strings/gossip.js",

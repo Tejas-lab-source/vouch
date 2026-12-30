@@ -11,7 +11,7 @@ name: Deploy
 #   vars:    RENDER_SERVICE_ID, RENDER_BACKUP_SERVICE_ID, API_URL, WEB_URL, ADMIN_URL, CDN_URL,
 #            UPLOAD_ORIGIN, CLOUDFLARE_ACCOUNT_ID, PAGES_PROJECT_WEB, PAGES_PROJECT_ADMIN,
 #            SENTRY_ORG, SENTRY_INGEST, SENTRY_DSN_WEB, SENTRY_DSN_ADMIN, TURNSTILE_SITE_KEY,
-#            GRIEVANCE_EMAIL, and optionally PAGES_PROJECT_LANDING with SITE_URL (the landing page)
+#            and optionally PAGES_PROJECT_LANDING with SITE_URL (the landing page)
 # The first step of each job (scripts/deploy-preflight.js) fails with the names of any missing
 # ones; docs/runbooks/deploy-secrets.md says where to find each value, and how to use Render's
 # own auto-deploy instead of this workflow.
@@ -104,7 +104,6 @@ jobs:
           PAGES_PROJECT_ADMIN: ${{ vars.PAGES_PROJECT_ADMIN }}
           PAGES_PROJECT_LANDING: ${{ vars.PAGES_PROJECT_LANDING }}
           SITE_URL: ${{ vars.SITE_URL }}
-          GRIEVANCE_EMAIL: ${{ vars.GRIEVANCE_EMAIL }}
           SENTRY_DSN_WEB: ${{ vars.SENTRY_DSN_WEB }}
           SENTRY_DSN_ADMIN: ${{ vars.SENTRY_DSN_ADMIN }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
@@ -137,7 +136,6 @@ jobs:
           SENTRY_DSN_ADMIN: ${{ vars.SENTRY_DSN_ADMIN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-          GRIEVANCE_EMAIL: ${{ vars.GRIEVANCE_EMAIL }}
           PAGES_PROJECT_WEB: ${{ vars.PAGES_PROJECT_WEB }}
           PAGES_PROJECT_ADMIN: ${{ vars.PAGES_PROJECT_ADMIN }}
           PAGES_PROJECT_LANDING: ${{ vars.PAGES_PROJECT_LANDING }}
@@ -233,7 +231,6 @@ jobs:
           PAGES_PROJECT_ADMIN: ${{ vars.PAGES_PROJECT_ADMIN }}
           PAGES_PROJECT_LANDING: ${{ vars.PAGES_PROJECT_LANDING }}
           SITE_URL: ${{ vars.SITE_URL }}
-          GRIEVANCE_EMAIL: ${{ vars.GRIEVANCE_EMAIL }}
           SENTRY_DSN_WEB: ${{ vars.SENTRY_DSN_WEB }}
           SENTRY_DSN_ADMIN: ${{ vars.SENTRY_DSN_ADMIN }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
@@ -274,7 +271,6 @@ jobs:
           SENTRY_DSN_ADMIN: ${{ vars.SENTRY_DSN_ADMIN }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-          GRIEVANCE_EMAIL: ${{ vars.GRIEVANCE_EMAIL }}
           PAGES_PROJECT_WEB: ${{ vars.PAGES_PROJECT_WEB }}
           PAGES_PROJECT_ADMIN: ${{ vars.PAGES_PROJECT_ADMIN }}
           PAGES_PROJECT_LANDING: ${{ vars.PAGES_PROJECT_LANDING }}

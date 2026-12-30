@@ -2,6 +2,11 @@
 
 /** Hindi strings of Phase 20 (private / public profiles). */
 export const hiPrivacy = {
+  // Phase 32: the grievance officer and contact (the address comes from operator.js). NEEDS REVIEW.
+  'grievance.officer': 'शिकायत अधिकारी: {name}, {email}।',
+  'privacy.grievance.title': 'शिकायत अधिकारी',
+  'privacy.grievance.body':
+    'गोपनीयता से जुड़े सवालों या शिकायतों के लिए शिकायत अधिकारी को {email} पर लिखें। हम 30 दिनों के भीतर जवाब देते हैं।',
   'privacy.title': 'प्रोफ़ाइल की दृश्यता',
   'privacy.intro': 'चुनें कि आपकी पूरी प्रोफ़ाइल कौन देखे। आप इसे कभी भी सेटिंग्स → गोपनीयता में बदल सकते हैं।',
   'privacy.public.title': 'सार्वजनिक',

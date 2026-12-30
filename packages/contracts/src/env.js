@@ -50,7 +50,7 @@ export const EnvSchema = z
       .string()
       .regex(/^\d+\.\d+\.\d+$/)
       .default('0.0.0'),
-    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-4'),
+    PRIVACY_NOTICE_VERSION: z.string().min(1).max(40).default('2026-12-draft-5'),
     METRICS_PORT: z.coerce
       .number()
       .int()
@@ -702,11 +702,12 @@ export const EnvSchema = z
     // live in the environment, never in the database.
     SUPPORT_EMAIL: z
       .email()
-      .default('support@vouch.example')
+      // Phase 32: the operator's address (packages/i18n/src/operator.js; a test keeps them equal).
+      .default('tejasannant@gmail.com')
       .describe(
         'The address students are shown when they need to contact us (Phase 18). Served to the ' +
-          'web and mobile apps by GET /v1/config. The default is a placeholder: production must ' +
-          'set a real, monitored address before Radar is turned on.',
+          'web and mobile apps by GET /v1/config. Defaults to the operator address in ' +
+          'packages/i18n/src/operator.js.',
       ),
     RADAR_ENABLED: z
       .stringbool()

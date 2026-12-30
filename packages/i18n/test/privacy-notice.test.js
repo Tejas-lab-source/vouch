@@ -77,8 +77,8 @@ describe('privacy notice 2026-12-draft-3 (Phase 16)', () => {
   );
   const text = JSON.stringify(notice);
 
-  it('is the latest, a draft, and keeps every earlier version shown', () => {
-    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-4');
+  it('is a draft, later versions follow it, and every earlier version is still shown', () => {
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-5');
     expect(notice.status).toBe('draft');
     for (const earlier of ['2026-11-draft', '2026-12-draft', '2026-12-draft-2']) {
       expect(privacyNotice(earlier)?.version).toBe(earlier);
@@ -110,8 +110,8 @@ describe('privacy notice 2026-12-draft-4 (Phase 17)', () => {
   );
   const text = JSON.stringify(notice);
 
-  it('is the latest draft and keeps every earlier version shown', () => {
-    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-4');
+  it('is a draft, a later version follows it, and every earlier version is still shown', () => {
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-5');
     expect(notice.status).toBe('draft');
     for (const earlier of ['2026-11-draft', '2026-12-draft', '2026-12-draft-2', '2026-12-draft-3'])
       expect(privacyNotice(earlier)?.version).toBe(earlier);
@@ -149,9 +149,9 @@ describe('privacy notice 2026-12-draft-5 (Phase 32, face sign-up)', () => {
   );
   const text = JSON.stringify(notice);
 
-  it('ships as a draft but is not the default, so merging asks nobody to agree again', () => {
+  it('is the default (Phase 32: the notice in use names the operator), still a draft', () => {
     expect(notice.status).toBe('draft');
-    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-4');
+    expect(LATEST_PRIVACY_NOTICE).toBe('2026-12-draft-5');
     for (const earlier of [
       '2026-11-draft',
       '2026-12-draft',
@@ -188,5 +188,14 @@ describe('privacy notice 2026-12-draft-5 (Phase 32, face sign-up)', () => {
     );
     expect(text).toMatch(/only for people aged 18 or over/);
     expect(text).not.toMatch(/only for students aged 18/);
+  });
+
+  it('never says the face check confirmed or checked that someone is an adult (age is only estimated)', () => {
+    expect(text).toMatch(/an estimate only, not proof of age/);
+    expect(text).toMatch(/not proof of their age/);
+    expect(text).not.toMatch(
+      /(checked|confirmed?|verif(y|ied)) (that )?(you are|they are|someone is) (a real )?adult/i,
+    );
+    expect(text).not.toMatch(/real adult/i);
   });
 });

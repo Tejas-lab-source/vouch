@@ -115,7 +115,6 @@ export default {
       apiUrl,
       variant,
       ...(process.env.SENTRY_DSN ? { sentryDsn: process.env.SENTRY_DSN } : {}),
-      ...(process.env.GRIEVANCE_EMAIL ? { grievanceEmail: process.env.GRIEVANCE_EMAIL } : {}),
       // Phase 15A: the web app, for the public grievance form (VOUCH_WEB_URL per build).
       ...(process.env.VOUCH_WEB_URL ? { webUrl: process.env.VOUCH_WEB_URL } : {}),
       ...(turnstileSiteKey ? { turnstileSiteKey } : {}),

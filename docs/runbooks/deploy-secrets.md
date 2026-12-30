@@ -40,7 +40,7 @@ node scripts/deploy-preflight.js --env staging
 
 | Name                                                                | Kind     | Effect when missing                                                                                                    |
 | ------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `PAGES_PROJECT_LANDING`                                             | variable | Landing page not deployed. When set, `SITE_URL` and `GRIEVANCE_EMAIL` become required.                                 |
+| `PAGES_PROJECT_LANDING`                                             | variable | Landing page not deployed. When set, `SITE_URL` becomes required.                                                      |
 | `RENDER_WORKER_SERVICE_ID`                                          | variable | The worker (`vouch-worker`, `srv-…`) is not deployed by the workflow. Set it: production runs the API as `ROLE=serve`. |
 | `SENTRY_AUTH_TOKEN`                                                 | secret   | Source maps are not uploaded.                                                                                          |
 | `SENTRY_ORG`, `SENTRY_INGEST`, `SENTRY_DSN_WEB`, `SENTRY_DSN_ADMIN` | variable | Browser errors are not reported.                                                                                       |

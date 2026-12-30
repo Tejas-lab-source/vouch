@@ -66,7 +66,7 @@ describe('gossip pipeline (Phase 19)', () => {
     expect(v).toBe(GOSSIP_CONSENT_VERSION);
     const [{ notice_version: n }] = await b.infra
       .admin`SELECT notice_version FROM identity.consents WHERE user_id = ${fresh.id} ORDER BY granted_at LIMIT 1`;
-    expect(n).toBe('2026-12-draft-4');
+    expect(n).toBe('2026-12-draft-5');
   });
 
   it('a clean post goes pending, then live, and is seen without any author', async () => {

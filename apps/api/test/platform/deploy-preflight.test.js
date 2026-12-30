@@ -56,6 +56,6 @@ describe('deploy preflight (Phase 27)', () => {
 
   it('the landing page project makes its inputs required', () => {
     const result = checkDeployConfig('staging', { ...COMPLETE, PAGES_PROJECT_LANDING: 'landing' });
-    expect(result.missing.map((m) => m.name)).toEqual(['SITE_URL', 'GRIEVANCE_EMAIL']);
+    expect(result.missing.map((m) => m.name)).toEqual(['SITE_URL']);
   });
 });

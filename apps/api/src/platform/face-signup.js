@@ -1,5 +1,7 @@
 // @ts-check
 import { FACE_SIGNUP_MIN_APP_VERSION, FACE_SIGNUP_NOTICES } from '@vouch/contracts';
+import { noticePlaceholders } from '@vouch/i18n/placeholders';
+import { privacyNotice } from '@vouch/i18n/privacy-notice';
 import { compareVersions } from './flags.js';
 
 /** The runtime flag of the phone + face sign-up (Phase 30, ADR 0138). */
@@ -13,7 +15,8 @@ export const FACE_SIGNUP_FLAG = 'auth.face_signup.v1';
  * - `face_off`: `FACE_PROVIDER=off`
  * - `app_version`: `APP_MIN_SUPPORTED_VERSION` is below the first app that shows face accounts
  * - `privacy_notice` (Phase 32): `PRIVACY_NOTICE_VERSION` is not a notice that describes the face
- *   route (`FACE_SIGNUP_NOTICES`), so a new face member could not have accepted it
+ *   route (`FACE_SIGNUP_NOTICES`), so a new face member could not have accepted it, or that notice
+ *   still has an unfilled placeholder (a bracketed field or a `.example` address)
  * @typedef {'flag_off' | 'sms_off' | 'face_off' | 'app_version' | 'privacy_notice'} FaceSignupBlock
  */
 
@@ -69,8 +72,19 @@ export function createFaceSignupAvailability({ config, flags }) {
       compareVersions(config.APP_MIN_SUPPORTED_VERSION ?? '0.0.0', FACE_SIGNUP_MIN_APP_VERSION) < 0
     )
       blocks.push('app_version');
-    if (!FACE_SIGNUP_NOTICES.includes(config.PRIVACY_NOTICE_VERSION ?? ''))
-      blocks.push('privacy_notice');
+    if (!faceNoticeReady(config.PRIVACY_NOTICE_VERSION)) blocks.push('privacy_notice');
     return { available: blocks.length === 0, phoneRequired, blocks };
   };
+}
+
+/**
+ * Whether the configured notice describes the face route and is completely filled in (Phase 32).
+ * An unknown version is not ready (fail closed).
+ * @param {string | undefined} version
+ * @param {(version: string) => import('@vouch/i18n/privacy-notice').PrivacyNotice | null} [lookup]
+ */
+export function faceNoticeReady(version, lookup = privacyNotice) {
+  if (!version || !FACE_SIGNUP_NOTICES.includes(version)) return false;
+  const notice = lookup(version);
+  return notice !== null && noticePlaceholders(notice).length === 0;
 }

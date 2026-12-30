@@ -23,7 +23,7 @@ export const ADMIN_TOTP_KEY = Buffer.alloc(32, 7).toString('base64');
 export const WAIT_MS = 45_000;
 const DEFAULT_APP_VERSION = '1.0.0';
 /** The notice the running backend asks for (its PRIVACY_NOTICE_VERSION); set by `startBackend`. */
-let noticeVersion = '2026-12-draft-4';
+let noticeVersion = '2026-12-draft-5';
 
 export const SIGNUP = {
   birthDate: '2005-01-31',
@@ -50,7 +50,7 @@ export const FACE_NOTICE = Object.freeze({ PRIVACY_NOTICE_VERSION: '2026-12-draf
 export async function startBackend(env = {}, options = {}) {
   // Phase 30: the apps send the minimum supported version when a test raises it.
   const H = { 'x-app-version': env.APP_MIN_SUPPORTED_VERSION ?? DEFAULT_APP_VERSION };
-  noticeVersion = env.PRIVACY_NOTICE_VERSION ?? '2026-12-draft-4';
+  noticeVersion = env.PRIVACY_NOTICE_VERSION ?? '2026-12-draft-5';
   const [infra, s3] = await Promise.all([startInfra(), startTestStorage()]);
   const keys = await makeKeys({ kid: 'active-1' });
   await infra.admin`INSERT INTO platform.campus_clusters (id, name, city) VALUES (${CLUSTER_ID}, 'Test', 'Pune')`;
