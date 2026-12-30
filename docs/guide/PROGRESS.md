@@ -7,7 +7,7 @@ Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
 
 ## Next step
 
-Step 2: write `01-system-overview.md`.
+Step 3: write `02-tech-and-services.md`.
 
 ## Checklist
 
@@ -17,7 +17,7 @@ Step 2: write `01-system-overview.md`.
 
 ### Step 2–4 · Big picture, technologies, database
 
-- [ ] `01-system-overview.md`
+- [x] `01-system-overview.md`
 - [ ] `02-tech-and-services.md`
 - [ ] `03-database.md`
 
