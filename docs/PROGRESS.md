@@ -38,7 +38,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 28  | Visual redesign: Burgundy & Paper (no behaviour changes)                          | Approved                                      | 2026-12-19               | 2026-12-25 (PR #56)        | phases/phase-28-burgundy-paper-completion-report.md  |
 | 29  | Vouch Radar 2.0 (persistent presence, search, campus map, likes)                  | Report sent                                   | 2026-12-25               | —                          | phases/phase-29-radar-2-completion-report.md         |
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
-| 31  | Face sign-up without phone OTP (setting; flag off)                                | Report sent                                   | 2026-12-29               | —                          | phases/phase-31-face-no-phone-completion-report.md   |
+| 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -66,6 +66,15 @@ stays open." PR #60 (Phase 30) was merged before the start (main `e471200`, afte
 order hotfix PR #61). Branch `claude/phase-31-face-no-phone-1798549285` from `e471200`.
 `auth.face_signup.v1` stays **off**; nothing merged or deployed. Phase 29 stays open for its
 device test. ADR 0144; runbook `docs/runbooks/face-signup-phone.md`.
+
+**Owner approval (2026-12-29):** "Approve Phase 31", after the owner merged PR #62
+(`86575b8` on main). At the merge, CI on `4096889` was green except jobs still running (one
+"Lint, format, boundaries, tests" run and the web e2e job); the earlier failures were the
+15-minute job limit (raised to 25) and one slow chat timing run. Not deployed;
+`auth.face_signup.v1` stays **off**; no other phase started. Phase 29 stays open for its device
+test. Next: turning face sign-up on still needs the launch checklist (section 5a), legal sign-off
+of the drafts and `FACE_PROVIDER`; SMS only if the phone step is turned on
+(`docs/runbooks/face-signup-phone.md`).
 
 ### Decisions made without the owner (non-stop rule)
 

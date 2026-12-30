@@ -1,7 +1,7 @@
 // @ts-check
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { encodeCell } from '../../../src/modules/radar/domain/cell.js';
-import { HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
+import { eventually, HOOK_TIMEOUT_MS } from '../../platform/helpers.js';
 import { CLUSTER, startBackend } from '../phase10/harness.js';
 import { at, radarHelpers, RADAR_TEST_SECRETS } from './helpers.js';
 
@@ -244,9 +244,14 @@ describe('radar search and campus map (Phase 29, Stage C)', () => {
     expect((await b.call('DELETE', `/v1/admin/radar/areas/${id}`, { token: admin })).body).toEqual({
       removed: false,
     });
-    const audit = await b.infra.admin`
-      SELECT action FROM admin.audit_log WHERE target_type = 'radar_area' AND target_id = ${id}
-      ORDER BY created_at`;
+    // Audit entries are stored by the outbox consumer after each request returns (ADR 0025), so
+    // wait until all three have landed before checking them.
+    const audit = await eventually(async () => {
+      const rows = await b.infra.admin`
+        SELECT action FROM admin.audit_log WHERE target_type = 'radar_area' AND target_id = ${id}
+        ORDER BY created_at`;
+      return rows.length >= 3 ? rows : null;
+    });
     expect(audit.map((/** @type {any} */ a) => a.action)).toEqual([
       'radar.area_created',
       'radar.area_updated',
