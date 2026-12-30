@@ -25124,7 +25124,7 @@
       "post": {
         "operationId": "startFaceCheck",
         "summary": "Phase 15A: start a short live face check.",
-        "description": "Needs a verified phone, biometric consent and a reference photo (VERIFICATION_STEP_MISSING). `FACE_CHECK_ATTEMPTS_PER_DAY` attempts a day (FACE_CHECK_LIMIT).",
+        "description": "Needs a verified phone, biometric consent and a reference photo (VERIFICATION_STEP_MISSING). `FACE_CHECK_ATTEMPTS_PER_DAY` attempts a day (FACE_CHECK_LIMIT). Phase 32: at the service-wide `FACE_DAILY_CAP` no session starts until the next day (FACE_CHECKS_PAUSED).",
         "tags": [
           "safety"
         ],
@@ -25146,7 +25146,8 @@
           "APP_VERSION_UNSUPPORTED",
           "FACE_CHECK_LIMIT",
           "RATE_LIMITED",
-          "INTERNAL"
+          "INTERNAL",
+          "FACE_CHECKS_PAUSED"
         ],
         "parameters": [
           {
@@ -25321,6 +25322,16 @@
           },
           "500": {
             "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error codes: FACE_CHECKS_PAUSED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25706,7 +25717,8 @@
           "APP_VERSION_UNSUPPORTED",
           "FACE_CHECK_LIMIT",
           "RATE_LIMITED",
-          "INTERNAL"
+          "INTERNAL",
+          "FACE_CHECKS_PAUSED"
         ],
         "parameters": [
           {
@@ -25870,6 +25882,16 @@
           },
           "500": {
             "description": "Error codes: INTERNAL.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error codes: FACE_CHECKS_PAUSED.",
             "content": {
               "application/json": {
                 "schema": {
@@ -95163,6 +95185,7 @@
                   "PHONE_IN_USE",
                   "FACE_CHECK_FAILED",
                   "FACE_CHECK_LIMIT",
+                  "FACE_CHECKS_PAUSED",
                   "VERIFICATION_STEP_MISSING",
                   "APPEAL_EXISTS",
                   "LAWFUL_APPROVERS_UNAVAILABLE",

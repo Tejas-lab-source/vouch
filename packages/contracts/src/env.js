@@ -601,6 +601,18 @@ export const EnvSchema = z
         'Face-check sessions a day, including ones that end in a provider error (those do not use ' +
           'up the FACE_CHECK_ATTEMPTS_PER_DAY attempts).',
       ),
+    // Phase 32 (ADR 0145): the service-wide bill guard for live face checks.
+    FACE_DAILY_CAP: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(100000)
+      .default(200)
+      .describe(
+        'Most live face-check sessions per UTC day across the whole service (sign-up, the phone ' +
+          'link and moderator requests). Counted before AWS is called; at the cap no session ' +
+          'starts (FACE_CHECKS_PAUSED, fails closed) and the "Face checks paused" alert fires.',
+      ),
     FACE_SIGNUP_MIN_AGE_LOW: z.coerce
       .number()
       .int()

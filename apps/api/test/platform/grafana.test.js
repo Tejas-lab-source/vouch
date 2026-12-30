@@ -20,6 +20,10 @@ const MODULE_GAUGES = new Map([
   // Phase 30 (owner fix 1)
   ['vouch_face_templates_pending', '../../src/modules/safety/application/path2.js'],
   ['vouch_face_templates_failed', '../../src/modules/safety/application/path2.js'],
+  // Phase 32 (ADR 0145)
+  ['vouch_face_cap_reached', '../../src/modules/safety/application/path2.js'],
+  ['vouch_verification_reviews_pending', '../../src/modules/safety/application/path2.js'],
+  ['vouch_verification_review_oldest_seconds', '../../src/modules/safety/application/path2.js'],
   ['vouch_grievances_overdue', '../../src/modules/safety/application/grievances.js'],
   // Phase 16 (ADRs 0054, 0055)
   ['vouch_interactions_written_total', '../../src/modules/discovery/application/interactions.js'],
@@ -227,6 +231,9 @@ describe('Grafana as code (Phase 15)', () => {
       'Radar restriction review queue above 10',
       'Search p95 above 800 ms',
       'Search anomaly review queue above 10',
+      // Phase 32
+      'Held account waiting for a moderator over 30 minutes',
+      'Face checks paused: FACE_DAILY_CAP reached',
     ]) {
       expect(titles).toContain(needed);
     }
