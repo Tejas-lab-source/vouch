@@ -866,3 +866,8 @@ Behind `auth.face_signup.v1` (still off) and the new `FACE_SIGNUP_PHONE_REQUIRED
 - Deploy workflow: staging and production skip cleanly when not set up; production needs a staging
   deploy.
 - Launch checklist 5a and the face sign-up runbook describe the no-phone route.
+
+### Security
+
+- `minimatch` override raised to `^11.0.25` (GHSA-p9q2-3w37-w9wr, via `@fastify/swagger-ui`), found by
+  `pnpm audit --prod` in CI.
