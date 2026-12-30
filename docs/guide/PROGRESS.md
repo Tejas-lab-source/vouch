@@ -1,0 +1,99 @@
+# Guide progress checklist
+
+This file tracks the work on the beginner guide in `docs/guide/`. If the work stops part-way,
+read this file and `git log`, then carry on from **Next step**.
+
+Branch: `claude/beginner-guide-1798635500` (one PR, never merged by the writer).
+
+## Next step
+
+Step 2: write `01-system-overview.md`.
+
+## Checklist
+
+### Step 1 · Feature list
+
+- [x] `00-feature-list.md` (39 features; 321 endpoints, 62 events, 39 schedules, 23 flags, 42 panels, 22 socket messages)
+
+### Step 2–4 · Big picture, technologies, database
+
+- [ ] `01-system-overview.md`
+- [ ] `02-tech-and-services.md`
+- [ ] `03-database.md`
+
+### Step 5 · One file per feature (`features/`)
+
+- [ ] 01 sign-up-college-email (quality example)
+- [ ] 02 sign-up-face-check
+- [ ] 03 id-card-verification
+- [ ] 04 sign-in-and-sessions
+- [ ] 05 student-status-and-graduation
+- [ ] 06 consents-and-privacy-notice
+- [ ] 07 campus
+- [ ] 08 onboarding
+- [ ] 09 profiles
+- [ ] 10 photos-and-moderation
+- [ ] 11 profile-privacy
+- [ ] 12 discovery-and-recommendations
+- [ ] 13 discovery-settings-and-clusters
+- [ ] 14 swipes-and-likes
+- [ ] 15 matches
+- [ ] 16 chat
+- [ ] 17 chat-games
+- [ ] 18 club-feed
+- [ ] 19 clubs
+- [ ] 20 college-hub
+- [ ] 21 events
+- [ ] 22 gossip
+- [ ] 23 radar
+- [ ] 24 search
+- [ ] 25 notifications
+- [ ] 26 blocks
+- [ ] 27 reports-and-warnings
+- [ ] 28 bans-restrictions-appeals
+- [ ] 29 account-deletion-and-export
+- [ ] 30 grievances-and-lawful-requests
+- [ ] 31 safety-help-and-notices
+- [ ] 32 appearance-and-language
+- [ ] 33 landing-page
+- [ ] 34 admin-console
+- [ ] 35 admin-verification-queues
+- [ ] 36 app-config
+- [ ] 37 background-jobs
+- [ ] 38 operator-scripts
+- [ ] 39 health-and-monitoring
+
+### Step 6–7 · Journey and extras
+
+- [ ] `04-full-journey.md`
+- [ ] `05-security-and-privacy.md`
+- [ ] `06-run-and-debug.md`
+- [ ] `07-glossary.md`
+- [ ] `08-known-issues.md`
+- [ ] `README.md`
+
+### Step 8 · Checks
+
+- [ ] Coverage table (features, routes, events, tables, flags)
+- [ ] Re-trace every feature
+- [ ] Script: paths, function names, links, Mermaid rendering
+- [ ] Beginner read-through
+- [ ] `pnpm format:check` passes
+- [ ] PR open, CI green
+
+## Notes kept for later files
+
+These are things found while reading the code. They go into `08-known-issues.md`.
+
+- `adminUnblock` (`POST /v1/admin/users/{userId}/unblock`) exists in the API and in
+  `packages/api-client`, but no screen in `apps/admin/src` calls it.
+- Several events have no subscriber: `chat.game_started.v1`, `chat.game_ended.v1`,
+  `club.grant_ended.v1`, `event.*`, `host.approved.v1`, `gossip.post_*` (except
+  `threat_blocked`), `search.discoverability_changed.v1`, `appeal.decided.v1`.
+- `render.free.yaml` sets `RECS_TRACKING_ENABLED='false'`, while the code default is `true`.
+- An external service not in the old docs: OpenAI (`TEXT_MODERATION_PROVIDER=openai`) for
+  Gossip text checks.
+
+## Blocked or failed items
+
+None yet.
