@@ -1794,3 +1794,49 @@ h2.w-title {
 .w-chats-new {
   margin-bottom: var(--space-4);
 }
+
+/* Phase 33 (Stage 5): easier to talk. */
+.w-undo {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+.w-like-pick {
+  margin-top: var(--space-3);
+}
+.w-like-pick__photo img {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: var(--radius-sm, 6px);
+}
+.w-starters {
+  padding: var(--space-2) var(--space-3);
+}
+.w-starters__list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.w-starters__item {
+  text-align: start;
+}
+.w-shared,
+.w-liked-you {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-muted);
+}
+.w-liked-you img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+}

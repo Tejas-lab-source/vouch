@@ -25,6 +25,28 @@ export function createMatchingStores(tx) {
           : await tx`INSERT INTO matching.swipes (swiper_id, target_id, direction, created_at, source)
               VALUES (${swiperId}, ${targetId}, 1, ${at}, ${source}) ON CONFLICT DO NOTHING`
         ).count === 1,
+      // Phase 33 (Stage 5): what the like pointed at; set once, on the like row only.
+      setLikedItem: async (swiperId, targetId, item) => {
+        await tx`UPDATE matching.swipes SET liked_item = ${item}
+          WHERE swiper_id = ${swiperId} AND target_id = ${targetId}
+            AND direction = 1 AND liked_item IS NULL`;
+      },
+      // Phase 33 (Stage 5): what each of `others` liked of `me` (shown after a match only).
+      likedItemsOf: async (others, me) =>
+        others.length === 0
+          ? []
+          : /** @type {any} */ (
+              await tx`SELECT swiper_id, liked_item FROM matching.swipes
+                WHERE target_id = ${me} AND swiper_id = ANY(${others}::uuid[])
+                  AND direction = 1 AND liked_item IS NOT NULL`
+            ),
+      // Phase 33 (Stage 5, swipe.undo.v1): removes a written pass (never a like).
+      deletePass: async (swiperId, targetId, notBefore) =>
+        (
+          await tx`DELETE FROM matching.swipes
+            WHERE swiper_id = ${swiperId} AND target_id = ${targetId}
+              AND direction = 0 AND created_at >= ${notBefore}`
+        ).count,
       // One round trip under the pair lock: the like back, and whether the pair ever unmatched.
       pairState: async (me, targetId, userLow, userHigh) => {
         const [row] = await tx`SELECT
@@ -77,7 +99,7 @@ export function createMatchingStores(tx) {
         ),
       forUser: async (userId) =>
         /** @type {any} */ (
-          await tx`SELECT target_id, direction, created_at FROM matching.swipes
+          await tx`SELECT target_id, direction, created_at, liked_item FROM matching.swipes
             WHERE swiper_id = ${userId} ORDER BY created_at`
         ),
       removeForUser: async (userId) =>

@@ -6,6 +6,8 @@ import { noAnalytics } from '../analytics/index.js';
 import { removeCard, restoreCard } from '../deck/index.js';
 import { useServices } from '../react.jsx';
 
+/** @typedef {{ kind: 'photo', index: number } | { kind: 'prompt', promptId: number }} LikedItemPick */
+
 /** Errors after which the card must not come back (it can no longer be swiped). */
 const FINAL = new Set(['NOT_SERVED', 'BLOCKED', 'NOT_FOUND', 'PROFILE_INCOMPLETE']);
 
@@ -27,9 +29,17 @@ export function useSwipe({ onMatch, retryDelayMs = 500 } = {}) {
   } = useServices();
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    /** @param {{ card: import('../deck/index.js').ProfileCard, direction: 'like' | 'pass', swipeId: string, index: number }} vars */
-    mutationFn: ({ card, direction, swipeId }) =>
-      swipe(client, { body: { swipeId, targetId: card.userId, direction } }),
+    /** @param {{ card: import('../deck/index.js').ProfileCard, direction: 'like' | 'pass', swipeId: string, index: number, likedItem?: LikedItemPick }} vars */
+    mutationFn: ({ card, direction, swipeId, likedItem }) =>
+      swipe(client, {
+        body: {
+          swipeId,
+          targetId: card.userId,
+          direction,
+          // Phase 33 (likes.target.v1): only sent when the person picked something.
+          ...(likedItem && direction === 'like' ? { likedItem } : {}),
+        },
+      }),
     retry: (count, error) => count < 2 && isRetryable(error),
     retryDelay: retryDelayMs,
     onMutate: ({ card }) => {
@@ -57,20 +67,27 @@ export function useSwipe({ onMatch, retryDelayMs = 500 } = {}) {
     /**
      * @param {import('../deck/index.js').ProfileCard} card
      * @param {'like' | 'pass'} direction
+     * @param {LikedItemPick} [likedItem]
      */
-    (card, direction) => {
+    (card, direction, likedItem) => {
       const deck = /** @type {import('../deck/index.js').DeckState | undefined} */ (
         queryClient.getQueryData(keys.deck())
       );
       const index = Math.max(0, deck?.cards.findIndex((c) => c.userId === card.userId) ?? 0);
       // Failures are reported through `error` (and the card comes back), never thrown.
-      return mutation.mutateAsync({ card, direction, swipeId: newId(), index }).catch(() => null);
+      return mutation
+        .mutateAsync({ card, direction, swipeId: newId(), index, likedItem })
+        .catch(() => null);
     },
     [mutation, newId, queryClient],
   );
 
   return {
-    like: (/** @type {import('../deck/index.js').ProfileCard} */ card) => send(card, 'like'),
+    /**
+     * @param {import('../deck/index.js').ProfileCard} card
+     * @param {LikedItemPick} [likedItem]  Phase 33 (likes.target.v1).
+     */
+    like: (card, likedItem) => send(card, 'like', likedItem),
     pass: (/** @type {import('../deck/index.js').ProfileCard} */ card) => send(card, 'pass'),
     isPending: mutation.isPending,
     error: mutation.error,

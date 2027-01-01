@@ -22,6 +22,8 @@ export function makeMatchingExport({ read, identity }) {
       swipes: swipes.map((s) => ({
         userId: publicIds.get(s.targetId) ?? null,
         direction: s.direction === 1 ? 'like' : 'pass',
+        // Phase 33 (Stage 5): what the like pointed at, if anything.
+        ...(s.likedItem ? { likedItem: s.likedItem } : {}),
         at: s.createdAt.toISOString(),
       })),
       matches: matches.map((m) => ({

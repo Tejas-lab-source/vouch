@@ -151,6 +151,14 @@ export { useLikesCount, useMatches, useUnmatch } from './matches/index.js';
 export { BIO_NUDGE_KEY, shouldNudgeBio, useBioNudge } from './simple/bio-nudge.js';
 export { freshMatches, MERGED_TABS, SIMPLE_TAB_IDS, visibleTabs } from './simple/nav.js';
 export {
+  MAX_SHARED,
+  MAX_STARTERS,
+  sharedLabel,
+  sharedThings,
+  starterMessages,
+} from './simple/starters.js';
+export { UNDO_SECONDS, useUndoPass } from './simple/undo.js';
+export {
   firstBlockingStep,
   mainPhotoProblem,
   onboardingMissing,
@@ -256,6 +264,7 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./profile/index.js').ProfileState} ProfileState
  * @typedef {import('./privacy/index.js').PreviewField} PreviewField
  * @typedef {import('./matches/index.js').MatchSummary} MatchSummary
+ * @typedef {import('./swipe/index.js').LikedItemPick} LikedItemPick
  * @typedef {import('./profile/index.js').OwnProfile} OwnProfile
  * @typedef {import('./analytics/index.js').Analytics} Analytics
  * @typedef {import('./chat/index.js').Message} Message

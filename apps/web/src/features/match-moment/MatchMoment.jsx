@@ -1,5 +1,12 @@
 // @ts-check
-import { useMyProfile, useRealtimeEvent, useServices } from '@vouch/features-core';
+import {
+  sharedLabel,
+  sharedThings,
+  useFlags,
+  useMyProfile,
+  useRealtimeEvent,
+  useServices,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Avatar, Button, Heart, Icon, Modal } from '@vouch/ui-web';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
@@ -64,6 +71,7 @@ export function MatchMomentProvider({ children }) {
               />
             </div>
             <p className="w-match__body">{t('match.body', { name: match.user.name })}</p>
+            <MatchShared user={match.user} />
             <Button
               block
               onClick={() => {
@@ -81,5 +89,23 @@ export function MatchMomentProvider({ children }) {
         ) : null}
       </Modal>
     </MatchContext.Provider>
+  );
+}
+
+/**
+ * Phase 33 (Stage 5, `chat.starters.v1`): one or two things you both have, from what their card
+ * shows you. Uses the first-download "In common" label, so no extra strings load here.
+ * @param {{ user: { interests?: readonly number[], languages?: readonly number[] } & Record<string, unknown> }} props
+ */
+function MatchShared({ user }) {
+  const on = useFlags()['chat.starters.v1'] === true;
+  const me = useMyProfile();
+  const shared = on ? sharedThings(me.data, user) : [];
+  if (shared.length === 0) return null;
+  return (
+    <p className="w-shared">
+      <strong>{t('profile.card.shared')}: </strong>
+      {shared.map(sharedLabel).join(' · ')}
+    </p>
   );
 }

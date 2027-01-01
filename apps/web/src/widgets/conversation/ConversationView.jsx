@@ -161,6 +161,11 @@ export function ConversationView({ conversationId, user, closed = false }) {
           />
         ) : null}
       </header>
+      {/* Phase 33 (Stage 5): shared things and what they liked (each behind its flag). */}
+      <Slot
+        name="chat.intro"
+        render={(item) => <item.component conversationId={conversationId} user={user} />}
+      />
       {/* Phase 15A: the web cannot block screenshots; a reminder instead (owner decision). */}
       <p className="w-chat__notice">{t('safety.screenshot.warning')}</p>
       {chat.hasOlder ? (
@@ -260,6 +265,12 @@ export function ConversationView({ conversationId, user, closed = false }) {
           <Slot
             name="chat.gameBar"
             render={(item) => <item.component conversationId={conversationId} />}
+          />
+          <Slot
+            name="chat.starters"
+            render={(item) => (
+              <item.component user={user} empty={rows.length === 0} onSend={send} />
+            )}
           />
           <Composer conversationId={conversationId} onSend={send} />
         </>

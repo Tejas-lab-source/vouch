@@ -2706,6 +2706,15 @@ export const unblockUser = (client, input) =>
   client.call(ENDPOINTS.unblockUser, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/swipes/undo — Take back your last pass (10 seconds). A like can never be taken back.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').undoPass.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').undoPass.response.schema>>}
+ */
+export const undoPass = (client, input) =>
+  client.call(ENDPOINTS.undoPass, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/clubs/{id}/follow — Phase 25: stop following a club.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').unfollowClub.params>, signal?: AbortSignal }} input
@@ -4977,6 +4986,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/blocks/{userId}',
     auth: 'user',
     idempotency: 'none',
+  },
+  undoPass: {
+    id: 'undoPass',
+    method: 'POST',
+    path: '/v1/swipes/undo',
+    auth: 'user',
+    idempotency: 'header',
   },
   unfollowClub: {
     id: 'unfollowClub',

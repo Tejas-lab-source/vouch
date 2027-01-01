@@ -261,3 +261,25 @@ export const PhotoCheckPanel = part(
   withStrings(['simple'], () => import('../widgets/photo-check/PhotoCheck.jsx')),
   'PhotoCheckPanel',
 );
+
+/** Phase 33 (Stage 5): the easier-to-talk parts, each behind its own flag. */
+export const UndoPass = part(
+  withStrings(['simple'], () => import('../features/simple-talk/UndoPass.jsx')),
+  'UndoPass',
+);
+export const LikeItemPicker = part(
+  withStrings(['simple'], () => import('../features/simple-talk/LikeItemPicker.jsx')),
+  'LikeItemPicker',
+);
+export const ChatStarters = part(
+  withStrings(['simple'], () => import('../features/simple-talk/ChatStarters.jsx')),
+  'ChatStarters',
+);
+export const SharedThings = part(
+  withStrings(['simple'], () => import('../features/simple-talk/SharedThings.jsx')),
+  'SharedThings',
+);
+export const LikedYou = part(
+  withStrings(['simple'], () => import('../features/simple-talk/LikedYou.jsx')),
+  'LikedYou',
+);

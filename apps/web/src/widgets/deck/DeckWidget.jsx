@@ -1,5 +1,13 @@
 // @ts-check
-import { Slot, useDeck, useDiscoverySignals, useMyProfile, useSwipe } from '@vouch/features-core';
+import {
+  Slot,
+  useDeck,
+  useDiscoverySignals,
+  useFlags,
+  useMyProfile,
+  useSwipe,
+  useUndoPass,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Heart, IconButton, icons, Skeleton, X } from '@vouch/ui-web';
 import { useEffect, useState } from 'react';
@@ -20,6 +28,23 @@ export function DeckWidget() {
     onMatch: ({ matchId, card }) => showMatch({ matchId, conversationId: matchId, user: card }),
   });
   const current = deck.current;
+  const flags = useFlags();
+  // Phase 33 (Stage 5): undo the last pass (swipe.undo.v1); like a photo or answer (likes.target.v1).
+  const undo = useUndoPass({ enabled: flags['swipe.undo.v1'] === true });
+  const [picked, setPicked] = useState(
+    /** @type {import('@vouch/features-core').LikedItemPick | null} */ (null),
+  );
+  const currentId = current?.userId;
+  useEffect(() => setPicked(null), [currentId]);
+  const like = (/** @type {import('@vouch/features-core').ProfileCard} */ card) => {
+    undo.forget();
+    const pick = flags['likes.target.v1'] === true ? (picked ?? undefined) : undefined;
+    return swipe.like(card, pick);
+  };
+  const pass = (/** @type {import('@vouch/features-core').ProfileCard} */ card) => {
+    undo.remember(card);
+    return swipe.pass(card);
+  };
 
   // Signals go out every few seconds and when the page is hidden or closed (ADR 0055).
   useEffect(() => {
@@ -40,12 +65,12 @@ export function DeckWidget() {
     const onKey = (event) => {
       const target = /** @type {HTMLElement | null} */ (event.target);
       if (target?.closest('input, textarea, select, dialog[open]')) return;
-      if (event.key === 'ArrowRight') void swipe.like(current);
-      if (event.key === 'ArrowLeft') void swipe.pass(current);
+      if (event.key === 'ArrowRight') void like(current);
+      if (event.key === 'ArrowLeft') void pass(current);
     };
     globalThis.addEventListener('keydown', onKey);
     return () => globalThis.removeEventListener('keydown', onKey);
-  }, [current, swipe]);
+  });
 
   if (deck.isLoading) {
     return (
@@ -63,7 +88,15 @@ export function DeckWidget() {
       />
     );
   }
-  if (!current) return <EmptyDeck onRefresh={() => void deck.refetch()} />;
+  const undoBar = <Slot name="deck.undo" render={(item) => <item.component undo={undo} />} />;
+  if (!current) {
+    return (
+      <>
+        {undoBar}
+        <EmptyDeck onRefresh={() => void deck.refetch()} />
+      </>
+    );
+  }
   return (
     <section className="w-deck" aria-label={t('deck.title')}>
       <ProfileCard
@@ -75,22 +108,27 @@ export function DeckWidget() {
         }
         actions={<CardSafetyActions user={current} />}
       />
+      <Slot
+        name="deck.likePicker"
+        render={(item) => <item.component card={current} picked={picked} onPick={setPicked} />}
+      />
       <div className="w-deck__buttons">
         <IconButton
           icon={X}
           label={t('deck.pass')}
           variant="secondary"
           size="lg"
-          onClick={() => void swipe.pass(current)}
+          onClick={() => void pass(current)}
         />
         <IconButton
           icon={Heart}
           label={t('deck.like')}
           variant="primary"
           size="lg"
-          onClick={() => void swipe.like(current)}
+          onClick={() => void like(current)}
         />
       </div>
+      {undoBar}
       <p className="v-field__hint">{t('deck.keyboardHint')}</p>
       {swipe.error ? (
         <p className="v-field__error" role="alert">

@@ -17,6 +17,11 @@ export const SLOTS = Object.freeze([
   'matches.sections',
   // Phase 33: Discover while the photos are still being checked (onboarding.simple.v1).
   'discover.waiting',
+  // Phase 33 (Stage 5): Undo after a pass, the photo/answer picker, the chat intro and starters.
+  'deck.undo',
+  'deck.likePicker',
+  'chat.intro',
+  'chat.starters',
 ]);
 
 /**
