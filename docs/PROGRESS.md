@@ -1865,6 +1865,38 @@ Decisions:
   - D12 The landing page has no flag (it is a static page with no scripts); the old sections are
     kept in the repo instead.
 
-Next step: Stage 5 (easier to talk): tap-to-send first messages from shared interests
-(`chat.starters.v1`), 1–2 shared things on the match screen and in the chat, like a specific photo or
-answer (`likes.target.v1`), undo the last pass for 10 seconds (`swipe.undo.v1`).
+### Stage 5 — Easier to talk (done, behind `chat.starters.v1`, `likes.target.v1`, `swipe.undo.v1`)
+
+- `chat.starters.v1`: in an empty chat, 3–4 tap-to-send first messages (from interests you both
+  have, one of their prompts, then a plain hello). Each is sent through the normal send path, so
+  every chat check (text rules, rate limits, blocks, closed chats) applies. One or two shared
+  things ("In common: Cricket · Hindi") under the chat header and on the match screen.
+- `likes.target.v1`: under the card, optional tap chips "Photo 1..6" and one per answer on the card;
+  no free text. Stored in the new column `matching.swipes.liked_item` (migration
+  `20270103100300`, check constraint on its shape). The other person sees "Asha liked your photo"
+  only in a chat, only after a match (from `GET /v1/matches`), only while the flag is on. Part of
+  the user's data export. Flag off: the server refuses a pick with `FEATURE_DISABLED`.
+- `swipe.undo.v1`: "Undo pass (10)" for 10 seconds after a pass, on web and mobile, also on the
+  empty deck. `POST /v1/swipes/undo {targetId}`; the card comes back on top. Never a like.
+- Tests: API integration (undo in the buffer and after the write job, too late, a like cannot be
+  undone, flag off; liked item on a like, on a pass refused, private card photo dropped, shown after
+  a match only, flag off), features-core unit tests for shared things and starters, all web and
+  mobile tests with the new slots.
+- Decisions:
+  - D13 Starters and shared things are worked out on the device from the other person's card as you
+    see it and your own profile; only interests, then languages. Nothing hidden or private is read,
+    and no new API is needed. A starter is an ordinary message.
+  - D14 A photo like picks by position on the card; the server turns it into the photo id. A private
+    (preview) card takes no photo likes. A pick that does not fit is dropped and the like still
+    counts (the like matters more than the detail). Flag off: `FEATURE_DISABLED`.
+  - D15 Undo: the app shows it for 10 s; the server accepts 15 s (5 s for slow networks). Only a pass
+    is remembered, so a like can never be undone. A pass still in the Redis buffer is kept out of
+    Postgres by a short-lived marker; a pass already written is deleted. Its interaction-log event
+    (ranking signal) stays.
+  - D16 The liked item is shown only after a match, only while `likes.target.v1` is on, and is in
+    the user's data export.
+- Web first download 197.5 KB of 200 KB (the new parts load lazily with the `simple` strings).
+
+Next step: Stage 6 (JIIT launch): per-college opening date with a countdown set by an admin; before
+it opens people can sign up and finish their profile but not swipe; waitlist for other colleges
+(`launch.waitlist.v1`): email only, consent, rate limits, deletion, no marketing without permission.

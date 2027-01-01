@@ -18,6 +18,10 @@ import { EventsScreen } from '../pages/events/EventsScreen.jsx';
 import { SearchScreen } from '../pages/search/SearchScreen.jsx';
 import { RadarScreen } from '../pages/radar/RadarScreen.jsx';
 import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
+import { UndoPass } from '../features/simple-talk/UndoPass.jsx';
+import { LikeItemPicker } from '../features/simple-talk/LikeItemPicker.jsx';
+import { ChatStarters } from '../features/simple-talk/ChatStarters.jsx';
+import { LikedYou, SharedThings } from '../features/simple-talk/ChatIntro.jsx';
 
 /**
  * The mobile app's client features, each registering its home tab (the ids are the Expo
@@ -25,6 +29,28 @@ import { ProfileScreen } from '../pages/profile/ProfileScreen.jsx';
  */
 export function createMobileRegistry() {
   return createFeatureRegistry([
+    // Phase 33 (Stage 5): easier to talk, each part behind its own flag (default off).
+    defineClientFeature({
+      id: 'swipe-undo',
+      flag: 'swipe.undo.v1',
+      slots: { 'deck.undo': [{ id: 'undo-pass', component: UndoPass }] },
+    }),
+    defineClientFeature({
+      id: 'likes-target',
+      flag: 'likes.target.v1',
+      slots: {
+        'deck.likePicker': [{ id: 'like-item', component: LikeItemPicker }],
+        'chat.intro': [{ id: 'liked-you', order: 20, component: LikedYou }],
+      },
+    }),
+    defineClientFeature({
+      id: 'chat-starters',
+      flag: 'chat.starters.v1',
+      slots: {
+        'chat.intro': [{ id: 'shared-things', order: 10, component: SharedThings }],
+        'chat.starters': [{ id: 'starters', component: ChatStarters }],
+      },
+    }),
     defineClientFeature({
       id: 'discovery.deck',
       slots: {
