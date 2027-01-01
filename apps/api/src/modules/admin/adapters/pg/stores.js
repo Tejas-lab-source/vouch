@@ -167,6 +167,33 @@ export function createAdminStores(tx) {
           )[0]
         ),
     },
+    // Phase 33, Stage 6: college opening dates.
+    openings: {
+      list: async () =>
+        /** @type {any} */ (
+          await tx`SELECT c.id AS college_id, c.name, o.opens_at,
+              (SELECT count(*)::int FROM identity.active_users_v u WHERE u.college_id = c.id) AS members
+            FROM platform.colleges_v c
+            LEFT JOIN platform.college_openings o ON o.college_id = c.id
+            ORDER BY c.name LIMIT 1000`
+        ),
+      put: async (collegeId, opensAt, at) => {
+        if (opensAt === null) {
+          await tx`DELETE FROM platform.college_openings WHERE college_id = ${collegeId}`;
+        } else {
+          await tx`INSERT INTO platform.college_openings (college_id, opens_at, updated_at)
+            VALUES (${collegeId}, ${opensAt}, ${at})
+            ON CONFLICT (college_id) DO UPDATE SET opens_at = EXCLUDED.opens_at,
+              updated_at = EXCLUDED.updated_at`;
+        }
+        const [row] = await tx`SELECT c.id AS college_id, c.name, o.opens_at,
+            (SELECT count(*)::int FROM identity.active_users_v u WHERE u.college_id = c.id) AS members
+          FROM platform.colleges_v c
+          LEFT JOIN platform.college_openings o ON o.college_id = c.id
+          WHERE c.id = ${collegeId}`;
+        return /** @type {any} */ (row ?? null);
+      },
+    },
     platform: {
       collegeName: async (collegeId) =>
         /** @type {string | null} */ (

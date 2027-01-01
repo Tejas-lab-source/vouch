@@ -9,6 +9,7 @@
  * @property {StoreGroup} audit  `admin.audit_log` (append-only)
  * @property {StoreGroup} lawful  Lawful requests, approvals, disclosures (append-only) and packages (Phase 15A)
  * @property {StoreGroup} flags  `platform.feature_flags`
+ * @property {StoreGroup} openings  Phase 33, Stage 6: `platform.college_openings`
  * @property {StoreGroup} platform  colleges and deletion progress (read-only)
  */
 
@@ -39,6 +40,7 @@
  * @property {any} [discovery]  discovery's public API (Phase 17: experiments, metrics, fairness)
  * @property {{ invalidate: () => Promise<void> }} flags
  * @property {(subject?: object) => Promise<{ available: boolean, phoneRequired?: boolean, blocks: string[] }>} [faceSignup]  Phase 30: the combined face sign-up check (ADR 0138); Phase 31: whether the phone step is required
+ * @property {{ invalidate: () => void }} [opening]  Phase 33, Stage 6: the opening-date cache (forgotten after a change)
  * @property {{ broadcast: (event: string, payload: unknown) => void }} sockets
  * @property {any[]} panels  Every module's admin panels (filled during boot).
  * @property {Map<string, readonly string[]>} subscriptions  Event → consumer modules.

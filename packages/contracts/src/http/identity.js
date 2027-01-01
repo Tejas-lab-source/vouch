@@ -147,6 +147,47 @@ export const requestOtp = defineEndpoint({
 });
 
 /**
+ * Phase 33, Stage 6 (`launch.waitlist.v1`): leave an email address for a college that is not on
+ * Vouch yet. Email only, with consent; marketing only if ticked.
+ */
+export const joinWaitlist = defineEndpoint({
+  id: 'joinWaitlist',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/waitlist',
+  auth: 'public',
+  summary: 'Join the waitlist for a college that is not open yet (email only, with consent).',
+  description:
+    'Answers the same whether or not the address was already on the list, and for a college that ' +
+    'is already open (nothing is stored then). `removeCode` deletes the entry with ' +
+    '`POST /v1/waitlist/remove`. Entries are deleted after 365 days, or when the address signs ' +
+    'up. Rate-limited per address and per IP; needs a CAPTCHA.',
+  body: z.strictObject({
+    email: Email,
+    turnstileToken: z.string().min(1).max(2048),
+    consent: z.literal(true).describe('The person agreed to be emailed when their college opens.'),
+    marketing: z.boolean().optional().describe('Other news from Vouch too. Default false.'),
+  }),
+  response: {
+    status: 200,
+    schema: z.strictObject({ joined: z.literal(true), removeCode: z.string().min(16).max(64) }),
+  },
+  errors: ['CAPTCHA_FAILED', 'FEATURE_DISABLED', 'RATE_LIMITED', 'TEMPORARILY_UNAVAILABLE'],
+});
+
+export const leaveWaitlist = defineEndpoint({
+  id: 'leaveWaitlist',
+  module: 'identity',
+  method: 'POST',
+  path: '/v1/waitlist/remove',
+  auth: 'public',
+  summary: 'Delete a waitlist entry with its removal code. Works while the waitlist is off too.',
+  body: z.strictObject({ email: Email, removeCode: z.string().min(16).max(64) }),
+  response: { status: 200, schema: z.strictObject({ removed: z.literal(true) }) },
+  errors: ['RATE_LIMITED', 'TEMPORARILY_UNAVAILABLE'],
+});
+
+/**
  * Phase 30 (ADR 0138): verify a phone number before an account exists (face sign-up, step 1).
  * Always answers `{ sent: true }` for a valid Indian mobile number: registered, banned and new
  * numbers get the same answer, the same timing and the same SMS.
@@ -658,6 +699,8 @@ export const acceptNotice = defineEndpoint({
 });
 
 export const identityEndpoints = [
+  joinWaitlist,
+  leaveWaitlist,
   getNoticeConsent,
   acceptNotice,
   withdrawBiometricConsent,

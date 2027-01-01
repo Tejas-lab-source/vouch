@@ -7,6 +7,8 @@ import {
   refreshTokens,
   registerDevice,
   requestOtp,
+  joinWaitlist,
+  leaveWaitlist,
   revokeDevice,
   requestPhoneOtp,
   requestSignupPhoneOtp,
@@ -47,6 +49,8 @@ const REFRESH_COOKIE_OPTIONS = /** @type {const} */ ({
 /**
  * @typedef {object} IdentityHandlers
  * @property {import('../../../../platform/use-case.js').Handler} requestOtp
+ * @property {import('../../../../platform/use-case.js').Handler} joinWaitlist
+ * @property {import('../../../../platform/use-case.js').Handler} leaveWaitlist
  * @property {import('../../../../platform/use-case.js').Handler} verifyOtp
  * @property {import('../../../../platform/use-case.js').Handler} refresh
  * @property {import('../../../../platform/use-case.js').Handler} logout
@@ -125,6 +129,18 @@ export function identityRoutes(handlers) {
     app.route(
       contractRoute(requestOtp, async (request) =>
         handlers.requestOtp(request.body, contextOf(request)),
+      ),
+    );
+
+    // Phase 33, Stage 6: the waitlist for colleges that are not open yet.
+    app.route(
+      contractRoute(joinWaitlist, async (request) =>
+        handlers.joinWaitlist(request.body, contextOf(request)),
+      ),
+    );
+    app.route(
+      contractRoute(leaveWaitlist, async (request) =>
+        handlers.leaveWaitlist(request.body, contextOf(request)),
       ),
     );
 

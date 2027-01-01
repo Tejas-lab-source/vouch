@@ -1840,3 +1840,40 @@ h2.w-title {
   object-fit: cover;
   border-radius: 50%;
 }
+
+/* Phase 33 (Stage 6): opening countdown and waitlist. */
+.w-opening {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  text-align: center;
+  padding: var(--space-5) var(--space-4);
+}
+.w-opening__count {
+  display: flex;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.w-opening__count li {
+  display: grid;
+  min-width: 4rem;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.w-opening__count strong {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  color: var(--color-primary);
+}
+.w-waitlist {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+}

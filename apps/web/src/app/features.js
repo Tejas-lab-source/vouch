@@ -23,6 +23,8 @@ import {
   ChatStarters,
   SharedThings,
   LikedYou,
+  OpeningCountdown,
+  WaitlistPanel,
   RadarPage,
   RadarSettings,
   SearchPage,
@@ -69,6 +71,17 @@ export function createWebRegistry() {
       id: 'photo-check',
       flag: 'onboarding.simple.v1',
       slots: { 'discover.waiting': [{ id: 'photo-check', component: PhotoCheckPanel }] },
+    }),
+    // Phase 33 (Stage 6): the opening countdown (no flag: shown only while an admin has set a
+    // future date for the college) and the waitlist after a refused college email.
+    defineClientFeature({
+      id: 'launch-opening',
+      slots: { 'discover.opening': [{ id: 'opening', component: OpeningCountdown }] },
+    }),
+    defineClientFeature({
+      id: 'launch-waitlist',
+      flag: 'launch.waitlist.v1',
+      slots: { 'auth.domainNotAllowed': [{ id: 'waitlist', component: WaitlistPanel }] },
     }),
     // Phase 33 (Stage 5): easier to talk, each part behind its own flag (default off).
     defineClientFeature({

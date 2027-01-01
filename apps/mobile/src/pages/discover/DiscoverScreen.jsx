@@ -1,5 +1,5 @@
 // @ts-check
-import { useFlags, useMyProfile } from '@vouch/features-core';
+import { Slot, useFlags, useMyProfile, useOpening } from '@vouch/features-core';
 import { FaceAccountsNotice } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { DiscoverHeader } from '../../features/discovery-settings/DiscoverHeader.jsx';
 import { PrivacyPrompt } from '../../features/profile-privacy/ProfilePrivacy.jsx';
@@ -30,11 +30,14 @@ export function DiscoverScreen() {
     flags['onboarding.simple.v1'] === true &&
     Boolean(me?.onboarding?.completedAt) &&
     me?.status === 'pending';
-  const showDeck = !waitingForPhotos && !(v2 && status && status !== 'active');
+  // Phase 33 (Stage 6): the college has not opened yet: a countdown instead of the deck.
+  const { opensAt } = useOpening();
+  const showDeck = !opensAt && !waitingForPhotos && !(v2 && status && status !== 'active');
   return (
     <>
       <ScreenshotWarning {...screenshot} />
       <SafetyNotices />
+      {opensAt ? <Slot name="discover.opening" /> : null}
       {waitingForPhotos && me ? <PhotoCheckPanel profile={me} /> : null}
       {v2 && !waitingForPhotos ? <ProfileStatusCard /> : null}
       {v2 ? <ActivationScreen /> : null}

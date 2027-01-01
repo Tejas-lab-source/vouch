@@ -7,6 +7,7 @@ import { makeAccountUseCases } from '../application/account.js';
 import { makeDeviceUseCases } from '../application/devices.js';
 import { makeRefresh } from '../application/refresh.js';
 import { makeRequestOtp } from '../application/request-otp.js';
+import { makeWaitlist } from '../application/waitlist.js';
 import { makeSecurityNotMe } from '../application/security.js';
 import { makeGraduation } from '../application/graduation.js';
 import { makePhoneVerification } from '../application/phone.js';
@@ -187,6 +188,7 @@ export function buildIdentityHandlers(deps) {
     ...pickCampus(makeCampus(deps)),
     ...makeDeviceUseCases(deps),
     ...makeAccountUseCases(deps),
+    ...makeWaitlist(deps),
     queries: makeUserQueries(deps),
   };
 }

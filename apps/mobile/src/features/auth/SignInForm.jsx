@@ -5,6 +5,7 @@ import {
   endedNoticeKey,
   errorKey,
   gradYearChoices,
+  Slot,
   useConfig,
   useFlags,
   useServices,
@@ -65,6 +66,8 @@ export function SignInForm() {
   const [biometric, setBiometric] = useState(false);
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  // Phase 33, Stage 6: the college email was refused; offer the waitlist (launch.waitlist.v1).
+  const [domainRefused, setDomainRefused] = useState(false);
   const [busy, setBusy] = useState(false);
   const noticeVersion = config.data?.privacyNoticeVersion ?? null;
   // Consent is only asked for a notice this build can show (Phase 14).
@@ -96,6 +99,7 @@ export function SignInForm() {
   const run = async (action) => {
     setBusy(true);
     setError(null);
+    setDomainRefused(false);
     try {
       const next = await action();
       if (next) setState(next);
@@ -111,6 +115,7 @@ export function SignInForm() {
       }
       const code = /** @type {{ code?: string }} */ (e)?.code;
       if (code === 'INVITE_CODE_REQUIRED' || code === 'INVITE_CODE_INVALID') setInviteAsked(true);
+      if (code === 'EMAIL_DOMAIN_NOT_ALLOWED') setDomainRefused(true);
       setError(t(errorKey(e, 'email')));
     } finally {
       setBusy(false);
@@ -179,6 +184,12 @@ export function SignInForm() {
         <Text variant="caption" muted style={{ textAlign: 'center', marginTop: space[3] }}>
           {t('auth.welcome.terms')}
         </Text>
+        {domainRefused && !idCard ? (
+          <Slot
+            name="auth.domainNotAllowed"
+            render={(item) => <item.component email={email.trim()} />}
+          />
+        ) : null}
       </View>
     );
   }

@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot, useFlags, useMyProfile } from '@vouch/features-core';
+import { Slot, useFlags, useMyProfile, useOpening } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { FaceAccountsNotice } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { DiscoverHeader } from '../../features/discovery-settings/DiscoverHeader.jsx';
@@ -22,11 +22,16 @@ export function DiscoverPage() {
     flags['onboarding.simple.v1'] === true &&
     Boolean(me?.onboarding?.completedAt) &&
     me?.status === 'pending';
+  // Phase 33 (Stage 6): the college has not opened yet: a countdown instead of the deck.
+  const { opensAt } = useOpening();
   const showDeck =
-    !waitingForPhotos && !(flags['onboarding.v2'] === true && status && status !== 'active');
+    !opensAt &&
+    !waitingForPhotos &&
+    !(flags['onboarding.v2'] === true && status && status !== 'active');
   return (
     <div className="w-page">
       <h1 className="v-visually-hidden">{t('deck.title')}</h1>
+      {opensAt ? <Slot name="discover.opening" /> : null}
       {waitingForPhotos && me ? (
         <Slot name="discover.waiting" render={(item) => <item.component profile={me} />} />
       ) : null}

@@ -1,6 +1,8 @@
 // @ts-check
 import {
   ApiError,
+  joinWaitlist,
+  leaveWaitlist,
   requestOtp,
   requestSignupPhoneOtp,
   verifyOtp,
@@ -212,6 +214,23 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
         },
       });
       return face ? { step: 'codeSent', email, face } : { step: 'codeSent', email };
+    },
+    /**
+     * Phase 33, Stage 6 (`launch.waitlist.v1`): leave this email for a college that is not on
+     * Vouch yet. `consent` must be true; `marketing` is off unless ticked. Returns the removal
+     * code (keep it to leave the list later).
+     * @param {string} email @param {{ marketing?: boolean }} [options]
+     * @returns {Promise<string>}
+     */
+    async joinWaitlist(email, { marketing = false } = {}) {
+      const res = await joinWaitlist(client, {
+        body: { email, turnstileToken: await captchaToken(), consent: true, marketing },
+      });
+      return res.removeCode;
+    },
+    /** Deletes a waitlist entry. @param {string} email @param {string} removeCode */
+    async leaveWaitlist(email, removeCode) {
+      await leaveWaitlist(client, { body: { email, removeCode } });
     },
     /**
      * Verifies the code. A new account answers SIGNUP_DETAILS_REQUIRED (the code is kept) and

@@ -1897,6 +1897,46 @@ Decisions:
     the user's data export.
 - Web first download 197.5 KB of 200 KB (the new parts load lazily with the `simple` strings).
 
-Next step: Stage 6 (JIIT launch): per-college opening date with a countdown set by an admin; before
-it opens people can sign up and finish their profile but not swipe; waitlist for other colleges
-(`launch.waitlist.v1`): email only, consent, rate limits, deletion, no marketing without permission.
+### Stage 6 — JIIT launch (done; opening date set by an admin, waitlist behind `launch.waitlist.v1`)
+
+- Opening date per college: new table `platform.college_openings` (migration `20270103100400`,
+  admin grants `20270103100500`). Admin panel "College opening dates" (list with members who would
+  wait; "Set opening date" row form; "Open now" clears it), API `GET/PUT
+/v1/admin/college-openings[/{id}]`, audited as `college.opening`. No row = open, as today.
+- Until the date: `GET /v1/deck`, `POST /v1/swipes` and `POST /v1/swipes/undo` answer
+  `FEATURE_DISABLED` with `details.reason = 'not_open_yet'` and the date (one rule in the use-case
+  chain, `platform/opening.js`). Sign-up, the profile, chats and settings work. `GET /v1/config`
+  carries `opening.opensAt`; web and mobile Discover show a countdown and "Finish my profile"
+  instead of the deck, and open by themselves at zero.
+- Waitlist (`launch.waitlist.v1`, off): after "this college email is not allowed", the same email
+  can be left with one tick (needed) and an optional, unticked "other news" box. `POST /v1/waitlist`
+  (CAPTCHA; 3 per address a day and 10 per IP an hour, joining and removing counted apart; same
+  answer whether or not already listed; nothing stored for an open college) and
+  `POST /v1/waitlist/remove` with the removal code shown once (works while the flag is off).
+  Stored in `identity.waitlist` (migration `20270103100600`): email sealed and found by HMAC, the
+  domain in plain text, `marketing` false unless ticked, consent version. Deleted by the nightly
+  retention after 365 days or once the address signs up. Nothing is ever sent by this code.
+- Tests: `test/modules/phase33/launch.integration.test.js` (6): no date = as before; future date
+  blocks deck and swipe with the date, config shows it, profile works, accounts stay `active`,
+  audited; clearing or a past date opens; only admins; waitlist off → 403, no consent → 400,
+  sealed, same answer twice, open college not stored, wrong code keeps, right code removes (flag
+  off); rate limit 429. features-core `timeLeft` unit test.
+- Decisions:
+  - D17 The opening date is data set by an admin, not a flag: no row means open, so nothing
+    changes until an admin sets one. It stops only Discover and swiping; accounts are never made
+    inactive, and existing matches and chats keep working. The admin list shows how many members
+    would wait before a date is set.
+  - D18 The gate is cheap: whether any college has a future date is cached for 30 s, so while none
+    has, a deck read or swipe costs no query. A change reaches every server within 30 s (config
+    clients are told at once through `config.changed`).
+  - D19 Waitlist is email only, no name or phone. The CAPTCHA and limits reuse the sign-in ones.
+    The opening email itself is not built: sending it is an owner step (no paid email service is
+    added). "Other news" is stored but unused.
+  - D20 The removal code is the deletion proof (no email is sent to confirm). A person who lost
+    it can ask through the grievance page; entries also expire after 365 days.
+- Web first download 198.2 KB of 200 KB.
+
+Next step: Stage 7 (server awake): runbook for a free uptime pinger on `/health` 5 PM–1 AM IST with
+expected Render and Neon hours; less database work from jobs of features that are off and when
+nobody is online (never delaying messages, safety work or outbox events); cheapest paid setup for
+launch week.

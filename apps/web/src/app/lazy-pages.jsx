@@ -283,3 +283,13 @@ export const LikedYou = part(
   withStrings(['simple'], () => import('../features/simple-talk/LikedYou.jsx')),
   'LikedYou',
 );
+
+// Phase 33 (Stage 6): the college opening countdown and the waitlist (with the `simple` strings).
+export const OpeningCountdown = part(
+  withStrings(['simple'], () => import('../features/launch/Opening.jsx')),
+  'OpeningCountdown',
+);
+export const WaitlistPanel = part(
+  withStrings(['simple'], () => import('../features/launch/Waitlist.jsx')),
+  'WaitlistPanel',
+);

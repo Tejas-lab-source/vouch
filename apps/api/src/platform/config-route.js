@@ -13,11 +13,12 @@ const BIO_MAX_LENGTH = 500;
  *   db: import('./db.js').Database,
  *   flags: { evaluateAll: (subject: import('./flags.js').FlagSubject) => Promise<Record<string, boolean>>, isEnabledOr?: (key: string, subject: import('./flags.js').FlagSubject, fallback: boolean) => Promise<boolean> },
  *   faceSignup?: (subject?: import('./flags.js').FlagSubject) => Promise<{ available: boolean, phoneRequired?: boolean }>,
+ *   opening?: Pick<import('./opening.js').Opening, 'forUser'>,
  *   apis: Map<string, any>,
  *   sections: Map<string, unknown>,
  * }} deps
  */
-export function configRoute({ config, db, flags, faceSignup, apis, sections }) {
+export function configRoute({ config, db, flags, faceSignup, opening, apis, sections }) {
   const identity = apis.get('identity');
   const profiles = apis.get('profiles');
 
@@ -218,6 +219,13 @@ export function configRoute({ config, db, flags, faceSignup, apis, sections }) {
               },
             };
           })()),
+          // Phase 33, Stage 6: the college's opening date while it is still ahead.
+          ...(user && opening
+            ? await (async () => {
+                const opensAt = await opening.forUser(user.id);
+                return { opening: opensAt ? { opensAt: opensAt.toISOString() } : null };
+              })()
+            : {}),
           // Phase 31 (ADR 0144): whether the face sign-up starts with a phone step.
           faceSignup: { phoneRequired: config.FACE_SIGNUP_PHONE_REQUIRED !== false },
           gossipName: config.GOSSIP_DISPLAY_NAME ?? 'Gossip',

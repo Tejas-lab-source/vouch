@@ -2,6 +2,7 @@
 import { SpanStatusCode, trace } from '@opentelemetry/api';
 import { AUDIENCE } from './auth.js';
 import { AppError } from './errors.js';
+import { WAITS_FOR_OPENING } from './opening.js';
 import { isStudentOnly } from './student-status.js';
 
 /**
@@ -49,6 +50,7 @@ export const compose =
  *   flags: Pick<import('./flags.js').Flags, 'isEnabled'>,
  *   idempotency: import('./idempotency.js').IdempotencyStore,
  *   studentStatus?: Pick<import('./student-status.js').StudentStatusService, 'require'>,
+ *   opening?: Pick<import('./opening.js').Opening, 'require'>,
  *   now?: () => number,
  * }} deps
  */
@@ -57,6 +59,7 @@ export function createUseCaseFactory({
   flags,
   idempotency,
   studentStatus,
+  opening,
   now = () => performance.now(),
 }) {
   const tracer = trace.getTracer('vouch.usecase');
@@ -116,6 +119,21 @@ export function createUseCaseFactory({
     };
   };
 
+  /**
+   * Phase 33, Stage 6: Discover and swiping wait for the user's college to open (a date an admin
+   * sets; none means open). Only users are checked.
+   * @param {string} name @returns {Decorator}
+   */
+  const withOpening = (name) => {
+    const waits = WAITS_FOR_OPENING.includes(name);
+    return (next) => async (input, ctx) => {
+      if (waits && opening && ctx.actor?.audience === AUDIENCE.USER && ctx.actor.userId) {
+        await opening.require(ctx.actor.userId);
+      }
+      return next(input, ctx);
+    };
+  };
+
   /** @param {import('zod').ZodType | undefined} schema @returns {Decorator} */
   const withValidation = (schema) => (next) => async (input, ctx) => {
     if (!schema) return next(input, ctx);
@@ -158,6 +176,7 @@ export function createUseCaseFactory({
       withMetrics(name),
       withAuthz(opts.authz ?? 'user'),
       withStudentLock(name),
+      withOpening(name),
       withValidation(opts.input),
       withFlag(opts.flag),
       withIdempotency(name, opts.idempotent),

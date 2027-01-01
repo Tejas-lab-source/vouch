@@ -158,6 +158,7 @@ export {
   starterMessages,
 } from './simple/starters.js';
 export { UNDO_SECONDS, useUndoPass } from './simple/undo.js';
+export { timeLeft, useOpening } from './simple/opening.js';
 export {
   firstBlockingStep,
   mainPhotoProblem,

@@ -22,6 +22,8 @@ import { UndoPass } from '../features/simple-talk/UndoPass.jsx';
 import { LikeItemPicker } from '../features/simple-talk/LikeItemPicker.jsx';
 import { ChatStarters } from '../features/simple-talk/ChatStarters.jsx';
 import { LikedYou, SharedThings } from '../features/simple-talk/ChatIntro.jsx';
+import { OpeningCountdown } from '../features/launch/Opening.jsx';
+import { WaitlistPanel } from '../features/launch/Waitlist.jsx';
 
 /**
  * The mobile app's client features, each registering its home tab (the ids are the Expo
@@ -29,6 +31,17 @@ import { LikedYou, SharedThings } from '../features/simple-talk/ChatIntro.jsx';
  */
 export function createMobileRegistry() {
   return createFeatureRegistry([
+    // Phase 33 (Stage 6): the opening countdown (shown only while an admin has set a future date)
+    // and the waitlist after a refused college email.
+    defineClientFeature({
+      id: 'launch-opening',
+      slots: { 'discover.opening': [{ id: 'opening', component: OpeningCountdown }] },
+    }),
+    defineClientFeature({
+      id: 'launch-waitlist',
+      flag: 'launch.waitlist.v1',
+      slots: { 'auth.domainNotAllowed': [{ id: 'waitlist', component: WaitlistPanel }] },
+    }),
     // Phase 33 (Stage 5): easier to talk, each part behind its own flag (default off).
     defineClientFeature({
       id: 'swipe-undo',

@@ -5,6 +5,7 @@ import {
   endedNoticeKey,
   errorKey,
   gradYearChoices,
+  Slot,
   useConfig,
   useFlags,
   useServices,
@@ -74,6 +75,8 @@ export function SignInForm() {
   const [collegeId, setCollegeId] = useState('');
   const [biometric, setBiometric] = useState(false);
   const [error, setError] = useState(/** @type {string | null} */ (null));
+  // Phase 33, Stage 6: the college email was refused; offer the waitlist (launch.waitlist.v1).
+  const [domainRefused, setDomainRefused] = useState(false);
   const [busy, setBusy] = useState(false);
   const noticeVersion = config.data?.privacyNoticeVersion ?? null;
   // Consent is only asked for a notice this build can show (Phase 14).
@@ -104,6 +107,7 @@ export function SignInForm() {
   const run = async (action) => {
     setBusy(true);
     setError(null);
+    setDomainRefused(false);
     try {
       const next = await action();
       if (next) setState(next);
@@ -118,6 +122,7 @@ export function SignInForm() {
       }
       const code = /** @type {{ code?: string }} */ (e)?.code;
       if (code === 'INVITE_CODE_REQUIRED' || code === 'INVITE_CODE_INVALID') setInviteAsked(true);
+      if (code === 'EMAIL_DOMAIN_NOT_ALLOWED') setDomainRefused(true);
       setError(t(errorKey(e, 'email')));
     } finally {
       setBusy(false);
@@ -136,67 +141,75 @@ export function SignInForm() {
 
   if (state.step === 'signedOut') {
     return (
-      <form
-        aria-label={t('auth.title')}
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!isEmail(email)) return setError(t('auth.email.invalid'));
-          void run(() => auth.requestCode(email.trim(), { idCard }));
-        }}
-      >
-        <StepIcon icon={Mail} />
-        {endedNotice ? (
-          <p className="w-notice" role="alert">
-            {t(endedNotice)}
-          </p>
-        ) : null}
-        <h2 className="w-title">{t(idCard ? 'auth.idCard.title' : 'auth.title')}</h2>
-        {idCard ? <p className="w-muted">{t('auth.idCard.body')}</p> : null}
-        <Input
-          label={t(idCard ? 'auth.idCard.email' : 'auth.email.label')}
-          type="email"
-          autoComplete="email"
-          placeholder={t('auth.email.placeholder')}
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          error={error}
-          required
-          autoFocus
-        />
-        <Button type="submit" block loading={busy}>
-          {t('common.continue')}
-        </Button>
-        {faceOffered && !idCard ? (
-          <Button
-            type="button"
-            variant="ghost"
-            block
-            onClick={() => {
-              setFaceSignup(true);
-              setError(null);
-            }}
-          >
-            {/* Phase 31 (ADR 0144): no mention of a phone while the phone step is off. */}
-            {config.data?.faceSignup?.phoneRequired === false
-              ? t('auth.face.switchNoPhone')
-              : t('auth.face.switch')}
+      <>
+        <form
+          aria-label={t('auth.title')}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!isEmail(email)) return setError(t('auth.email.invalid'));
+            void run(() => auth.requestCode(email.trim(), { idCard }));
+          }}
+        >
+          <StepIcon icon={Mail} />
+          {endedNotice ? (
+            <p className="w-notice" role="alert">
+              {t(endedNotice)}
+            </p>
+          ) : null}
+          <h2 className="w-title">{t(idCard ? 'auth.idCard.title' : 'auth.title')}</h2>
+          {idCard ? <p className="w-muted">{t('auth.idCard.body')}</p> : null}
+          <Input
+            label={t(idCard ? 'auth.idCard.email' : 'auth.email.label')}
+            type="email"
+            autoComplete="email"
+            placeholder={t('auth.email.placeholder')}
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={error}
+            required
+            autoFocus
+          />
+          <Button type="submit" block loading={busy}>
+            {t('common.continue')}
           </Button>
+          {faceOffered && !idCard ? (
+            <Button
+              type="button"
+              variant="ghost"
+              block
+              onClick={() => {
+                setFaceSignup(true);
+                setError(null);
+              }}
+            >
+              {/* Phase 31 (ADR 0144): no mention of a phone while the phone step is off. */}
+              {config.data?.faceSignup?.phoneRequired === false
+                ? t('auth.face.switchNoPhone')
+                : t('auth.face.switch')}
+            </Button>
+          ) : null}
+          {idCardOffered ? (
+            <Button
+              type="button"
+              variant="ghost"
+              block
+              onClick={() => {
+                setIdCard(!idCard);
+                setError(null);
+              }}
+            >
+              {t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
+            </Button>
+          ) : null}
+          <p className="w-fineprint">{t('auth.welcome.terms')}</p>
+        </form>
+        {domainRefused && !idCard ? (
+          <Slot
+            name="auth.domainNotAllowed"
+            render={(item) => <item.component email={email.trim()} />}
+          />
         ) : null}
-        {idCardOffered ? (
-          <Button
-            type="button"
-            variant="ghost"
-            block
-            onClick={() => {
-              setIdCard(!idCard);
-              setError(null);
-            }}
-          >
-            {t(idCard ? 'auth.idCard.back' : 'auth.idCard.switch')}
-          </Button>
-        ) : null}
-        <p className="w-fineprint">{t('auth.welcome.terms')}</p>
-      </form>
+      </>
     );
   }
 

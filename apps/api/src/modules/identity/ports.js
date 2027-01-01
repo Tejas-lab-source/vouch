@@ -141,6 +141,10 @@
  *   purge(before: Date): Promise<number>,
  * }} appealTokens  Appeal-only tokens for banned accounts (Phase 15A, ADR 0035).
  * @property {CampusStores} campus  Phase 26: campuses, the student's campus and change requests.
+ * @property {{
+ *   upsert(w: { emailHmac: Buffer, emailEnc: Buffer, domain: string, marketing: boolean, consentVersion: string, removeHash: Buffer, at: Date }): Promise<void>,
+ *   remove(emailHmac: Buffer, removeHash: Buffer): Promise<number>,
+ * }} waitlist  Phase 33, Stage 6: email only, sealed, with consent (launch.waitlist.v1).
  */
 
 /**

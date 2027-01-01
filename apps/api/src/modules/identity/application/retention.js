@@ -9,7 +9,7 @@ export const IDENTITY_RETENTION_MS = Object.freeze({
 
 /**
  * Runs one retention task inside the caller's transaction.
- * @param {{ purgeSessions: (d: Date) => Promise<number>, purgeDevices: (d: Date) => Promise<number>, purgeDeletedUsers: (d: Date) => Promise<number>, purgeExpiredBannedEmails?: (d: Date) => Promise<number>, purgeSecurityActions?: (d: Date) => Promise<number>, purgeRetainedContacts?: () => Promise<number> }} retention
+ * @param {{ purgeSessions: (d: Date) => Promise<number>, purgeDevices: (d: Date) => Promise<number>, purgeDeletedUsers: (d: Date) => Promise<number>, purgeExpiredBannedEmails?: (d: Date) => Promise<number>, purgeSecurityActions?: (d: Date) => Promise<number>, purgeRetainedContacts?: () => Promise<number>, purgeWaitlist?: () => Promise<number> }} retention
  * @param {'sessions' | 'devices' | 'deletedUsers'} task
  * @param {Date} olderThan
  * @returns {Promise<number>} Rows deleted.
@@ -25,5 +25,7 @@ export async function runRetention(retention, task, olderThan) {
   const emails = (await retention.purgeExpiredBannedEmails?.(olderThan)) ?? 0;
   // Phase 15A: contact data kept after deletion goes after LEGAL_RETENTION_DAYS (not if held).
   const contacts = (await retention.purgeRetainedContacts?.()) ?? 0;
-  return emails + contacts + (await retention.purgeDeletedUsers(olderThan));
+  // Phase 33: waitlist entries after 365 days or once the address has an account.
+  const waitlist = (await retention.purgeWaitlist?.()) ?? 0;
+  return emails + contacts + waitlist + (await retention.purgeDeletedUsers(olderThan));
 }

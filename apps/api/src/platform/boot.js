@@ -10,6 +10,7 @@ import { EVENT_RETENTION, purgeEvents } from './events/retention.js';
 import { createRelay, eventQueueName } from './events/relay.js';
 import { createFaceSignupAvailability } from './face-signup.js';
 import { createFlags } from './flags.js';
+import { createOpening } from './opening.js';
 import { createReadiness } from './health.js';
 import { createPressureGauge } from './pressure.js';
 import { buildHttpServer } from './http.js';
@@ -76,7 +77,9 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
   const rateLimiter = createRateLimiter({ redis: redis.command, logger });
   // Phase 30 (ADR 0141): one server rule for "student verified", used by every locked surface.
   const studentStatus = createStudentStatus({ db });
-  const useCase = createUseCaseFactory({ metrics, flags, idempotency, studentStatus });
+  // Phase 33, Stage 6: a college's opening date (set by an admin) gates Discover and swiping.
+  const opening = createOpening({ db });
+  const useCase = createUseCaseFactory({ metrics, flags, idempotency, studentStatus, opening });
   const verifier = await createTokenVerifier({ keys: config.jwtKeys, clock });
 
   return {
@@ -92,6 +95,7 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     /** Phase 30 (ADR 0138): the one combined check for new face sign-ups (owner correction A1). */
     faceSignup: createFaceSignupAvailability({ config, flags }),
     studentStatus,
+    opening,
     idempotency,
     pipelines,
     rateLimiter,
@@ -312,6 +316,7 @@ export async function startRole({
               db: platform.db,
               flags: platform.flags,
               faceSignup: platform.faceSignup,
+              opening: platform.opening,
               apis: boot.apis,
               sections: boot.sections,
             }),

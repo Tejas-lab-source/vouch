@@ -366,6 +366,23 @@ export function createIdentityStores(tx) {
         await tx`UPDATE identity.security_actions SET used_at = ${at} WHERE id = ${id}`;
       },
     },
+    // Phase 33, Stage 6 (launch.waitlist.v1): email only, with consent.
+    waitlist: {
+      upsert: async (w) => {
+        await tx`INSERT INTO identity.waitlist
+            (email_hmac, email_enc, domain, marketing, consent_version, remove_hash, created_at)
+          VALUES (${w.emailHmac}, ${w.emailEnc}, ${w.domain}, ${w.marketing}, ${w.consentVersion},
+            ${w.removeHash}, ${w.at})
+          ON CONFLICT (email_hmac) DO UPDATE SET email_enc = EXCLUDED.email_enc,
+            marketing = EXCLUDED.marketing, consent_version = EXCLUDED.consent_version,
+            remove_hash = EXCLUDED.remove_hash`;
+      },
+      remove: async (emailHmac, removeHash) =>
+        (
+          await tx`DELETE FROM identity.waitlist
+            WHERE email_hmac = ${emailHmac} AND remove_hash = ${removeHash}`
+        ).count,
+    },
     retention: retentionQueries(tx),
   };
 }
@@ -404,6 +421,12 @@ function retentionQueries(tx) {
         await tx`DELETE FROM identity.users u WHERE deleted_at < ${olderThan}
           AND erasure_deferred_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM identity.legal_holds h WHERE h.user_id = u.id)`
+      ).count,
+    /** Phase 33: waitlist entries after 365 days, and addresses that now have an account. */
+    purgeWaitlist: async () =>
+      (
+        await tx`DELETE FROM identity.waitlist w WHERE created_at < now() - interval '365 days'
+          OR EXISTS (SELECT 1 FROM identity.users u WHERE u.email_hmac = w.email_hmac)`
       ).count,
     purgeRetainedContacts: async () =>
       (
