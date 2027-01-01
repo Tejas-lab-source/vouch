@@ -1936,7 +1936,42 @@ Decisions:
     it can ask through the grievance page; entries also expire after 365 days.
 - Web first download 198.2 KB of 200 KB.
 
-Next step: Stage 7 (server awake): runbook for a free uptime pinger on `/health` 5 PM–1 AM IST with
-expected Render and Neon hours; less database work from jobs of features that are off and when
-nobody is online (never delaying messages, safety work or outbox events); cheapest paid setup for
-launch week.
+### Stage 7 — Server awake (done; runbook, quiet time, skipped jobs)
+
+- Runbook `docs/runbooks/server-awake.md` (linked from free-start.md): free evening pinger on
+  `/health` 5 PM–1 AM IST (`*/10 0,17-23 * * *`, Asia/Kolkata), expected hours (pinger only:
+  Render ~250 h, Neon ~255 h ≈ 64 CU-hours at 0.25 CU of the free 100), warnings (80 CU-hours:
+  shorten the window; 100: database stops until next month), Neon autoscaling 0.25–0.5 CU on free,
+  and the cheapest launch-week setup (Render Starter web `ROLE=all` ~$7/month + Neon Launch at
+  $0.106/CU-hour ≈ $5–18 a week + free Key Value ≈ $12–25).
+- Found: the worker ran a `SELECT 1` pressure probe every 250 ms and several 1–10 minute jobs, so
+  the database never rested while the server was awake.
+- Quiet time (`platform/quiet.js`, `QUIET_AFTER_MINUTES`, default 10, 0 = off): any API request
+  (not /health, /ready, metrics) or open socket marks the app in use for 10 minutes through one
+  Redis key. While quiet: no pressure probe; jobs marked `quiet: 'skip'` skip their run. Redis
+  failure counts as in use (nothing skipped).
+- Scheduled jobs can declare `flag` (skip while off for everyone: stored flag, else env default)
+  and `quiet: 'skip'` (+ `quietUnless`). Applied to taste-snapshot (`recs.learning`, quiet),
+  collegeClusters (`discovery.clusters.v1`, quiet), search.tick (`search.v1`, quiet), games sweep
+  (quiet), game nudges (`chat.games.nudges`), face-template tick (quiet unless face sign-up could
+  be on). Metric `vouch_scheduled_job_skipped_total{job,reason}`.
+- Tests: `test/platform/quiet.test.js` (6); all platform unit tests 43 files / 241 passed; the
+  integration tests that use the gated jobs 8 files / 45 passed.
+- Decisions:
+  - D21 Safety work is never slowed: `safety.sla-tick` (every 5 min) keeps running, so Neon is
+    awake whenever Render is. The saving comes from letting Render sleep (pinger only in the
+    evening), not from pausing safety. Also never gated: outbox relay (2 s poll + LISTEN), message
+    delivery, notifications, media review alert, privacy tick, events and gossip ticks, radar sweep
+    and pass batching (both Redis only), daily retention.
+  - D22 Jobs of an off feature skip only when the job does no clean-up of past data (games sweep
+    still runs, so old games end; events tick still runs).
+  - D23 Quiet time is on by default (10 min): it only skips statistics work and the probe, never
+    changes what anyone can do. 0 switches it off.
+  - D24 Pinger, Neon autoscaling and any paid plan are owner steps; nothing in code buys or
+    changes a plan.
+- New setting: `QUIET_AFTER_MINUTES` (default 10), in .env.example and config-inventory.
+
+Next step: Stage 8 (tests): full journeys web and mobile (college email and face sign-up) with all
+new flags off and all on; each flag on/off with existing accounts; old clients, provider down, slow
+network; screen/field counts before and after (target 6 screens email → Discover); screenshots of
+every new screen at phone and laptop size; all checks, bundle budget, CI, one PR, final report.

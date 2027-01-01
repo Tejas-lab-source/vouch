@@ -72,8 +72,16 @@ export default defineModule({
   },
   schedules: [
     { id: 'chat.retention-tick', cron: '31 3 * * *', job: 'chat.retentionTick' },
-    { id: 'chat.games-sweep', cron: '*/5 * * * *', job: 'chat.gamesSweep' },
-    { id: 'chat.game-nudges', cron: '17 * * * *', job: 'chat.gameNudges' },
+    // Phase 33, Stage 7: lapses idle games; waits while nobody is online (runs again within
+    // 5 minutes of anyone coming back). Not tied to the flag, so old games still end.
+    { id: 'chat.games-sweep', cron: '*/5 * * * *', job: 'chat.gamesSweep', quiet: 'skip' },
+    // Phase 33, Stage 7: no nudges to send while nudges are off.
+    {
+      id: 'chat.game-nudges',
+      cron: '17 * * * *',
+      job: 'chat.gameNudges',
+      flag: 'chat.games.nudges',
+    },
   ],
   migrations: new URL('./migrations', import.meta.url),
 });

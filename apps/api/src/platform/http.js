@@ -52,6 +52,8 @@ export const rateLimitKey = (request) =>
  * @property {(error: unknown) => void} [reportError]
  * @property {boolean} [apiRoutes]  false for the ws and worker roles (health only).
  * @property {{ module: string, plugin: any }[]} [routes]  Module route plugins.
+ * @property {() => void} [onActivity]  Phase 33, Stage 7: called on every request that is not a
+ *   health check or the metrics scrape (marks the app as in use).
  * @property {import('./pressure.js').PressureGauge} [pressure]  Sheds new requests under
  *   overload (503, Retry-After); health checks are never shed.
  */
@@ -110,6 +112,7 @@ export async function buildHttpServer({
   apiRoutes = true,
   routes = [],
   pressure,
+  onActivity,
 }) {
   const proxyTrust = createProxyTrust(config.TRUSTED_PROXIES);
   // Cast: Fastify types the instance by pino's Logger, which is wider than FastifyBaseLogger.
@@ -147,6 +150,7 @@ export async function buildHttpServer({
     /** @type {any} */ (request).clientIp = resolveClientIp(request, proxyTrust);
     const span = trace.getActiveSpan();
     enterContext({ requestId: request.id, traceId: span?.spanContext().traceId ?? request.id });
+    if (onActivity && !isOperational(request.url)) onActivity();
   });
   app.addHook('onResponse', async (request, reply) => {
     metrics.observeHttp({

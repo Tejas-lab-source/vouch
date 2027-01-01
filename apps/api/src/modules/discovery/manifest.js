@@ -98,7 +98,14 @@ export default defineModule({
   },
   schedules: [
     // Phase 17, Stage 2 (ADR 0060): taste counters from Redis to Postgres.
-    { id: 'discovery.taste-snapshot', cron: '*/5 * * * *', job: 'discovery.tasteSnapshot' },
+    // Phase 33, Stage 7: statistics only; skipped while learning is off or nobody is online.
+    {
+      id: 'discovery.taste-snapshot',
+      cron: '*/5 * * * *',
+      job: 'discovery.tasteSnapshot',
+      flag: 'recs.learning',
+      quiet: 'skip',
+    },
     // Phase 17, Stage 4 (ADR 0062): daily metrics per variant; the fairness report on the 2nd.
     { id: 'discovery.metrics-daily', cron: '17 0 * * *', job: 'discovery.metricsDaily' },
     { id: 'discovery.fairness-monthly', cron: '47 1 2 * *', job: 'discovery.fairnessMonthly' },

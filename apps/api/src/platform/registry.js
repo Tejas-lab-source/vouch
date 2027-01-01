@@ -31,7 +31,17 @@ export const ManifestSchema = z.strictObject({
   ),
   schedules: z
     .array(
-      z.strictObject({ id: z.string().min(1), cron: z.string().min(9), job: z.string().min(1) }),
+      z.strictObject({
+        id: z.string().min(1),
+        cron: z.string().min(9),
+        job: z.string().min(1),
+        // Phase 33, Stage 7: less database work. `flag`: skip runs while this feature is off
+        // for everyone. `quiet: 'skip'`: skip runs while nobody is using the app, unless the
+        // `quietUnless` feature is on. Only for work nobody is waiting for.
+        flag: z.string().min(1).optional(),
+        quiet: z.literal('skip').optional(),
+        quietUnless: z.string().min(1).optional(),
+      }),
     )
     .default([])
     .describe('Repeatable jobs (UTC cron), registered by worker roles; run once across workers'),
@@ -129,7 +139,7 @@ export function capabilitiesOf(role) {
  * @property {{ module: string, handlers: unknown }[]} socketHandlers  (ws, all; used from Phase 9).
  * @property {{ module: string, queue: string, name: string, handler: unknown }[]} jobs  (worker, all).
  * @property {{ module: string, event: string, handler: unknown }[]} consumers  (worker, all).
- * @property {{ module: string, id: string, cron: string, job: string }[]} schedules  (worker, all).
+ * @property {{ module: string, id: string, cron: string, job: string, flag?: string, quiet?: 'skip', quietUnless?: string }[]} schedules  (worker, all).
  * @property {Map<string, (userId: string) => Promise<Record<string, unknown>>>} exporters
  *   Module name → personal-data exporter (filled during boot; read at call time).
  * @property {Map<string, Readonly<import('@vouch/contracts').SectionDefinition>>} sections

@@ -313,6 +313,7 @@ production and staging values, owner and removal criteria are in [flags.md](flag
 | `PRESSURE_MAX_HEAP_RATIO`          | platform | —                           | —                     | —                | —            |
 | `PRESSURE_MAX_IN_FLIGHT`           | platform | —                           | —                     | —                | —            |
 | `SESSION_REVOCATION_CACHE_SECONDS` | platform | —                           | —                     | —                | yes          |
+| `QUIET_AFTER_MINUTES`              | platform | —                           | —                     | —                | yes          |
 | `DISCOVERY_COLLEGE_FILTER_ENABLED` | platform | false / false               | —                     | yes              | yes          |
 | `ONBOARDING_V2_ENABLED`            | platform | false / false               | —                     | yes              | yes          |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`      | platform | (secret) / (secret)         | (secret)              | —                | —            |

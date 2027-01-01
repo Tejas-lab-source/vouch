@@ -11,6 +11,8 @@ import { createRelay, eventQueueName } from './events/relay.js';
 import { createFaceSignupAvailability } from './face-signup.js';
 import { createFlags } from './flags.js';
 import { createOpening } from './opening.js';
+import { createQuiet } from './quiet.js';
+import { flagDefaults } from './flag-registry.js';
 import { createReadiness } from './health.js';
 import { createPressureGauge } from './pressure.js';
 import { buildHttpServer } from './http.js';
@@ -96,6 +98,12 @@ export async function createPlatform({ config, logger, extraDbModules = [] }) {
     faceSignup: createFaceSignupAvailability({ config, flags }),
     studentStatus,
     opening,
+    /** Phase 33, Stage 7: whether anyone is using the app (skips background work nobody waits for). */
+    quiet: createQuiet({
+      redis: redis.command,
+      quietAfterMs: (config.QUIET_AFTER_MINUTES ?? 0) * 60_000,
+      logger,
+    }),
     idempotency,
     pipelines,
     rateLimiter,
@@ -123,6 +131,38 @@ const DEFERRABLE = new Set([
 ]);
 
 /**
+ * Phase 33, Stage 7: a scheduled job that skips its run while its feature is off for everyone
+ * (`flag`) or while nobody is using the app (`quiet: 'skip'`, unless `quietUnless` is on).
+ * The quiet check comes first and is answered from Redis, so a skipped run costs no query.
+ * @param {{
+ *   gate: { job: string, flag?: string, quiet?: 'skip', quietUnless?: string },
+ *   handler: (job: any) => Promise<unknown>,
+ *   quiet: import('./quiet.js').Quiet,
+ *   featureOn: (key: string) => Promise<boolean>,
+ *   keepOn?: (key: string) => Promise<boolean>,
+ *   metrics: import('./metrics.js').Metrics,
+ * }} options
+ */
+export function gatedJob({ gate, handler, quiet, featureOn, keepOn = featureOn, metrics }) {
+  /** @param {'quiet' | 'feature_off'} reason */
+  const skip = (reason) => {
+    metrics.count(
+      'vouch_scheduled_job_skipped_total',
+      'Phase 33: scheduled runs skipped (feature off for everyone, or nobody using the app).',
+      { job: gate.job, reason },
+    );
+    return { skipped: reason };
+  };
+  return async (/** @type {any} */ job) => {
+    if (gate.quiet === 'skip' && (await quiet.isQuiet())) {
+      if (!gate.quietUnless || !(await keepOn(gate.quietUnless))) return skip('quiet');
+    }
+    if (gate.flag && !(await featureOn(gate.flag))) return skip('feature_off');
+    return handler(job);
+  };
+}
+
+/**
  * Registers event consumers, module jobs, the relay and the retention schedule (worker roles).
  * @param {Platform} platform
  * @param {import('./registry.js').BootResult} boot
@@ -139,7 +179,9 @@ async function startWorkers(platform, boot, events) {
   // Statistics-only consumers (interaction log, taste counters) wait while Postgres is slow, so
   // deck reads and swipes get it first (ADR 0063). Events are delayed, never dropped.
   const dbPressure = createDbPressureGauge({
-    probe: () => db.read('platform', (tx) => tx`SELECT 1`),
+    // Phase 33, Stage 7: no probe while nobody is using the app (nothing to hold back then).
+    probe: () =>
+      platform.quiet.isQuietNow() ? Promise.resolve() : db.read('platform', (tx) => tx`SELECT 1`),
     onDelay: (seconds) => {
       platform.metrics.observe(
         'vouch_consumer_deferral_seconds',
@@ -183,7 +225,37 @@ async function startWorkers(platform, boot, events) {
       }),
     );
   }
-  for (const { queue, name, handler } of boot.jobs) handle(queue, name, handler);
+  // Phase 33, Stage 7: scheduled jobs marked in their manifest skip their run while their
+  // feature is off for everyone, or while nobody is using the app. Only the scheduled run is
+  // skipped (no database work); the next run after the feature or a user comes back does it.
+  const defaults = flagDefaults(/** @type {any} */ (platform.config));
+  /** @param {string} key */
+  const featureOn = (key) =>
+    platform.flags.isOnForAnyone(key, new Map(Object.entries(defaults)).get(key) ?? false);
+  // Keeps a job running when the feature could be on in any way (the env default or a stored
+  // flag): the safe side for `quietUnless`.
+  /** @param {string} key */
+  const keepOn = async (key) =>
+    new Map(Object.entries(defaults)).get(key) === true || (await featureOn(key));
+  const gates = new Map(boot.schedules.filter((s) => s.flag || s.quiet).map((s) => [s.job, s]));
+  platform.quiet.start();
+  for (const { queue, name, handler } of boot.jobs) {
+    const gate = gates.get(name);
+    handle(
+      queue,
+      name,
+      gate
+        ? gatedJob({
+            gate,
+            handler: /** @type {any} */ (handler),
+            quiet: platform.quiet,
+            featureOn,
+            keepOn,
+            metrics: platform.metrics,
+          })
+        : handler,
+    );
+  }
 
   handle('bulk', 'platform.retention', async (/** @type {any} */ job) => {
     const { task, olderThan } = job.data;
@@ -296,6 +368,7 @@ export async function startRole({
   });
   const http = await buildHttpServer({
     pressure,
+    onActivity: platform.quiet.touch,
     ops,
     config,
     logger,
@@ -336,6 +409,7 @@ export async function startRole({
         clock: platform.clock,
         pressure,
         metrics: platform.metrics,
+        onActivity: platform.quiet.touch,
         modules: boot.socketHandlers.map(({ module, handlers }) => ({
           module,
           handlers: /** @type {import('./ws.js').SocketHandlers} */ (handlers),

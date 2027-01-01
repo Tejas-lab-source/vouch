@@ -54,7 +54,14 @@ export default defineModule({
     { id: 'profiles.privacyTick', cron: '*/5 * * * *', job: 'profiles.privacyTick' },
     { id: 'profiles.privacyNightly', cron: '41 3 * * *', job: 'profiles.privacyNightly' },
     // Phase 24 (D15): a college moved cluster; its students follow within minutes.
-    { id: 'profiles.collegeClusters', cron: '*/10 * * * *', job: 'profiles.collegeClusters' },
+    // Phase 33, Stage 7: skipped while clusters are off, or nobody is online (no profile changes).
+    {
+      id: 'profiles.collegeClusters',
+      cron: '*/10 * * * *',
+      job: 'profiles.collegeClusters',
+      flag: 'discovery.clusters.v1',
+      quiet: 'skip',
+    },
     // Phase 33: waiting profiles re-checked against the simple rules; no work while the flag is off.
     { id: 'profiles.simpleRecheck', cron: '17 * * * *', job: 'profiles.simpleRecheck' },
   ],

@@ -64,3 +64,6 @@ When real students arrive: create the `render.yaml` Blueprint (paid plans, separ
 backups, staging), point it at the same Neon database or restore a dump into Render Postgres
 (`docs/runbooks/restore.md`), and copy the same secrets. Never generate new values for the
 secrets in step 2.
+
+Phase 33: to keep the free hours within limits (evening pinger, expected Render and Neon hours,
+and the cheapest paid setup for launch week), see [server-awake.md](server-awake.md).
