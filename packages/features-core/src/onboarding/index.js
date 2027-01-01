@@ -212,7 +212,9 @@ export function useOnboarding() {
   const save = useMutation({
     /** @param {number} step */
     mutationFn: (step) => saveOnboardingStep(client, { body: { step } }),
-    onSuccess: (state) => {
+    onSuccess: async (state) => {
+      // An older profile fetch still in flight must not undo the new position (Phase 33).
+      await queryClient.cancelQueries({ queryKey: keys.me() });
       queryClient.setQueryData(keys.me(), (/** @type {any} */ old) =>
         old ? { ...old, onboarding: state } : old,
       );
