@@ -1839,7 +1839,32 @@ Decisions:
   safe for existing accounts.
 - D9 A non-empty bio must still be 30+ characters to count as filled in; empty is allowed.
 
-Next step: Stage 4 (three tabs, `nav.simple.v1`): Discover, Chats, Profile; new matches at the top
-of Chats; old links still work; nothing points at a feature that is off; the server refuses hidden
-features; landing page covers dating, matching, chat and safety only (old sections kept in the
-repo); three illustrated example cards.
+### Stage 4 — Three tabs (done, behind `nav.simple.v1`)
+
+- Web and mobile tab bars: with `nav.simple.v1` on, Matches folds into Chats. Chats shows "New
+  matches" (no message yet either way, newest ten) at the top, with "See all" to the Matches page.
+  `visibleTabs` and `freshMatches` in features-core (`simple/nav.js`). Flag off: the bar is unchanged.
+- Every route stays registered, so old links, notification taps and bookmarks (`/matches`, `/feed`,
+  `/radar`, ...) still open their page. The routes of features that are off still show the
+  feature's own "not available" state, and the server refuses them (`FEATURE_DISABLED`, one test
+  per feature already, e.g. events/flags, gossip/ops, radar, search eligibility, games).
+- Links: every in-app link to Events, Gossip, Search, Feed, Radar or the College Hub is already
+  behind that feature's flag (checked: FeedV2 left rail, College Hub tabs, CollegeChip needs
+  `college_hub.v1`, club links only inside club pages). No change was needed.
+- Landing page: dating, matching, chat and safety only. Events/Hangouts stories, the "Made for
+  campus life" cards (Gossip, Radar, Search, Privacy) and the Radar and Gossip FAQs were moved to
+  `apps/landing/kept/campus-life-sections.html` (not built), with where to paste each back. Three
+  drawn "Example" cards (Discover, match, say hi): shapes only, no people, no names.
+- Decisions:
+  - D10 `nav.simple.v1` hides only the Matches tab. Feed, Radar, Gossip, Events and Search still
+    follow their own flags (owner rule: features are hidden only by their existing flags). With
+    those flags off, as in production, the bar has exactly Discover, Chats and Profile.
+  - D11 The landing page promises nothing that is behind a flag that is off (no first-message
+    suggestions, no shared things): it says only people you match with can message you, and you
+    can block or report in one tap.
+  - D12 The landing page has no flag (it is a static page with no scripts); the old sections are
+    kept in the repo instead.
+
+Next step: Stage 5 (easier to talk): tap-to-send first messages from shared interests
+(`chat.starters.v1`), 1–2 shared things on the match screen and in the chat, like a specific photo or
+answer (`likes.target.v1`), undo the last pass for 10 seconds (`swipe.undo.v1`).

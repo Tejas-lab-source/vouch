@@ -88,4 +88,6 @@ export const hiSimple = {
     'छोटा-सा बायो उन्हें जवाब देने के लिए कुछ देता है। एक मिनट लगता है, और ये ज़रूरी नहीं है।',
   'simple.bioNudge.action': 'बायो जोड़ें',
   'simple.bioNudge.dismiss': 'अभी नहीं',
+  // Stage 4: तीन टैब।
+  'simple.nav.seeAll': 'सभी देखें',
 };

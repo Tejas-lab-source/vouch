@@ -1,8 +1,9 @@
 // @ts-check
 import { BioNudge } from '../../features/bio-nudge/BioNudge.jsx';
+import { NewMatches } from '../../features/new-matches/NewMatches.jsx';
 import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { relativeTime } from '@vouch/domain';
-import { useConversations } from '@vouch/features-core';
+import { useConversations, useFlags } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Avatar,
@@ -25,12 +26,15 @@ export function ChatsScreen() {
   const { space } = useTheme();
   const router = useRouter();
   const list = useConversations();
+  // Phase 33 (Stage 4): with the three tabs, new matches sit at the top of Chats.
+  const simpleNav = useFlags()['nav.simple.v1'] === true;
   const top = (
     <>
       <ScreenHeader title={t('chats.title')} />
       <GraduationBanner />
       <SafetyNotices />
       <BioNudge hasMatch={(list.conversations?.length ?? 0) > 0} />
+      {simpleNav ? <NewMatches /> : null}
     </>
   );
   if (list.isLoading) {

@@ -149,6 +149,7 @@ export { createEventHub } from './events/index.js';
 export { monitoringOptions, scrubBreadcrumb, scrubEvent } from './monitoring/index.js';
 export { useLikesCount, useMatches, useUnmatch } from './matches/index.js';
 export { BIO_NUDGE_KEY, shouldNudgeBio, useBioNudge } from './simple/bio-nudge.js';
+export { freshMatches, MERGED_TABS, SIMPLE_TAB_IDS, visibleTabs } from './simple/nav.js';
 export {
   firstBlockingStep,
   mainPhotoProblem,

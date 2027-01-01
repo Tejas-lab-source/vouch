@@ -396,6 +396,30 @@
         color: var(--color-text-muted);
         font-size: 0.95rem;
       }
+      /* Phase 33: three illustrated "Example" cards (no people). */
+      .cards--three {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .sketch {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: 24px;
+        fill: none;
+        stroke: var(--color-border);
+        stroke-width: 2;
+      }
+      .sketch .fill {
+        fill: var(--color-surface-muted);
+      }
+      .sketch .line {
+        fill: var(--color-border-subtle);
+        stroke: none;
+      }
+      .sketch .heart {
+        fill: var(--color-primary);
+        stroke: none;
+      }
       .tag {
         position: absolute;
         top: 22px;
@@ -645,9 +669,7 @@
       <div class="wrap">
         <a href="/" aria-label="Vouch home">{{WORDMARK}}</a>
         <nav class="nav" aria-label="Main">
-          <a class="link" href="#explore">Explore</a>
-          <a class="link" href="#events">Events</a>
-          <a class="link" href="#hangouts">Hangouts</a>
+          <a class="link" href="#explore">How it works</a>
           <a class="link" href="#safety">Safety</a>
           <a class="link" href="#faq">FAQ</a>
           <a class="btn btn--primary btn--small" href="{{WEB_URL}}/sign-in">Open Vouch</a>
@@ -662,9 +684,9 @@
             <span class="pill">Now open at JIIT Noida</span>
             <h1>Your campus is full of people <em>you haven't met yet.</em></h1>
             <p class="lead">
-              Meet new people, find your match, join events and hangouts, and build real connections
-              with people from around your campus. The “College verified” and “ID verified” badges
-              show who is a verified student.
+              Meet new people from around your campus, find your match and start talking. Made for
+              dating, with safety built in. The “College verified” and “ID verified” badges show who
+              is a verified student.
             </p>
             <div class="actions">
               <a class="btn btn--primary" href="{{WEB_URL}}/sign-in"
@@ -717,8 +739,8 @@
         <div class="wrap">
           <div class="heading">
             <span class="eyebrow">Explore</span>
-            <h2 id="explore-title">More than swiping. All of campus life in one place.</h2>
-            <p>Dating comes first, and everything else on campus is here too.</p>
+            <h2 id="explore-title">Match, chat and meet. That is it.</h2>
+            <p>Three tabs: Discover, Chats and your Profile.</p>
           </div>
 
           <div class="stories">
@@ -752,88 +774,7 @@
                   <li>
                     <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Chats and games<small
-                        >Only matches can message. Break the ice with quick games in the
-                        chat.</small
-                      ></span
-                    >
-                  </li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="story" id="events">
-              <div class="story__art">
-                <img
-                  src="/art/fest.webp"
-                  width="900"
-                  height="900"
-                  loading="lazy"
-                  alt="Students dancing in the crowd at a college fest with a band on stage"
-                />
-              </div>
-              <div>
-                <span class="eyebrow">Events and fests</span>
-                <h3>Never miss what is happening on campus</h3>
-                <p>
-                  Fests, gigs, movie nights and club events, hosted by students and verified clubs.
-                  See who is going and join in one tap.
-                </p>
-                <ul class="ticks">
-                  <li>
-                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M20 6 9 17l-5-5" /></svg
-                    ><span>Events<small>Find what is on this week and join.</small></span>
-                  </li>
-                  <li>
-                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Club feed<small
-                        >Updates from verified college clubs, all in one feed.</small
-                      ></span
-                    >
-                  </li>
-                </ul>
-              </div>
-            </article>
-
-            <article class="story" id="hangouts">
-              <div class="story__art">
-                <img
-                  src="/art/hangout.webp"
-                  width="900"
-                  height="900"
-                  loading="lazy"
-                  alt="Friends sitting on a campus lawn at sunset while others play badminton"
-                />
-              </div>
-              <div>
-                <span class="eyebrow">Hangouts and sports</span>
-                <h3>Find your people, not just your match</h3>
-                <p>
-                  Chai meetups, badminton games, study groups and evening hangouts. Small plans that
-                  turn strangers into friends.
-                </p>
-                <ul class="ticks">
-                  <li>
-                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Hangouts and games<small
-                        >Students host small plans as events, and anyone verified can join.</small
-                      ></span
-                    >
-                  </li>
-                  <li>
-                    <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M20 6 9 17l-5-5" /></svg
-                    ><span
-                      >Radar<small
-                        >See who is around right now, only while you have it open.</small
-                      ></span
-                    >
+                    ><span>Chats<small>Only people you match with can message you.</small></span>
                   </li>
                 </ul>
               </div>
@@ -842,58 +783,47 @@
         </div>
       </section>
 
-      <section class="more" aria-labelledby="more-title">
+      <section class="more" aria-labelledby="examples-title">
         <div class="wrap">
           <div class="heading">
-            <span class="eyebrow">And there is more</span>
-            <h2 id="more-title">Made for campus life</h2>
+            <span class="eyebrow">What it looks like</span>
+            <h2 id="examples-title">Three screens, one tap each</h2>
+            <p>Drawings of the app, not real people.</p>
           </div>
-          <ul class="cards">
+          <ul class="cards cards--three">
             <li class="card">
-              <span class="ic"
-                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z" />
-                  <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1" /></svg
-              ></span>
-              <h3>Gossip</h3>
-              <p>
-                Anonymous campus chatter with a fun nickname. Every post is checked, and naming
-                people is not allowed.
-              </p>
+              <span class="tag">Example</span>
+              <svg class="sketch" viewBox="0 0 200 150" aria-hidden="true">
+                <rect x="40" y="8" width="120" height="134" rx="14" />
+                <rect class="fill" x="52" y="20" width="96" height="70" rx="8" />
+                <rect class="line" x="52" y="98" width="60" height="8" rx="4" />
+                <rect class="line" x="52" y="112" width="84" height="6" rx="3" />
+              </svg>
+              <h3>Discover</h3>
+              <p>See one person at a time from your campus. Like or pass with a tap.</p>
             </li>
             <li class="card">
-              <span class="tag">Opt-in</span>
-              <span class="ic"
-                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M19.07 4.93A10 10 0 0 0 6.99 3.34" />
-                  <path d="M2.29 9.62A10 10 0 1 0 21.31 8.35" />
-                  <path d="M16.24 7.76A6 6 0 1 0 8.23 16.67" />
-                  <circle cx="12" cy="12" r="2" />
-                  <path d="m13.41 10.59 5.66-5.66" /></svg
-              ></span>
-              <h3>Radar</h3>
-              <p>Only a rough distance is shown, never your exact location.</p>
+              <span class="tag">Example</span>
+              <svg class="sketch" viewBox="0 0 200 150" aria-hidden="true">
+                <circle class="fill" cx="78" cy="62" r="28" />
+                <circle class="fill" cx="122" cy="62" r="28" />
+                <path
+                  class="heart"
+                  d="M100 112c-14-10-22-17-22-26a10 10 0 0 1 22-4 10 10 0 0 1 22 4c0 9-8 16-22 26z"
+                />
+              </svg>
+              <h3>It is a match</h3>
+              <p>When you both like each other, the chat opens. Nobody else can message you.</p>
             </li>
             <li class="card">
-              <span class="ic"
-                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" /></svg
-              ></span>
-              <h3>Search</h3>
-              <p>Find someone you met at a fest and say hi.</p>
-            </li>
-            <li class="card">
-              <span class="ic"
-                ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
-              ></span>
-              <h3>Privacy controls</h3>
-              <p>
-                Keep your profile public, or make it private and choose what others see before you
-                match.
-              </p>
+              <span class="tag">Example</span>
+              <svg class="sketch" viewBox="0 0 200 150" aria-hidden="true">
+                <rect class="line" x="30" y="24" width="96" height="22" rx="11" />
+                <rect class="fill" x="74" y="58" width="96" height="22" rx="11" />
+                <rect class="line" x="30" y="92" width="120" height="22" rx="11" />
+              </svg>
+              <h3>Say hi</h3>
+              <p>Start with something from their profile. Block or report anyone in one tap.</p>
             </li>
           </ul>
         </div>
@@ -1033,21 +963,6 @@
                 Discover shows people from your campus and nearby colleges. You can limit it to your
                 own college, or make your profile private so only a preview card shows until you
                 match.
-              </p>
-            </details>
-            <details>
-              <summary>Does Radar track my location?</summary>
-              <p>
-                No. Radar asks for your location only while the Radar screen is open and you have
-                started a session. Others only ever see a rough distance band, never where you are.
-              </p>
-            </details>
-            <details>
-              <summary>Is Gossip really anonymous?</summary>
-              <p>
-                Other students only see a nickname. Posts are checked before they go live, and
-                naming or targeting someone is not allowed. Our team acts on serious reports and
-                lawful requests.
               </p>
             </details>
             <details>

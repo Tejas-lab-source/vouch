@@ -1785,3 +1785,12 @@ h2.w-title {
   gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
+
+/* Phase 33 (Stage 4): new matches at the top of Chats with the three tabs. */
+.w-row--between {
+  justify-content: space-between;
+  align-items: center;
+}
+.w-chats-new {
+  margin-bottom: var(--space-4);
+}

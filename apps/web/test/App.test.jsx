@@ -1,5 +1,6 @@
 // @ts-check
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { visibleTabs } from '@vouch/features-core';
 import { describe, expect, it } from 'vitest';
 import { App } from '../src/app/App.jsx';
 import { createWebRegistry } from '../src/app/features.js';
@@ -95,6 +96,18 @@ describe('web app', () => {
         .itemsFor('settings.rows', {})
         .map((r) => r.id),
     ).not.toContain('club-access');
+  });
+
+  it('nav.simple.v1: the bar shows Discover, Chats and Profile; the Matches route stays registered', () => {
+    const tabs = createWebRegistry().itemsFor('home.tabs', { 'nav.simple.v1': true });
+    expect(visibleTabs(tabs, true).map((t) => t.props?.path)).toEqual(['/', '/chats', '/profile']);
+    expect(tabs.map((t) => t.props?.path)).toContain('/matches');
+    expect(visibleTabs(tabs, false).map((t) => t.props?.path)).toEqual([
+      '/',
+      '/matches',
+      '/chats',
+      '/profile',
+    ]);
   });
 
   it('victim help is public: 1930, cybercrime.gov.in and the four steps (evidence by download, not screenshots), in English and Hindi', async () => {

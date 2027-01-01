@@ -1,5 +1,12 @@
 // @ts-check
-import { useGossipName, useServices, useSession, useSlotItems } from '@vouch/features-core';
+import {
+  useFlags,
+  useGossipName,
+  useServices,
+  useSession,
+  useSlotItems,
+  visibleTabs,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Icon, icons, LogOut, Settings, Toast, Wordmark } from '@vouch/ui-web';
 import { useSyncExternalStore } from 'react';
@@ -32,7 +39,10 @@ export const CAMPUS_TABS = new Set(['radar', 'gossip', 'events', 'search']);
  * the current tab. A banner tells the user when the connection is down.
  */
 export function AppShell() {
-  const tabs = useSlotItems('home.tabs');
+  // Phase 33 (Stage 4, `nav.simple.v1`): Matches moves into Chats; other feature tabs follow
+  // their own flags. Every route keeps working (old links).
+  const simpleNav = useFlags()['nav.simple.v1'] === true;
+  const tabs = visibleTabs(useSlotItems('home.tabs'), simpleNav);
   const gossipName = useGossipName();
   const { signOut } = useSession();
   const online = useOnline();

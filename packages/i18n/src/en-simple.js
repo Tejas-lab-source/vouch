@@ -57,4 +57,6 @@ export const enSimple = Object.freeze({
     'A short bio gives them something to reply to. It takes a minute and is optional.',
   'simple.bioNudge.action': 'Add a bio',
   'simple.bioNudge.dismiss': 'Not now',
+  // Stage 4: three tabs.
+  'simple.nav.seeAll': 'See all',
 });
