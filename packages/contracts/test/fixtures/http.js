@@ -3615,4 +3615,60 @@ export const httpFixtures = {
     valid: [{ ...ADMIN_CLUB_HANDOVER, status: 'approved', decisionReason: 'Ok.', decidedAt: s.TS }],
     invalid: [{ ...ADMIN_CLUB_HANDOVER, status: 'done' }],
   },
+
+  // Phase 33: undo a pass, the waitlist, college opening dates
+  'undoPass.body': {
+    valid: [{ targetId: s.PUBLIC_ID }],
+    invalid: [{}, { targetId: s.PUBLIC_ID, direction: 'like' }],
+  },
+  'undoPass.response': {
+    valid: [{ undone: true }, { undone: false }],
+    invalid: [{ undone: 'yes' }],
+  },
+  'joinWaitlist.body': {
+    valid: [
+      { email: 'someone@other-college.example.org', turnstileToken: 'tok', consent: true },
+      {
+        email: 'someone@other-college.example.org',
+        turnstileToken: 'tok',
+        consent: true,
+        marketing: true,
+      },
+    ],
+    invalid: [
+      { email: 'someone@other-college.example.org', turnstileToken: 'tok', consent: false },
+      { email: 'not-an-email', turnstileToken: 'tok', consent: true },
+    ],
+  },
+  'joinWaitlist.response': {
+    valid: [{ joined: true, removeCode: 'abcdefghijklmnop1234' }],
+    invalid: [{ joined: false, removeCode: 'abcdefghijklmnop1234' }, { joined: true }],
+  },
+  'leaveWaitlist.body': {
+    valid: [{ email: 'someone@other-college.example.org', removeCode: 'abcdefghijklmnop1234' }],
+    invalid: [{ email: 'someone@other-college.example.org', removeCode: 'short' }],
+  },
+  'leaveWaitlist.response': {
+    valid: [{ removed: true }],
+    invalid: [{ removed: false }],
+  },
+  'adminListCollegeOpenings.response': {
+    valid: [
+      { items: [{ id: s.ID, name: 'Northfield College', opensAt: s.TS, members: 12 }] },
+      { items: [] },
+    ],
+    invalid: [{ items: [{ id: s.ID, name: 'Northfield College', opensAt: s.TS, members: -1 }] }],
+  },
+  'adminPutCollegeOpening.params': {
+    valid: [{ id: s.ID }],
+    invalid: [{ id: 'northfield' }],
+  },
+  'adminPutCollegeOpening.body': {
+    valid: [{ opensAt: s.TS }, { opensAt: null }],
+    invalid: [{}, { opensAt: 'next week' }],
+  },
+  'adminPutCollegeOpening.response': {
+    valid: [{ id: s.ID, name: 'Northfield College', opensAt: null, members: 0 }],
+    invalid: [{ id: s.ID, name: '', opensAt: null, members: 0 }],
+  },
 };

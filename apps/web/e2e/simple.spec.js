@@ -206,6 +206,7 @@ const counts = {};
 
 test.afterAll(async () => {
   await setNewFlags(false).catch(() => {});
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed results path
   await writeFile(new URL('counts.json', SHOTS), `${JSON.stringify(counts, null, 2)}\n`);
 });
 
