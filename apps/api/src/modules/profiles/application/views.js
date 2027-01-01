@@ -92,6 +92,8 @@ export function ownProfileView({
       position: p.position,
       status: /** @type {'pending' | 'approved' | 'rejected'} */ (p.status),
       urls: urlsOf(p, url, signedUrl),
+      // Phase 33: null when the automatic check did not count faces.
+      faces: p.status === 'approved' ? (p.faceCount ?? null) : null,
     })),
     sections: sections.map(sectionView),
     missing: legacyMissing(missing),

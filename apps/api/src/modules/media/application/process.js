@@ -105,9 +105,11 @@ export function makeProcessing(deps) {
 
   /**
    * @param {{ uploadId: string }} input
+   * @param {{ lastAttempt?: boolean }} [options]  Phase 33: on the job's last attempt, a content
+   *   check that still fails (provider errors) sends the photo to a person instead of rejecting it.
    * @returns {Promise<'approved' | 'rejected' | 'review' | 'released' | 'finished'>}
    */
-  async function processUpload({ uploadId }) {
+  async function processUpload({ uploadId }, options = {}) {
     const started = await uow.run(async ({ stores }) => {
       const upload = await stores.uploads.findForUpdate(uploadId);
       if (!upload || !['uploaded', 'processing'].includes(upload.status)) return null;
@@ -135,14 +137,32 @@ export function makeProcessing(deps) {
       });
     }
     // The same Rekognition rules for every purpose (no face is fine; under 18 goes to review).
-    const check = await contentCheck.check({
-      userId: started.userId,
-      kind: 'photo',
-      objectKey: keys.staging(uploadId, 'w1080'),
-      contentType: 'image/webp',
-      image: bytesOf(processed, 'w1080'),
-      ...purposeField(started),
-    });
+    let check;
+    try {
+      check = await contentCheck.check({
+        userId: started.userId,
+        kind: 'photo',
+        objectKey: keys.staging(uploadId, 'w1080'),
+        contentType: 'image/webp',
+        image: bytesOf(processed, 'w1080'),
+        ...purposeField(started),
+      });
+    } catch (error) {
+      // Phase 33: the provider kept failing. A person decides; the photo is never approved
+      // without a verdict, and never rejected only because the provider was down.
+      if (!options.lastAttempt) throw error;
+      logger.warn({ err: error, uploadId }, 'content check failed on the last attempt; review');
+      return holdForReview(started, processed, ['automatic check unavailable']);
+    }
+    if (
+      typeof check.faces === 'number' &&
+      (started.purpose ?? 'profile_photo') === 'profile_photo'
+    ) {
+      const faces = check.faces;
+      await uow.run(
+        ({ stores }) => stores.uploads.setFaceCount?.(uploadId, faces) ?? Promise.resolve(),
+      );
+    }
     if (check.verdict === 'reject') return rejectAndClean(uploadId, 'moderation');
     if (check.verdict === 'review') return holdForReview(started, processed, check.reasons);
 
@@ -226,6 +246,9 @@ export function makeProcessing(deps) {
           approvedAt: at.toISOString(),
           ...purposeField(row),
           ...(meta ? { meta } : {}),
+          ...(typeof row.faceCount === 'number' && purpose === 'profile_photo'
+            ? { faces: row.faceCount }
+            : {}),
         });
         await recordAudit(emit, trail, {
           action: 'photo.approve',

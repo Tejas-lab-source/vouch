@@ -8,7 +8,7 @@ import {
   ServiceError,
 } from '@vouch/contracts';
 import { invalidDealbreakers, mergeAgeRange } from '../domain/profile.js';
-import { applyChange, requirementsOf } from './changes.js';
+import { applyChange, onboardingRequirementsOf, requirementsOf } from './changes.js';
 import { signedLookup } from './signing.js';
 import { ownProfileView } from './views.js';
 
@@ -60,6 +60,21 @@ export function makeProfileUseCases(deps) {
     deps.flags
       ? deps.flags.isEnabledOr('profile.privacy.v1', { userId }, deps.privacyDefault ?? false)
       : (deps.privacyDefault ?? false);
+
+  /** Phase 33: the simpler onboarding (photos being checked do not block setup). @param {string} userId */
+  const simpleOnboarding = async (userId) =>
+    deps.flags ? deps.flags.isEnabledOr('onboarding.simple.v1', { userId }, false) : false;
+
+  /**
+   * What blocks onboarding: with `onboarding.simple.v1` photos still being checked count.
+   * @param {import('../ports.js').ProfilesStores} stores
+   * @param {import('../ports.js').ProfileRecord} profile
+   * @param {boolean} simple
+   */
+  const onboardingMissing = async (stores, profile, simple) =>
+    simple
+      ? onboardingRequirementsOf(stores, profile)
+      : { missing: await requirementsOf(stores, profile), mainPhotoFaces: null };
 
   /**
    * Creates the empty profile if it does not exist yet (idempotent). Used by the
@@ -409,10 +424,11 @@ export function makeProfileUseCases(deps) {
     async (input, ctx) => {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       await ensureProfile(userId);
+      const simple = await simpleOnboarding(userId);
       return uow.run(async ({ stores }) => {
         const profile = await stores.profiles.findForUpdate(userId);
         if (!profile) throw new ServiceError('NOT_FOUND');
-        const missing = await requirementsOf(stores, profile);
+        const { missing } = await onboardingMissing(stores, profile, simple);
         // Never past the first screen whose requirement is still missing; optional screens
         // (lifestyle, relationship style, dealbreakers) can be skipped freely.
         const firstBlocking = Math.min(
@@ -443,12 +459,15 @@ export function makeProfileUseCases(deps) {
     async (/** @type {unknown} */ _input, ctx) => {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       await ensureProfile(userId);
+      const simple = await simpleOnboarding(userId);
       const result = await uow.run(async (scope) => {
         const profile = await scope.stores.profiles.findForUpdate(userId);
         if (!profile) throw new ServiceError('NOT_FOUND');
-        const missing = await requirementsOf(scope.stores, profile);
+        const { missing, mainPhotoFaces } = await onboardingMissing(scope.stores, profile, simple);
         if (missing.length > 0) {
-          throw new ServiceError('ONBOARDING_INCOMPLETE', { details: { missing } });
+          throw new ServiceError('ONBOARDING_INCOMPLETE', {
+            details: mainPhotoFaces ? { missing, mainPhotoFaces } : { missing },
+          });
         }
         if (profile.onboardingCompletedAt) {
           return {

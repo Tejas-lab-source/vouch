@@ -608,6 +608,17 @@ export const EnvSchema = z
         'Face-check sessions a day, including ones that end in a provider error (those do not use ' +
           'up the FACE_CHECK_ATTEMPTS_PER_DAY attempts).',
       ),
+    // Phase 33 (Stage 2): the bill guard for automatic photo checks (Rekognition moderation).
+    PHOTO_CHECK_DAILY_CAP: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000000)
+      .default(1000)
+      .describe(
+        'Most automatic photo checks per UTC day across the whole service. Above it, photos are ' +
+          'not sent to AWS: they wait for a person in the photo review queue (never approved).',
+      ),
     // Phase 32 (ADR 0145): the service-wide bill guard for live face checks.
     FACE_DAILY_CAP: z.coerce
       .number()

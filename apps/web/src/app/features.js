@@ -17,6 +17,7 @@ import {
   MatchesPage,
   ProfilePage,
   RadarLikes,
+  PhotoCheckPanel,
   RadarPage,
   RadarSettings,
   SearchPage,
@@ -57,6 +58,12 @@ export function createWebRegistry() {
         ],
         'settings.rows': [{ id: 'club-access', component: ClubAccessRow }],
       },
+    }),
+    // Phase 33 (Stage 2): the waiting state on Discover while photos are checked.
+    defineClientFeature({
+      id: 'photo-check',
+      flag: 'onboarding.simple.v1',
+      slots: { 'discover.waiting': [{ id: 'photo-check', component: PhotoCheckPanel }] },
     }),
     // Phase 18: Radar, while the `radar.v1` flag is on (it is off in production until the owner says).
     defineClientFeature({

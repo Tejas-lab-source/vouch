@@ -190,6 +190,33 @@ describe('image processing', () => {
     expect(await rejecting.h.processing.resolveReview(r, 'reject')).toBe('finished');
   });
 
+  it('Phase 33: a provider that keeps failing sends the photo to a person on the last attempt', async () => {
+    const s = setup({
+      onCheck: async () => {
+        throw new Error('provider down');
+      },
+    });
+    const id = await upload(s, await jpegWithGps());
+    await expect(s.h.processing.processUpload({ uploadId: id })).rejects.toThrow('provider down');
+    expect(await s.h.processing.processUpload({ uploadId: id }, { lastAttempt: true })).toBe(
+      'review',
+    );
+    expect(s.state.uploads.get(id)?.status).toBe('in_review');
+    // Never approved and never rejected without a verdict.
+    expect(s.state.events.map((e) => e.name)).toEqual(['photo.uploaded.v1']);
+  });
+
+  it('Phase 33: the face count is kept and sent with photo.approved.v1 (profile photos)', async () => {
+    const s = setup({ faces: 2 });
+    const id = await upload(s, await jpegWithGps());
+    expect(await s.h.processing.processUpload({ uploadId: id })).toBe('approved');
+    expect(s.state.events.at(-1)?.payload).toMatchObject({ faces: 2 });
+    const uncounted = setup();
+    const other = await upload(uncounted, await jpegWithGps());
+    await uncounted.h.processing.processUpload({ uploadId: other });
+    expect(uncounted.state.events.at(-1)?.payload).not.toHaveProperty('faces');
+  });
+
   it('releasing a photo held for review deletes its review objects', async () => {
     const s = setup({ verdict: 'review' });
     const id = await upload(s, await jpegWithGps());

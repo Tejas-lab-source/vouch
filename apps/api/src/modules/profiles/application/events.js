@@ -76,7 +76,7 @@ export function makeProfileConsumers(deps) {
     /**
      * `photo.approved.v1` and `photo.rejected.v1`. A photo the owner already deleted stays
      * deleted, and its late result is discarded.
-     * @param {{ photoId: string | null, uploadId: string, userId: string, keys?: import('../ports.js').PhotoKeys }} payload
+     * @param {{ photoId: string | null, uploadId: string, userId: string, keys?: import('../ports.js').PhotoKeys, faces?: number }} payload
      * @param {'approved' | 'rejected'} status
      * @param {Scope} scope
      */
@@ -103,6 +103,10 @@ export function makeProfileConsumers(deps) {
           key400: keys?.w400 ?? null,
           at: clock.now(),
         });
+      }
+      // Phase 33: how many faces the automatic check found (the main photo should show one).
+      if (status === 'approved' && typeof payload.faces === 'number') {
+        await scope.stores.photos.setFaceCount?.(photoId, payload.faces);
       }
       await applyChange(scope, profile, ['photos'], clock.now());
       scope.afterCommit(() => cards.invalidate(payload.userId));

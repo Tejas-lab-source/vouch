@@ -66,6 +66,8 @@ export function createRekognitionModeration({
         faces: (faces?.FaceDetails ?? []).map((face) => ({
           ageHigh: face.AgeRange?.High ?? null,
         })),
+        // Phase 33: the main photo should show exactly one face (null = not counted).
+        faceCount: faces ? (faces.FaceDetails ?? []).length : null,
       };
     },
   };

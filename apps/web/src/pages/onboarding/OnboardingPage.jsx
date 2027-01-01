@@ -3,6 +3,7 @@ import {
   needsProfileUpgrade,
   ONBOARDING_STEPS,
   OPTIONAL_STEPS,
+  photosChecking,
   useOnboarding,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -27,6 +28,7 @@ import {
   RelationshipStyleForm,
 } from '../../features/profile-v2/forms.jsx';
 import { MissingList, UpgradeEditors } from './MissingList.jsx';
+import { PhotoCheckNotice } from '../../widgets/photo-check/PhotoCheck.jsx';
 
 /** @type {Map<string, import('@vouch/i18n').MessageKey>} */
 const TITLES = new Map([
@@ -91,6 +93,9 @@ export function OnboardingPage() {
   const onSaved = () => void onboarding.next();
   const finish = () => void onboarding.finish().catch(() => {});
   const upgrade = needsProfileUpgrade(profile);
+  // What blocks finishing: with onboarding.simple.v1, photos being checked count.
+  const missing = onboarding.missing;
+  const photosBlocked = missing.includes('photos');
   return (
     <main className="w-page w-page--narrow">
       <div className="w-brand">
@@ -133,11 +138,17 @@ export function OnboardingPage() {
       {step === 'photos' ? (
         <>
           <PhotoManager profile={profile} />
-          {profile.missing.includes('photos') ? (
-            <p className="v-field__hint">{t('onboarding.photos.needMore')}</p>
+          {/* Phase 33: photos being checked no longer block setup (onboarding.simple.v1). */}
+          {onboarding.simple ? <PhotoCheckNotice profile={profile} /> : null}
+          {photosBlocked ? (
+            <p className="v-field__hint">
+              {t(onboarding.simple ? 'simple.photos.needTwo' : 'onboarding.photos.needMore')}
+            </p>
           ) : null}
-          <Button block disabled={profile.missing.includes('photos')} onClick={onSaved}>
-            {t('common.continue')}
+          <Button block disabled={photosBlocked} onClick={onSaved}>
+            {onboarding.simple && photosChecking(profile) > 0
+              ? t('simple.photos.continueNow')
+              : t('common.continue')}
           </Button>
         </>
       ) : null}
@@ -155,7 +166,7 @@ export function OnboardingPage() {
           <OnboardingSearchChoice onState={setSearchChosen} />
           {searchChosen ? null : <p role="status">{t('onboarding.search.needed')}</p>}
           <p>{t('onboarding.summary.body')}</p>
-          {(profile.missingRequirements?.length ?? 0) > 0 ? (
+          {missing.length > 0 ? (
             <>
               <p role="alert">{t('onboarding.summary.incomplete')}</p>
               <MissingList profile={profile} />
@@ -169,7 +180,7 @@ export function OnboardingPage() {
           <Button
             block
             loading={onboarding.finishing}
-            disabled={(profile.missingRequirements?.length ?? 0) > 0 || !searchChosen}
+            disabled={missing.length > 0 || !searchChosen}
             onClick={finish}
           >
             {t('onboarding.summary.action')}

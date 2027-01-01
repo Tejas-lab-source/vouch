@@ -3,6 +3,7 @@ import {
   needsProfileUpgrade,
   ONBOARDING_STEPS,
   OPTIONAL_STEPS,
+  photosChecking,
   useOnboarding,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -14,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { OnboardingSearchChoice } from '../../features/search/OnboardingSearchChoice.jsx';
 import { OnboardingPrivacyChoice } from '../../features/profile-privacy/ProfilePrivacy.jsx';
 import { PhotoManager } from '../../features/photo-manager/PhotoManager.jsx';
+import { PhotoCheckNotice } from '../../widgets/photo-check/PhotoCheck.jsx';
 import {
   AgeRangeForm,
   BasicsForm,
@@ -81,6 +83,9 @@ export function OnboardingScreen() {
   const onSaved = () => void onboarding.next();
   const finish = () => void onboarding.finish().catch(() => {});
   const incomplete = (profile.missingRequirements?.length ?? 0) > 0;
+  // Phase 33: what blocks finishing (photos being checked count with onboarding.simple.v1).
+  const blocked = onboarding.missing.length > 0;
+  const photosBlocked = onboarding.missing.includes('photos');
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
       <ScrollView contentContainerStyle={{ padding: space[6] }} keyboardShouldPersistTaps="handled">
@@ -135,14 +140,19 @@ export function OnboardingScreen() {
         {step === 'photos' ? (
           <>
             <PhotoManager profile={profile} />
-            {profile.missing.includes('photos') ? (
+            {onboarding.simple ? <PhotoCheckNotice profile={profile} /> : null}
+            {photosBlocked ? (
               <Text variant="caption" muted style={{ marginBottom: space[2] }}>
-                {t('onboarding.photos.needMore')}
+                {t(onboarding.simple ? 'simple.photos.needTwo' : 'onboarding.photos.needMore')}
               </Text>
             ) : null}
             <Button
-              title={t('common.continue')}
-              disabled={profile.missing.includes('photos')}
+              title={
+                onboarding.simple && photosChecking(profile) > 0
+                  ? t('simple.photos.continueNow')
+                  : t('common.continue')
+              }
+              disabled={photosBlocked}
               onPress={onSaved}
             />
           </>
@@ -163,7 +173,7 @@ export function OnboardingScreen() {
               <Text accessibilityRole="alert">{t('onboarding.search.needed')}</Text>
             )}
             <Text>{t('onboarding.summary.body')}</Text>
-            {incomplete ? (
+            {blocked ? (
               <>
                 <Text accessibilityRole="alert">{t('onboarding.summary.incomplete')}</Text>
                 <MissingList profile={profile} />
@@ -177,7 +187,7 @@ export function OnboardingScreen() {
             <Button
               title={t('onboarding.summary.action')}
               loading={onboarding.finishing}
-              disabled={incomplete}
+              disabled={blocked}
               onPress={finish}
             />
           </View>

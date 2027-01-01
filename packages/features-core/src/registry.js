@@ -15,6 +15,8 @@ export const SLOTS = Object.freeze([
   'settings.rows',
   // Phase 29: sections above the matches list (Radar's Incoming Likes).
   'matches.sections',
+  // Phase 33: Discover while the photos are still being checked (onboarding.simple.v1).
+  'discover.waiting',
 ]);
 
 /**

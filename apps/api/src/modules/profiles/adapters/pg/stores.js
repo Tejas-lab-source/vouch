@@ -16,7 +16,8 @@ export function createProfilesStores(tx) {
     college_filter, college_visibility, discovery_cluster_id, discovery_settings_version,
     activated_at, activation_seen_at, verified_students_only, face_notice_seen_at`;
   const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at,
-    (disabled_at IS NOT NULL) AS disabled, location, target_location, face_match, face_checked_at`;
+    (disabled_at IS NOT NULL) AS disabled, location, target_location, face_match, face_checked_at,
+    face_count`;
   /** @param {any[]} rows */
   const first = (rows) => rows[0] ?? null;
 
@@ -268,6 +269,9 @@ export function createProfilesStores(tx) {
         await tx`INSERT INTO profiles.photos (id, user_id, upload_id, status, position, key_1080, key_400, created_at, updated_at)
           VALUES (${p.id}, ${p.userId}, ${p.id}, ${p.status}, ${p.position}, ${p.key1080}, ${p.key400}, ${p.at}, ${p.at})
           ON CONFLICT (id) DO NOTHING`;
+      },
+      setFaceCount: async (id, count) => {
+        await tx`UPDATE profiles.photos SET face_count = ${count} WHERE id = ${id}`;
       },
       setStatus: async (id, status, keys, at) => {
         await tx`UPDATE profiles.photos SET status = ${status}, key_1080 = ${keys?.w1080 ?? null},

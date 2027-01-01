@@ -34,6 +34,32 @@ export async function requirementsOf(stores, profile) {
 }
 
 /**
+ * Phase 33 (`onboarding.simple.v1`): what still blocks FINISHING onboarding. Photos that are
+ * still being checked count towards the two, so setup never waits for moderation; the profile's
+ * status (who can see it) still uses `requirementsOf`, which counts approved photos only.
+ * `mainPhotoFaces` says when the automatic check found no face, or more than one, on the main
+ * photo. It is a tip only and never blocks: the privacy notice promises that profile photos do
+ * not have to show a face (making it required needs a notice change first; PROGRESS, Phase 33).
+ * @param {import('../ports.js').ProfilesStores} stores
+ * @param {import('../ports.js').ProfileRecord} profile
+ * @returns {Promise<{ missing: string[], mainPhotoFaces: 'none' | 'many' | null }>}
+ */
+export async function onboardingRequirementsOf(stores, profile) {
+  const [photos, sections] = await Promise.all([
+    stores.photos.listForUser(profile.userId),
+    stores.sections.listForUser(profile.userId),
+  ]);
+  const live = photos.filter((p) => p.status === 'approved' || p.status === 'pending');
+  const main = live.toSorted((a, b) => a.position - b.position)[0];
+  const faces = main?.status === 'approved' ? (main.faceCount ?? null) : null;
+  const mainPhotoFaces = faces === null || faces === 1 ? null : faces === 0 ? 'none' : 'many';
+  const missing = /** @type {string[]} */ (
+    missingRequirements(profile, live.length, promptCountOf(sections))
+  );
+  return { missing, mainPhotoFaces };
+}
+
+/**
  * A transaction that can save profile changes and emit events: a unit of work in use cases, or
  * an event consumer's transaction.
  * @typedef {object} ChangeScope

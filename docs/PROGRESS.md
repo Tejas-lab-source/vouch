@@ -1762,12 +1762,50 @@ next step). Branch `claude/simple-vouch-179883319530227` (the old `claude/lucid-
   200 KB).
 
 Decisions (safest option):
+
 - D1 No clipboard library on mobile (a new native module needs a store build): the code box accepts
   pasted text instead, and iOS/Android one-time-code autofill stays on.
 - D2 The sign-up draft uses local storage with a one-hour limit (survives closing the page, as asked),
   and stores no code, token, invite or consent.
 - D3 New flags have no env var, so turning one on is an Admin action, never a deploy.
 
-Next step: Stage 2 (photos don't block): let setup continue while photos are checked, with a
-"checking your photos" state; Rekognition paths (doubtful, under 18, reported, repeated errors go to a
-person); main photo must show one face; daily cost cap.
+### Stage 2 — Photos don't block (done)
+
+- With `onboarding.simple.v1`: photos that are uploaded and still being checked count towards the 2
+  needed to FINISH setup (server `onboardingRequirementsOf`, client `photosStepDone`; they agree).
+  Who can see the profile is unchanged: it goes live only when 2 photos are approved (the status
+  still counts approved photos only). Flag off: today's rule (2 approved photos before going on).
+- "Checking your photos" state: on the photos step ("Continue while we check") and on Discover
+  (`discover.waiting` slot, web chunk loaded on demand; mobile screen), with 3 illustrated example
+  cards marked "Example" (no names, faces or photos).
+- Automatic checks stay on the existing Rekognition adapter and rules: doubtful labels (50–79%) and
+  faces estimated under 18 go to a person; reported photos already go to the report queue.
+- Repeated provider errors: on the job's last attempt the photo goes to the review queue
+  (`in_review`), no longer rejected as `processing_failed`. Still never approved without a verdict.
+- Daily cost cap `PHOTO_CHECK_DAILY_CAP` (default 1000/UTC day, Rekognition only, atomic Redis
+  counter). Above it, or when the counter cannot be read, the photo is not sent to AWS and goes to a
+  person. No production setting was changed (the default applies).
+- Faces: the adapter already counts faces (DetectFaces for the under-18 check). The count is now kept
+  (`media.uploads.face_count`, `profiles.photos.face_count`, optional `faces` in
+  `photo.approved.v1` and `OwnPhoto`) and the owner sees a tip when the main photo shows no face or
+  more than one person, with how to fix it (make another photo the main one, or add a new one).
+- Migrations: `20270103100100_media_face_count.sql`, `20270103100100_profiles_photo_face_count.sql`.
+
+Decisions (safest option):
+
+- D4 While photos are checked, Discover shows a waiting state and example cards, NOT real people. A
+  person nobody can see browsing others would be one-sided; swiping already needs an active profile.
+- D5 The main-photo face rule is a TIP, not a block. The privacy notice in force says "your profile
+  photos do not have to show your face" and "a photo without a face is never a reason to fail". To
+  make a face required, the owner and lawyer must first ship a notice update; suggested replacement
+  for that sentence: "Your main profile photo should clearly show your face. Our automatic photo
+  check (Amazon Web Services, Mumbai) counts the faces in a photo; it does not recognise who you
+  are, and it is never compared with your face check." Then `mainPhotoFaces` can be made blocking
+  in `onboardingRequirementsOf` in one line.
+- D6 The notice already lists "photo moderation (Amazon Web Services)" as a processor, which covers
+  the automatic check, the age estimate and the face count; no notice change is needed for Stage 2.
+
+Next step: Stage 3 (four-step profile, `onboarding.simple.v1`): steps name+gender, who to meet +
+looking for, 2 photos, 3 interests; bio and prompts optional (server rules, both clients, completion
+screen); fill-in-the-blank bio starters; tap answers for prompts; gentle bio nudge after the first
+match; safe recheck job for waiting profiles; ranking with less data.

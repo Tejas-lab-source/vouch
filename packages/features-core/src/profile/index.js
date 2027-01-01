@@ -17,7 +17,7 @@ import { useServices } from '../react.jsx';
  * The client-side shapes of the profile contracts (`OwnProfile`, `OwnPhoto` in
  * `packages/contracts/src/common/entities.js`), spelled out so screens are type-checked.
  * @typedef {{ w400: string, w1080: string }} PhotoUrls
- * @typedef {{ id: string, position: number, status: 'pending' | 'approved' | 'rejected', urls: PhotoUrls | null }} OwnPhoto
+ * @typedef {{ id: string, position: number, status: 'pending' | 'approved' | 'rejected', urls: PhotoUrls | null, faces?: number | null }} OwnPhoto
  * @typedef {{
  *   userId: string,
  *   status: 'pending' | 'active' | 'hidden',

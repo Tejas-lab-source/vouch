@@ -23,6 +23,8 @@ const BLOCKED = new Set(BLOCKED_LABELS);
  * @typedef {object} ModerationFindings
  * @property {{ name: string, parent: string | null, confidence: number }[]} labels
  * @property {{ ageHigh: number | null }[]} faces  Empty when the age check is off.
+ * @property {number | null} [faceCount]  Phase 33: faces found, when the provider counted them
+ *   (Rekognition with the face check on); absent or null otherwise.
  * @property {string} [review]  Set by a provider that cannot judge the image itself
  *   (`MODERATION_PROVIDER=manual`): the photo always goes to human review, never approval.
  */

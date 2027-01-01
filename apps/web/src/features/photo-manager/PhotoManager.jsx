@@ -69,7 +69,7 @@ export function PhotoManager({ profile }) {
   const ids = photos.map((p) => p.id);
 
   return (
-    <section className="w-photos" aria-labelledby="photos-title">
+    <section id="photos" className="w-photos" aria-labelledby="photos-title">
       <h2 id="photos-title" className="w-title">
         {t('photos.title')}
       </h2>

@@ -86,7 +86,90 @@ describe('the image-moderation step', () => {
       verdict: 'approve',
       reasons: [],
       provider: 'fake',
+      faces: null,
     });
+  });
+});
+
+describe('Phase 33: the daily photo-check cap and face count', () => {
+  /** A tiny Redis counter. @param {{ fail?: boolean }} [o] */
+  const counter = (o = {}) => {
+    const values = new Map();
+    return {
+      values,
+      incr: async (/** @type {string} */ k) => {
+        if (o.fail) throw new Error('redis down');
+        values.set(k, (values.get(k) ?? 0) + 1);
+        return values.get(k);
+      },
+      decr: async (/** @type {string} */ k) => void values.set(k, values.get(k) - 1),
+      expire: async () => 1,
+    };
+  };
+  const clock = { now: () => new Date('2027-01-02T10:00:00Z') };
+  const paid = (/** @type {number} */ n) => ({
+    name: 'rekognition',
+    inspect: async () => ({ labels: [], faces: [], faceCount: n }),
+  });
+
+  it('counts paid checks per day; above the cap the photo goes to a person, not to AWS', async () => {
+    let calls = 0;
+    const moderation = {
+      name: 'rekognition',
+      inspect: async () => (calls++, { labels: [], faces: [], faceCount: 1 }),
+    };
+    const redis = counter();
+    const step = imageModerationStep({
+      moderation,
+      thresholds: T,
+      redis,
+      clock,
+      photoCheckDailyCap: 2,
+    });
+    const image = new Uint8Array([1]);
+    expect(await step.run({ kind: 'photo', image })).toMatchObject({
+      verdict: 'approve',
+      faces: 1,
+    });
+    expect(await step.run({ kind: 'photo', image })).toMatchObject({ verdict: 'approve' });
+    expect(await step.run({ kind: 'photo', image })).toMatchObject({
+      verdict: 'review',
+      provider: 'cap',
+      faces: null,
+    });
+    expect(calls).toBe(2);
+    expect(redis.values.get('safety:photo-check:cap:2027-01-02')).toBe(2);
+  });
+
+  it('a counter that cannot be read sends the photo to a person (never approves)', async () => {
+    const step = imageModerationStep({
+      moderation: paid(1),
+      thresholds: T,
+      redis: counter({ fail: true }),
+      clock,
+      photoCheckDailyCap: 10,
+    });
+    expect(await step.run({ kind: 'photo', image: new Uint8Array([1]) })).toMatchObject({
+      verdict: 'review',
+    });
+  });
+
+  it('free providers are not counted; the face count passes through', async () => {
+    const redis = counter();
+    const step = imageModerationStep({
+      moderation: { name: 'dev', inspect: async () => ({ labels: [], faces: [] }) },
+      thresholds: T,
+      redis,
+      clock,
+      photoCheckDailyCap: 1,
+    });
+    for (let i = 0; i < 3; i += 1) {
+      expect(await step.run({ kind: 'photo', image: new Uint8Array([1]) })).toMatchObject({
+        verdict: 'approve',
+        faces: null,
+      });
+    }
+    expect(redis.values.size).toBe(0);
   });
 });
 
@@ -132,6 +215,7 @@ describe('Rekognition adapter (against a local fake endpoint)', () => {
     expect(findings).toEqual({
       labels: [{ name: 'Exposed Genitals', parent: 'Explicit Nudity', confidence: 97 }],
       faces: [{ ageHigh: 17 }],
+      faceCount: 1,
     });
     const ops = fake.calls.map((c) => c.op).sort();
     expect(ops).toEqual(['DetectFaces', 'DetectModerationLabels']);
@@ -145,7 +229,11 @@ describe('Rekognition adapter (against a local fake endpoint)', () => {
   it('skips DetectFaces when the age check is off', async () => {
     reply = () => ({ json: labelsReply([]) });
     fake.calls.length = 0;
-    expect(await adapter({ faceAgeCheck: false }).inspect(webp)).toEqual({ labels: [], faces: [] });
+    expect(await adapter({ faceAgeCheck: false }).inspect(webp)).toEqual({
+      labels: [],
+      faces: [],
+      faceCount: null,
+    });
     expect(fake.calls.map((c) => c.op)).toEqual(['DetectModerationLabels']);
   });
 

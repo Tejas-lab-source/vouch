@@ -42,6 +42,14 @@ export const photoApproved = defineEvent({
     keys: z.strictObject({ w400: ObjectKey, w1080: ObjectKey }),
     approvedAt: Timestamp,
     purpose: Purpose,
+    faces: z
+      .int()
+      .min(0)
+      .max(100)
+      .optional()
+      .describe(
+        'Phase 33: faces the automatic check found (profile photos); absent when not counted.',
+      ),
     meta: z
       .strictObject({
         width: z.int().min(1).max(20000),

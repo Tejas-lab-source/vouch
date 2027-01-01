@@ -256,3 +256,8 @@ export const GameCard = part(
   withStrings(['games'], () => import('../features/games/GameCard.jsx')),
   'GameCard',
 );
+// Phase 33 (Stage 2): Discover while photos are being checked (onboarding.simple.v1).
+export const PhotoCheckPanel = part(
+  withStrings(['simple'], () => import('../widgets/photo-check/PhotoCheck.jsx')),
+  'PhotoCheckPanel',
+);

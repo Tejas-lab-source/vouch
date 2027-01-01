@@ -6881,6 +6881,19 @@
                               }
                             ],
                             "description": "Null until the photo is approved."
+                          },
+                          "faces": {
+                            "description": "Phase 33: faces the automatic check found on this photo; null when it did not count them. The main photo (position 0) should show exactly one.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -8026,6 +8039,19 @@
                               }
                             ],
                             "description": "Null until the photo is approved."
+                          },
+                          "faces": {
+                            "description": "Phase 33: faces the automatic check found on this photo; null when it did not count them. The main photo (position 0) should show exactly one.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -9097,6 +9123,19 @@
                               }
                             ],
                             "description": "Null until the photo is approved."
+                          },
+                          "faces": {
+                            "description": "Phase 33: faces the automatic check found on this photo; null when it did not count them. The main photo (position 0) should show exactly one.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -10574,6 +10613,19 @@
                               }
                             ],
                             "description": "Null until the photo is approved."
+                          },
+                          "faces": {
+                            "description": "Phase 33: faces the automatic check found on this photo; null when it did not count them. The main photo (position 0) should show exactly one.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [
@@ -11469,6 +11521,19 @@
                               }
                             ],
                             "description": "Null until the photo is approved."
+                          },
+                          "faces": {
+                            "description": "Phase 33: faces the automatic check found on this photo; null when it did not count them. The main photo (position 0) should show exactly one.",
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           }
                         },
                         "required": [

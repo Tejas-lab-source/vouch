@@ -15,7 +15,8 @@ const CTX = {
 };
 
 /** In-memory profiles dependencies. */
-function setup() {
+/** @param {{ simple?: boolean }} [options] */
+function setup(options = {}) {
   const state = {
     profile: /** @type {any} */ ({
       userId: USER,
@@ -94,6 +95,8 @@ function setup() {
           .sort((a, b) => a.position - b.position),
       setPosition: async (id, position) => void Object.assign(state.photos.get(id), { position }),
       insert: async (p) => void state.photos.set(p.id, { ...p, userId: p.userId }),
+      setFaceCount: async (id, count) =>
+        void Object.assign(state.photos.get(id), { faceCount: count }),
       setStatus: async (id, status, keys) =>
         void Object.assign(state.photos.get(id), {
           status,
@@ -162,6 +165,13 @@ function setup() {
     pipelines: { run: async (_name, input) => input },
     clock: { now: () => new Date('2026-11-22T10:00:00Z') },
     photosMax: 6,
+    ...(options.simple
+      ? {
+          flags: {
+            isEnabledOr: async (/** @type {string} */ key) => key === 'onboarding.simple.v1',
+          },
+        }
+      : {}),
   };
   const h = buildProfilesHandlers(deps);
   return { h, state, scope };
@@ -579,6 +589,98 @@ describe('Profile v2 use cases', () => {
     expect(await h.useCases.saveOnboardingStep({ step: 3 }, CTX)).toEqual({
       step: 12,
       completedAt: first.completedAt,
+    });
+  });
+
+  it('Phase 33 (onboarding.simple.v1): photos being checked do not block setup; status waits', async () => {
+    const { h, state, scope } = setup({ simple: true });
+    await h.useCases.updateMyProfile(
+      { lookingFor: 'long_term', interests: [101, 202, 303], bio: BIO },
+      CTX,
+    );
+    await h.useCases.putSection(
+      { type: 'prompts', schemaVersion: 1, position: 0, data: PROMPT },
+      CTX,
+    );
+    const second = `${PHOTO.slice(0, -4)}bbbb`;
+    for (const id of [PHOTO, second]) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+    }
+    // Both photos are still being checked: setup finishes, nobody can see the profile yet.
+    const done = await h.useCases.completeOnboarding({}, CTX);
+    expect(done.status).toBe('pending');
+    expect(state.profile.status).toBe('pending');
+    const approve = async (/** @type {string} */ id, /** @type {number | undefined} */ faces) =>
+      h.consumers.onPhotoResult(
+        {
+          photoId: id,
+          uploadId: id,
+          userId: USER,
+          keys: { w1080: `k/${id}_1080`, w400: `k/${id}_400` },
+          ...(faces === undefined ? {} : { faces }),
+        },
+        'approved',
+        scope,
+      );
+    await approve(PHOTO, 1);
+    expect(state.profile.status).toBe('pending');
+    await approve(second, undefined);
+    // Two approved photos: the profile goes live.
+    expect(state.profile.status).toBe('active');
+    const view = await h.useCases.getMyProfile({}, CTX);
+    expect(view.photos.map((/** @type {any} */ p) => p.faces)).toEqual([1, null]);
+  });
+
+  it('Phase 33: a main photo with no face is a tip only (the notice says faces are not required)', async () => {
+    const { h, scope } = setup({ simple: true });
+    await h.useCases.updateMyProfile(
+      { lookingFor: 'long_term', interests: [101, 202, 303], bio: BIO },
+      CTX,
+    );
+    await h.useCases.putSection(
+      { type: 'prompts', schemaVersion: 1, position: 0, data: PROMPT },
+      CTX,
+    );
+    const second = `${PHOTO.slice(0, -4)}bbbb`;
+    for (const [id, faces] of /** @type {const} */ ([
+      [PHOTO, 0],
+      [second, 1],
+    ])) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+      await h.consumers.onPhotoResult(
+        {
+          photoId: id,
+          uploadId: id,
+          userId: USER,
+          keys: { w1080: `k/${id}_1080`, w400: `k/${id}_400` },
+          faces,
+        },
+        'approved',
+        scope,
+      );
+    }
+    const done = await h.useCases.completeOnboarding({}, CTX);
+    expect(done.status).toBe('active');
+    const view = await h.useCases.getMyProfile({}, CTX);
+    expect(view.photos[0]?.faces).toBe(0);
+  });
+
+  it('with the flag off, onboarding still waits for two approved photos (today)', async () => {
+    const { h, scope } = setup();
+    await h.useCases.updateMyProfile(
+      { lookingFor: 'long_term', interests: [101, 202, 303], bio: BIO },
+      CTX,
+    );
+    await h.useCases.putSection(
+      { type: 'prompts', schemaVersion: 1, position: 0, data: PROMPT },
+      CTX,
+    );
+    for (const id of [PHOTO, `${PHOTO.slice(0, -4)}bbbb`]) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+    }
+    await expect(h.useCases.completeOnboarding({}, CTX)).rejects.toMatchObject({
+      code: 'ONBOARDING_INCOMPLETE',
+      details: { missing: ['photos'] },
     });
   });
 });

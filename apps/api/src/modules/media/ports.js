@@ -14,6 +14,7 @@
  * @property {string | null} errorCode
  * @property {Date} createdAt
  * @property {import('./domain/upload.js').UploadPurpose} [purpose]  Phase 15B (ADR 0040).
+ * @property {number | null} [faceCount]  Phase 33: faces the automatic check found (profile photos).
  */
 
 /**
@@ -26,6 +27,7 @@
  * @property {(id: string, at: Date) => Promise<void>} markUploaded
  * @property {(id: string, photoKey: string) => Promise<string>} startProcessing
  *   Sets `processing` and keeps an existing photo key (retries reuse it); returns the key.
+ * @property {(id: string, count: number) => Promise<void>} [setFaceCount]  Phase 33.
  * @property {(id: string) => Promise<void>} markInReview  Also stamps `processed_at` (the time it was flagged).
  * @property {(afterId: string | null, limit: number) => Promise<{ id: string, userId: string, flaggedAt: Date }[]>} listInReview  Oldest first.
  * @property {(flaggedBefore: Date) => Promise<number>} countInReviewBefore
@@ -75,7 +77,7 @@
  * Moderation for one processed photo. Phase 7 replaces the development adapter with the
  * `safety.contentChecks` pipeline.
  * @typedef {object} ContentCheck
- * @property {(input: { userId: string, kind: 'photo', objectKey: string, contentType: 'image/webp', image: Uint8Array }) => Promise<{ verdict: 'approve' | 'reject' | 'review', reasons: string[], provider: string }>} check
+ * @property {(input: { userId: string, kind: 'photo', objectKey: string, contentType: 'image/webp', image: Uint8Array }) => Promise<{ verdict: 'approve' | 'reject' | 'review', reasons: string[], provider: string, faces?: number | null }>} check
  */
 
 /**

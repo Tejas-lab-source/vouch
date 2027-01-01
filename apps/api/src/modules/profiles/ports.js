@@ -59,6 +59,7 @@
  * @property {'public' | 'private'} [location]  Phase 20: where the bytes are now.
  * @property {'public' | 'private'} [targetLocation]  Phase 20: where they should be.
  * @property {'match' | 'no_match' | 'no_template' | null} [faceMatch]  Phase 20: the cover check (null = not checked).
+ * @property {number | null} [faceCount]  Phase 33: faces the automatic check found (null = not counted).
  * @property {Date | null} [faceCheckedAt]
  */
 
@@ -103,6 +104,7 @@
  *   setPosition(id: string, position: number, at: Date): Promise<void>,
  *   insert(p: { id: string, userId: string, status: 'pending' | 'approved' | 'rejected', position: number, key1080: string | null, key400: string | null, at: Date }): Promise<void>,
  *   setStatus(id: string, status: PhotoRecord['status'], keys: PhotoKeys | null, at: Date): Promise<void>,
+ *   setFaceCount?(id: string, count: number): Promise<void>,
  *   setDisabled(userId: string, photoIds: readonly string[], at: Date | null): Promise<number>,
  *   approvedForUsers(ids: readonly string[]): Promise<PhotoRecord[]>,
  *   setFaceMatch(id: string, match: 'match' | 'no_match' | 'no_template', at: Date): Promise<void>,

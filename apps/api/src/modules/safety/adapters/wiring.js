@@ -112,6 +112,7 @@ export function buildSafetyDeps(ctx) {
       uploadMaxBytes: config.UPLOAD_MAX_BYTES,
     },
     moderation: ctx.overrides?.safety?.moderation ?? moderationProvider(config),
+    photoCheckDailyCap: config.PHOTO_CHECK_DAILY_CAP ?? 1000,
     thresholds: {
       rejectConfidence: config.MODERATION_REJECT_CONFIDENCE,
       reviewConfidence: config.MODERATION_REVIEW_CONFIDENCE,

@@ -42,4 +42,28 @@ export const hiSimple = {
   'settings.notifications.always':
     'सुरक्षा और सेफ़्टी सूचनाएँ हमेशा भेजी जाती हैं, क्योंकि ये आपके खाते की रक्षा करती हैं।',
   'simple.loading': 'लोड हो रहा है…',
+  // Stage 2
+  'simple.photos.checking.title': 'आपकी फ़ोटो जाँची जा रही हैं',
+  'simple.photos.checking.body':
+    'इसमें आमतौर पर कुछ मिनट लगते हैं। आप अपनी प्रोफ़ाइल बनाते रहिए। 2 फ़ोटो मंज़ूर होने तक इसे कोई नहीं देखता।',
+  'simple.photos.continueNow': 'जाँच के दौरान आगे बढ़ें',
+  'simple.photos.needTwo': 'आगे बढ़ने के लिए अपनी 2 फ़ोटो जोड़ें।',
+  'simple.photos.rejected': 'एक फ़ोटो मंज़ूर नहीं हुई। अपनी एक और साफ़ फ़ोटो जोड़ें ताकि 2 हो जाएँ।',
+  'simple.photos.main.none':
+    'सुझाव: आपकी मुख्य फ़ोटो में कोई चेहरा नहीं मिला। मुख्य फ़ोटो के लिए सिर्फ़ आपकी साफ़ फ़ोटो सबसे अच्छी रहती है। आप किसी और फ़ोटो को मुख्य बना सकते हैं या नई जोड़ सकते हैं।',
+  'simple.photos.main.many':
+    'सुझाव: आपकी मुख्य फ़ोटो में एक से ज़्यादा लोग हैं। मुख्य फ़ोटो के लिए सिर्फ़ आपकी फ़ोटो सबसे अच्छी रहती है, ताकि लोग जानें कि आप कौन हैं। आप किसी और फ़ोटो को मुख्य बना सकते हैं या नई जोड़ सकते हैं।',
+  'simple.discover.waiting.title': 'लगभग तैयार',
+  'simple.discover.waiting.body':
+    'आपकी 2 फ़ोटो मंज़ूर होते ही यहाँ लोग दिखेंगे। तब तक देखिए प्रोफ़ाइल कैसी दिखती है।',
+  'simple.discover.photos': 'फ़ोटो सँभालें',
+  'simple.discover.editProfile': 'प्रोफ़ाइल बदलें',
+  'simple.example.badge': 'उदाहरण',
+  'simple.example.label': 'उदाहरण प्रोफ़ाइल, असली व्यक्ति नहीं',
+  'simple.example.one.interests': 'संगीत · चाय · लंबी सैर',
+  'simple.example.one.prompt': 'एक परफ़ेक्ट रविवार: आराम से नाश्ता और नई प्लेलिस्ट।',
+  'simple.example.two.interests': 'क्रिकेट · फ़ोटोग्राफ़ी · स्ट्रीट फ़ूड',
+  'simple.example.two.prompt': 'मुझसे पूछिए: कैंपस के पास सबसे अच्छे मोमो।',
+  'simple.example.three.interests': 'किताबें · बोर्ड गेम · कोडिंग',
+  'simple.example.three.prompt': 'मैं ढूँढ रहा/रही हूँ: नए कैफ़े साथ आज़माने वाला कोई।',
 };

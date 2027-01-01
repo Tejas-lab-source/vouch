@@ -24,6 +24,8 @@ export function createPipelineContentCheck(pipelines) {
         verdict: strictest.verdict,
         reasons: verdicts.flatMap((v) => v.reasons),
         provider: verdicts.map((v) => v.provider).join(','),
+        // Phase 33: faces found, from the first step that counted them (null = not counted).
+        faces: verdicts.map((v) => v.faces).find((n) => typeof n === 'number') ?? null,
       };
     },
   };

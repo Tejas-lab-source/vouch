@@ -150,6 +150,10 @@ export { monitoringOptions, scrubBreadcrumb, scrubEvent } from './monitoring/ind
 export { useLikesCount, useMatches, useUnmatch } from './matches/index.js';
 export {
   firstBlockingStep,
+  mainPhotoProblem,
+  onboardingMissing,
+  photosChecking,
+  photosStepDone,
   memoryPrefs,
   MIN_PHOTOS,
   nextOnboardingStep,
