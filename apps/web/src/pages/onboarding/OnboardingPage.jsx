@@ -1,9 +1,9 @@
 // @ts-check
 import {
   needsProfileUpgrade,
-  ONBOARDING_STEPS,
   OPTIONAL_STEPS,
   photosChecking,
+  relaxedProfile,
   useOnboarding,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
@@ -27,6 +27,7 @@ import {
   PromptsForm,
   RelationshipStyleForm,
 } from '../../features/profile-v2/forms.jsx';
+import { SimpleBasicsForm, SimpleMatchForm } from '../../features/profile-fields/simple-forms.jsx';
 import { MissingList, UpgradeEditors } from './MissingList.jsx';
 import { PhotoCheckNotice } from '../../widgets/photo-check/PhotoCheck.jsx';
 
@@ -45,6 +46,8 @@ const TITLES = new Map([
   ['dealbreakers', 'onboarding.dealbreakers.title'],
   ['summary', 'onboarding.summary.title'],
   ['upgrade', 'onboarding.upgrade.title'],
+  // Phase 33 (`onboarding.simple.v1`): who to meet and what you are looking for, together.
+  ['match', 'simple.onboarding.match.title'],
 ]);
 
 /**
@@ -93,6 +96,9 @@ export function OnboardingPage() {
   const onSaved = () => void onboarding.next();
   const finish = () => void onboarding.finish().catch(() => {});
   const upgrade = needsProfileUpgrade(profile);
+  // Phase 33: with the simple rules, bio and prompts are optional (also for older accounts).
+  const simple = onboarding.simple;
+  const relaxed = relaxedProfile(profile, simple);
   // What blocks finishing: with onboarding.simple.v1, photos being checked count.
   const missing = onboarding.missing;
   const photosBlocked = missing.includes('photos');
@@ -104,11 +110,11 @@ export function OnboardingPage() {
       {upgrade ? null : (
         <>
           <p className="v-field__hint">
-            {t('onboarding.progress', { step: index + 1, total: ONBOARDING_STEPS.length })}
+            {t('onboarding.progress', { step: index + 1, total: onboarding.total })}
           </p>
           <progress
             className="w-progress"
-            max={ONBOARDING_STEPS.length}
+            max={onboarding.total}
             value={index + 1}
             aria-hidden="true"
           />
@@ -120,10 +126,13 @@ export function OnboardingPage() {
       {step === 'upgrade' ? (
         <>
           <p>{t('onboarding.upgrade.body')}</p>
-          <UpgradeEditors profile={profile} />
+          <UpgradeEditors profile={relaxed} />
+          {simple && (relaxed.missingRequirements?.length ?? 0) === 0 ? (
+            <p role="status">{t('simple.upgrade.ready')}</p>
+          ) : null}
           <Button
             block
-            disabled={(profile.missingRequirements?.length ?? 0) > 0 || onboarding.finishing}
+            disabled={(relaxed.missingRequirements?.length ?? 0) > 0 || onboarding.finishing}
             loading={onboarding.finishing}
             onClick={finish}
           >
@@ -131,7 +140,11 @@ export function OnboardingPage() {
           </Button>
         </>
       ) : null}
-      {step === 'basics' ? <BasicsForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'basics' && simple ? (
+        <SimpleBasicsForm profile={profile} onSaved={onSaved} />
+      ) : null}
+      {step === 'basics' && !simple ? <BasicsForm profile={profile} onSaved={onSaved} /> : null}
+      {step === 'match' ? <SimpleMatchForm profile={profile} onSaved={onSaved} /> : null}
       {step === 'interestedIn' ? <InterestedInForm profile={profile} onSaved={onSaved} /> : null}
       {step === 'ageRange' ? <AgeRangeForm profile={profile} onSaved={onSaved} /> : null}
       {step === 'lookingFor' ? <LookingForForm profile={profile} onSaved={onSaved} /> : null}
@@ -166,10 +179,18 @@ export function OnboardingPage() {
           <OnboardingSearchChoice onState={setSearchChosen} />
           {searchChosen ? null : <p role="status">{t('onboarding.search.needed')}</p>}
           <p>{t('onboarding.summary.body')}</p>
+          {simple ? (
+            <>
+              <p className="v-field__hint">
+                {t('simple.onboarding.ageNote', { min: profile.minAge, max: profile.maxAge })}
+              </p>
+              <p className="v-field__hint">{t('simple.onboarding.later')}</p>
+            </>
+          ) : null}
           {missing.length > 0 ? (
             <>
               <p role="alert">{t('onboarding.summary.incomplete')}</p>
-              <MissingList profile={profile} />
+              <MissingList profile={relaxed} />
             </>
           ) : null}
           {onboarding.finishError ? (

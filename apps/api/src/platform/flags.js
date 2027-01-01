@@ -153,6 +153,14 @@ export function createFlags({ db, redis, logger }) {
       return flag ? evaluateFlag(flag, subject) : fallback;
     },
     /**
+     * Phase 33: whether a flag is switched on for anyone (stored and enabled, whatever its
+     * rules). Lets scheduled jobs of a feature that is off skip their database work.
+     * @param {string} key
+     */
+    async isSwitchedOn(key) {
+      return Boolean((await load()).get(key)?.enabled);
+    },
+    /**
      * Every flag evaluated for one subject (for `GET /v1/config`).
      * @param {FlagSubject} [subject]
      * @returns {Promise<Record<string, boolean>>}

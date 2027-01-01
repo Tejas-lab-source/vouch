@@ -33,4 +33,28 @@ export const enSimple = Object.freeze({
   'simple.example.two.prompt': 'Ask me about: the best momos near campus.',
   'simple.example.three.interests': 'Books · Board games · Coding',
   'simple.example.three.prompt': 'I am looking for: someone to try new cafés with.',
+  // Stage 3: four-step profile.
+  'simple.onboarding.match.title': 'Who would you like to meet?',
+  'simple.onboarding.match.meet': 'Show me',
+  'simple.onboarding.match.lookingFor': 'I am looking for',
+  'simple.onboarding.ageNote':
+    'We show people aged {min} to {max}. You can change this in Settings.',
+  'simple.onboarding.later':
+    'You can add a bio and prompts any time in Edit profile. They are optional.',
+  'simple.onboarding.stepOf': 'Step {step} of {total}',
+  'simple.upgrade.ready': 'Nothing else is needed. Tap below and your profile is ready.',
+  'simple.optional': 'Optional',
+  'simple.bio.starters': 'Need an idea? Tap one to start, then finish the sentence.',
+  'simple.bio.starter.one': 'On weekends you will find me ',
+  'simple.bio.starter.two': 'I am happiest when ',
+  'simple.bio.starter.three': 'My go-to order at the canteen is ',
+  'simple.bio.starter.four': 'Ask me about ',
+  'simple.bio.starter.five': 'A perfect day on campus is ',
+  'simple.prompts.tapAnswer': 'Tap an answer, or write your own',
+  'simple.prompts.own': 'Write my own',
+  'simple.bioNudge.title': 'You have a match!',
+  'simple.bioNudge.body':
+    'A short bio gives them something to reply to. It takes a minute and is optional.',
+  'simple.bioNudge.action': 'Add a bio',
+  'simple.bioNudge.dismiss': 'Not now',
 });

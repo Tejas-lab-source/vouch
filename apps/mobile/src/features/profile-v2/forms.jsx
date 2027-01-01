@@ -5,10 +5,11 @@ import {
   promptItems,
   toggleId,
   useProfileCatalog,
+  useFlags,
   useSavePrompts,
   useUpdateProfile,
 } from '@vouch/features-core';
-import { catalogLabel, enumLabel, t } from '@vouch/i18n';
+import { catalogLabel, enumLabel, promptAnswers, t } from '@vouch/i18n';
 import { Button, Input, Text, useTheme } from '@vouch/ui-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -98,17 +99,50 @@ export function LookingForForm({ profile, onSaved, submitLabel = t('common.conti
   );
 }
 
+/** Phase 33: fill-in-the-blank bio starters. @type {readonly import('@vouch/i18n').MessageKey[]} */
+const BIO_STARTERS = [
+  'simple.bio.starter.one',
+  'simple.bio.starter.two',
+  'simple.bio.starter.three',
+  'simple.bio.starter.four',
+  'simple.bio.starter.five',
+];
+
 /** The bio, 30 to 500 characters (required). @param {FormProps} props */
 export function BioForm({ profile, onSaved, submitLabel = t('common.continue') }) {
   const update = useUpdateProfile();
   const [bio, setBio] = useState(profile.bio ?? '');
+  // Phase 33 (`onboarding.simple.v1`): optional (empty is fine), with fill-in-the-blank starters.
+  const simple = useFlags()['onboarding.simple.v1'] === true;
   const length = bio.trim().length;
-  const valid = length >= 30 && length <= 500;
+  const valid = (length >= 30 && length <= 500) || (simple && length === 0);
+  const count =
+    simple && length === 0
+      ? t('simple.optional')
+      : length < 30
+        ? t('profile.bio.tooShort')
+        : t('profile.bio.counter', { n: length });
   return (
     <View>
+      {simple ? (
+        <>
+          <Label text={t('simple.bio.starters')} />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {BIO_STARTERS.map((key) => (
+              <Choice
+                key={key}
+                label={`${t(key).trim()}…`}
+                selected={false}
+                kind="checkbox"
+                onPress={() => setBio(t(key))}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
       <Input
         label={t('profile.bio.label')}
-        hint={`${t('profile.bio.hint')} ${length < 30 ? t('profile.bio.tooShort') : t('profile.bio.counter', { n: length })}`}
+        hint={`${t('profile.bio.hint')} ${count}`}
         value={bio}
         maxLength={500}
         multiline
@@ -119,7 +153,9 @@ export function BioForm({ profile, onSaved, submitLabel = t('common.continue') }
         title={submitLabel}
         loading={update.isPending}
         disabled={!valid}
-        onPress={() => update.mutate({ bio: bio.trim() }, { onSuccess: () => onSaved?.() })}
+        onPress={() =>
+          update.mutate({ bio: length === 0 ? null : bio.trim() }, { onSuccess: () => onSaved?.() })
+        }
       />
     </View>
   );
@@ -184,6 +220,8 @@ export function InterestsForm({ profile, onSaved, submitLabel = t('common.contin
 
 /** Prompts: 1 to 3 answers, reorderable (at least one required). @param {FormProps} props */
 export function PromptsForm({ profile, onSaved, submitLabel = t('common.continue') }) {
+  // Phase 33 (`onboarding.simple.v1`): tap an answer, or write your own.
+  const simple = useFlags()['onboarding.simple.v1'] === true;
   const catalog = useProfileCatalog();
   const save = useSavePrompts();
   const [items, setItems] = useState(() => promptItems(profile).map((i) => ({ ...i })));
@@ -236,6 +274,21 @@ export function PromptsForm({ profile, onSaved, submitLabel = t('common.continue
               setItems(items.map((x, i) => (i === at ? { ...x, answer } : x)))
             }
           />
+          {simple ? (
+            <>
+              <Label text={t('simple.prompts.tapAnswer')} />
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                {promptAnswers(item.promptId).map((answer) => (
+                  <Choice
+                    key={answer}
+                    label={answer}
+                    selected={item.answer === answer}
+                    onPress={() => setItems(items.map((x, i) => (i === at ? { ...x, answer } : x)))}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             <Button
               variant="ghost"

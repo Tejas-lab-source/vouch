@@ -14,7 +14,7 @@ export function createProfilesStores(tx) {
     home_state, height_cm, course, dealbreakers, onboarding_step, onboarding_completed_at,
     visibility_mode, privacy_chosen_at, visible_fields, cover_photo_id, privacy_prompt_snoozed_until,
     college_filter, college_visibility, discovery_cluster_id, discovery_settings_version,
-    activated_at, activation_seen_at, verified_students_only, face_notice_seen_at`;
+    activated_at, activation_seen_at, verified_students_only, face_notice_seen_at, simple_rules_at`;
   const PHOTO = tx`id, user_id, upload_id, status, position, key_1080, key_400, created_at,
     (disabled_at IS NOT NULL) AS disabled, location, target_location, face_match, face_checked_at,
     face_count`;
@@ -163,6 +163,20 @@ export function createProfilesStores(tx) {
           status: r.status,
           version: Number(r.discoverySettingsVersion),
         })),
+      // Phase 33: set once, never cleared (flag off never makes a profile inactive).
+      setSimpleRules: async (userId, at) => {
+        await tx`UPDATE profiles.profiles SET simple_rules_at = COALESCE(simple_rules_at, ${at})
+          WHERE user_id = ${userId}`;
+      },
+      // Phase 33: pending profiles the recheck job may move to the simple rules, oldest id first.
+      listSimpleCandidates: async (afterUserId, limit) => {
+        const rows = await tx`SELECT user_id FROM profiles.profiles
+          WHERE status = 'pending' AND simple_rules_at IS NULL
+            AND (onboarding_completed_at IS NOT NULL OR 'profile_upgrade' = ANY(hidden_reasons))
+            AND user_id > ${afterUserId ?? '00000000-0000-0000-0000-000000000000'}
+          ORDER BY user_id LIMIT ${limit}`;
+        return rows.map((r) => /** @type {string} */ (r.userId));
+      },
       setOnboarding: async (userId, step, completedAt, at) => {
         await tx`UPDATE profiles.profiles SET onboarding_step = ${step},
             onboarding_completed_at = ${completedAt}, updated_at = ${at}

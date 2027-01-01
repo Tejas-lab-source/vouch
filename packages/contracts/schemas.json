@@ -3816,6 +3816,10 @@
                             "edit_prompts",
                             "choose_privacy"
                           ]
+                        },
+                        "required": {
+                          "type": "boolean",
+                          "const": false
                         }
                       },
                       "required": [
@@ -4894,6 +4898,10 @@
                             "edit_prompts",
                             "choose_privacy"
                           ]
+                        },
+                        "required": {
+                          "type": "boolean",
+                          "const": false
                         }
                       },
                       "required": [
@@ -5810,6 +5818,10 @@
                             "edit_prompts",
                             "choose_privacy"
                           ]
+                        },
+                        "required": {
+                          "type": "boolean",
+                          "const": false
                         }
                       },
                       "required": [
@@ -6969,6 +6981,10 @@
                             "edit_prompts",
                             "choose_privacy"
                           ]
+                        },
+                        "required": {
+                          "type": "boolean",
+                          "const": false
                         }
                       },
                       "required": [
@@ -7794,6 +7810,10 @@
                             "edit_prompts",
                             "choose_privacy"
                           ]
+                        },
+                        "required": {
+                          "type": "boolean",
+                          "const": false
                         }
                       },
                       "required": [

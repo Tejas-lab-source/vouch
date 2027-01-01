@@ -36,6 +36,7 @@ function setup(options = {}) {
     events: /** @type {any[]} */ ([]),
     media: /** @type {any[]} */ ([]),
     invalidated: /** @type {string[]} */ ([]),
+    simpleOn: Boolean(options.simple),
   };
   /** @type {import('../../../src/modules/profiles/ports.js').ProfilesStores} */
   const stores = {
@@ -46,6 +47,18 @@ function setup(options = {}) {
       update: async (_id, fields) => void Object.assign(state.profile, fields),
       setHiddenReasons: async (_id, hiddenReasons) =>
         void Object.assign(state.profile, { hiddenReasons }),
+      setSimpleRules: async (_id, at) => {
+        state.profile.simpleRulesAt ??= at;
+      },
+      listSimpleCandidates: async (after) =>
+        state.profile &&
+        state.profile.status === 'pending' &&
+        !state.profile.simpleRulesAt &&
+        (state.profile.onboardingCompletedAt ||
+          (state.profile.hiddenReasons ?? []).includes('profile_upgrade')) &&
+        (after === null || USER > after)
+          ? [USER]
+          : [],
       setOnboarding: async (_id, step, completedAt) =>
         void Object.assign(state.profile, {
           onboardingStep: step,
@@ -168,7 +181,10 @@ function setup(options = {}) {
     ...(options.simple
       ? {
           flags: {
-            isEnabledOr: async (/** @type {string} */ key) => key === 'onboarding.simple.v1',
+            isEnabledOr: async (/** @type {string} */ key) =>
+              key === 'onboarding.simple.v1' && state.simpleOn,
+            isSwitchedOn: async (/** @type {string} */ key) =>
+              key === 'onboarding.simple.v1' && state.simpleOn,
           },
         }
       : {}),
@@ -663,6 +679,68 @@ describe('Profile v2 use cases', () => {
     expect(done.status).toBe('active');
     const view = await h.useCases.getMyProfile({}, CTX);
     expect(view.photos[0]?.faces).toBe(0);
+  });
+
+  /** Uploads and approves two photos. @param {any} h @param {any} scope */
+  const twoApprovedPhotos = async (h, scope) => {
+    for (const id of [PHOTO, `${PHOTO.slice(0, -4)}bbbb`]) {
+      await h.consumers.onPhotoUploaded({ uploadId: id, userId: USER }, scope);
+      await h.consumers.onPhotoResult(
+        {
+          photoId: id,
+          uploadId: id,
+          userId: USER,
+          keys: { w1080: `k/${id}_1080`, w400: `k/${id}_400` },
+        },
+        'approved',
+        scope,
+      );
+    }
+  };
+
+  it('Phase 33 Stage 3: the simple rules need no bio or prompts, and survive the flag going off', async () => {
+    const { h, state, scope } = setup({ simple: true });
+    await h.useCases.saveOnboardingStep({ step: 2 }, CTX);
+    expect(state.profile.simpleRulesAt).toBeInstanceOf(Date);
+    await h.useCases.updateMyProfile({ lookingFor: 'long_term', interests: [101, 202, 303] }, CTX);
+    await twoApprovedPhotos(h, scope);
+    const done = await h.useCases.completeOnboarding({}, CTX);
+    expect(done.status).toBe('active');
+    const view = await h.useCases.getMyProfile({}, CTX);
+    const bio = view.profileState.completion.items.find((/** @type {any} */ i) => i.key === 'bio');
+    expect(bio).toMatchObject({ state: 'missing', required: false });
+    expect(view.profileState.completion.items).toHaveLength(9);
+    expect(view.profileState.completion.percent).toBe(100);
+    // The owner switches the flag off: the profile stays active, also after another edit.
+    state.simpleOn = false;
+    await h.useCases.updateMyProfile({ interests: [101, 202, 303, 404] }, CTX);
+    expect(state.profile.status).toBe('active');
+    expect(state.profile.simpleRulesAt).toBeInstanceOf(Date);
+  });
+
+  it('Phase 33 Stage 3: with the flag off a bio and a prompt are still required (today)', async () => {
+    const { h, scope } = setup();
+    await h.useCases.updateMyProfile({ lookingFor: 'long_term', interests: [101, 202, 303] }, CTX);
+    await twoApprovedPhotos(h, scope);
+    await expect(h.useCases.completeOnboarding({}, CTX)).rejects.toMatchObject({
+      code: 'ONBOARDING_INCOMPLETE',
+      details: { missing: ['bio', 'prompts'] },
+    });
+  });
+
+  it('Phase 33 Stage 3: the recheck job is a no-op with the flag off and safe to repeat', async () => {
+    const { h, state, scope } = setup({ simple: true });
+    await h.useCases.updateMyProfile({ lookingFor: 'long_term', interests: [101, 202, 303] }, CTX);
+    await twoApprovedPhotos(h, scope);
+    // An older account asked to "update your profile" (no bio, no prompts).
+    Object.assign(state.profile, { status: 'pending', hiddenReasons: ['profile_upgrade'] });
+    state.simpleOn = false;
+    expect(await h.jobs.simpleRecheck()).toMatchObject({ skipped: 'flag_off' });
+    expect(state.profile.status).toBe('pending');
+    state.simpleOn = true;
+    expect(await h.jobs.simpleRecheck()).toEqual({ checked: 1, activated: 1 });
+    expect(state.profile.status).toBe('active');
+    expect(await h.jobs.simpleRecheck()).toEqual({ checked: 0, activated: 0 });
   });
 
   it('with the flag off, onboarding still waits for two approved photos (today)', async () => {

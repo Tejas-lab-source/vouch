@@ -1,5 +1,11 @@
 // @ts-check
-import { ageOn, legacyMissing, missingRequirements } from '../domain/profile.js';
+import {
+  ageOn,
+  legacyMissing,
+  MIN_BIO_LENGTH,
+  MIN_PROMPTS,
+  missingRequirements,
+} from '../domain/profile.js';
 import { profileStateOf } from '../domain/profile-state.js';
 import { promptCountOf } from './changes.js';
 
@@ -70,7 +76,10 @@ export function ownProfileView({
       homeState: Boolean(profile.homeState),
       heightCm: profile.heightCm !== null && profile.heightCm !== undefined,
       relationshipStyle: Boolean(profile.relationshipStyle),
+      bio: (profile.bio ?? '').trim().length >= MIN_BIO_LENGTH,
+      prompts: promptCountOf(sections) >= MIN_PROMPTS,
     },
+    Boolean(profile.simpleRulesAt),
   );
   return {
     userId: publicId,

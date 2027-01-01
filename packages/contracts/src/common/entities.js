@@ -257,6 +257,8 @@ export const ProfileState = z.strictObject({
             'edit_prompts',
             'choose_privacy',
           ]),
+          // Phase 33 (`onboarding.simple.v1`): false = optional for this profile (bio, prompts).
+          required: z.literal(false).optional(),
         }),
       )
       .length(9),

@@ -7,6 +7,7 @@ import { makeProfileConsumers } from '../application/events.js';
 import { makeProfileModeration } from '../application/moderation.js';
 import { makeProfileUseCases } from '../application/profile.js';
 import { makePrivacyUseCases } from '../application/privacy.js';
+import { makeSimpleRecheck } from '../application/simple-recheck.js';
 import { makeVisibilityJobs } from '../application/visibility.js';
 import { movedKey } from './photo-keys.js';
 import { createProfilesStores } from './pg/stores.js';
@@ -100,6 +101,8 @@ export function buildProfilesHandlers(deps) {
     consumers: makeProfileConsumers({ ...deps, createEmptyProfile: useCases.createEmptyProfile }),
     jobs: {
       ...makeVisibilityJobs(deps, privacy),
+      // Phase 33: waiting profiles re-checked against the simple rules (flag off = no work).
+      simpleRecheck: makeSimpleRecheck(deps),
       // Phase 24 (D15): students follow their college to a new cluster.
       collegeClusters: async () => {
         const synced = await discovery.syncCollegeClusters();

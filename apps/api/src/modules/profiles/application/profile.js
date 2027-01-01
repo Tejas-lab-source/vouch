@@ -30,6 +30,31 @@ const STEP_OF_REQUIREMENT = Object.freeze(
 /** `done`: the last step. */
 export const ONBOARDING_DONE = 12;
 
+/** Phase 33 (`onboarding.simple.v1`): "who to meet" and "looking for" share the second screen. */
+const SIMPLE_STEP_OF_REQUIREMENT = Object.freeze({ ...STEP_OF_REQUIREMENT, lookingFor: 2 });
+
+/**
+ * Phase 33: puts a locked profile on the simple rules (bio and prompts optional). Set once and
+ * never cleared, so switching the flag off never makes the profile inactive. A profile that has
+ * finished onboarding is re-checked at once (it may go live now).
+ * @param {import('./changes.js').ChangeScope} scope
+ * @param {import('../ports.js').ProfileRecord} profile
+ * @param {Date} at
+ * @returns {Promise<{ profile: import('../ports.js').ProfileRecord, changed: boolean }>}
+ */
+export async function adoptSimpleRules(scope, profile, at) {
+  if (profile.simpleRulesAt || !scope.stores.profiles.setSimpleRules) {
+    return { profile, changed: false };
+  }
+  await scope.stores.profiles.setSimpleRules(profile.userId, at);
+  const next = { ...profile, simpleRulesAt: at };
+  if (!next.onboardingCompletedAt && !next.hiddenReasons?.includes('profile_upgrade')) {
+    return { profile: next, changed: false };
+  }
+  const saved = await applyChange(scope, next, ['onboarding'], at);
+  return { profile: saved, changed: saved.status !== profile.status };
+}
+
 /**
  * The text of a bio or prompt answer: links and phone numbers are refused with a readable
  * error; scan-rule hits are returned for a safety review (the text is still saved).
@@ -425,17 +450,21 @@ export function makeProfileUseCases(deps) {
       const userId = /** @type {string} */ (ctx.actor?.userId);
       await ensureProfile(userId);
       const simple = await simpleOnboarding(userId);
-      return uow.run(async ({ stores }) => {
-        const profile = await stores.profiles.findForUpdate(userId);
-        if (!profile) throw new ServiceError('NOT_FOUND');
+      const saved = await uow.run(async (scope) => {
+        const { stores } = scope;
+        const locked = await stores.profiles.findForUpdate(userId);
+        if (!locked) throw new ServiceError('NOT_FOUND');
+        const adopted = simple
+          ? await adoptSimpleRules(scope, locked, clock.now())
+          : { profile: locked, changed: false };
+        const profile = adopted.profile;
         const { missing } = await onboardingMissing(stores, profile, simple);
         // Never past the first screen whose requirement is still missing; optional screens
         // (lifestyle, relationship style, dealbreakers) can be skipped freely.
+        const stepOf = simple ? SIMPLE_STEP_OF_REQUIREMENT : STEP_OF_REQUIREMENT;
         const firstBlocking = Math.min(
           ONBOARDING_DONE,
-          ...missing.map(
-            (m) => new Map(Object.entries(STEP_OF_REQUIREMENT)).get(m) ?? ONBOARDING_DONE,
-          ),
+          ...missing.map((m) => new Map(Object.entries(stepOf)).get(m) ?? ONBOARDING_DONE),
         );
         if (input.step > firstBlocking) {
           throw new ServiceError('VALIDATION_FAILED', {
@@ -449,8 +478,13 @@ export function makeProfileUseCases(deps) {
         if (step !== (profile.onboardingStep ?? 0)) {
           await stores.profiles.setOnboarding(userId, step, done, clock.now());
         }
-        return { step, completedAt: done ? done.toISOString() : null };
+        return {
+          state: { step, completedAt: done ? done.toISOString() : null },
+          changed: adopted.changed,
+        };
       });
+      if (saved.changed) await cards.invalidate(userId);
+      return saved.state;
     },
   );
 
@@ -461,8 +495,11 @@ export function makeProfileUseCases(deps) {
       await ensureProfile(userId);
       const simple = await simpleOnboarding(userId);
       const result = await uow.run(async (scope) => {
-        const profile = await scope.stores.profiles.findForUpdate(userId);
-        if (!profile) throw new ServiceError('NOT_FOUND');
+        const locked = await scope.stores.profiles.findForUpdate(userId);
+        if (!locked) throw new ServiceError('NOT_FOUND');
+        const profile = simple
+          ? (await adoptSimpleRules(scope, locked, clock.now())).profile
+          : locked;
         const { missing, mainPhotoFaces } = await onboardingMissing(scope.stores, profile, simple);
         if (missing.length > 0) {
           throw new ServiceError('ONBOARDING_INCOMPLETE', {
@@ -471,7 +508,8 @@ export function makeProfileUseCases(deps) {
         }
         if (profile.onboardingCompletedAt) {
           return {
-            changed: false,
+            // Adopting the simple rules may have made a finished profile live.
+            changed: profile.status !== locked.status,
             completedAt: profile.onboardingCompletedAt,
             status: profile.status,
           };

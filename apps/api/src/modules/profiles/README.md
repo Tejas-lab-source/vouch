@@ -103,6 +103,7 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
   (the success screen is due). Onboarding still ends at the summary step, which emits `profile.onboarded.v1`. `PUT /v1/me/profile/activation-seen` records the one-time
   success screen. Under-18 profiles are never active.
 - **First name at sign-up**: `user.created.v1` may carry `firstName`; it is checked like profile text, else null.
+- **Phase 33**: job `profiles.simpleRecheck` (hourly, :17) moves waiting profiles that finished onboarding (or were asked to update) onto the simple rules when `onboarding.simple.v1` is on for them, and activates those that now qualify. Reads no rows while the flag is off for everyone; safe to repeat.
 - **D15**: job `profiles.collegeClusters` (every 10 min) moves students' home cluster when their college moved
   (`scripts/college-move.js`), and records the onboarding funnel gauges (`vouch_profile_funnel{stage}`).
 - **Admin**: `discoveryOf(userId)` (cluster names, settings, activation) for the staff user view.

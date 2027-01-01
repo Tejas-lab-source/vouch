@@ -1752,3 +1752,36 @@ h2.w-title {
   margin: 0;
   color: var(--color-text-muted);
 }
+
+/* Phase 33 (Stage 3): tap choices for the simple profile steps. */
+.w-tapchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.w-tapchip {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.w-tapchip[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+.w-tapchip:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.w-bio-nudge {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}

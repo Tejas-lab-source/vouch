@@ -4,6 +4,7 @@ import { useConversations } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Avatar, Badge, Button, EmptyState, icons, ListItem, Skeleton } from '@vouch/ui-web';
 import { useNavigate } from 'react-router';
+import { BioNudge } from '../../features/bio-nudge/BioNudge.jsx';
 import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
 /** The conversation list: last message, unread count, newest activity first. */
@@ -15,6 +16,7 @@ export function ChatsPage() {
     <div className="w-page">
       <h1 className="w-title">{t('chats.title')}</h1>
       <GraduationBanner />
+      <BioNudge hasMatch={list.conversations.length > 0} />
       {list.isLoading ? (
         <div aria-busy="true" aria-label={t('common.loading')}>
           <Skeleton height={64} />

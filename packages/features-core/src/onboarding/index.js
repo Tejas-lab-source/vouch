@@ -33,6 +33,25 @@ export const OPTIONAL_STEPS = Object.freeze(['lifestyle', 'relationshipStyle', '
 /** At least this many approved photos before onboarding can finish. */
 export const MIN_PHOTOS = 2;
 
+/**
+ * Phase 33 (`onboarding.simple.v1`): four steps and the finish screen. Each keeps the server
+ * number of the screen it replaces, so the saved position means the same on both flows:
+ * 1 name and gender, 2 who to meet and what you are looking for (one screen), 5 two photos,
+ * 7 three interests, 12 finish (the privacy choice, one tap). The age range keeps its default
+ * (changeable in settings); bio, prompts and the rest move to Edit profile and stay optional.
+ */
+export const SIMPLE_STEPS = Object.freeze(['basics', 'match', 'photos', 'interests', 'summary']);
+/** Server number of each simple step. */
+export const SIMPLE_STEP_NUMBER = new Map([
+  ['basics', 1],
+  ['match', 2],
+  ['photos', 5],
+  ['interests', 7],
+  ['summary', 12],
+]);
+/** Phase 33: requirements the simple rules do not have (optional, in Edit profile). */
+const SIMPLE_OPTIONAL = new Set(['bio', 'prompts']);
+
 /** The first screen (1-based) each missing requirement blocks. Mirrors the server. */
 const STEP_OF_REQUIREMENT = new Map([
   ['name', 1],
@@ -46,9 +65,11 @@ const STEP_OF_REQUIREMENT = new Map([
   // Phase 20: the visibility choice is part of the last screen.
   ['privacy', 12],
 ]);
+/** Phase 33: "looking for" shares the second screen in the simple flow (the server agrees). */
+const SIMPLE_STEP_OF_REQUIREMENT = new Map([...STEP_OF_REQUIREMENT, ['lookingFor', 2]]);
 
 /**
- * @typedef {(typeof ONBOARDING_STEPS)[number] | 'upgrade' | 'done'} OnboardingStep
+ * @typedef {(typeof ONBOARDING_STEPS)[number] | 'match' | 'upgrade' | 'done'} OnboardingStep
  * @typedef {object} Prefs  Small, non-personal key-value storage that survives restarts.
  * @property {(key: string) => Promise<string | null>} get
  * @property {(key: string, value: string) => Promise<void>} set
@@ -103,8 +124,25 @@ export function photosStepDone(profile, simple = false) {
  * @param {boolean} [simple]
  */
 export function onboardingMissing(profile, simple = false) {
-  const missing = missingOf(profile).filter((m) => m !== 'photos');
+  const missing = missingOf(profile).filter(
+    (m) => m !== 'photos' && !(simple && SIMPLE_OPTIONAL.has(m)),
+  );
   return photosStepDone(profile, simple) ? missing : [...missing, 'photos'];
+}
+
+/**
+ * Phase 33: the profile as the simple rules see it (bio and prompts not required), for the
+ * "complete your profile" editors and their button. Unchanged without `simple`.
+ * @param {import('../profile/index.js').OwnProfile} profile
+ * @param {boolean} simple
+ * @returns {import('../profile/index.js').OwnProfile}
+ */
+export function relaxedProfile(profile, simple) {
+  if (!simple || !profile.missingRequirements) return profile;
+  return {
+    ...profile,
+    missingRequirements: profile.missingRequirements.filter((m) => !SIMPLE_OPTIONAL.has(m)),
+  };
 }
 
 /** The requirements still missing, from the full list when the server sends it. @param {import('../profile/index.js').OwnProfile} profile */
@@ -118,9 +156,10 @@ function missingOf(profile) {
  * @param {boolean} [simple]  Phase 33: `onboarding.simple.v1`.
  */
 export function firstBlockingStep(profile, simple = false) {
+  const stepOf = simple ? SIMPLE_STEP_OF_REQUIREMENT : STEP_OF_REQUIREMENT;
   return Math.min(
     ONBOARDING_DONE,
-    ...onboardingMissing(profile, simple).map((m) => STEP_OF_REQUIREMENT.get(m) ?? ONBOARDING_DONE),
+    ...onboardingMissing(profile, simple).map((m) => stepOf.get(m) ?? ONBOARDING_DONE),
   );
 }
 
@@ -136,7 +175,25 @@ export function nextOnboardingStep(profile, simple = false) {
   if (needsProfileUpgrade(profile)) return 'upgrade';
   const saved = Math.max(1, profile.onboarding?.step ?? 1);
   const number = Math.min(saved, firstBlockingStep(profile, simple));
+  if (simple) {
+    // The first simple step at or after the position (a number from the long flow, like 6 for
+    // the bio, lands on the next simple step); never past a missing requirement.
+    const found = SIMPLE_STEPS.find((name) => (SIMPLE_STEP_NUMBER.get(name) ?? 0) >= number);
+    return /** @type {OnboardingStep} */ (found ?? 'summary');
+  }
   return /** @type {OnboardingStep} */ (ONBOARDING_STEPS.at(number - 1));
+}
+
+/**
+ * Server number of the screen at a 0-based position in a flow (Phase 33: the simple flow skips
+ * numbers, see `SIMPLE_STEP_NUMBER`).
+ * @param {readonly string[]} steps
+ * @param {number} at
+ */
+function stepNumber(steps, at) {
+  if (steps === SIMPLE_STEPS)
+    return SIMPLE_STEP_NUMBER.get(steps.at(at) ?? 'summary') ?? ONBOARDING_DONE;
+  return at + 1;
 }
 
 /**
@@ -171,7 +228,9 @@ export function useOnboarding() {
   });
 
   const step = data ? nextOnboardingStep(data, simple) : null;
-  const index = step ? ONBOARDING_STEPS.indexOf(/** @type {any} */ (step)) : -1;
+  /** @type {readonly string[]} */
+  const steps = simple ? SIMPLE_STEPS : ONBOARDING_STEPS;
+  const index = step ? steps.indexOf(step) : -1;
 
   /** Moves to a screen (1-based number), saving it on the server. */
   const goTo = useCallback(
@@ -184,19 +243,21 @@ export function useOnboarding() {
   /** Marks the current screen done and moves on. */
   const next = useCallback(async () => {
     if (index < 0) return;
-    analytics.track('onboarding_step_completed', { step: ONBOARDING_STEPS.at(index) ?? 'basics' });
-    await goTo(index + 2);
-  }, [analytics, goTo, index]);
+    analytics.track('onboarding_step_completed', { step: steps.at(index) ?? 'basics' });
+    await goTo(stepNumber(steps, index + 1));
+  }, [analytics, goTo, index, steps]);
   /** Back one screen. */
   const back = useCallback(async () => {
-    if (index > 0) await goTo(index);
-  }, [goTo, index]);
+    if (index > 0) await goTo(stepNumber(steps, index - 1));
+  }, [goTo, index, steps]);
 
   return {
     step,
     /** 0-based position of the current screen (-1 for `upgrade` and `done`). */
     index,
-    total: ONBOARDING_STEPS.length,
+    total: steps.length,
+    /** Phase 33: the screens of this flow, in order. */
+    steps,
     isLoading: profile.isLoading,
     isError: profile.isError,
     /** The load error, if any (Phase 15A: `ACCOUNT_PENDING_REVIEW` routes to verification). */

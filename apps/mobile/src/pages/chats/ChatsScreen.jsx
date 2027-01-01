@@ -1,4 +1,5 @@
 // @ts-check
+import { BioNudge } from '../../features/bio-nudge/BioNudge.jsx';
 import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { relativeTime } from '@vouch/domain';
 import { useConversations } from '@vouch/features-core';
@@ -29,6 +30,7 @@ export function ChatsScreen() {
       <ScreenHeader title={t('chats.title')} />
       <GraduationBanner />
       <SafetyNotices />
+      <BioNudge hasMatch={(list.conversations?.length ?? 0) > 0} />
     </>
   );
   if (list.isLoading) {

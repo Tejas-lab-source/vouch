@@ -1,7 +1,7 @@
 // @ts-check
 import {
   needsProfileUpgrade,
-  ONBOARDING_STEPS,
+  relaxedProfile,
   OPTIONAL_STEPS,
   photosChecking,
   useOnboarding,
@@ -30,6 +30,7 @@ import {
   PromptsForm,
   RelationshipStyleForm,
 } from '../../features/profile-v2/forms.jsx';
+import { SimpleBasicsForm, SimpleMatchForm } from '../../features/profile-fields/simple-forms.jsx';
 import { MissingList, UpgradeEditors } from './UpgradeEditors.jsx';
 import { CampusIllustration } from '../../shared/ui/Illustration.jsx';
 
@@ -48,6 +49,8 @@ const TITLES = new Map([
   ['dealbreakers', 'onboarding.dealbreakers.title'],
   ['summary', 'onboarding.summary.title'],
   ['upgrade', 'onboarding.upgrade.title'],
+  // Phase 33 (`onboarding.simple.v1`): who to meet and what you are looking for, together.
+  ['match', 'simple.onboarding.match.title'],
 ]);
 
 /**
@@ -82,7 +85,10 @@ export function OnboardingScreen() {
   const optional = OPTIONAL_STEPS.includes(/** @type {any} */ (step));
   const onSaved = () => void onboarding.next();
   const finish = () => void onboarding.finish().catch(() => {});
-  const incomplete = (profile.missingRequirements?.length ?? 0) > 0;
+  // Phase 33: with the simple rules, bio and prompts are optional (also for older accounts).
+  const simple = onboarding.simple;
+  const relaxed = relaxedProfile(profile, simple);
+  const incomplete = (relaxed.missingRequirements?.length ?? 0) > 0;
   // Phase 33: what blocks finishing (photos being checked count with onboarding.simple.v1).
   const blocked = onboarding.missing.length > 0;
   const photosBlocked = onboarding.missing.includes('photos');
@@ -97,7 +103,7 @@ export function OnboardingScreen() {
               importantForAccessibility="no-hide-descendants"
               style={{ flexDirection: 'row', gap: space[1], marginTop: space[4] }}
             >
-              {ONBOARDING_STEPS.map((name, i) => (
+              {onboarding.steps.map((name, i) => (
                 <View
                   key={name}
                   style={{
@@ -110,7 +116,7 @@ export function OnboardingScreen() {
               ))}
             </View>
             <Text variant="caption" muted style={{ marginTop: space[2] }}>
-              {t('onboarding.progress', { step: index + 1, total: ONBOARDING_STEPS.length })}
+              {t('onboarding.progress', { step: index + 1, total: onboarding.total })}
             </Text>
           </>
         )}
@@ -124,7 +130,10 @@ export function OnboardingScreen() {
         {step === 'upgrade' ? (
           <View style={{ gap: space[4] }}>
             <Text>{t('onboarding.upgrade.body')}</Text>
-            <UpgradeEditors profile={profile} />
+            <UpgradeEditors profile={relaxed} />
+            {simple && !incomplete ? (
+              <Text accessibilityRole="text">{t('simple.upgrade.ready')}</Text>
+            ) : null}
             <Button
               title={t('onboarding.upgrade.action')}
               loading={onboarding.finishing}
@@ -133,7 +142,11 @@ export function OnboardingScreen() {
             />
           </View>
         ) : null}
-        {step === 'basics' ? <BasicsForm profile={profile} onSaved={onSaved} /> : null}
+        {step === 'basics' && simple ? (
+          <SimpleBasicsForm profile={profile} onSaved={onSaved} />
+        ) : null}
+        {step === 'basics' && !simple ? <BasicsForm profile={profile} onSaved={onSaved} /> : null}
+        {step === 'match' ? <SimpleMatchForm profile={profile} onSaved={onSaved} /> : null}
         {step === 'interestedIn' ? <InterestedInForm profile={profile} onSaved={onSaved} /> : null}
         {step === 'ageRange' ? <AgeRangeForm profile={profile} onSaved={onSaved} /> : null}
         {step === 'lookingFor' ? <LookingForForm profile={profile} onSaved={onSaved} /> : null}
@@ -173,10 +186,20 @@ export function OnboardingScreen() {
               <Text accessibilityRole="alert">{t('onboarding.search.needed')}</Text>
             )}
             <Text>{t('onboarding.summary.body')}</Text>
+            {simple ? (
+              <>
+                <Text variant="caption" muted>
+                  {t('simple.onboarding.ageNote', { min: profile.minAge, max: profile.maxAge })}
+                </Text>
+                <Text variant="caption" muted>
+                  {t('simple.onboarding.later')}
+                </Text>
+              </>
+            ) : null}
             {blocked ? (
               <>
                 <Text accessibilityRole="alert">{t('onboarding.summary.incomplete')}</Text>
-                <MissingList profile={profile} />
+                <MissingList profile={relaxed} />
               </>
             ) : null}
             {onboarding.finishError ? (

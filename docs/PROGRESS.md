@@ -1805,7 +1805,41 @@ Decisions (safest option):
 - D6 The notice already lists "photo moderation (Amazon Web Services)" as a processor, which covers
   the automatic check, the age estimate and the face count; no notice change is needed for Stage 2.
 
-Next step: Stage 3 (four-step profile, `onboarding.simple.v1`): steps name+gender, who to meet +
-looking for, 2 photos, 3 interests; bio and prompts optional (server rules, both clients, completion
-screen); fill-in-the-blank bio starters; tap answers for prompts; gentle bio nudge after the first
-match; safe recheck job for waiting profiles; ranking with less data.
+### Stage 3 — Four-step profile (done, behind `onboarding.simple.v1`)
+
+- Steps: 1 name (asked only when sign-up did not give one) and gender by tapping; 2 who to meet and
+  what you are looking for on one screen, saved together; 3 two photos (checking ones count, Stage
+  2); 4 three interests; then the finish screen (privacy choice, one tap, as today). The saved step
+  numbers are the long flow's (1, 2, 5, 7, 12), so a person can move between flows safely.
+- The age range keeps its default (18–30) quietly; the finish screen says so and that it can be
+  changed in Settings. Bio, prompts, lifestyle, relationship style and dealbreakers move to Edit
+  profile (nothing deleted; flag off = today's twelve screens).
+- Server rules: new column `profiles.simple_rules_at` (migration `20270103100200`). It is set the
+  first time a person on the flag saves an onboarding step or finishes, and never cleared. A profile
+  with it set does not need a bio or prompts, whatever the flag says later, so switching the flag
+  off never makes anyone inactive (tested). The completion hub keeps its nine items for older
+  clients; bio and prompts carry `required: false` and leave the percentage (additive field).
+- Bio: optional with the flag (empty saves as null), five fill-in-the-blank starters (en + hi).
+  Prompts: three tap-to-use answers per prompt (English, like the prompts); own answer still possible.
+- Gentle bio card on Chats after the first match, only while the bio is empty; "Not now" hides it
+  on that device. Never blocks.
+- Job `profiles.simpleRecheck` (hourly at :17): pending profiles that finished onboarding, or older
+  accounts asked to "update your profile", move to the simple rules when the flag is on for them and
+  go live if they qualify. Locks each row, only ever makes rules easier, reads nothing while the
+  flag is off for everyone (`flags.isSwitchedOn`). Tested: no-op when off, activates, repeat = 0.
+- Ranking with less data: checked. Missing answers already score neutral (0.5) in the lifestyle,
+  style and intent scorers; completeness counts photos only. Simple profiles still have interests
+  and "looking for", so interest and intent matching keep working. No ranking change needed.
+
+Decisions:
+
+- D7 The privacy choice stays required on the finish screen (one tap). It is a consent-like choice
+  from Phase 20, so it is not defaulted away.
+- D8 The simple rules are per profile and permanent, not read from the flag, so any flag change is
+  safe for existing accounts.
+- D9 A non-empty bio must still be 30+ characters to count as filled in; empty is allowed.
+
+Next step: Stage 4 (three tabs, `nav.simple.v1`): Discover, Chats, Profile; new matches at the top
+of Chats; old links still work; nothing points at a feature that is off; the server refuses hidden
+features; landing page covers dating, matching, chat and safety only (old sections kept in the
+repo); three illustrated example cards.

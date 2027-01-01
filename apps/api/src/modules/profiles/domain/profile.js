@@ -22,7 +22,9 @@ export const LEGACY_REQUIREMENTS = Object.freeze(['name', 'gender', 'interestedI
 /**
  * What a profile still needs before it can be shown to others. Empty means complete.
  * Phase 16: also looking for, a bio of 30 or more characters, 3 or more interests and 1 prompt.
- * @param {{ name: string | null, gender: number | null, interestedIn: readonly number[], bio?: string | null, lookingFor?: string | null, interests?: readonly number[], visibilityMode?: 'public' | 'private' | null }} profile
+ * Phase 33 (`onboarding.simple.v1`): a profile on the simple rules (`simpleRulesAt` set) does not
+ * need a bio or prompts; they stay optional.
+ * @param {{ name: string | null, gender: number | null, interestedIn: readonly number[], bio?: string | null, lookingFor?: string | null, interests?: readonly number[], visibilityMode?: 'public' | 'private' | null, simpleRulesAt?: Date | null }} profile
  * @param {number} approvedPhotos
  * @param {number} promptCount  Answered prompts (the `prompts` section).
  * @returns {Requirement[]}
@@ -35,9 +37,10 @@ export function missingRequirements(profile, approvedPhotos, promptCount) {
   if (profile.interestedIn.length === 0) missing.push('interestedIn');
   if (approvedPhotos < MIN_APPROVED_PHOTOS) missing.push('photos');
   if (!profile.lookingFor) missing.push('lookingFor');
-  if ((profile.bio ?? '').trim().length < MIN_BIO_LENGTH) missing.push('bio');
+  const simple = Boolean(profile.simpleRulesAt);
+  if (!simple && (profile.bio ?? '').trim().length < MIN_BIO_LENGTH) missing.push('bio');
   if ((profile.interests ?? []).length < MIN_INTERESTS) missing.push('interests');
-  if (promptCount < MIN_PROMPTS) missing.push('prompts');
+  if (!simple && promptCount < MIN_PROMPTS) missing.push('prompts');
   // Phase 20 (ADR 0080): a new person must choose; existing people were migrated to public.
   if (profile.visibilityMode === null) missing.push('privacy');
   return missing;
