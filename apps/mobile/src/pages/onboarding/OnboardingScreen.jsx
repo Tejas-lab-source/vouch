@@ -9,7 +9,7 @@ import {
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Skeleton, Text, useTheme, Wordmark } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OnboardingSearchChoice } from '../../features/search/OnboardingSearchChoice.jsx';
@@ -65,6 +65,12 @@ export function OnboardingScreen() {
   const { step, profile } = onboarding;
   // Phase 21: with `search.v1` on, the discoverability choice is required before finishing.
   const [searchChosen, setSearchChosen] = useState(true);
+  // Phase 33 (`onboarding.simple.v1`): no extra "You are all set" screen; Discover itself shows
+  // whether photos are still being checked.
+  const skipDone = step === 'done' && Boolean(onboarding.simple);
+  useEffect(() => {
+    if (skipDone) router.replace('/(tabs)');
+  }, [skipDone, router]);
   if (onboarding.isLoading || !profile || !step) return <Skeleton height={32} />;
   if (step === 'done') {
     return (

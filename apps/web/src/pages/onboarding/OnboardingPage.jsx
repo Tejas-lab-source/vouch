@@ -67,6 +67,12 @@ export function OnboardingPage() {
   useEffect(() => {
     heading.current?.focus();
   }, [step]);
+  // Phase 33 (`onboarding.simple.v1`): no extra "You are all set" screen; Discover itself shows
+  // whether photos are still being checked.
+  const skipDone = step === 'done' && Boolean(onboarding.simple);
+  useEffect(() => {
+    if (skipDone) navigate('/', { replace: true });
+  }, [skipDone, navigate]);
 
   if (onboarding.isLoading || !profile || !step) {
     return (

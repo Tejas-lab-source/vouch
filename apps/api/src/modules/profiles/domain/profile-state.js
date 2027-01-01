@@ -112,8 +112,14 @@ export function profileStateOf(profile, missing, photos, optionalDone, simple = 
     return simple && SIMPLE_OPTIONAL.includes(key) ? { ...item, required: false } : item;
   });
   const required = items.filter((i) => !('required' in i));
-  const done = required.filter((i) => i.state === 'done').length;
-  const total = required.length;
+  // The percentage counts only what is required (so a simple profile can reach 100%). `done` and
+  // `total` stay on all nine items (the contract's fixed total, which older clients show as
+  // "n of 9"); on the old rules every item is required, so nothing changes there.
+  const percent = Math.floor(
+    (required.filter((i) => i.state === 'done').length / required.length) * 100,
+  );
+  const done = items.filter((i) => i.state === 'done').length;
+  const total = /** @type {9} */ (items.length);
 
   const reasons = new Set(profile.hiddenReasons ?? []);
   const found = HIDDEN_PRIORITY.find(([code]) => reasons.has(code));
@@ -138,7 +144,7 @@ export function profileStateOf(profile, missing, photos, optionalDone, simple = 
   return {
     status,
     completion: {
-      percent: Math.floor((done / total) * 100),
+      percent,
       done,
       total,
       items,

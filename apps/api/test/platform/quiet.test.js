@@ -3,14 +3,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { gatedJob } from '../../src/platform/boot.js';
 import { createQuiet, QUIET_KEY } from '../../src/platform/quiet.js';
 
-/** A tiny Redis stand-in with expiring keys on a fake clock. */
+/** A tiny Redis stand-in with expiring keys on a fake clock. @param {{ t: number }} clock */
 function fakeRedis(clock) {
   /** @type {Map<string, number>} */
   const keys = new Map();
   return {
     keys,
     fail: false,
-    async set(/** @type {string} */ key, _v, _px, /** @type {number} */ ms) {
+    async set(
+      /** @type {string} */ key,
+      /** @type {string} */ _v,
+      /** @type {string} */ _px,
+      /** @type {number} */ ms,
+    ) {
       if (this.fail) throw new Error('down');
       keys.set(key, clock.t + ms);
       return 'OK';
