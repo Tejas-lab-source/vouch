@@ -232,6 +232,9 @@ h2.w-title {
 .w-shell {
   display: grid;
   grid-template-areas: 'header' 'main' 'nav';
+  /* Phase 33: the column is the screen's width, never the widest content (a long college name
+     made every page wider than a phone). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   min-height: 100vh;
 }
@@ -361,7 +364,7 @@ h2.w-title {
 @media (min-width: 900px) {
   .w-shell {
     grid-template-areas: 'header header' 'nav main';
-    grid-template-columns: 220px 1fr;
+    grid-template-columns: 220px minmax(0, 1fr);
     grid-template-rows: auto 1fr;
   }
   .w-tabs {
@@ -1531,6 +1534,8 @@ h2.w-title {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  /* Phase 33: a long college name must not push the page wider than a phone (it is cut with "…"). */
+  min-width: 0;
   min-height: 44px;
   margin-inline: var(--space-2) auto;
   padding: 0 var(--space-3);
@@ -1551,8 +1556,10 @@ h2.w-title {
   outline-offset: 2px;
 }
 .w-college-chip__label {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @media (max-width: 480px) {
   .w-college-chip__lead,
@@ -1849,16 +1856,24 @@ h2.w-title {
   text-align: center;
   padding: var(--space-5) var(--space-4);
 }
+.w-opening > * {
+  max-width: 100%;
+  min-width: 0;
+}
 .w-opening__count {
   display: flex;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .w-opening__count li {
   display: grid;
-  min-width: 4rem;
+  flex: 1 1 0;
+  min-width: 3.5rem;
+  max-width: 5rem;
   padding: var(--space-2);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);

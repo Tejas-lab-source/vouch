@@ -26,7 +26,13 @@ export function OpeningCountdown() {
         {t('simple.opening.title')}
       </Text>
       <View
-        style={{ flexDirection: 'row', gap: space[2] }}
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: space[2],
+          maxWidth: '100%',
+        }}
         accessible
         accessibilityLabel={opensAt.toLocaleString()}
       >
@@ -34,7 +40,8 @@ export function OpeningCountdown() {
           <View
             key={key}
             style={{
-              minWidth: 64,
+              minWidth: 56,
+              flexShrink: 1,
               padding: space[2],
               alignItems: 'center',
               borderWidth: 1,

@@ -143,7 +143,7 @@ test('mobile: the new screens with every new flag on', async ({ browser }) => {
     await shot(m2, 'three-tabs-discover');
     const collegeId = await withDb(
       (sql) =>
-        sql`SELECT p.college_id FROM profiles.profiles p WHERE p.name LIKE 'Mobile%' ORDER BY p.created_at DESC LIMIT 1`,
+        sql`SELECT p.college_id AS "collegeId" FROM profiles.profiles p WHERE p.name LIKE 'Mobile%' ORDER BY p.created_at DESC LIMIT 1`,
     ).then((rows) => rows[0].collegeId);
     await withDb(
       (sql) => sql`INSERT INTO platform.college_openings (college_id, opens_at)

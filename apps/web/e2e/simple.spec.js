@@ -131,21 +131,20 @@ async function journey(page, name, shotPrefix) {
       await cont.click();
     } else if (/Who would you like to meet/.test(h)) {
       const box = page.getByRole('checkbox', { name: 'Man', exact: true });
-      const lf = page.getByRole('radio', { name: 'A long-term relationship' });
-      const lfButton = page.getByRole('button', { name: 'A long-term relationship' });
-      // The looking-for choices come from the catalog, which may arrive later on a slow network.
-      await expect(box.or(lf).or(lfButton).first()).toBeVisible({ timeout: 30_000 });
-      if (await box.count()) await box.check();
-      else {
-        const man = page.getByRole('button', { name: 'Man', exact: true }).first();
+      const man = page.getByRole('button', { name: 'Man', exact: true }).first();
+      await expect(box.or(man).first()).toBeVisible({ timeout: 30_000 });
+      if (await box.count()) {
+        // The long flow: who to meet only; looking-for has its own screen.
+        await box.check();
+      } else {
+        // The simple flow: who to meet and looking-for on one screen, by taps. The looking-for
+        // choices come from the catalog, which may arrive later on a slow network.
         await man.click();
         await expect(man).toHaveAttribute('aria-pressed', 'true');
-      }
-      if (await lf.count()) await lf.check();
-      else {
-        await expect(lfButton.first()).toBeVisible({ timeout: 30_000 });
-        await lfButton.first().click();
-        await expect(lfButton.first()).toHaveAttribute('aria-pressed', 'true');
+        const lfButton = page.getByRole('button', { name: 'A long-term relationship' }).first();
+        await expect(lfButton).toBeVisible({ timeout: 30_000 });
+        await lfButton.click();
+        await expect(lfButton).toHaveAttribute('aria-pressed', 'true');
       }
       await expect(cont).toBeEnabled({ timeout: 30_000 });
       await cont.click();
@@ -310,7 +309,7 @@ test('opening countdown before a college opens, and the waitlist for another col
   const name = `Opening${Date.now() % 100000}`;
   const { context, page } = await onboard(browser, { name, gender: 'Woman', seeking: 'Man' });
   const collegeId = await withDb(
-    (sql) => sql`SELECT college_id FROM profiles.profiles WHERE name = ${name}`,
+    (sql) => sql`SELECT college_id AS "collegeId" FROM profiles.profiles WHERE name = ${name}`,
   ).then((rows) => rows[0].collegeId);
   const opensAt = new Date(Date.now() + 3 * 86_400_000 + 5 * 3_600_000);
   await withDb(
