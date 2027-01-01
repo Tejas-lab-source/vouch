@@ -24,7 +24,7 @@ const PREFS = /** @type {const} */ (['vouch', 'notification-prefs']);
 const BLOCKS = /** @type {const} */ (['vouch', 'blocks']);
 
 /**
- * @typedef {{ pushMatches: boolean, pushMessages: boolean, pushLikesDigest: boolean, quietHours: { startMinute: number, endMinute: number } | null, timezone: string }} NotificationPrefs
+ * @typedef {{ pushMatches: boolean, pushMessages: boolean, pushLikesDigest: boolean, pushUpdates?: boolean, quietHours: { startMinute: number, endMinute: number } | null, timezone: string }} NotificationPrefs
  */
 
 /** Push preferences and quiet hours. */

@@ -22,6 +22,7 @@ import { ScrollView, Switch, View } from 'react-native';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
 import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
 import { YearPicker } from '../../shared/ui/YearPicker.jsx';
+import { BirthDatePicker } from '../../shared/ui/BirthDatePicker.jsx';
 import { CollegePicker } from './CollegePicker.jsx';
 
 const STEP_KEYS = /** @type {const} */ ([
@@ -89,12 +90,12 @@ export function FaceSignup({ onBack }) {
       // An expired ticket starts again from the phone; so does a sign-up that now needs one.
       if (code === 'SIGNUP_TICKET_INVALID') {
         const hadPhone = Boolean(state.face?.ticket);
-        setError(t(hadPhone ? errorKey(e) : 'auth.face.phoneNowRequired'));
+        setError(t(hadPhone ? errorKey(e, 'face') : 'auth.face.phoneNowRequired'));
         if (!hadPhone) await config.refetch();
         setState({ step: 'signedOut' });
         return false;
       }
-      setError(t(errorKey(e)));
+      setError(t(errorKey(e, 'face')));
       return false;
     } finally {
       setBusy(false);
@@ -360,12 +361,11 @@ function Details({ busy, error, setError, progress, notice, noticeVersion, onSub
         value={firstName}
         onChangeText={setFirstName}
       />
-      <Input
+      <BirthDatePicker
         label={t('auth.signup.birthDate')}
         hint={t('auth.signup.birthDate.hint')}
-        placeholder="YYYY-MM-DD"
         value={birthDate}
-        onChangeText={setBirthDate}
+        onChange={setBirthDate}
       />
       <CollegePicker
         colleges={/** @type {any} */ (config.data)?.colleges ?? []}

@@ -35,7 +35,7 @@ export function FaceCheck({ start, finish, webLink, onPassed }) {
     try {
       await fn();
     } catch (e) {
-      setMessage(t(errorKey(e)));
+      setMessage(t(errorKey(e, 'face')));
     } finally {
       setBusy(false);
     }

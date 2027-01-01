@@ -27931,6 +27931,10 @@
                   "pushLikesDigest": {
                     "type": "boolean"
                   },
+                  "pushUpdates": {
+                    "description": "Phase 33: graduation reminders, the missing cover photo notice and club updates. Off by default. Omitted by older apps, which keeps the saved value.",
+                    "type": "boolean"
+                  },
                   "quietHours": {
                     "anyOf": [
                       {
@@ -27993,6 +27997,10 @@
                       "type": "boolean"
                     },
                     "pushLikesDigest": {
+                      "type": "boolean"
+                    },
+                    "pushUpdates": {
+                      "description": "Phase 33: graduation reminders, the missing cover photo notice and club updates. Off by default. Omitted by older apps, which keeps the saved value.",
                       "type": "boolean"
                     },
                     "quietHours": {
@@ -28153,6 +28161,10 @@
                       "type": "boolean"
                     },
                     "pushLikesDigest": {
+                      "type": "boolean"
+                    },
+                    "pushUpdates": {
+                      "description": "Phase 33: graduation reminders, the missing cover photo notice and club updates. Off by default. Omitted by older apps, which keeps the saved value.",
                       "type": "boolean"
                     },
                     "quietHours": {

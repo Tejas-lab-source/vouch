@@ -1,10 +1,12 @@
 // @ts-check
 import { inQuietHours } from '../domain/quiet-hours.js';
 
+// Phase 33 (stage 1): only matches and messages are on by default. Saved choices are kept.
 const DEFAULT_PREFS = Object.freeze({
   pushMatches: true,
   pushMessages: true,
-  pushLikesDigest: true,
+  pushLikesDigest: false,
+  pushUpdates: false,
   quietHours: null,
   timezone: 'Asia/Kolkata',
 });
@@ -20,6 +22,7 @@ export const prefsView = (row) =>
         pushMatches: row.pushMatches,
         pushMessages: row.pushMessages,
         pushLikesDigest: row.pushLikesDigest,
+        pushUpdates: row.pushUpdates ?? false,
         quietHours:
           row.quietStartMinute === null
             ? null
@@ -66,7 +69,9 @@ export function makePush(deps) {
       : always
         ? null
         : !prefs[
-              /** @type {'pushMatches' | 'pushMessages' | 'pushLikesDigest'} */ (definition.pref)
+              /** @type {'pushMatches' | 'pushMessages' | 'pushLikesDigest' | 'pushUpdates'} */ (
+                definition.pref
+              )
             ]
           ? 'preference'
           : inQuietHours(prefs.quietHours, prefs.timezone, now)

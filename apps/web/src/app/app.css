@@ -1671,3 +1671,14 @@ h2.w-title {
   max-width: 22rem;
   color: var(--color-text-muted);
 }
+
+/* Phase 33: the empty deck's next steps. */
+.w-empty-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: stretch;
+  width: 100%;
+  max-width: 320px;
+  margin-inline: auto;
+}

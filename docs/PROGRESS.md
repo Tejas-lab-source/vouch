@@ -40,6 +40,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 | 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
 | 32  | Face sign-up production readiness (no phone; flag off)                            | Report sent                                   | 2026-12-30               | —                          | phases/phase-32-face-production-readiness-report.md  |
+| 33  | Simple Vouch (20 simplicity items; new flags off)                                 | In progress                                   | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -1724,3 +1725,49 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
 - Cleanup after PR #49 and PR #50 merged: the five one-time contracts-diff exceptions are removed
   (`packages/contracts/tooling/exceptions.js` is empty again); the exception mechanism and its
   tests stay. Decision record: `docs/audits/PHASE_26_AUDIT.md`, "Removed (2026-12-17)".
+
+## Phase 33 — Simple Vouch (started 2027-01-01)
+
+Owner message: "Approved: Phase 33 "Simple Vouch". Build all 20 items from your last report", with a
+NON-STOP RULE for this phase (no stopping for approval, questions or progress reports; decide unclear
+things with the safest option and record them here; commit and push after every stage with the exact
+next step). Branch `claude/lucid-rubin-foq2uj`. New flags, all off by default and with no env var
+(staff switch them in Admin): `onboarding.simple.v1`, `nav.simple.v1`, `chat.starters.v1`,
+`likes.target.v1`, `swipe.undo.v1`, `launch.waitlist.v1`. Flags off = today's behaviour.
+
+### Stage 1 — Quick fixes (done)
+
+- Errors: `errorKey(error, context)`; `VALIDATION_FAILED` says "Enter a valid email address" only on
+  email steps (`context 'email'`), elsewhere "Some details need fixing…". 17 more codes have their own
+  what-happened-and-what-next text; `common.error` now says to check the connection and try again.
+- Code box: a run of six digits in pasted text is used (a whole line from the email works); web
+  has a "Paste code" button where the browser can read the clipboard.
+- Sign-up progress (email, first name, birth date, grad year, route) is kept for one hour in the
+  app's local storage and cleared after sign-up. Never the code, tokens, the invite code or the
+  consent ticks. "Use a different email" goes back a step.
+- Invite field: `SIGNUP_DETAILS_REQUIRED` now says `inviteRequired`; the field shows only when the
+  college needs one, when the server asks (INVITE_CODE_REQUIRED/INVALID), or on the ID-card route.
+- Face sign-up notice shortened to one line (en + hi); the biometric consent text is unchanged.
+- Mobile birth date: tap day, month and year (it was typed as YYYY-MM-DD).
+- Empty deck: no "New people join every day"; buttons to widen the age range, finish the profile
+  (while anything is missing), invite friends, and check again.
+- Notifications: defaults are matches and messages only (likes digest now off by default; saved
+  choices kept). New "Other updates" switch (`pushUpdates`, off) for graduation reminders, the missing
+  cover photo notice and club access/renewal/handover. Always sent: new sign-in, safety warning,
+  verification request, club post moderation outcome (a safety notice) and a club's new post (its
+  own per-club bell is its switch). Migration `20270103100000_notifications_push_updates.sql`.
+- Mobile: with `club.feed` off, Radar, Gossip, Events and Search (when their own flag is on) appear as
+  tabs, since there is no Feed pill row to reach them.
+- Web bundle: Profile and Matches tabs now load as their own chunks (the first download was 198.8 of
+  200 KB).
+
+Decisions (safest option):
+- D1 No clipboard library on mobile (a new native module needs a store build): the code box accepts
+  pasted text instead, and iOS/Android one-time-code autofill stays on.
+- D2 The sign-up draft uses local storage with a one-hour limit (survives closing the page, as asked),
+  and stores no code, token, invite or consent.
+- D3 New flags have no env var, so turning one on is an Admin action, never a deploy.
+
+Next step: Stage 2 (photos don't block): let setup continue while photos are checked, with a
+"checking your photos" state; Rekognition paths (doubtful, under 18, reported, repeated errors go to a
+person); main photo must show one face; daily cost cap.

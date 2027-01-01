@@ -124,7 +124,7 @@ export function ProfilePage() {
       <Card as="section" aria-label={t('profile.interestedIn.label')}>
         <InterestedInForm profile={me} submitLabel={t('profile.save')} />
       </Card>
-      <Card as="section" aria-label={t('profile.ageRange.label')}>
+      <Card as="section" id="age-range" aria-label={t('profile.ageRange.label')}>
         <AgeRangeForm profile={me} submitLabel={t('profile.save')} />
       </Card>
       <Slot name="profile.editor" render={(item) => <item.component profile={me} />} />

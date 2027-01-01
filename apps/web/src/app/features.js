@@ -2,8 +2,6 @@
 import { createFeatureRegistry, defineClientFeature } from '@vouch/features-core';
 import { TextMessage } from '../entities/message/TextMessage.jsx';
 import { DiscoverPage } from '../pages/discover/DiscoverPage.jsx';
-import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
-import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
 import {
   ChatsPage,
@@ -16,6 +14,8 @@ import {
   GameSettings,
   GossipPage,
   GossipSettings,
+  MatchesPage,
+  ProfilePage,
   RadarLikes,
   RadarPage,
   RadarSettings,

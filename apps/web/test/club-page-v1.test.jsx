@@ -164,7 +164,7 @@ describe('club page v1 (Phase 26D)', () => {
   it('a failed tab load shows an error with a working retry (stage F)', async () => {
     renderPage(clubOf(null), { failTeam: true });
     fireEvent.click(screen.getByRole('tab', { name: 'Team' }));
-    expect(await screen.findByText('Something went wrong.')).toBeTruthy();
+    expect(await screen.findByText('That did not work. Check your internet connection and try again.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Asha')).toBeTruthy();
   });

@@ -264,6 +264,20 @@ export function Input({ label, error, hint, style, ...rest }) {
 }
 
 /**
+ * The code in typed or pasted text: a run of `length` digits when there is one, otherwise the
+ * digits typed so far. Phase 33.
+ * @param {string} text @param {number} length
+ */
+export function codeFrom(text, length) {
+  const digits = text.replace(/\s+/g, '');
+  // A run of exactly `length` digits (the code in a pasted sentence), else every digit typed.
+  for (const match of digits.matchAll(/\d+/g)) {
+    if (match[0].length === length) return match[0];
+  }
+  return text.replace(/\D/g, '').slice(0, length);
+}
+
+/**
  * The six-digit code: one numeric field (platform one-time-code autofill, one announcement)
  * drawn as six boxes.
  * @param {{ label: string, value: string, onChange: (value: string) => void, length?: number, error?: string | null }} props
@@ -311,11 +325,12 @@ export function OtpInput({ label, value, onChange, length = 6, error }) {
           keyboardType="number-pad"
           textContentType="oneTimeCode"
           autoComplete="one-time-code"
-          maxLength={length}
           caretHidden
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, length))}
+          // Phase 33: no length cap on the field itself, so pasting a whole line from the email
+          // ("Your code is 123456") still works: the first run of six digits is used.
+          onChangeText={(text) => onChange(codeFrom(text, length))}
           style={{
             position: 'absolute',
             top: 0,

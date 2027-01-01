@@ -95,6 +95,9 @@ describe('ui-web components', () => {
     expect(input.getAttribute('inputmode')).toBe('numeric');
     fireEvent.change(input, { target: { value: '12a3456789' } });
     expect(input.value).toBe('123456');
+    // Phase 33: a whole pasted line from the email still gives the code.
+    fireEvent.change(input, { target: { value: 'Your Vouch code for 2027 is 482 913.' } });
+    expect(input.value).toBe('482913');
   });
 
   it('Avatar: an image with alt text, or initials exposed as an image', () => {

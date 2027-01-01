@@ -155,6 +155,25 @@ export function configRoute({ config, db, flags, faceSignup, apis, sections }) {
       'clubs.v1': flags.isEnabledOr
         ? await flags.isEnabledOr('clubs.v1', subject, config.CLUBS_ENABLED ?? false)
         : false,
+      // Phase 33: the "Simple Vouch" flags (off unless a stored flag turns them on).
+      'onboarding.simple.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('onboarding.simple.v1', subject, false)
+        : false,
+      'nav.simple.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('nav.simple.v1', subject, false)
+        : false,
+      'chat.starters.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('chat.starters.v1', subject, false)
+        : false,
+      'likes.target.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('likes.target.v1', subject, false)
+        : false,
+      'swipe.undo.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('swipe.undo.v1', subject, false)
+        : false,
+      'launch.waitlist.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('launch.waitlist.v1', subject, false)
+        : false,
       // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
       'recs.tracking': flags.isEnabledOr
         ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)

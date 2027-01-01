@@ -1,5 +1,5 @@
 // @ts-check
-import { Slot, useDeck, useDiscoverySignals, useSwipe } from '@vouch/features-core';
+import { Slot, useDeck, useDiscoverySignals, useMyProfile, useSwipe } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Button,
@@ -14,7 +14,7 @@ import {
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { AppState, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AppState, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
@@ -28,6 +28,7 @@ import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 import { CardSafetyActions } from '../../features/card-safety/CardSafetyActions.jsx';
 import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
+import { WEB_URL } from '../../shared/config/index.js';
 
 /** A swipe counts past this share of the screen width. */
 const THRESHOLD = 0.3;
@@ -155,11 +156,15 @@ export function DeckWidget() {
           }
           body={deck.isError ? undefined : t('deck.empty.body')}
           action={
-            <Button
-              variant="secondary"
-              title={t('deck.empty.refresh')}
-              onPress={() => void deck.refetch()}
-            />
+            deck.isError ? (
+              <Button
+                variant="secondary"
+                title={t('deck.empty.refresh')}
+                onPress={() => void deck.refetch()}
+              />
+            ) : (
+              <EmptyDeckActions onRefresh={() => void deck.refetch()} />
+            )
           }
         />
       </View>
@@ -210,6 +215,47 @@ export function DeckWidget() {
           />
         </View>
       </ScrollView>
+    </View>
+  );
+}
+
+/**
+ * Phase 33: next steps when there is nobody left: widen the age range, finish the profile
+ * (while something is missing), invite friends, or check again.
+ * @param {{ onRefresh: () => void }} props
+ */
+function EmptyDeckActions({ onRefresh }) {
+  const router = useRouter();
+  const me = useMyProfile();
+  const { space } = useTheme();
+  const completion = me.data?.profileState?.completion;
+  const unfinished =
+    !!completion &&
+    (completion.percent < 100 || completion.optional.some((item) => item.state === 'missing'));
+  return (
+    <View style={{ gap: space[2], alignSelf: 'stretch' }}>
+      <Button
+        variant="secondary"
+        title={t('deck.empty.widen')}
+        onPress={() => router.push('/profile')}
+      />
+      {unfinished ? (
+        <Button
+          variant="secondary"
+          title={t('deck.empty.finish')}
+          onPress={() => router.push('/profile')}
+        />
+      ) : null}
+      <Button
+        variant="secondary"
+        title={t('deck.empty.invite')}
+        onPress={() =>
+          void Share.share({ message: t('deck.empty.invite.text', { url: WEB_URL }) }).catch(
+            () => {},
+          )
+        }
+      />
+      <Button variant="ghost" title={t('deck.empty.refresh')} onPress={onRefresh} />
     </View>
   );
 }

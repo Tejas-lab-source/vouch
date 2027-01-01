@@ -91,6 +91,12 @@ export function NotificationSettings() {
         onChange={(v) => setDraft({ ...draft, pushLikesDigest: v })}
       />
       <Row
+        label={t('settings.notifications.updates')}
+        value={draft.pushUpdates === true}
+        onChange={(v) => setDraft({ ...draft, pushUpdates: v })}
+      />
+      <Text muted>{t('settings.notifications.always')}</Text>
+      <Row
         label={t('settings.quiet.enable')}
         value={quiet.on}
         onChange={(v) => setQuiet({ ...quiet, on: v })}

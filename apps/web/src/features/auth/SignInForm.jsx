@@ -8,6 +8,7 @@ import {
   useConfig,
   useFlags,
   useServices,
+  useSignupDraft,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { isShippedNotice } from '@vouch/i18n/privacy-notice-versions';
@@ -22,7 +23,7 @@ import {
   ShieldCheck,
   Skeleton,
 } from '@vouch/ui-web';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 /** The notice text loads only when the student opens it (Phase 15B, ADR 0047). */
@@ -58,6 +59,7 @@ export function SignInForm() {
   // Phase 24 (D8): the first name is asked at sign-up.
   const [firstName, setFirstName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  const [inviteAsked, setInviteAsked] = useState(false);
   // Phase 15A (ADR 0038): college-email accounts give their graduation year at sign-up.
   const [gradYear, setGradYear] = useState(() => gradYearChoices().at(1) ?? 2028);
   const [consent, setConsent] = useState(false);
@@ -78,6 +80,25 @@ export function SignInForm() {
   const noticeShown = isShippedNotice(noticeVersion);
   const [readingNotice, setReadingNotice] = useState(false);
   const navigate = useNavigate();
+  // Phase 33: what was typed survives closing the page (never the code or the invite).
+  const signupDraft = useSignupDraft();
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    const saved = signupDraft.draft;
+    if (!saved || restored) return;
+    setRestored(true);
+    if (saved.email) setEmail(saved.email);
+    if (saved.firstName) setFirstName(saved.firstName);
+    if (saved.birthDate) setBirthDate(saved.birthDate);
+    if (saved.gradYear) setGradYear(saved.gradYear);
+    if (saved.idCard && idCardOffered) setIdCard(true);
+    if (saved.step === 'codeSent' && saved.email)
+      setState({ step: 'codeSent', email: saved.email });
+  }, [signupDraft.draft, restored, idCardOffered]);
+  useEffect(() => {
+    if (!restored) return;
+    signupDraft.save({ email, firstName, birthDate, gradYear, idCard });
+  }, [restored, email, firstName, birthDate, gradYear, idCard, signupDraft]);
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -86,6 +107,8 @@ export function SignInForm() {
     try {
       const next = await action();
       if (next) setState(next);
+      if (next?.step === 'codeSent') signupDraft.save({ step: 'codeSent' });
+      if (next?.step === 'signedIn') signupDraft.clear();
     } catch (e) {
       // Phase 15A (ADR 0035): a banned account may appeal once, with an appeal-only token.
       const appealToken = appealTokenOf(e);
@@ -93,7 +116,9 @@ export function SignInForm() {
         navigate('/appeal', { state: { appealToken } });
         return;
       }
-      setError(t(errorKey(e)));
+      const code = /** @type {{ code?: string }} */ (e)?.code;
+      if (code === 'INVITE_CODE_REQUIRED' || code === 'INVITE_CODE_INVALID') setInviteAsked(true);
+      setError(t(errorKey(e, 'email')));
     } finally {
       setBusy(false);
     }
@@ -194,6 +219,7 @@ export function SignInForm() {
           onChange={setCode}
           error={error}
           autoFocus
+          pasteLabel={t('auth.code.paste')}
         />
         <Button type="submit" block loading={busy}>
           {t('common.continue')}
@@ -204,6 +230,18 @@ export function SignInForm() {
           onClick={() => void run(() => auth.requestCode(state.email, { idCard }))}
         >
           {t('auth.code.resend')}
+        </Button>
+        <Button
+          variant="ghost"
+          block
+          onClick={() => {
+            setCode('');
+            setError(null);
+            setState({ step: 'signedOut' });
+            signupDraft.save({ step: 'signedOut' });
+          }}
+        >
+          {t('auth.code.changeEmail')}
         </Button>
       </form>
     );
@@ -313,16 +351,19 @@ export function SignInForm() {
             {t('auth.signup.gradYear.hint')}
           </p>
         </div>
-        <Input
-          label={t('auth.signup.invite')}
-          hint={t('auth.signup.invite.hint')}
-          autoComplete="off"
-          autoCapitalize="characters"
-          spellCheck={false}
-          maxLength={24}
-          value={inviteCode}
-          onChange={(event) => setInviteCode(event.target.value)}
-        />
+        {/* Phase 33: only for colleges that need an invite (and when the server asked for one). */}
+        {idCard || state.inviteRequired !== false || inviteAsked ? (
+          <Input
+            label={t('auth.signup.invite')}
+            hint={t('auth.signup.invite.hint')}
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            maxLength={24}
+            value={inviteCode}
+            onChange={(event) => setInviteCode(event.target.value)}
+          />
+        ) : null}
         <label className="w-check">
           <input
             type="checkbox"

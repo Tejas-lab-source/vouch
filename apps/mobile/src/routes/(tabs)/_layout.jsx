@@ -110,7 +110,11 @@ function OnboardedTabs() {
                     : t(/** @type {any} */ (tab.props?.labelKey))
                   : name,
                 // Campus tabs (Radar, Gossip, Events, Search) open from the Feed's Campus row.
-                href: visible.has(name) && !CAMPUS_TABS.has(name) ? undefined : null,
+                // Phase 33: with the Feed off there is no Campus row, so they are tabs instead.
+                href:
+                  visible.has(name) && (!CAMPUS_TABS.has(name) || !visible.has('feed'))
+                    ? undefined
+                    : null,
                 tabBarIcon: ({ color }) => (
                   <Glyph
                     size={icon.sizes.md}

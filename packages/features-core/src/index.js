@@ -13,6 +13,14 @@ export {
   INSTALL_ID_KEY,
 } from './auth.js';
 export {
+  clearSignupDraft,
+  loadSignupDraft,
+  saveSignupDraft,
+  SIGNUP_DRAFT_KEY,
+  SIGNUP_DRAFT_MAX_AGE_MS,
+  useSignupDraft,
+} from './signup-draft.js';
+export {
   mergeMessages,
   messageState,
   unreadCount,

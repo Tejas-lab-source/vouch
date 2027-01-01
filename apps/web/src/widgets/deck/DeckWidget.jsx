@@ -1,8 +1,9 @@
 // @ts-check
-import { Slot, useDeck, useDiscoverySignals, useSwipe } from '@vouch/features-core';
+import { Slot, useDeck, useDiscoverySignals, useMyProfile, useSwipe } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Heart, IconButton, icons, Skeleton, X } from '@vouch/ui-web';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 import { CardSafetyActions } from '../../features/card-safety/CardSafetyActions.jsx';
 import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
@@ -62,20 +63,7 @@ export function DeckWidget() {
       />
     );
   }
-  if (!current) {
-    return (
-      <EmptyState
-        icon={icons.discover}
-        title={t('deck.empty.title')}
-        body={t('deck.empty.body')}
-        action={
-          <Button variant="secondary" onClick={() => void deck.refetch()}>
-            {t('deck.empty.refresh')}
-          </Button>
-        }
-      />
-    );
-  }
+  if (!current) return <EmptyDeck onRefresh={() => void deck.refetch()} />;
   return (
     <section className="w-deck" aria-label={t('deck.title')}>
       <ProfileCard
@@ -110,5 +98,64 @@ export function DeckWidget() {
         </p>
       ) : null}
     </section>
+  );
+}
+
+/**
+ * Phase 33: no more people. Says so plainly and offers next steps: widen the age range, finish
+ * the profile (while something is missing), invite friends, or check again.
+ * @param {{ onRefresh: () => void }} props
+ */
+function EmptyDeck({ onRefresh }) {
+  const navigate = useNavigate();
+  const me = useMyProfile();
+  const [copied, setCopied] = useState(false);
+  const completion = me.data?.profileState?.completion;
+  const unfinished =
+    !!completion &&
+    (completion.percent < 100 || completion.optional.some((item) => item.state === 'missing'));
+  const invite = async () => {
+    const url = globalThis.location.origin;
+    const text = t('deck.empty.invite.text', { url });
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      // The share sheet was closed: nothing to do.
+    }
+  };
+  return (
+    <EmptyState
+      icon={icons.discover}
+      title={t('deck.empty.title')}
+      body={t('deck.empty.body')}
+      action={
+        <div className="w-empty-actions">
+          <Button variant="secondary" onClick={() => navigate('/profile#age-range')}>
+            {t('deck.empty.widen')}
+          </Button>
+          {unfinished ? (
+            <Button variant="secondary" onClick={() => navigate('/profile')}>
+              {t('deck.empty.finish')}
+            </Button>
+          ) : null}
+          <Button variant="secondary" onClick={() => void invite()}>
+            {t('deck.empty.invite')}
+          </Button>
+          <Button variant="ghost" onClick={onRefresh}>
+            {t('deck.empty.refresh')}
+          </Button>
+          {copied ? (
+            <p className="v-field__hint" role="status">
+              {t('deck.empty.invite.copied')}
+            </p>
+          ) : null}
+        </div>
+      }
+    />
   );
 }

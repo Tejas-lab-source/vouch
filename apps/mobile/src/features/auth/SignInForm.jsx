@@ -8,6 +8,7 @@ import {
   useConfig,
   useFlags,
   useServices,
+  useSignupDraft,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { privacyNotice } from '@vouch/i18n/privacy-notice';
@@ -24,11 +25,12 @@ import {
   useTheme,
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { setAppealToken } from '../../shared/lib/appeal-token.js';
 import { SWITCH_WEB } from '../../shared/ui/switch-colors.js';
 import { ScrollView, Switch, View } from 'react-native';
 import { PrivacyNoticeText } from '../../entities/privacy-notice/PrivacyNoticeText.jsx';
+import { BirthDatePicker } from '../../shared/ui/BirthDatePicker.jsx';
 import { YearPicker } from '../../shared/ui/YearPicker.jsx';
 import { CollegePicker } from './CollegePicker.jsx';
 import { FaceSignup } from './FaceSignup.jsx';
@@ -69,6 +71,26 @@ export function SignInForm() {
   const noticeShown = privacyNotice(noticeVersion) !== null;
   const [readingNotice, setReadingNotice] = useState(false);
   const router = useRouter();
+  // Phase 33: what was typed survives closing the app (never the code or the invite).
+  const signupDraft = useSignupDraft();
+  const [restored, setRestored] = useState(false);
+  const [inviteAsked, setInviteAsked] = useState(false);
+  useEffect(() => {
+    const saved = signupDraft.draft;
+    if (!saved || restored) return;
+    setRestored(true);
+    if (saved.email) setEmail(saved.email);
+    if (saved.firstName) setFirstName(saved.firstName);
+    if (saved.birthDate) setBirthDate(saved.birthDate);
+    if (saved.gradYear) setGradYear(saved.gradYear);
+    if (saved.idCard && idCardOffered) setIdCard(true);
+    if (saved.step === 'codeSent' && saved.email)
+      setState({ step: 'codeSent', email: saved.email });
+  }, [signupDraft.draft, restored, idCardOffered]);
+  useEffect(() => {
+    if (!restored) return;
+    signupDraft.save({ email, firstName, birthDate, gradYear, idCard });
+  }, [restored, email, firstName, birthDate, gradYear, idCard, signupDraft]);
 
   /** @param {() => Promise<any>} action */
   const run = async (action) => {
@@ -77,6 +99,8 @@ export function SignInForm() {
     try {
       const next = await action();
       if (next) setState(next);
+      if (next?.step === 'codeSent') signupDraft.save({ step: 'codeSent' });
+      if (next?.step === 'signedIn') signupDraft.clear();
     } catch (e) {
       // Phase 15A (ADR 0035): a banned account may appeal once, with an appeal-only token.
       const token = appealTokenOf(e);
@@ -85,7 +109,9 @@ export function SignInForm() {
         router.push('/appeal');
         return;
       }
-      setError(t(errorKey(e)));
+      const code = /** @type {{ code?: string }} */ (e)?.code;
+      if (code === 'INVITE_CODE_REQUIRED' || code === 'INVITE_CODE_INVALID') setInviteAsked(true);
+      setError(t(errorKey(e, 'email')));
     } finally {
       setBusy(false);
     }
@@ -179,6 +205,16 @@ export function SignInForm() {
           variant="ghost"
           onPress={() => void run(() => auth.requestCode(state.email, { idCard }))}
         />
+        <Button
+          title={t('auth.code.changeEmail')}
+          variant="ghost"
+          onPress={() => {
+            setCode('');
+            setError(null);
+            setState({ step: 'signedOut' });
+            signupDraft.save({ step: 'signedOut' });
+          }}
+        />
       </View>
     );
   }
@@ -202,12 +238,12 @@ export function SignInForm() {
             onChangeText={setFirstName}
           />
         ) : null}
-        <Input
+        {/* Phase 33: tap day, month and year instead of typing a date. */}
+        <BirthDatePicker
           label={t('auth.signup.birthDate')}
           hint={t('auth.signup.birthDate.hint')}
-          placeholder="YYYY-MM-DD"
           value={birthDate}
-          onChangeText={setBirthDate}
+          onChange={setBirthDate}
           error={error}
         />
         {idCard ? (
@@ -219,15 +255,18 @@ export function SignInForm() {
         ) : (
           <YearPicker label={t('auth.signup.gradYear')} value={gradYear} onChange={setGradYear} />
         )}
-        <Input
-          label={t('auth.signup.invite')}
-          hint={t('auth.signup.invite.hint')}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={24}
-          value={inviteCode}
-          onChangeText={setInviteCode}
-        />
+        {/* Phase 33: only for colleges that need an invite (and when the server asked for one). */}
+        {idCard || state.inviteRequired !== false || inviteAsked ? (
+          <Input
+            label={t('auth.signup.invite')}
+            hint={t('auth.signup.invite.hint')}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={24}
+            value={inviteCode}
+            onChangeText={setInviteCode}
+          />
+        ) : null}
         <View
           style={{
             flexDirection: 'row',

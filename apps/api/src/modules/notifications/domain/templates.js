@@ -6,7 +6,7 @@
  * knows (conversation and match ids), never internal user ids.
  * @typedef {object} PushTemplate
  * @property {string} name
- * @property {'pushMatches' | 'pushMessages' | 'pushLikesDigest' | null} pref  The preference that turns it off; null for security notices, which cannot be turned off or held for quiet hours (Phase 15A).
+ * @property {'pushMatches' | 'pushMessages' | 'pushLikesDigest' | 'pushUpdates' | null} pref  The preference that turns it off; null for security notices, which cannot be turned off or held for quiet hours (Phase 15A).
  * @property {(params: Record<string, string>) => { title: string, body: string, data: Record<string, string> }} render
  */
 
@@ -87,7 +87,7 @@ export const V1_TEMPLATES = [
   {
     // Phase 15A (ADR 0038): graduation re-verification. An account notice, not marketing.
     name: 'graduation.reminder',
-    pref: null,
+    pref: 'pushUpdates', // Phase 33: behind the \"Other updates\" switch (off by default)
     render: (p) => ({
       title: p.status === 'lapsed' ? 'Your profile is paused' : 'Still a student?',
       body:
@@ -111,7 +111,7 @@ export const V1_TEMPLATES = [
     // Phase 20 (ADR 0080): a private profile has no eligible cover photo left. No photo or
     // field names on the lock screen.
     name: 'profile.cover_missing',
-    pref: null,
+    pref: 'pushUpdates', // Phase 33: behind the \"Other updates\" switch (off by default)
     render: () => ({
       title: 'Your profile is hidden',
       body: 'Add a clear face photo to show your profile again.',
@@ -132,7 +132,7 @@ export const V1_TEMPLATES = [
   // is shown in the app and the email, never on the lock screen. No push for new posts.
   {
     name: 'club.access_decided',
-    pref: null,
+    pref: 'pushUpdates', // Phase 33: behind the \"Other updates\" switch (off by default)
     render: (p) => ({
       title: p.decision === 'approved' ? 'Club access approved' : 'Club access request',
       body:
@@ -144,7 +144,7 @@ export const V1_TEMPLATES = [
   },
   {
     name: 'club.grant_expiring',
-    pref: null,
+    pref: 'pushUpdates', // Phase 33: behind the \"Other updates\" switch (off by default)
     render: (p) => ({
       title: 'Club access ends soon',
       body: `Renew to keep posting for ${String(p.clubName ?? 'your club')}.`,
@@ -164,7 +164,7 @@ export const V1_TEMPLATES = [
   // follower turned on (opt-in per club, so no app-wide preference).
   {
     name: 'club.handover_decided',
-    pref: null,
+    pref: 'pushUpdates', // Phase 33: behind the \"Other updates\" switch (off by default)
     render: (p) => ({
       title: p.decision === 'approved' ? 'Club handover approved' : 'Club handover not approved',
       body:

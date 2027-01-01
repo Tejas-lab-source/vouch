@@ -29,13 +29,12 @@ import {
  * Errors become i18n keys, so screens never show server text they do not control.
  * @typedef {{ ticket: string | null, deviceId: string, expiresAt: string | null, phone: string | null }} FaceTicket
  *   `ticket` and `phone` are null when the sign-up has no phone step (Phase 31).
- * @typedef {{ step: 'signedOut' } | { step: 'phoneCodeSent', phone: string } | { step: 'faceEmail', face: FaceTicket } | { step: 'codeSent', email: string, face?: FaceTicket } | { step: 'needsDetails', email: string, code: string, face?: FaceTicket, college?: { name: string, shortName: string | null } } | { step: 'signedIn' }} AuthState
+ * @typedef {{ step: 'signedOut' } | { step: 'phoneCodeSent', phone: string } | { step: 'faceEmail', face: FaceTicket } | { step: 'codeSent', email: string, face?: FaceTicket } | { step: 'needsDetails', email: string, code: string, face?: FaceTicket, college?: { name: string, shortName: string | null }, inviteRequired?: boolean } | { step: 'signedIn' }} AuthState
  */
 
 /** Server error codes → i18n keys shown to the user. */
 const ERROR_KEYS = new Map([
   ['EMAIL_DOMAIN_NOT_ALLOWED', 'auth.email.notAllowed'],
-  ['VALIDATION_FAILED', 'auth.email.invalid'],
   ['OTP_INVALID', 'auth.code.invalid'],
   ['OTP_EXPIRED', 'auth.code.expired'],
   ['OTP_ATTEMPTS_EXHAUSTED', 'auth.code.expired'],
@@ -51,7 +50,6 @@ const ERROR_KEYS = new Map([
   ['STUDENT_VERIFICATION_REQUIRED', 'student.required.body'],
   ['PHONE_IN_USE', 'auth.face.phoneInUse'],
   ['CAPTCHA_FAILED', 'auth.face.captcha'],
-  ['FEATURE_DISABLED', 'auth.face.unavailable'],
   ['TEMPORARILY_UNAVAILABLE', 'auth.face.tryLater'],
   ['RATE_LIMITED', 'auth.rateLimited'],
   // Phase 32 (ADR 0145): the person's own daily face checks, and the service-wide daily cap.
@@ -66,11 +64,54 @@ const ERROR_KEYS = new Map([
   ['VERIFICATION_STEP_MISSING', 'upload.error.step'],
   ['UPLOAD_NOT_UPLOADED', 'upload.error.again'],
   ['UPLOAD_FAILED', 'upload.error.again'],
+  // Phase 33 (stage 1): each says what happened and what to do next, instead of "Something
+  // went wrong".
+  ['UNAUTHENTICATED', 'error.signedOut'],
+  ['REFRESH_TOKEN_INVALID', 'error.signedOut'],
+  ['REFRESH_TOKEN_REUSED', 'error.signedOut'],
+  ['FORBIDDEN', 'error.forbidden'],
+  ['NOT_FOUND', 'error.notFound'],
+  ['CONFLICT', 'error.conflict'],
+  ['IDEMPOTENCY_KEY_REUSED', 'error.conflict'],
+  ['INTERNAL', 'error.server'],
+  ['APP_VERSION_UNSUPPORTED', 'error.update'],
+  ['PROFILE_INCOMPLETE', 'error.profileIncomplete'],
+  ['ONBOARDING_INCOMPLETE', 'error.profileIncomplete'],
+  ['PHOTO_LIMIT_REACHED', 'error.photoLimit'],
+  ['NOT_MATCHED', 'error.notMatched'],
+  ['BLOCKED', 'error.blocked'],
+  ['CONVERSATION_CLOSED', 'error.conversationClosed'],
+  ['MESSAGE_REJECTED', 'error.messageRejected'],
+  ['PROFILE_TEXT_REJECTED', 'error.textRejected'],
+  ['FEATURE_RESTRICTED', 'error.restricted'],
+  ['CONSENT_REQUIRED', 'error.consent'],
+  ['NOT_SERVED', 'error.conflict'],
 ]);
 
-/** @param {unknown} error @returns {import('@vouch/i18n').MessageKey} */
-export function errorKey(error) {
+/**
+ * Phase 33: codes whose message depends on the screen. `VALIDATION_FAILED` said "Enter a valid
+ * email address" everywhere, even on photos; now only the email steps say that.
+ * @typedef {'form' | 'email' | 'face'} ErrorContext
+ */
+const CONTEXT_KEYS = {
+  VALIDATION_FAILED: { email: 'auth.email.invalid', face: 'error.form', form: 'error.form' },
+  FEATURE_DISABLED: {
+    email: 'error.unavailable',
+    face: 'auth.face.unavailable',
+    form: 'error.unavailable',
+  },
+};
+
+/**
+ * The message for a failed request: what happened and what to do next.
+ * @param {unknown} error @param {ErrorContext} [context] the screen: `email` on the steps that
+ *   ask for an email address, `face` on the face sign-up steps, otherwise `form`
+ * @returns {import('@vouch/i18n').MessageKey}
+ */
+export function errorKey(error, context = 'form') {
   const code = error instanceof ApiError ? error.code : '';
+  const byContext = new Map(Object.entries(CONTEXT_KEYS)).get(code);
+  if (byContext) return /** @type {any} */ (new Map(Object.entries(byContext)).get(context));
   if (
     code === 'UNSUPPORTED_MEDIA_TYPE' &&
     /** @type {ApiError} */ (error).details?.format === 'heic'
@@ -213,7 +254,7 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
         if (error instanceof ApiError && error.code === 'SIGNUP_DETAILS_REQUIRED') {
           // Phase 24 (D8): the college that verified this email, shown read-only.
           const details =
-            /** @type {{ collegeName?: unknown, collegeShortName?: unknown } | undefined} */ (
+            /** @type {{ collegeName?: unknown, collegeShortName?: unknown, inviteRequired?: unknown } | undefined} */ (
               error.details
             );
           // Phase 30: a face sign-up never shows a college as verified (it is only claimed).
@@ -228,6 +269,8 @@ export function createAuthFlow({ client, session, platform, appVersion, captchaT
                   shortName:
                     typeof details.collegeShortName === 'string' ? details.collegeShortName : null,
                 },
+                // Phase 33: hide the invite field only when the server says it is not needed.
+                inviteRequired: details.inviteRequired !== false,
               }
             : { step: 'needsDetails', email, code };
         }
