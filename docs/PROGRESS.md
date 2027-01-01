@@ -1731,7 +1731,7 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
 Owner message: "Approved: Phase 33 "Simple Vouch". Build all 20 items from your last report", with a
 NON-STOP RULE for this phase (no stopping for approval, questions or progress reports; decide unclear
 things with the safest option and record them here; commit and push after every stage with the exact
-next step). Branch `claude/lucid-rubin-foq2uj`. New flags, all off by default and with no env var
+next step). Branch `claude/simple-vouch-179883319530227` (the old `claude/lucid-rubin-foq2uj` on GitHub still holds squashed Phase 29 commits and force-pushing is not allowed, so this phase uses a new branch). New flags, all off by default and with no env var
 (staff switch them in Admin): `onboarding.simple.v1`, `nav.simple.v1`, `chat.starters.v1`,
 `likes.target.v1`, `swipe.undo.v1`, `launch.waitlist.v1`. Flags off = today's behaviour.
 
