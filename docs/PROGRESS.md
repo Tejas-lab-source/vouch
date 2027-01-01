@@ -1971,6 +1971,38 @@ Decisions:
     changes a plan.
 - New setting: `QUIET_AFTER_MINUTES` (default 10), in .env.example and config-inventory.
 
+### Stage 8 — Tests (results below; see the final report in the PR for the full list)
+
+- Journey test `apps/web/e2e/simple.spec.js` (real stack): college email → Discover with all new
+  flags off and all on, at phone (390×844) and laptop (1280×800); an existing account through
+  each new flag on and off; a slow network (1.5 s added to every API call); the opening countdown
+  and the waitlist. Mobile screenshots: `apps/web/e2e-design/simple-mobile.spec.js` (Expo web
+  export, design config).
+- Measured screens, college email → Discover (counts in `docs/phases/assets/phase33/counts.json`):
+  flags off 17 (email, code, details, About you, Who, Ages, Looking for, Photos, Tell us, Enjoy,
+  Personality, More, Style, Dealbreakers, You are in, All set, Discover); flags on 9 (email, code,
+  details, About you, Who + looking for, Photos, Enjoy, You are in, Discover). Typed fields 8 → 4
+  (email, code, date of birth, name). Required answers 15 → 11 (bio, prompt, age range and the
+  separate looking-for screen are no longer required or asked). The target of 6 screens is not met:
+  the three sign-in screens and "You are in" (discoverability, a consent choice) remain.
+- Bugs found and fixed by these tests:
+  - With `onboarding.simple.v1`, saving step 2 failed with a server error: profileState returned
+    `completion.total` 7, the contract fixes it at 9. Now `total`/`done` cover all nine items and
+    `percent` only the required ones (unit test).
+  - A simple profile could not go live: the database rule for an active profile still required a
+    bio. Migration 20270103100700 keeps every other requirement and asks for the bio only on the
+    old rules; its rollback uses NOT VALID so nobody is made inactive (integration test).
+  - On a slow network, a profile fetch that started before a save could land after it and put the
+    old answers back. Profile and onboarding-step saves now cancel it first (unit test that fails
+    without the fix).
+  - The contracts package's own tests had not been updated for the 5 new endpoints (fixtures added).
+- Decisions:
+  - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
+    Discover already says when photos are still being checked.
+  - D26 The 6-screen target is reported as not met rather than removing the date-of-birth/consent
+    screen or the discoverability choice: both are age and consent checks, which this phase must
+    not weaken.
+
 Next step: Stage 8 (tests): full journeys web and mobile (college email and face sign-up) with all
 new flags off and all on; each flag on/off with existing accounts; old clients, provider down, slow
 network; screen/field counts before and after (target 6 screens email → Discover); screenshots of

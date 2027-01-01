@@ -131,14 +131,23 @@ async function journey(page, name, shotPrefix) {
       await cont.click();
     } else if (/Who would you like to meet/.test(h)) {
       const box = page.getByRole('checkbox', { name: 'Man', exact: true });
-      if (await box.count()) await box.check();
-      else await page.getByRole('button', { name: 'Man', exact: true }).first().click();
       const lf = page.getByRole('radio', { name: 'A long-term relationship' });
+      const lfButton = page.getByRole('button', { name: 'A long-term relationship' });
+      // The looking-for choices come from the catalog, which may arrive later on a slow network.
+      await expect(box.or(lf).or(lfButton).first()).toBeVisible({ timeout: 30_000 });
+      if (await box.count()) await box.check();
+      else {
+        const man = page.getByRole('button', { name: 'Man', exact: true }).first();
+        await man.click();
+        await expect(man).toHaveAttribute('aria-pressed', 'true');
+      }
       if (await lf.count()) await lf.check();
       else {
-        const lfButton = page.getByRole('button', { name: 'A long-term relationship' });
-        if (await lfButton.count()) await lfButton.first().click();
+        await expect(lfButton.first()).toBeVisible({ timeout: 30_000 });
+        await lfButton.first().click();
+        await expect(lfButton.first()).toHaveAttribute('aria-pressed', 'true');
       }
+      await expect(cont).toBeEnabled({ timeout: 30_000 });
       await cont.click();
     } else if (/Which ages/.test(h)) {
       await page.getByRole('spinbutton', { name: 'From' }).fill('30');
@@ -188,6 +197,11 @@ async function journey(page, name, shotPrefix) {
     } else {
       throw new Error(`unknown screen: ${JSON.stringify(screen)}`);
     }
+    // Wait for the answer to be saved and the next screen to appear (slow networks), so a screen
+    // is never answered twice.
+    await expect
+      .poll(async () => (await describeScreen(page)).heading, { timeout: 60_000 })
+      .not.toBe(h);
   }
   await record('99-discover');
   return { email, screens };
