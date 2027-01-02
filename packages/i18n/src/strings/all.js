@@ -9,6 +9,7 @@ import './feed.js';
 import './college.js';
 import './face.js';
 import './simple.js';
+import './free-now.js';
 
 /**
  * Registers every feature catalog at once: apps without a bundle budget (mobile) and test

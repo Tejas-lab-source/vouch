@@ -12,6 +12,7 @@ import { hiCollege } from './hi-college.js';
 import { hiRadar } from './hi-radar.js';
 import { hiFace } from './hi-face.js';
 import { hiSimple } from './hi-simple.js';
+import { hiFreeNow } from './hi-free-now.js';
 
 /**
  * All Hindi strings (Phase 15A help + later features), loaded on demand. Hindi (Phase 15A): the victim help screen only, for now. NEEDS REVIEW by a native speaker
@@ -31,4 +32,5 @@ export const hi = {
   ...hiRadar,
   ...hiFace,
   ...hiSimple,
+  ...hiFreeNow,
 };

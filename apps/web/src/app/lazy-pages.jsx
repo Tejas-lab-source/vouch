@@ -16,6 +16,8 @@ const STRINGS = {
   face: () => import('@vouch/i18n/face'),
   // Phase 33: strings of the simpler sign-up, profile, chat and launch screens.
   simple: () => import('@vouch/i18n/simple'),
+  // Phase 34: Free now and Meet here.
+  freeNow: () => import('@vouch/i18n/free-now'),
 };
 
 /**
@@ -292,4 +294,22 @@ export const OpeningCountdown = part(
 export const WaitlistPanel = part(
   withStrings(['simple'], () => import('../features/launch/Waitlist.jsx')),
   'WaitlistPanel',
+);
+
+// Phase 34: Free now (a tab inside Discover) and Meet here (in a chat), each behind its flag.
+export const FreeNowTab = part(
+  withStrings(['freeNow', 'simple'], () => import('../features/free-now/FreeNow.jsx')),
+  'FreeNowTab',
+);
+export const FreeNowStarters = part(
+  withStrings(['freeNow'], () => import('../features/free-now/FreeNowStarters.jsx')),
+  'FreeNowStarters',
+);
+export const MeetBar = part(
+  withStrings(['freeNow'], () => import('../features/meet-here/MeetHere.jsx')),
+  'MeetBar',
+);
+export const MeetCard = part(
+  withStrings(['freeNow'], () => import('../features/meet-here/MeetHere.jsx')),
+  'MeetCard',
 );

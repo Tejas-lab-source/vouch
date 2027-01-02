@@ -1,5 +1,7 @@
 // @ts-check
 import { Slot, useFlags, useMyProfile, useOpening } from '@vouch/features-core';
+import { useSearchParams } from 'react-router';
+import { FreeNowTab } from '../../app/lazy-pages.jsx';
 import { t } from '@vouch/i18n';
 import { FaceAccountsNotice } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { DiscoverHeader } from '../../features/discovery-settings/DiscoverHeader.jsx';
@@ -28,8 +30,30 @@ export function DiscoverPage() {
     !opensAt &&
     !waitingForPhotos &&
     !(flags['onboarding.v2'] === true && status && status !== 'active');
+  // Phase 34: "Free now" is a second tab inside Discover while `free_now.v1` is on (beside
+  // Radar, which is untouched). With the flag off nothing here changes.
+  const freeNowOn = flags['free_now.v1'] === true;
+  const [params, setParams] = useSearchParams();
+  const tab = freeNowOn && params.get('tab') === 'free' ? 'free' : 'deck';
+  if (tab === 'free') {
+    return (
+      <div className="w-page">
+        <DiscoverTabs
+          tab={tab}
+          onChange={(next) => setParams(next === 'free' ? { tab: 'free' } : {})}
+        />
+        <FreeNowTab />
+      </div>
+    );
+  }
   return (
     <div className="w-page">
+      {freeNowOn && showDeck ? (
+        <DiscoverTabs
+          tab={tab}
+          onChange={(next) => setParams(next === 'free' ? { tab: 'free' } : {})}
+        />
+      ) : null}
       <h1 className="v-visually-hidden">{t('deck.title')}</h1>
       {opensAt ? <Slot name="discover.opening" /> : null}
       {waitingForPhotos && me ? (
@@ -45,6 +69,32 @@ export function DiscoverPage() {
           <DeckWidget />
         </>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The two tabs of Discover while Free now is on.
+ * @param {{ tab: 'deck' | 'free', onChange: (tab: 'deck' | 'free') => void }} props
+ */
+function DiscoverTabs({ tab, onChange }) {
+  return (
+    <div className="w-segmented w-discover-tabs" role="tablist" aria-label={t('deck.title')}>
+      {
+        /** @type {const} */ (['deck', 'free']).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className={`w-segmented__item${tab === id ? ' w-discover-tabs__on' : ''}`}
+            onClick={() => onChange(id)}
+            data-testid={`discover-tab-${id}`}
+          >
+            {id === 'deck' ? t('home.tabs.discover') : t('discover.tabs.freeNow')}
+          </button>
+        ))
+      }
     </div>
   );
 }

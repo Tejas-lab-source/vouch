@@ -2109,3 +2109,12 @@ Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is
   `test/modules/phase34/free-now.integration.test.js` (15) and `meet-here.integration.test.js`
   (8), 23/23 passing. Template renamed `freenow.wave` (delivery template check allows no
   underscore in the first part).
+- Stage 3 (clients): `features-core/free-now` hooks (Free now view and actions, intro, Meet view
+  and actions, screen/stage helpers, no polling: read on open, Refresh / pull-to-refresh, focus,
+  and realtime `free_now.changed` / `meet.update`); `@vouch/i18n/free-now` (en + hi, Hindi needs
+  review); web: Free now tab inside Discover (start, list, quiet, incoming wave, expired,
+  offline, error, campus picker), "You both waved" opener in `chat.starters`, Meet here bar and
+  picker in `chat.gameBar`, `meet` card renderer, all lazy (initial JS 199.1 KB of 200, +0.7 KB);
+  mobile equivalents (list only, no map image); admin "Meet places" panel (add, edit, reorder,
+  turn off; admins only). Local-only `scripts/meet-dev-seed.js` adds a made-up demo campus and
+  four made-up places that match the made-up `campus-maps/demo.svg`. D12: Radar is untouched.

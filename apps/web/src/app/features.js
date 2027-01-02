@@ -29,6 +29,9 @@ import {
   RadarSettings,
   SearchPage,
   SearchSettings,
+  FreeNowStarters,
+  MeetBar,
+  MeetCard,
 } from './lazy-pages.jsx';
 
 /**
@@ -181,6 +184,23 @@ export function createWebRegistry() {
             props: { path: '/matches', labelKey: 'home.tabs.matches' },
           },
         ],
+      },
+    }),
+    // Phase 34: Free now's chat opener (the tab itself is inside Discover), while `free_now.v1`
+    // is on; and Meet here in a chat, while `meet_here.v1` is on (both off by default).
+    defineClientFeature({
+      id: 'free-now',
+      flag: 'free_now.v1',
+      slots: {
+        'chat.starters': [{ id: 'free-now-starters', order: 5, component: FreeNowStarters }],
+      },
+    }),
+    defineClientFeature({
+      id: 'meet-here',
+      flag: 'meet_here.v1',
+      slots: {
+        'chat.messageRenderers': [{ id: 'meet', component: MeetCard, props: { kind: 'meet' } }],
+        'chat.gameBar': [{ id: 'meet-bar', order: 30, component: MeetBar }],
       },
     }),
     // Phase 22: chat games, while the `chat.games.v1` flag is on (off by default and in production).

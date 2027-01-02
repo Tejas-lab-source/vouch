@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ExperimentStart } from '../../features/experiment-start/ExperimentStart.jsx';
 import { LawfulRequest } from '../../features/lawful-request/LawfulRequest.jsx';
 import { RadarAreas } from '../../features/radar-areas/RadarAreas.jsx';
+import { MeetPlaces } from '../../features/meet-places/MeetPlaces.jsx';
 import { UserLookup } from '../../features/user-lookup/UserLookup.jsx';
 import { PanelView } from '../../widgets/panel/PanelView.jsx';
 import { panelIcon } from '../../widgets/panel-nav/panelIcons.js';
@@ -15,6 +16,7 @@ const LOOKUP = 'users.lookup';
 const LAWFUL = 'lawful.record';
 const EXPERIMENT = 'experiment.start';
 const RADAR_AREAS = 'radar.areas';
+const MEET_PLACES = 'meet.places';
 /** The sidebar's section order (the existing section tags). */
 const GROUPS = [
   'identity',
@@ -67,6 +69,7 @@ export function PanelsPage({ client, staff, onSignOut }) {
           { id: LAWFUL, title: t('admin.lawful.title'), module: 'admin' },
           { id: EXPERIMENT, title: t('admin.experiment.title'), module: 'discovery' },
           { id: RADAR_AREAS, title: t('admin.radarAreas.title'), module: 'radar' },
+          { id: MEET_PLACES, title: t('admin.meet.title'), module: 'chat' },
         ]
       : []),
   ];
@@ -112,11 +115,13 @@ export function PanelsPage({ client, staff, onSignOut }) {
         {selected === LAWFUL ? <LawfulRequest client={client} /> : null}
         {selected === EXPERIMENT ? <ExperimentStart client={client} /> : null}
         {selected === RADAR_AREAS ? <RadarAreas client={client} /> : null}
+        {selected === MEET_PLACES ? <MeetPlaces client={client} /> : null}
         {!panel &&
         selected !== LOOKUP &&
         selected !== LAWFUL &&
         selected !== EXPERIMENT &&
-        selected !== RADAR_AREAS ? (
+        selected !== RADAR_AREAS &&
+        selected !== MEET_PLACES ? (
           <EmptyState title={t('admin.panels.choose')} />
         ) : null}
       </main>

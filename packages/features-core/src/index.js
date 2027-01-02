@@ -447,3 +447,28 @@ export {
   studentLocked,
   useStudentStatus,
 } from './student/index.js';
+// Phase 34: Free now and Meet here.
+export {
+  clockTime,
+  FREE_NOW_ACTIVITIES,
+  FREE_NOW_AUDIENCES,
+  FREE_NOW_FLAG,
+  freeNowKeys,
+  freeNowScreen,
+  freeNowStarterKeys,
+  MEET_FLAG,
+  MEET_STATUS_KEY,
+  MEET_TIME_KEY,
+  MEET_TIMES,
+  meetStage,
+  minutesLeft,
+  nextMeetStatus,
+  useFreeNow,
+  useFreeNowActions,
+  useFreeNowCampus,
+  useFreeNowEnabled,
+  useFreeNowIntro,
+  useMeet,
+  useMeetActions,
+  useMeetEnabled,
+} from './free-now/index.js';

@@ -24,6 +24,8 @@ import { ChatStarters } from '../features/simple-talk/ChatStarters.jsx';
 import { LikedYou, SharedThings } from '../features/simple-talk/ChatIntro.jsx';
 import { OpeningCountdown } from '../features/launch/Opening.jsx';
 import { WaitlistPanel } from '../features/launch/Waitlist.jsx';
+import { FreeNowStarters } from '../features/free-now/FreeNow.jsx';
+import { MeetBar, MeetCard } from '../features/meet-here/MeetHere.jsx';
 
 /**
  * The mobile app's client features, each registering its home tab (the ids are the Expo
@@ -163,6 +165,23 @@ export function createMobileRegistry() {
             props: { labelKey: 'home.tabs.matches' },
           },
         ],
+      },
+    }),
+    // Phase 34: Free now's chat opener (the tab is inside Discover) while `free_now.v1` is on;
+    // Meet here in a chat while `meet_here.v1` is on (both off by default).
+    defineClientFeature({
+      id: 'free-now',
+      flag: 'free_now.v1',
+      slots: {
+        'chat.starters': [{ id: 'free-now-starters', order: 5, component: FreeNowStarters }],
+      },
+    }),
+    defineClientFeature({
+      id: 'meet-here',
+      flag: 'meet_here.v1',
+      slots: {
+        'chat.messageRenderers': [{ id: 'meet', component: MeetCard, props: { kind: 'meet' } }],
+        'chat.gameBar': [{ id: 'meet-bar', order: 30, component: MeetBar }],
       },
     }),
     // Phase 22: chat games, while the `chat.games.v1` flag is on (off by default and in production).
