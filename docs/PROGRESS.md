@@ -40,7 +40,8 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 | 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
 | 32  | Face sign-up production readiness (no phone; flag off)                            | Report sent                                   | 2026-12-30               | —                          | phases/phase-32-face-production-readiness-report.md  |
-| 33  | Simple Vouch (20 simplicity items; new flags off)                                 | In progress                                   | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
+| 33  | Simple Vouch (20 simplicity items; new flags off)                                 | Merged (PR #68), awaiting owner approval      | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
+| 34  | Free now + Meet here (Radar replacement; flags off)                               | In progress                                   | 2027-01-02 (non-stop)    | —                          | phases/phase-34-free-now-completion-report.md        |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -2044,3 +2045,47 @@ Decisions:
 
 Next step: CI on the PR, then the owner reviews the PR and the final report. Nothing is merged or
 switched on by this phase.
+
+## Phase 34 — Free now + Meet here (started 2027-01-02)
+
+Owner message: "Approved: start Phase 34 "Free now + Meet here". The plan below is approved, so
+don't send a Start Plan and wait." Non-stop: no stopping for approval midway. Phase 33 was merged
+(PR #68) before this started; the owner has not written "Approved: Phase 33 complete", so it is
+listed as merged and awaiting approval. Branch `claude/lucid-rubin-foq2uj` from main `5284e82`.
+
+Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is not changed.
+
+### Decisions (simplest and safest option where the plan was open)
+
+- D1 Free Now lives in the **matching** module (tables `matching.free_sessions`,
+  `matching.free_waves`): a wave back creates the match in the same module, under the same pair
+  lock and unique pair as every other match, so two waves at once make one match. No new database
+  role. Waves are a separate table from swipes, so they never count as likes or use the like limit.
+- D2 Meet Here lives in the **chat** module, like chat games: a plan is a chat message of kind
+  `meet` plus `chat.meet_plans` and `chat.meet_statuses`, so report evidence and chat retention
+  cover it with no new code paths. Places are `chat.meet_places`, managed by staff through the
+  admin module (admin role, audited), like the game decks.
+- D3 "Same campus" is the account's campus (`identity.users.campus_id`, Phase 26). Without one the
+  app shows the existing campus picker first.
+- D4 The list uses the Discover read check unchanged (`discovery.eligibleAmong`: blocks both ways,
+  bans, account and profile state, privacy and college rules, gender/interest preferences both
+  ways, dealbreakers, not already swiped except matches), then the Free Now audience rules.
+- D5 Fewer than 3 eligible people (not counting the viewer) → `state: "quiet"` with no people and
+  no number, from the API too.
+- D6 "Women only" means: that person sees only women, and only a woman can see or wave at them.
+  "Matches" means active matches only. Both apply to the list and to waves.
+- D7 A wave always answers `{ ok: true }` and does the same work; it counts only for someone in
+  the waver's latest list (Redis, for the session), one per person per session, 20 an hour.
+- D8 "Wave back" and "Not now" act on a wave the person was shown (`POST
+/v1/free-now/waves/{id}/back|dismiss`). Wave back answers the match id (the person already knows
+  the wave exists). "Not now" is stored on the wave for the receiver's current session only and is
+  never in any response to the sender.
+- D9 Expiry is checked on every read (`ends_at > now`); no job. Ended sessions and expired waves are
+  deleted by the nightly `matching.retentionTick`; meet statuses by the nightly
+  `chat.retentionTick`.
+- D10 The campus map is one optional SVG per campus at `apps/web/public/campus-maps/{campusId}.svg`,
+  listed in `apps/api/src/modules/chat/domain/meet-maps.js`; no map service. No real JIIT places.
+
+### Stage log
+
+- Stage 0 (docs, decisions): this entry.
