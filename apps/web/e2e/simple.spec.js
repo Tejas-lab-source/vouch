@@ -35,7 +35,9 @@ async function withDb(fn) {
 }
 
 /**
- * Sets new flags (all of them, or the given ones); flags are cached for 30 s.
+ * Sets new flags (all of them, or the given ones). The API caches flags in Redis for 30 s
+ * (`platform:flags`); dropping that key makes the next request read them from Postgres, so the
+ * test does not wait out the cache.
  * @param {boolean} on @param {readonly string[]} [keys]
  */
 async function setNewFlags(on, keys = NEW_FLAGS) {
@@ -46,7 +48,18 @@ async function setNewFlags(on, keys = NEW_FLAGS) {
         ON CONFLICT (key) DO UPDATE SET enabled = EXCLUDED.enabled`;
     }
   });
-  await new Promise((resolve) => setTimeout(resolve, 32_000));
+  const require = createRequire(new URL('../../api/package.json', import.meta.url));
+  const { Redis } = await import(require.resolve('ioredis'));
+  const redis = new Redis(/** @type {string} */ (process.env.E2E_REDIS_URL), {
+    lazyConnect: true,
+    maxRetriesPerRequest: 2,
+  });
+  try {
+    await redis.connect();
+    await redis.del('platform:flags');
+  } finally {
+    redis.disconnect();
+  }
 }
 
 /** The account and profile status of a test user, by first name. @param {string} name */

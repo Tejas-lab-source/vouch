@@ -2016,7 +2016,12 @@ Decisions:
   (migrations, tables, view, admin grant, College openings panel) and for push defaults: club and
   radar tests now opt in to "Other updates" / likes pushes. The wrong-code e2e expects the clearer
   Stage 1 message. A radar test's no-position check matched a random photo key ("lnG"); it now
-  checks JSON keys and band values.
+  checks JSON keys and band values. The slow-network journey now waits for sign-up to leave the
+  sign-in page before reading the next screen. The web e2e job hit its 40-minute limit in the
+  second (deployed-shape) pass: each flag change in `simple.spec.js` slept 32 s to outlast the
+  30 s flag cache (13 changes in one test, 7.2 min). The test now deletes the Redis cache key
+  (`platform:flags`) after writing the flag; `simple.spec.js` went from 11.8 min to 2.4 min
+  locally with the same screen counts. No server change.
 - Decisions:
   - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
     Discover already says when photos are still being checked.
