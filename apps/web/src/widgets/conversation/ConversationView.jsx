@@ -264,12 +264,17 @@ export function ConversationView({ conversationId, user, closed = false }) {
         <>
           <Slot
             name="chat.gameBar"
-            render={(item) => <item.component conversationId={conversationId} />}
+            render={(item) => <item.component conversationId={conversationId} user={user} />}
           />
           <Slot
             name="chat.starters"
             render={(item) => (
-              <item.component user={user} empty={rows.length === 0} onSend={send} />
+              <item.component
+                user={user}
+                conversationId={conversationId}
+                empty={rows.length === 0}
+                onSend={send}
+              />
             )}
           />
           <Composer conversationId={conversationId} onSend={send} />

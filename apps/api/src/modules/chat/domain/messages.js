@@ -14,6 +14,8 @@ export const MESSAGE_KINDS = new Map([
       validate: (/** @type {string} */ body) => body.length >= BODY.min && body.length <= BODY.max,
     },
   ],
+  // Phase 34 (Meet here): a plan card, posted by the server only (never sent by a client).
+  ['meet', { validate: () => false }],
 ]);
 
 // Moved to the shared @vouch/domain package (Phase 15B, ADR 0042), unchanged.

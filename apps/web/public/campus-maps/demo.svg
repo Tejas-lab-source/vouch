@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" role="img" aria-label="Made-up demo campus drawing, not a real place">
+  <!-- Phase 34: a MADE-UP campus for local seed, tests and screenshots only. Not a real place. -->
+  <rect width="400" height="260" fill="#F2EDE5"/>
+  <path d="M200 260 V150 M40 150 H360 M120 150 V60 M280 150 V60" stroke="#E6DFD4" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <rect x="70" y="60" width="90" height="60" rx="8" fill="#FFFFFF" stroke="#887F72"/>
+  <rect x="230" y="44" width="100" height="70" rx="8" fill="#FFFFFF" stroke="#887F72"/>
+  <circle cx="184" cy="146" r="26" fill="#E6EFEA" stroke="#887F72"/>
+  <rect x="170" y="206" width="60" height="30" rx="6" fill="#FFFFFF" stroke="#887F72"/>
+  <text x="200" y="20" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#544A42">Demo campus (made up)</text>
+</svg>

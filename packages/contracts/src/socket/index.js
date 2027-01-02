@@ -5,6 +5,7 @@ import { Message, ProfileCard } from '../common/entities.js';
 import { ErrorBody } from '../common/errors.js';
 import { ClientMsgId, ConversationId, MatchId, Seq, Timestamp, Uuidv7 } from '../common/ids.js';
 import { GameAction, GameDeck, GameId, GameIntensity, GameLang, GameView } from '../http/games.js';
+import { MeetPlan } from '../http/meet.js';
 
 /**
  * Socket.IO contracts (WebSocket transport only). Sockets authenticate with the access JWT in
@@ -183,6 +184,18 @@ export const SERVER_EVENTS = Object.freeze({
       gameId: Uuidv7,
       tip: z.literal('skip_or_end'),
     }),
+  },
+  'free_now.changed': {
+    description:
+      'Phase 34: something in Free now changed for you (someone waved at you). Refetch ' +
+      '`GET /v1/free-now`. Carries nothing else.',
+    payload: z.strictObject({}),
+  },
+  'meet.update': {
+    description:
+      'Phase 34: the meeting plan in one of your chats changed. Your own view; sent to both ' +
+      'members, each their own. Never a location.',
+    payload: z.strictObject({ conversationId: ConversationId, plan: MeetPlan }),
   },
   'auth.expired': {
     description:

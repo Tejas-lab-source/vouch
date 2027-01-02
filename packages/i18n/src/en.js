@@ -187,6 +187,8 @@ export const en = Object.freeze({
 
   // Home shell
   'home.tabs.discover': 'Discover',
+  // Phase 34: the Free now tab inside Discover (shown only while `free_now.v1` is on).
+  'discover.tabs.freeNow': 'Free now',
   'home.tabs.matches': 'Matches',
   'home.tabs.chats': 'Chats',
   'home.tabs.profile': 'Profile',

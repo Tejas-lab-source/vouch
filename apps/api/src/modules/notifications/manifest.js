@@ -39,6 +39,8 @@ export default defineModule({
     'message.created.v1': consumer((c) => c.onMessageCreated),
     // Phase 29 (ADR 0136): "Someone liked you on Vouch", once per liker and target.
     'radar.like_received.v1': consumer((c) => c.onRadarLikeReceived),
+    // Phase 34: "Someone waved at you on Vouch" (Free now).
+    'freenow.wave_received.v1': consumer((c) => c.onFreeNowWave),
     // Phase 22: the single, optional push for a game suggestion.
     'chat.game_nudge.v1': consumer((c) => c.onGameNudge),
     'user.blocked.v1': consumer((c) => c.onUserBlocked),

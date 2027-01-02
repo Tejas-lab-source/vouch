@@ -1892,3 +1892,273 @@ h2.w-title {
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-card);
 }
+
+/* Phase 34: Free now (inside Discover) and Meet here (in a chat). Burgundy & Paper tokens only;
+   one solid burgundy button per screen, selected choices use the soft fill. */
+.w-discover-tabs {
+  margin-bottom: var(--space-4);
+}
+.w-discover-tabs__on {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-primary-strong);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+.w-free {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 560px;
+}
+.w-free__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--type-h2-size);
+  line-height: var(--type-h2-line);
+  font-weight: var(--type-h2-weight);
+}
+.w-free__subtitle {
+  margin: 0;
+  font-size: var(--type-h3-size);
+  line-height: var(--type-h3-line);
+  font-weight: 600;
+}
+.w-free__choices {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.w-free__legend {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+.w-free__choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.w-free__choice {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.w-free__choice[aria-checked='true'] {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+  font-weight: 600;
+}
+.w-free__choice:focus-visible,
+.w-free__wave:focus-visible,
+.w-free__starter:focus-visible,
+.w-meet__pin:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.w-free__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--type-small-size);
+}
+.w-free__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.w-free__bar-title,
+.w-free__bar-left {
+  margin: 0;
+}
+.w-free__bar-title {
+  font-weight: 600;
+}
+.w-free__bar-left {
+  color: var(--color-text-muted);
+  font-size: var(--type-small-size);
+}
+.w-free__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.w-free__person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.w-free__person-text {
+  flex: 1;
+  min-width: 0;
+}
+.w-free__name,
+.w-free__until,
+.w-free__common {
+  margin: 0;
+}
+.w-free__name {
+  font-weight: 600;
+}
+.w-free__until,
+.w-free__common {
+  color: var(--color-text-muted);
+  font-size: var(--type-small-size);
+}
+.w-free__wave {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-primary-soft);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.w-free__incoming {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: stretch;
+}
+.w-free__photo {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+}
+.w-free__starters {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+.w-free__starter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.w-free__starter {
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.w-meet {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+}
+.w-meet__ask,
+.w-meet__plan {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+.w-meet__title,
+.w-meet__line {
+  margin: 0;
+  font-weight: 600;
+}
+.w-meet__line {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.w-meet__statuses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin: 0;
+}
+.w-meet__statuses dt {
+  color: var(--color-text-muted);
+  font-size: var(--type-small-size);
+}
+.w-meet__statuses dd {
+  margin: 0;
+  font-weight: 600;
+}
+.w-meet__map {
+  position: relative;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+}
+.w-meet__map img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.w-meet__pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: calc(var(--touch-target) / -2) 0 0 calc(var(--touch-target) / -2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.w-meet__pin--on {
+  border-color: var(--color-primary-strong);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-text);
+}
+.w-meet__place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-target);
+}
+.w-meet__place-name {
+  font-weight: 600;
+}
+.w-meet__card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}

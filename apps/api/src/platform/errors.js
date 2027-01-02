@@ -77,6 +77,7 @@ const DEFAULT_MESSAGES = /** @type {const} */ ({
   DISCOVERY_FILTER_LOCKED:
     'Your profile is visible to your college only, so you discover your own college in your home cluster. Change it in Settings, Privacy.',
   COLLEGE_FILTER_NOT_AVAILABLE: 'Only my college is available in your home cluster only.',
+  CAMPUS_REQUIRED: 'Choose your campus first.',
   BAN_EVASION_OVERRIDE_REQUIRED:
     'This face matches a banned account. Approve only with the override and a written reason.',
   SECURITY_LINK_INVALID:

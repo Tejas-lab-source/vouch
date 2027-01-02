@@ -28,7 +28,8 @@
     "./feed": "./src/strings/feed.js",
     "./college": "./src/strings/college.js",
     "./face": "./src/strings/face.js",
-    "./simple": "./src/strings/simple.js"
+    "./simple": "./src/strings/simple.js",
+    "./free-now": "./src/strings/free-now.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",

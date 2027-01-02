@@ -11,6 +11,12 @@ import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { useScreenshotProtection } from '../../shared/lib/screen-capture.js';
 import { ScreenshotWarning } from '../../shared/ui/ScreenshotWarning.jsx';
 import { DeckWidget } from '../../widgets/deck/DeckWidget.jsx';
+import { FeedTabs } from '@vouch/ui-native';
+import { t } from '@vouch/i18n';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { FreeNowTab } from '../../features/free-now/FreeNow.jsx';
+import { CampusChoices } from '../../features/campus/CampusChoices.jsx';
 import { PhotoCheckPanel } from '../../widgets/photo-check/PhotoCheck.jsx';
 
 /**
@@ -33,8 +39,36 @@ export function DiscoverScreen() {
   // Phase 33 (Stage 6): the college has not opened yet: a countdown instead of the deck.
   const { opensAt } = useOpening();
   const showDeck = !opensAt && !waitingForPhotos && !(v2 && status && status !== 'active');
+  // Phase 34: "Free now" is a second tab inside Discover while `free_now.v1` is on (Radar is
+  // untouched). With the flag off nothing here changes.
+  const freeNowOn = flags['free_now.v1'] === true;
+  const params = useLocalSearchParams();
+  const [tab, setTab] = useState(/** @type {'deck' | 'free'} */ ('deck'));
+  useEffect(() => {
+    if (params.tab === 'free') setTab('free');
+  }, [params.tab]);
+  const tabs = freeNowOn ? (
+    <FeedTabs
+      label={t('deck.title')}
+      value={tab}
+      tabs={[
+        { id: 'deck', label: t('home.tabs.discover') },
+        { id: 'free', label: t('discover.tabs.freeNow') },
+      ]}
+      onChange={(id) => setTab(/** @type {'deck' | 'free'} */ (id))}
+    />
+  ) : null;
+  if (freeNowOn && tab === 'free') {
+    return (
+      <>
+        {tabs}
+        <FreeNowTab campusChoices={(props) => <CampusChoices {...props} />} />
+      </>
+    );
+  }
   return (
     <>
+      {showDeck ? tabs : null}
       <ScreenshotWarning {...screenshot} />
       <SafetyNotices />
       {opensAt ? <Slot name="discover.opening" /> : null}

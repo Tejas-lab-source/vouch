@@ -661,6 +661,25 @@ export function makeAdmin(deps) {
     /** @param {{ id: string }} input */
     async ({ id }, _staff, trail) => radarAreas().remove({ id, trail }),
   );
+  // Phase 34 (Meet here): meeting places per campus (chat's staff API; audited there).
+  const meetAdmin = () => /** @type {any} */ (deps).chat.meetAdmin;
+  const listMeetPlaces = reader(
+    'listMeetPlaces',
+    'admin',
+    /** @param {any} q */ (q) => meetAdmin().list(q),
+  );
+  const createMeetPlace = action(
+    'createMeetPlace',
+    'admin',
+    /** @param {any} input */
+    async (input, _staff, trail) => meetAdmin().save({ ...input, id: undefined, trail }),
+  );
+  const updateMeetPlace = action(
+    'updateMeetPlace',
+    'admin',
+    /** @param {any} input */
+    async (input, _staff, trail) => meetAdmin().save({ ...input, trail }),
+  );
   // Phase 23 (ADR 0108): Events staff. Every write is audited by events in the same transaction;
   // the address-access list is an action (audited, never shows an address).
   const eventsAdmin = () => /** @type {any} */ (deps).events.admin;
@@ -1171,6 +1190,9 @@ export function makeAdmin(deps) {
     listRadarAreas,
     putRadarArea,
     deleteRadarArea,
+    listMeetPlaces,
+    createMeetPlace,
+    updateMeetPlace,
     decideCampusRequest,
     listAdminHostApplications,
     decideAdminHostApplication,

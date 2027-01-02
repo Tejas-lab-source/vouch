@@ -14,9 +14,12 @@ export const matchCreated = defineEvent({
     firstLikerId: Uuidv7.describe('Notifications pushes to this user.'),
     createdAt: Timestamp,
     source: z
-      .enum(['deck', 'radar', 'search'])
+      .enum(['deck', 'radar', 'search', 'free_now'])
       .optional()
-      .describe('Phase 18 and 21: what the second like came from. Absent means `deck`.'),
+      .describe(
+        'Phase 18 and 21: what the second like came from. Absent means `deck`. Phase 34: ' +
+          '`free_now` for a wave back (the first waver is `firstLikerId`).',
+      ),
   }),
 });
 
@@ -66,4 +69,20 @@ export const radarLikeReceived = defineEvent({
   payload: z.strictObject({ likerId: Uuidv7, targetId: Uuidv7, likedAt: Timestamp }),
 });
 
-export const matchingEvents = [matchCreated, matchUnmatched, swipeRecorded, radarLikeReceived];
+export const freeNowWaveReceived = defineEvent({
+  name: 'freenow.wave_received.v1',
+  producer: 'matching',
+  description:
+    "Phase 34: someone waved at the target in Free now, for the first time in the sender's hour. " +
+    'Written in the wave transaction. Notifications sends one generic push ("Someone waved at ' +
+    'you on Vouch"). Never carries the activity, a place or a time beyond when it was sent.',
+  payload: z.strictObject({ senderId: Uuidv7, targetId: Uuidv7, wavedAt: Timestamp }),
+});
+
+export const matchingEvents = [
+  matchCreated,
+  matchUnmatched,
+  swipeRecorded,
+  radarLikeReceived,
+  freeNowWaveReceived,
+];

@@ -7,6 +7,8 @@ import { discoveryEndpoints } from './discovery.js';
 import { eventsEndpoints } from './events.js';
 import { eventsAdminEndpoints } from './events-admin.js';
 import { gameEndpoints } from './games.js';
+import { freeNowEndpoints } from './free-now.js';
+import { adminMeetEndpoints, meetEndpoints } from './meet.js';
 import { gossipAdminEndpoints, gossipEndpoints } from './gossip.js';
 import { identityEndpoints } from './identity.js';
 import { mediaEndpoints } from './media.js';
@@ -29,6 +31,8 @@ export const ENDPOINTS = Object.freeze([
   ...matchingEndpoints,
   ...chatEndpoints,
   ...gameEndpoints,
+  ...freeNowEndpoints,
+  ...meetEndpoints,
   ...safetyEndpoints,
   ...notificationsEndpoints,
   ...clubsEndpoints,
@@ -39,6 +43,7 @@ export const ENDPOINTS = Object.freeze([
   ...eventsEndpoints,
   ...eventsAdminEndpoints,
   ...adminEndpoints,
+  ...adminMeetEndpoints,
 ]);
 
 const seen = new Set();
@@ -53,6 +58,8 @@ export * from './admin.js';
 export * from './campus.js';
 export * from './chat.js';
 export * from './games.js';
+export * from './free-now.js';
+export * from './meet.js';
 export * from './clubs.js';
 export * from './discovery.js';
 export * from './endpoint.js';

@@ -12,29 +12,33 @@ const BATCH = 5000;
  * messages older than that many days in any conversation, skipping conversations where either
  * person is under a legal hold. Unset (the default) keeps messages of open conversations forever,
  * as before; the period is the owner's and the lawyer's decision (docs/ops/database.md).
- * @param {Pick<import('../ports.js').ChatDeps, 'uow' | 'clock'> & { settings?: { retentionDays?: number | null } }} deps
+ * Phase 34: also deletes Meet here statuses of plans that are over (kept at most about a day).
+ * @param {Pick<import('../ports.js').ChatDeps, 'uow' | 'clock'> & { settings?: { retentionDays?: number | null }, purgeMeetStatuses?: () => Promise<number> }} deps
  */
-export function makeChatRetention({ uow, clock, settings }) {
+export function makeChatRetention({ uow, clock, settings, purgeMeetStatuses }) {
   return async function purgeClosed() {
+    const meetStatuses = purgeMeetStatuses ? await purgeMeetStatuses() : 0;
     const olderThan = new Date(clock.now().getTime() - CLOSED_RETENTION_MS);
     let deleted = 0;
     for (;;) {
       const n = await uow.run(async ({ stores }) => {
         // Phase 22: games of closed conversations follow the messages' retention.
         await stores.games.purgeClosed(olderThan, BATCH);
+        // Phase 34: meeting plans follow the chat's retention too.
+        await stores.meetPlans.purgeClosed(olderThan, BATCH);
         return stores.messages.purgeClosed(olderThan, BATCH);
       });
       deleted += n;
       if (n < BATCH) break;
     }
     const days = settings?.retentionDays ?? null;
-    if (!days) return { deleted, aged: 0 };
+    if (!days) return { deleted, aged: 0, meetStatuses };
     const cutoff = new Date(clock.now().getTime() - days * 24 * 3600 * 1000);
     let aged = 0;
     for (;;) {
       const n = await uow.run(({ stores }) => stores.messages.purgeOlderThan(cutoff, BATCH));
       aged += n;
-      if (n < BATCH) return { deleted, aged };
+      if (n < BATCH) return { deleted, aged, meetStatuses };
     }
   };
 }

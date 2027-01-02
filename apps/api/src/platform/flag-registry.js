@@ -30,6 +30,9 @@ export const SIMPLE_FLAGS = Object.freeze([
   'launch.waitlist.v1',
 ]);
 
+/** Phase 34: Free now and Meet here, both off by default (no env var). */
+export const FREE_NOW_FLAGS = Object.freeze(['free_now.v1', 'meet_here.v1']);
+
 /** @type {readonly FlagDefinition[]} */
 export const FLAG_REGISTRY = Object.freeze([
   // Phase 30 (ADR 0138): the stored flag alone never turns face sign-up on; see face-signup.js.
@@ -59,6 +62,7 @@ export const FLAG_REGISTRY = Object.freeze([
   // Phase 33 "Simple Vouch": off unless staff turn them on in Admin (no env default, so no
   // production setting changes). Off means today's behaviour.
   ...SIMPLE_FLAGS.map((key) => ({ key, env: null, fallback: false })),
+  ...FREE_NOW_FLAGS.map((key) => ({ key, env: null, fallback: false })),
 ]);
 
 /**

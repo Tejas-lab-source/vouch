@@ -25,6 +25,8 @@ export const SLOTS = Object.freeze([
   // Phase 33 (Stage 6): the college opening countdown; the waitlist after a college email fails.
   'discover.opening',
   'auth.domainNotAllowed',
+  // Phase 34: extra tabs inside Discover (Free now, while `free_now.v1` is on).
+  'discover.tabs',
 ]);
 
 /**

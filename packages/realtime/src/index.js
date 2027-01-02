@@ -211,6 +211,9 @@ export function createRealtime({
     'game.update',
     'game.reveal',
     'game.tip',
+    // Phase 34: "someone waved / a wave was answered" (refetch Free now) and a meeting plan.
+    'free_now.changed',
+    'meet.update',
   ]) {
     socket.on(event, (/** @type {any} */ payload) => onEvent(event, payload));
   }
@@ -315,6 +318,17 @@ export function queryCacheAdapter(queryClient, keys, { listRefreshMs = 1000 } = 
       }
       if (event === 'game.tip' && payload?.conversationId) {
         queryClient.setQueryData(['vouch', 'games', payload.conversationId, 'tip'], true);
+      }
+      // Phase 34: a wave or a wave back: Free now is read again (no polling).
+      if (event === 'free_now.changed') {
+        queryClient.invalidateQueries({ queryKey: ['vouch', 'free-now'] });
+      }
+      // Phase 34: each member's own view of the meeting plan goes straight into the cache.
+      if (event === 'meet.update' && payload?.conversationId) {
+        queryClient.setQueryData(
+          ['vouch', 'meet', payload.conversationId],
+          (/** @type {any} */ current) => (current ? { ...current, plan: payload.plan } : current),
+        );
       }
       if (event === 'match.new') queryClient.invalidateQueries({ queryKey: keys.matches() });
       if (event === 'match.new' || event === 'conversation.closed') {

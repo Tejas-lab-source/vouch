@@ -66,6 +66,8 @@ export const ERROR_STATUS = Object.freeze({
   DISCOVERY_CLUSTER_UNAVAILABLE: 409,
   DISCOVERY_FILTER_LOCKED: 409,
   COLLEGE_FILTER_NOT_AVAILABLE: 409,
+  // Phase 34: Free now and Meet here need the account's campus (the campus picker sets it).
+  CAMPUS_REQUIRED: 409,
   UNSUPPORTED_MEDIA_TYPE: 415,
   FILE_TOO_LARGE: 413,
   PHOTO_LIMIT_REACHED: 409,

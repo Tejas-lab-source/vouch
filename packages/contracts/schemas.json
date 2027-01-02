@@ -51,6 +51,7 @@
     "DISCOVERY_CLUSTER_UNAVAILABLE": 409,
     "DISCOVERY_FILTER_LOCKED": 409,
     "COLLEGE_FILTER_NOT_AVAILABLE": 409,
+    "CAMPUS_REQUIRED": 409,
     "UNSUPPORTED_MEDIA_TYPE": 415,
     "FILE_TOO_LARGE": 413,
     "PHOTO_LIMIT_REACHED": 409,
@@ -12292,7 +12293,8 @@
                           "type": "string",
                           "enum": [
                             "text",
-                            "game"
+                            "game",
+                            "meet"
                           ]
                         },
                         "body": {
@@ -12472,7 +12474,8 @@
                   "type": "string",
                   "enum": [
                     "text",
-                    "game"
+                    "game",
+                    "meet"
                   ]
                 },
                 "body": {
@@ -16886,6 +16889,2245 @@
           "skipped",
           "skipRate",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getFreeNow": {
+      "module": "matching",
+      "method": "GET",
+      "path": "/v1/free-now",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "CAMPUS_REQUIRED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "not_free",
+              "quiet",
+              "list"
+            ],
+            "description": "`not_free`: you are not free, so nobody is listed. `quiet`: fewer than 3 people are free for you right now, so nobody is listed and no number is given. `list`: the people."
+          },
+          "me": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "activity": {
+                    "type": "string",
+                    "enum": [
+                      "chai",
+                      "food",
+                      "walk",
+                      "study"
+                    ],
+                    "description": "What the person is free for."
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "everyone",
+                      "women",
+                      "matches"
+                    ],
+                    "description": "Who can see you and wave at you. `women`: only women see you, and you see only women. `matches`: only people you have matched with, both ways."
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "description": "When it turns off by itself (one hour after it started)."
+                  }
+                },
+                "required": [
+                  "activity",
+                  "audience",
+                  "endsAt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "people": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "card": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": 18,
+                      "maximum": 99
+                    },
+                    "gender": {
+                      "type": "number",
+                      "enum": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "description": "0 = woman, 1 = man, 2 = non-binary."
+                    },
+                    "collegeName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "bio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photos": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "w400": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "400 px variant, used in decks."
+                          },
+                          "w1080": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "1080 px variant, used in detail views."
+                          }
+                        },
+                        "required": [
+                          "w400",
+                          "w1080"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                          },
+                          "schemaVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "data": {
+                            "description": "Validated against the zod schema registered for `type`."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "schemaVersion",
+                          "position",
+                          "data"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "verification": {
+                      "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
+                      "type": "string",
+                      "enum": [
+                        "college",
+                        "id",
+                        "face"
+                      ]
+                    },
+                    "collegeShortName": {
+                      "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "lookingFor": {
+                      "description": "Phase 16 (ADR 0049).",
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    "interests": {
+                      "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "prompts": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "promptId": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "promptId",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lifestyle": {
+                      "type": "object",
+                      "properties": {
+                        "drinking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "smoking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "workout": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often"
+                          ]
+                        },
+                        "diet": {
+                          "type": "string",
+                          "enum": [
+                            "vegetarian",
+                            "eggetarian",
+                            "non_vegetarian",
+                            "vegan",
+                            "jain",
+                            "prefer_not"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "languages": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "homeState": {
+                      "type": "string",
+                      "enum": [
+                        "IN-AP",
+                        "IN-AR",
+                        "IN-AS",
+                        "IN-BR",
+                        "IN-CG",
+                        "IN-GA",
+                        "IN-GJ",
+                        "IN-HR",
+                        "IN-HP",
+                        "IN-JH",
+                        "IN-KA",
+                        "IN-KL",
+                        "IN-MP",
+                        "IN-MH",
+                        "IN-MN",
+                        "IN-ML",
+                        "IN-MZ",
+                        "IN-NL",
+                        "IN-OD",
+                        "IN-PB",
+                        "IN-RJ",
+                        "IN-SK",
+                        "IN-TN",
+                        "IN-TS",
+                        "IN-TR",
+                        "IN-UP",
+                        "IN-UK",
+                        "IN-WB",
+                        "IN-AN",
+                        "IN-CH",
+                        "IN-DH",
+                        "IN-DL",
+                        "IN-JK",
+                        "IN-LA",
+                        "IN-LD",
+                        "IN-PY"
+                      ]
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": 130,
+                      "maximum": 220
+                    },
+                    "course": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "relationshipStyle": {
+                      "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    "view": {
+                      "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ]
+                    },
+                    "lockedPhotos": {
+                      "description": "Phase 20: how many photos unlock on a match (preview only).",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5
+                    },
+                    "lockedDetails": {
+                      "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "age",
+                    "gender",
+                    "collegeName",
+                    "bio",
+                    "photos",
+                    "sections"
+                  ],
+                  "additionalProperties": false
+                },
+                "activity": {
+                  "type": "string",
+                  "enum": [
+                    "chai",
+                    "food",
+                    "walk",
+                    "study"
+                  ],
+                  "description": "What the person is free for."
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "description": "When their hour ends."
+                },
+                "waved": {
+                  "type": "boolean",
+                  "description": "Whether you already waved at them in this hour."
+                }
+              },
+              "required": [
+                "card",
+                "activity",
+                "until",
+                "waved"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "waves": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "waveId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "description": "Use it to wave back or to say not now."
+                },
+                "card": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{16,32}$",
+                      "description": "Random public id of a user. Internal user UUIDs are never exposed."
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 50
+                    },
+                    "age": {
+                      "type": "integer",
+                      "minimum": 18,
+                      "maximum": 99
+                    },
+                    "gender": {
+                      "type": "number",
+                      "enum": [
+                        0,
+                        1,
+                        2
+                      ],
+                      "description": "0 = woman, 1 = man, 2 = non-binary."
+                    },
+                    "collegeName": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "bio": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "photos": {
+                      "minItems": 1,
+                      "maxItems": 6,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "w400": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "400 px variant, used in decks."
+                          },
+                          "w1080": {
+                            "type": "string",
+                            "format": "uri",
+                            "description": "1080 px variant, used in detail views."
+                          }
+                        },
+                        "required": [
+                          "w400",
+                          "w1080"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "sections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                          },
+                          "schemaVersion": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "position": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "data": {
+                            "description": "Validated against the zod schema registered for `type`."
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "schemaVersion",
+                          "position",
+                          "data"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "verification": {
+                      "description": "Phase 15A (ADR 0029): `college` = verified with a college email; `id` = verified with a student ID reviewed by staff. Shown as \"College verified\" / \"ID verified\". Phase 30 (ADR 0142): `face` = a live face check only, shown as \"Face verified\" with no college chip; only apps from 1.1.0 receive it (older apps must update first).",
+                      "type": "string",
+                      "enum": [
+                        "college",
+                        "id",
+                        "face"
+                      ]
+                    },
+                    "collegeShortName": {
+                      "description": "Phase 15A: the short name for the college chip (falls back to collegeName).",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    "lookingFor": {
+                      "description": "Phase 16 (ADR 0049).",
+                      "type": "string",
+                      "enum": [
+                        "long_term",
+                        "short_term",
+                        "figuring_out",
+                        "new_friends"
+                      ]
+                    },
+                    "interests": {
+                      "description": "Phase 16: catalog ids; clients highlight shared ones.",
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "prompts": {
+                      "maxItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "promptId": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "answer": {
+                            "type": "string",
+                            "minLength": 10,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "promptId",
+                          "answer"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "lifestyle": {
+                      "type": "object",
+                      "properties": {
+                        "drinking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "smoking": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often",
+                            "prefer_not"
+                          ]
+                        },
+                        "workout": {
+                          "type": "string",
+                          "enum": [
+                            "never",
+                            "sometimes",
+                            "often"
+                          ]
+                        },
+                        "diet": {
+                          "type": "string",
+                          "enum": [
+                            "vegetarian",
+                            "eggetarian",
+                            "non_vegetarian",
+                            "vegan",
+                            "jain",
+                            "prefer_not"
+                          ]
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "languages": {
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "homeState": {
+                      "type": "string",
+                      "enum": [
+                        "IN-AP",
+                        "IN-AR",
+                        "IN-AS",
+                        "IN-BR",
+                        "IN-CG",
+                        "IN-GA",
+                        "IN-GJ",
+                        "IN-HR",
+                        "IN-HP",
+                        "IN-JH",
+                        "IN-KA",
+                        "IN-KL",
+                        "IN-MP",
+                        "IN-MH",
+                        "IN-MN",
+                        "IN-ML",
+                        "IN-MZ",
+                        "IN-NL",
+                        "IN-OD",
+                        "IN-PB",
+                        "IN-RJ",
+                        "IN-SK",
+                        "IN-TN",
+                        "IN-TS",
+                        "IN-TR",
+                        "IN-UP",
+                        "IN-UK",
+                        "IN-WB",
+                        "IN-AN",
+                        "IN-CH",
+                        "IN-DH",
+                        "IN-DL",
+                        "IN-JK",
+                        "IN-LA",
+                        "IN-LD",
+                        "IN-PY"
+                      ]
+                    },
+                    "heightCm": {
+                      "type": "integer",
+                      "minimum": 130,
+                      "maximum": 220
+                    },
+                    "course": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "relationshipStyle": {
+                      "description": "Phase 16 (ADR 0052): present ONLY when the person chose to show it on their profile.",
+                      "type": "string",
+                      "enum": [
+                        "monogamy",
+                        "ethical_non_monogamy",
+                        "polyamory",
+                        "relationship_anarchy",
+                        "something_casual",
+                        "not_sure",
+                        "prefer_not_to_say"
+                      ]
+                    },
+                    "view": {
+                      "description": "Phase 20 (ADR 0080): `preview` = a private profile before a mutual match (first name, age, badge, college, one cover photo and the fields the owner chose). Absent = `full`.",
+                      "type": "string",
+                      "enum": [
+                        "preview",
+                        "full"
+                      ]
+                    },
+                    "lockedPhotos": {
+                      "description": "Phase 20: how many photos unlock on a match (preview only).",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5
+                    },
+                    "lockedDetails": {
+                      "description": "Phase 20: some details are hidden until a match (preview only; never named).",
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "userId",
+                    "name",
+                    "age",
+                    "gender",
+                    "collegeName",
+                    "bio",
+                    "photos",
+                    "sections"
+                  ],
+                  "additionalProperties": false
+                },
+                "activity": {
+                  "type": "string",
+                  "enum": [
+                    "chai",
+                    "food",
+                    "walk",
+                    "study"
+                  ],
+                  "description": "What the person is free for."
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "description": "When their hour ends (the wave ends with it)."
+                }
+              },
+              "required": [
+                "waveId",
+                "card",
+                "activity",
+                "until"
+              ],
+              "additionalProperties": false
+            },
+            "description": "People who waved at you and are still free (not the ones you said not now to)."
+          }
+        },
+        "required": [
+          "state",
+          "me",
+          "people",
+          "waves"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "startFreeNow": {
+      "module": "matching",
+      "method": "PUT",
+      "path": "/v1/free-now/session",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "CAMPUS_REQUIRED",
+        "PROFILE_INCOMPLETE",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "activity": {
+              "type": "string",
+              "enum": [
+                "chai",
+                "food",
+                "walk",
+                "study"
+              ],
+              "description": "What the person is free for."
+            },
+            "audience": {
+              "type": "string",
+              "enum": [
+                "everyone",
+                "women",
+                "matches"
+              ],
+              "description": "Who can see you and wave at you. `women`: only women see you, and you see only women. `matches`: only people you have matched with, both ways."
+            }
+          },
+          "required": [
+            "activity",
+            "audience"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "type": "string",
+            "enum": [
+              "chai",
+              "food",
+              "walk",
+              "study"
+            ],
+            "description": "What the person is free for."
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "everyone",
+              "women",
+              "matches"
+            ],
+            "description": "Who can see you and wave at you. `women`: only women see you, and you see only women. `matches`: only people you have matched with, both ways."
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "description": "When it turns off by itself (one hour after it started)."
+          }
+        },
+        "required": [
+          "activity",
+          "audience",
+          "endsAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "endFreeNow": {
+      "module": "matching",
+      "method": "DELETE",
+      "path": "/v1/free-now/session",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FORBIDDEN",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "waveFreeNow": {
+      "module": "matching",
+      "method": "POST",
+      "path": "/v1/free-now/waves",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "targetId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{16,32}$",
+              "description": "Random public id of a user. Internal user UUIDs are never exposed."
+            }
+          },
+          "required": [
+            "targetId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "waveBackFreeNow": {
+      "module": "matching",
+      "method": "POST",
+      "path": "/v1/free-now/waves/{id}/back",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "matchId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "description": "The match (and conversation) to open."
+          }
+        },
+        "required": [
+          "matchId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dismissFreeNowWave": {
+      "module": "matching",
+      "method": "POST",
+      "path": "/v1/free-now/waves/{id}/dismiss",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FEATURE_RESTRICTED",
+        "FORBIDDEN",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getFreeNowIntro": {
+      "module": "matching",
+      "method": "GET",
+      "path": "/v1/free-now/intro/{id}",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Match id (UUIDv7)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "chai",
+                  "food",
+                  "walk",
+                  "study"
+                ],
+                "description": "What the person is free for."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "activity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "getMeet": {
+      "module": "chat",
+      "method": "GET",
+      "path": "/v1/conversations/{id}/meet",
+      "auth": "user",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FORBIDDEN",
+        "NOT_A_MEMBER",
+        "NOT_FOUND",
+        "CONVERSATION_CLOSED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Conversation id (UUIDv7)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether \"Pick a place to meet\" is shown: same campus and at least 2 places."
+          },
+          "places": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+                },
+                "spot": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "The exact meeting spot, e.g. \"near the front door\"."
+                },
+                "icon": {
+                  "type": "string",
+                  "enum": [
+                    "cafe",
+                    "food",
+                    "library",
+                    "gate",
+                    "garden",
+                    "sports",
+                    "building",
+                    "pin"
+                  ],
+                  "description": "The icon shown on the pin and in the list."
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Pin position on the campus map, percent from the left."
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Pin position on the campus map, percent from the top."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "note",
+                "spot",
+                "icon",
+                "x",
+                "y"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "mapUrl": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A path to the campus map image in the web app, or null to show only the list."
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "place": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+                      },
+                      "spot": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "The exact meeting spot, e.g. \"near the front door\"."
+                      },
+                      "icon": {
+                        "type": "string",
+                        "enum": [
+                          "cafe",
+                          "food",
+                          "library",
+                          "gate",
+                          "garden",
+                          "sports",
+                          "building",
+                          "pin"
+                        ],
+                        "description": "The icon shown on the pin and in the list."
+                      },
+                      "x": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "Pin position on the campus map, percent from the left."
+                      },
+                      "y": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "description": "Pin position on the campus map, percent from the top."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "note",
+                      "spot",
+                      "icon",
+                      "x",
+                      "y"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "meetAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "asked",
+                      "accepted",
+                      "declined",
+                      "cancelled",
+                      "expired"
+                    ],
+                    "description": "Checked when read: a plan closes 2 hours after the meeting time."
+                  },
+                  "askedByMe": {
+                    "type": "boolean"
+                  },
+                  "myStatus": {
+                    "type": "string",
+                    "enum": [
+                      "not_left",
+                      "on_the_way",
+                      "here"
+                    ]
+                  },
+                  "theirStatus": {
+                    "type": "string",
+                    "enum": [
+                      "not_left",
+                      "on_the_way",
+                      "here"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "place",
+                  "meetAt",
+                  "state",
+                  "askedByMe",
+                  "myStatus",
+                  "theirStatus"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open plan, or the latest one so its end shows."
+          }
+        },
+        "required": [
+          "available",
+          "places",
+          "mapUrl",
+          "plan"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "askMeet": {
+      "module": "chat",
+      "method": "POST",
+      "path": "/v1/conversations/{id}/meet",
+      "auth": "user",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FORBIDDEN",
+        "NOT_A_MEMBER",
+        "NOT_FOUND",
+        "CONFLICT",
+        "CONVERSATION_CLOSED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Conversation id (UUIDv7)."
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "placeId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "inMinutes": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "const": 0
+                },
+                {
+                  "type": "number",
+                  "const": 10
+                },
+                {
+                  "type": "number",
+                  "const": 20
+                }
+              ]
+            }
+          },
+          "required": [
+            "placeId",
+            "inMinutes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+              },
+              "spot": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "The exact meeting spot, e.g. \"near the front door\"."
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "cafe",
+                  "food",
+                  "library",
+                  "gate",
+                  "garden",
+                  "sports",
+                  "building",
+                  "pin"
+                ],
+                "description": "The icon shown on the pin and in the list."
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the left."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the top."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "note",
+              "spot",
+              "icon",
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "meetAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "accepted",
+              "declined",
+              "cancelled",
+              "expired"
+            ],
+            "description": "Checked when read: a plan closes 2 hours after the meeting time."
+          },
+          "askedByMe": {
+            "type": "boolean"
+          },
+          "myStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          },
+          "theirStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "place",
+          "meetAt",
+          "state",
+          "askedByMe",
+          "myStatus",
+          "theirStatus"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "answerMeet": {
+      "module": "chat",
+      "method": "POST",
+      "path": "/v1/conversations/{id}/meet/{planId}/answer",
+      "auth": "user",
+      "idempotency": "path",
+      "idempotencyField": "planId",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FORBIDDEN",
+        "NOT_A_MEMBER",
+        "NOT_FOUND",
+        "CONFLICT",
+        "CONVERSATION_CLOSED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Conversation id (UUIDv7)."
+            },
+            "planId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id",
+            "planId"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string",
+              "enum": [
+                "ok",
+                "not_today"
+              ]
+            }
+          },
+          "required": [
+            "answer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+              },
+              "spot": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "The exact meeting spot, e.g. \"near the front door\"."
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "cafe",
+                  "food",
+                  "library",
+                  "gate",
+                  "garden",
+                  "sports",
+                  "building",
+                  "pin"
+                ],
+                "description": "The icon shown on the pin and in the list."
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the left."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the top."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "note",
+              "spot",
+              "icon",
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "meetAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "accepted",
+              "declined",
+              "cancelled",
+              "expired"
+            ],
+            "description": "Checked when read: a plan closes 2 hours after the meeting time."
+          },
+          "askedByMe": {
+            "type": "boolean"
+          },
+          "myStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          },
+          "theirStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "place",
+          "meetAt",
+          "state",
+          "askedByMe",
+          "myStatus",
+          "theirStatus"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "setMeetStatus": {
+      "module": "chat",
+      "method": "POST",
+      "path": "/v1/conversations/{id}/meet/{planId}/status",
+      "auth": "user",
+      "idempotency": "path",
+      "idempotencyField": "planId",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FORBIDDEN",
+        "NOT_A_MEMBER",
+        "NOT_FOUND",
+        "CONFLICT",
+        "CONVERSATION_CLOSED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Conversation id (UUIDv7)."
+            },
+            "planId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id",
+            "planId"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "on_the_way",
+                "here"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+              },
+              "spot": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "The exact meeting spot, e.g. \"near the front door\"."
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "cafe",
+                  "food",
+                  "library",
+                  "gate",
+                  "garden",
+                  "sports",
+                  "building",
+                  "pin"
+                ],
+                "description": "The icon shown on the pin and in the list."
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the left."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the top."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "note",
+              "spot",
+              "icon",
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "meetAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "accepted",
+              "declined",
+              "cancelled",
+              "expired"
+            ],
+            "description": "Checked when read: a plan closes 2 hours after the meeting time."
+          },
+          "askedByMe": {
+            "type": "boolean"
+          },
+          "myStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          },
+          "theirStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "place",
+          "meetAt",
+          "state",
+          "askedByMe",
+          "myStatus",
+          "theirStatus"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "cancelMeet": {
+      "module": "chat",
+      "method": "POST",
+      "path": "/v1/conversations/{id}/meet/{planId}/cancel",
+      "auth": "user",
+      "idempotency": "path",
+      "idempotencyField": "planId",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "UNAUTHENTICATED",
+        "ACCOUNT_BANNED",
+        "FEATURE_DISABLED",
+        "FORBIDDEN",
+        "NOT_A_MEMBER",
+        "NOT_FOUND",
+        "CONVERSATION_CLOSED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Conversation id (UUIDv7)."
+            },
+            "planId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id",
+            "planId"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "place": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+              },
+              "spot": {
+                "type": "string",
+                "maxLength": 120,
+                "description": "The exact meeting spot, e.g. \"near the front door\"."
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "cafe",
+                  "food",
+                  "library",
+                  "gate",
+                  "garden",
+                  "sports",
+                  "building",
+                  "pin"
+                ],
+                "description": "The icon shown on the pin and in the list."
+              },
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the left."
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Pin position on the campus map, percent from the top."
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "note",
+              "spot",
+              "icon",
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "meetAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "asked",
+              "accepted",
+              "declined",
+              "cancelled",
+              "expired"
+            ],
+            "description": "Checked when read: a plan closes 2 hours after the meeting time."
+          },
+          "askedByMe": {
+            "type": "boolean"
+          },
+          "myStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          },
+          "theirStatus": {
+            "type": "string",
+            "enum": [
+              "not_left",
+              "on_the_way",
+              "here"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "place",
+          "meetAt",
+          "state",
+          "askedByMe",
+          "myStatus",
+          "theirStatus"
         ],
         "additionalProperties": false
       }
@@ -62306,7 +64548,8 @@
                       "type": "string",
                       "enum": [
                         "text",
-                        "game"
+                        "game",
+                        "meet"
                       ]
                     },
                     "body": {
@@ -62951,7 +65194,8 @@
                       "type": "string",
                       "enum": [
                         "text",
-                        "game"
+                        "game",
+                        "meet"
                       ]
                     },
                     "body": {
@@ -67840,6 +70084,613 @@
         ],
         "additionalProperties": false
       }
+    },
+    "adminListMeetPlaces": {
+      "module": "admin",
+      "method": "GET",
+      "path": "/v1/admin/meet-places",
+      "auth": "admin",
+      "idempotency": "none",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "cursor": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,200}$"
+            },
+            "limit": {
+              "default": 20,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "campusId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+                },
+                "spot": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "description": "The exact meeting spot, e.g. \"near the front door\"."
+                },
+                "icon": {
+                  "type": "string",
+                  "enum": [
+                    "cafe",
+                    "food",
+                    "library",
+                    "gate",
+                    "garden",
+                    "sports",
+                    "building",
+                    "pin"
+                  ],
+                  "description": "The icon shown on the pin and in the list."
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Pin position on the campus map, percent from the left."
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "description": "Pin position on the campus map, percent from the top."
+                },
+                "campusId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "campusName": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "position": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "note",
+                "spot",
+                "icon",
+                "x",
+                "y",
+                "campusId",
+                "campusName",
+                "position",
+                "active",
+                "updatedAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,200}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminCreateMeetPlace": {
+      "module": "admin",
+      "method": "POST",
+      "path": "/v1/admin/meet-places",
+      "auth": "admin",
+      "idempotency": "header",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            },
+            "idempotency-key": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{8,128}$",
+              "description": "Client-generated key, typically a UUID; reused only for retries of one request."
+            }
+          },
+          "required": [
+            "x-app-version",
+            "idempotency-key"
+          ]
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "campusId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "note": {
+              "default": "",
+              "type": "string",
+              "maxLength": 120
+            },
+            "spot": {
+              "default": "",
+              "type": "string",
+              "maxLength": 120
+            },
+            "icon": {
+              "default": "pin",
+              "type": "string",
+              "enum": [
+                "cafe",
+                "food",
+                "library",
+                "gate",
+                "garden",
+                "sports",
+                "building",
+                "pin"
+              ],
+              "description": "The icon shown on the pin and in the list."
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "position": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999
+            },
+            "active": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "campusId",
+            "name",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+          },
+          "spot": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The exact meeting spot, e.g. \"near the front door\"."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "cafe",
+              "food",
+              "library",
+              "gate",
+              "garden",
+              "sports",
+              "building",
+              "pin"
+            ],
+            "description": "The icon shown on the pin and in the list."
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Pin position on the campus map, percent from the left."
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Pin position on the campus map, percent from the top."
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "campusName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "note",
+          "spot",
+          "icon",
+          "x",
+          "y",
+          "campusId",
+          "campusName",
+          "position",
+          "active",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "adminUpdateMeetPlace": {
+      "module": "admin",
+      "method": "PUT",
+      "path": "/v1/admin/meet-places/{id}",
+      "auth": "admin",
+      "idempotency": "path",
+      "idempotencyField": "id",
+      "status": 200,
+      "errors": [
+        "VALIDATION_FAILED",
+        "MFA_REQUIRED",
+        "UNAUTHENTICATED",
+        "FORBIDDEN",
+        "IP_NOT_ALLOWED",
+        "NOT_FOUND",
+        "CONFLICT",
+        "APP_VERSION_UNSUPPORTED",
+        "RATE_LIMITED",
+        "INTERNAL"
+      ],
+      "request": {
+        "headers": {
+          "type": "object",
+          "properties": {
+            "x-app-version": {
+              "type": "string",
+              "pattern": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}$",
+              "description": "Client app version, for example 1.4.0."
+            }
+          },
+          "required": [
+            "x-app-version"
+          ]
+        },
+        "params": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        "body": {
+          "type": "object",
+          "properties": {
+            "campusId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "note": {
+              "default": "",
+              "type": "string",
+              "maxLength": 120
+            },
+            "spot": {
+              "default": "",
+              "type": "string",
+              "maxLength": 120
+            },
+            "icon": {
+              "default": "pin",
+              "type": "string",
+              "enum": [
+                "cafe",
+                "food",
+                "library",
+                "gate",
+                "garden",
+                "sports",
+                "building",
+                "pin"
+              ],
+              "description": "The icon shown on the pin and in the list."
+            },
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "position": {
+              "default": 0,
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 999
+            },
+            "active": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          },
+          "required": [
+            "campusId",
+            "name",
+            "x",
+            "y"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "response": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+          },
+          "spot": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The exact meeting spot, e.g. \"near the front door\"."
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "cafe",
+              "food",
+              "library",
+              "gate",
+              "garden",
+              "sports",
+              "building",
+              "pin"
+            ],
+            "description": "The icon shown on the pin and in the list."
+          },
+          "x": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Pin position on the campus map, percent from the left."
+          },
+          "y": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Pin position on the campus map, percent from the top."
+          },
+          "campusId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "campusName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "note",
+          "spot",
+          "icon",
+          "x",
+          "y",
+          "campusId",
+          "campusName",
+          "position",
+          "active",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "socket": {
@@ -67977,6 +70828,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -68167,7 +71019,8 @@
                         "type": "string",
                         "enum": [
                           "text",
-                          "game"
+                          "game",
+                          "meet"
                         ]
                       },
                       "body": {
@@ -68268,6 +71121,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -68765,6 +71619,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -69226,6 +72081,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -69687,6 +72543,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -70202,6 +73059,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -70716,6 +73574,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -71177,6 +74036,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -71638,6 +74498,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -71806,6 +74667,7 @@
                         "DISCOVERY_CLUSTER_UNAVAILABLE",
                         "DISCOVERY_FILTER_LOCKED",
                         "COLLEGE_FILTER_NOT_AVAILABLE",
+                        "CAMPUS_REQUIRED",
                         "UNSUPPORTED_MEDIA_TYPE",
                         "FILE_TOO_LARGE",
                         "PHOTO_LIMIT_REACHED",
@@ -71906,7 +74768,8 @@
               "type": "string",
               "enum": [
                 "text",
-                "game"
+                "game",
+                "meet"
               ]
             },
             "body": {
@@ -72684,6 +75547,147 @@
             "conversationId",
             "gameId",
             "tip"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "free_now.changed": {
+        "payload": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      "meet.update": {
+        "payload": {
+          "type": "object",
+          "properties": {
+            "conversationId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "description": "Conversation id (UUIDv7)."
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                "place": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "note": {
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "A short note, e.g. \"Open 8 am to 8 pm\"."
+                    },
+                    "spot": {
+                      "type": "string",
+                      "maxLength": 120,
+                      "description": "The exact meeting spot, e.g. \"near the front door\"."
+                    },
+                    "icon": {
+                      "type": "string",
+                      "enum": [
+                        "cafe",
+                        "food",
+                        "library",
+                        "gate",
+                        "garden",
+                        "sports",
+                        "building",
+                        "pin"
+                      ],
+                      "description": "The icon shown on the pin and in the list."
+                    },
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Pin position on the campus map, percent from the left."
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Pin position on the campus map, percent from the top."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "note",
+                    "spot",
+                    "icon",
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                },
+                "meetAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "asked",
+                    "accepted",
+                    "declined",
+                    "cancelled",
+                    "expired"
+                  ],
+                  "description": "Checked when read: a plan closes 2 hours after the meeting time."
+                },
+                "askedByMe": {
+                  "type": "boolean"
+                },
+                "myStatus": {
+                  "type": "string",
+                  "enum": [
+                    "not_left",
+                    "on_the_way",
+                    "here"
+                  ]
+                },
+                "theirStatus": {
+                  "type": "string",
+                  "enum": [
+                    "not_left",
+                    "on_the_way",
+                    "here"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "place",
+                "meetAt",
+                "state",
+                "askedByMe",
+                "myStatus",
+                "theirStatus"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "conversationId",
+            "plan"
           ],
           "additionalProperties": false
         }
@@ -73664,12 +76668,13 @@
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
           "source": {
-            "description": "Phase 18 and 21: what the second like came from. Absent means `deck`.",
+            "description": "Phase 18 and 21: what the second like came from. Absent means `deck`. Phase 34: `free_now` for a wave back (the first waver is `firstLikerId`).",
             "type": "string",
             "enum": [
               "deck",
               "radar",
-              "search"
+              "search",
+              "free_now"
             ]
           }
         },
@@ -73807,6 +76812,35 @@
         "additionalProperties": false
       }
     },
+    "freenow.wave_received.v1": {
+      "producer": "matching",
+      "payload": {
+        "type": "object",
+        "properties": {
+          "senderId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "targetId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          },
+          "wavedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "senderId",
+          "targetId",
+          "wavedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
     "message.created.v1": {
       "producer": "chat",
       "payload": {
@@ -73836,7 +76870,8 @@
             "type": "string",
             "enum": [
               "text",
-              "game"
+              "game",
+              "meet"
             ]
           },
           "createdAt": {
@@ -75747,7 +78782,9 @@
               "club.handover_decided",
               "club.new_post",
               "profile.cover_missing",
-              "radar.like"
+              "radar.like",
+              "freenow.wave",
+              "match.free_now"
             ]
           },
           "params": {
@@ -77534,7 +80571,8 @@
             "type": "string",
             "enum": [
               "text",
-              "game"
+              "game",
+              "meet"
             ]
           },
           "body": {
@@ -77630,6 +80668,7 @@
                   "DISCOVERY_CLUSTER_UNAVAILABLE",
                   "DISCOVERY_FILTER_LOCKED",
                   "COLLEGE_FILTER_NOT_AVAILABLE",
+                  "CAMPUS_REQUIRED",
                   "UNSUPPORTED_MEDIA_TYPE",
                   "FILE_TOO_LARGE",
                   "PHOTO_LIMIT_REACHED",
@@ -77882,7 +80921,8 @@
                   "type": "string",
                   "enum": [
                     "text",
-                    "game"
+                    "game",
+                    "meet"
                   ]
                 },
                 "body": {

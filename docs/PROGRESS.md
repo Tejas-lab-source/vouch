@@ -40,7 +40,8 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 | 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
 | 32  | Face sign-up production readiness (no phone; flag off)                            | Report sent                                   | 2026-12-30               | —                          | phases/phase-32-face-production-readiness-report.md  |
-| 33  | Simple Vouch (20 simplicity items; new flags off)                                 | In progress                                   | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
+| 33  | Simple Vouch (20 simplicity items; new flags off)                                 | Merged (PR #68), awaiting owner approval      | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
+| 34  | Free now + Meet here (Radar replacement; flags off)                               | Report sent, awaiting owner approval          | 2027-01-02 (non-stop)    | —                          | phases/phase-34-free-now-completion-report.md        |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -2044,3 +2045,92 @@ Decisions:
 
 Next step: CI on the PR, then the owner reviews the PR and the final report. Nothing is merged or
 switched on by this phase.
+
+## Phase 34 — Free now + Meet here (started 2027-01-02)
+
+Owner message: "Approved: start Phase 34 "Free now + Meet here". The plan below is approved, so
+don't send a Start Plan and wait." Non-stop: no stopping for approval midway. Phase 33 was merged
+(PR #68) before this started; the owner has not written "Approved: Phase 33 complete", so it is
+listed as merged and awaiting approval. Branch `claude/free-now-179886597613241` from main `5284e82` (the assigned `claude/lucid-rubin-foq2uj` already held the squash-merged Phase 29 branch, and force-pushing is not allowed, so a new branch was used).
+
+Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is not changed.
+
+### Decisions (simplest and safest option where the plan was open)
+
+- D1 Free Now lives in the **matching** module (tables `matching.free_sessions`,
+  `matching.free_waves`): a wave back creates the match in the same module, under the same pair
+  lock and unique pair as every other match, so two waves at once make one match. No new database
+  role. Waves are a separate table from swipes, so they never count as likes or use the like limit.
+- D2 Meet Here lives in the **chat** module, like chat games: a plan is a chat message of kind
+  `meet` plus `chat.meet_plans` and `chat.meet_statuses`, so report evidence and chat retention
+  cover it with no new code paths. Places are `chat.meet_places`, managed by staff through the
+  admin module (admin role, audited), like the game decks.
+- D3 "Same campus" is the account's campus (`identity.users.campus_id`, Phase 26). Without one the
+  app shows the existing campus picker first.
+- D4 The list uses the Discover read check unchanged (`discovery.eligibleAmong`: blocks both ways,
+  bans, account and profile state, privacy and college rules, gender/interest preferences both
+  ways, dealbreakers, not already swiped except matches), then the Free Now audience rules.
+- D5 Fewer than 3 eligible people (not counting the viewer) → `state: "quiet"` with no people and
+  no number, from the API too.
+- D6 "Women only" means: that person sees only women, and only a woman can see or wave at them.
+  "Matches" means active matches only. Both apply to the list and to waves.
+- D7 A wave always answers `{ ok: true }` and does the same work; it counts only for someone in
+  the waver's latest list (Redis, for the session), one per person per session, 20 an hour.
+- D8 "Wave back" and "Not now" act on a wave the person was shown (`POST
+/v1/free-now/waves/{id}/back|dismiss`). Wave back answers the match id (the person already knows
+  the wave exists). "Not now" is stored on the wave for the receiver's current session only and is
+  never in any response to the sender.
+- D9 Expiry is checked on every read (`ends_at > now`); no job. Ended sessions and expired waves are
+  deleted by the nightly `matching.retentionTick`; meet statuses by the nightly
+  `chat.retentionTick`.
+- D10 The campus map is one optional SVG per campus at `apps/web/public/campus-maps/{campusId}.svg`,
+  listed in `apps/api/src/modules/chat/domain/meet-maps.js`; no map service. No real JIIT places.
+
+### Stage log
+
+- Stage 0 (docs, decisions): this entry.
+- Stage 1 (backend Free now): flags `free_now.v1` + `meet_here.v1` (registry + `/v1/config`, both
+  default off); contracts for both features (Free now endpoints, Meet here endpoints, admin places,
+  socket `free_now.changed` + `meet.update`, event `freenow.wave_received.v1` — event nouns allow no
+  underscore); migration `matching.free_sessions` + `matching.free_waves` (no location column);
+  `matching/application/free-now.js` (gate, list with crowd rule, Redis shown-set, wave, wave back
+  under the pair lock, not now, intro); block/ban/delete consumers; nightly purge in
+  `matching.retentionTick`; push templates `free_now.wave` + `match.free_now` (pushMatches pref);
+  additive `discovery.gendersOf`. D11: wave pushes use the matches preference, since the likes
+  digest is off by default (Phase 33) and would silence every wave.
+- Stage 2 (backend Meet here + tests): migration `chat.meet_places`, `chat.meet_plans`,
+  `chat.meet_statuses` (no location column; pins are percent of a map image); message kind `meet`
+  (server-posted only); `chat/application/meet.js` (ask, OK / not today, other place = replace,
+  own status only, cancel, read-time expiry 2 h after the time, close with the chat through the
+  existing close hook); `meet.update` socket event; offline push through the existing chat rule
+  (generic text, no place); statuses purged by the nightly `chat.retentionTick`; staff places
+  through `chat.meetAdmin` wrapped by admin (admin role, audited `meet.place_created/updated`);
+  `domain/meet-maps.js` lists a made-up demo map only. Integration tests:
+  `test/modules/phase34/free-now.integration.test.js` (15) and `meet-here.integration.test.js`
+  (8), 23/23 passing. Template renamed `freenow.wave` (delivery template check allows no
+  underscore in the first part).
+- Stage 3 (clients): `features-core/free-now` hooks (Free now view and actions, intro, Meet view
+  and actions, screen/stage helpers, no polling: read on open, Refresh / pull-to-refresh, focus,
+  and realtime `free_now.changed` / `meet.update`); `@vouch/i18n/free-now` (en + hi, Hindi needs
+  review); web: Free now tab inside Discover (start, list, quiet, incoming wave, expired,
+  offline, error, campus picker), "You both waved" opener in `chat.starters`, Meet here bar and
+  picker in `chat.gameBar`, `meet` card renderer, all lazy (initial JS 199.1 KB of 200, +0.7 KB);
+  mobile equivalents (list only, no map image); admin "Meet places" panel (add, edit, reorder,
+  turn off; admins only). Local-only `scripts/meet-dev-seed.js` adds a made-up demo campus and
+  four made-up places that match the made-up `campus-maps/demo.svg`. D12: Radar is untouched.
+- Stage 4 (tests, screenshots, docs): web e2e `apps/web/e2e/free-now.spec.js` (flags off →
+  no tab; start → quiet → list → wave → incoming wave → wave back → "You both waved" → Meet
+  picker → ask card → OK → statuses → "You're both here" → "I'm done"; admin Meet places panel),
+  light and dark screenshots in `docs/phases/assets/phase34/`. Fixes found by it: the opened wave
+  is kept in state (a refetch closed the dialog); the lazy `part()` wrapper chose its render path
+  once per mount (it remounted a loaded component and dropped its state); the web chat passed no
+  conversation id to `chat.starters`. D13: feature restrictions — an open **Radar** restriction
+  also keeps a person off Free now (`FEATURE_RESTRICTED`, never listed, waves hidden; checked on
+  every read, no migration). D14: the Discover tab comes from a new `discover.tabs` slot and the
+  campus picker is passed in by the page (import boundaries). The full-suite run also asked for:
+  the two migrations in the migrations test, the new user-id columns in the consistency check's
+  `USER_DATA` plus a column-level grant so the job can read them (migration
+  `20270104100200_platform_free_now_grants`, ids only), the nightly tick's return value unchanged, and a higher per-IP limit in the Phase
+  14 every-route test (it now sends over 1,000 rejected requests a minute). Docs: ADR 0147, data
+  map (`docs/data-model.md`), `docs/legal/privacy-notice-free-now-draft.md`,
+  `docs/guide/features/40-free-now-and-meet-here.md`, completion report.

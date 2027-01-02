@@ -58,6 +58,11 @@ export const USER_DATA = Object.freeze([
   ['chat.games', 'invitee_id'],
   ['chat.game_settings', 'user_id'],
   ['chat.game_nudges', 'user_id'],
+  // Phase 34: Meet here statuses; Free now hours and waves.
+  ['chat.meet_statuses', 'user_id'],
+  ['matching.free_sessions', 'user_id'],
+  ['matching.free_waves', 'sender_id'],
+  ['matching.free_waves', 'target_id'],
   ['notifications.prefs', 'user_id'],
   ['notifications.deliveries', 'user_id'],
   // Phase 15B (ADR 0043)

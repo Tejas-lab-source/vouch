@@ -35,6 +35,8 @@ export function makeMatchingConsumers({ passes, clock, newId }) {
      * @param {Scope} scope
      */
     async onUserBlocked({ blockerId, blockedId }, scope) {
+      // Phase 34: waves between them are gone at once (either way).
+      await scope.stores.free.removeBetween(blockerId, blockedId);
       const [low, high] = canonicalPair(blockerId, blockedId);
       const match = await scope.stores.matches.findPair(low, high);
       if (match && !match.unmatchedAt && !match.anonymisedAt) await end(scope, match, clock.now());
@@ -49,6 +51,8 @@ export function makeMatchingConsumers({ passes, clock, newId }) {
      */
     async onUserBanned({ userId }, scope) {
       const at = clock.now();
+      // Phase 34: off Free now at once (their hour and their waves, both ways).
+      await scope.stores.free.removeForUser(userId);
       for (const match of await scope.stores.matches.allForUser(userId)) {
         if (!match.unmatchedAt && !match.anonymisedAt) await end(scope, match, at);
       }
@@ -63,6 +67,7 @@ export function makeMatchingConsumers({ passes, clock, newId }) {
     async onUserDeleted({ userId }, scope) {
       const at = clock.now();
       await scope.stores.swipes.removeForUser(userId);
+      await scope.stores.free.removeForUser(userId);
       for (const match of await scope.stores.matches.allForUser(userId)) {
         // Even if the other person was deleted first (already anonymised), this user's id is
         // replaced too.

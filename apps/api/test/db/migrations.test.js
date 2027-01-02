@@ -142,6 +142,9 @@ const EXPECTED_MIGRATIONS = [
   '20270103100500_admin_college_openings',
   '20270103100600_identity_waitlist',
   '20270103100700_profiles_simple_active_rule',
+  '20270104100000_matching_free_now',
+  '20270104100100_chat_meet_here',
+  '20270104100200_platform_free_now_grants',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -158,6 +161,9 @@ const EXPECTED_TABLES = [
   'chat.game_prompts',
   'chat.game_settings',
   'chat.games',
+  'chat.meet_places',
+  'chat.meet_plans',
+  'chat.meet_statuses',
   'chat.member_settings',
   'chat.messages',
   'chat.read_cursors',
@@ -223,6 +229,8 @@ const EXPECTED_TABLES = [
   'identity.security_actions',
   'identity.users',
   'identity.waitlist',
+  'matching.free_sessions',
+  'matching.free_waves',
   'matching.matches',
   'matching.swipes',
   'media.uploads',

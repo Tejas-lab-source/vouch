@@ -32,7 +32,7 @@ describe('endpoint definitions', () => {
     // Phase 29D: +2 (Radar Like/Pass and Incoming Likes).
     // Phase 30 owner fix 1: +2 (failed face templates: list, staff retry).
     // Upload fix (ADR 0146): +2 (verification image and media content through the API).
-    expect(ENDPOINTS.length).toBe(326);
+    expect(ENDPOINTS.length).toBe(341);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);
@@ -83,7 +83,7 @@ describe('endpoint definitions', () => {
 });
 
 describe('events', () => {
-  it('defines the 62 v1 events, all named noun.verb.vN', () => {
+  it('defines the 63 v1 events, all named noun.verb.vN', () => {
     expect(Object.keys(EVENTS).sort()).toEqual(
       [
         'appeal.decided.v1',
@@ -116,6 +116,7 @@ describe('events', () => {
         'radar.like_received.v1',
         'search.anomaly.v1',
         'search.discoverability_changed.v1',
+        'freenow.wave_received.v1',
         'gossip.post_live.v1',
         'gossip.post_held.v1',
         'gossip.post_blocked.v1',

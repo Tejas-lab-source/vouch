@@ -1,6 +1,6 @@
 // @ts-check
 import { Skeleton } from '@vouch/ui-web';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 
 /**
  * Each feature's strings, as their own chunk (`@vouch/i18n/<feature>` registers them on import).
@@ -16,6 +16,8 @@ const STRINGS = {
   face: () => import('@vouch/i18n/face'),
   // Phase 33: strings of the simpler sign-up, profile, chat and launch screens.
   simple: () => import('@vouch/i18n/simple'),
+  // Phase 34: Free now and Meet here.
+  freeNow: () => import('@vouch/i18n/free-now'),
 };
 
 /**
@@ -93,7 +95,10 @@ function part(load, name) {
   );
   /** @param {Record<string, unknown>} props */
   const Lazy = (props) => {
-    if (Loaded) return <Loaded {...props} />;
+    // Phase 34: the path is chosen once per mount. Switching from the Suspense path to the
+    // loaded component on a later render would remount it and drop its state (an open dialog).
+    const [ready] = useState(() => Loaded !== null);
+    if (ready && Loaded) return <Loaded {...props} />;
     return (
       <Suspense fallback={null}>
         <Component {...props} />
@@ -292,4 +297,22 @@ export const OpeningCountdown = part(
 export const WaitlistPanel = part(
   withStrings(['simple'], () => import('../features/launch/Waitlist.jsx')),
   'WaitlistPanel',
+);
+
+// Phase 34: Free now (a tab inside Discover) and Meet here (in a chat), each behind its flag.
+export const FreeNowTab = part(
+  withStrings(['freeNow', 'simple'], () => import('../features/free-now/FreeNow.jsx')),
+  'FreeNowTab',
+);
+export const FreeNowStarters = part(
+  withStrings(['freeNow'], () => import('../features/free-now/FreeNowStarters.jsx')),
+  'FreeNowStarters',
+);
+export const MeetBar = part(
+  withStrings(['freeNow'], () => import('../features/meet-here/MeetHere.jsx')),
+  'MeetBar',
+);
+export const MeetCard = part(
+  withStrings(['freeNow'], () => import('../features/meet-here/MeetHere.jsx')),
+  'MeetCard',
 );

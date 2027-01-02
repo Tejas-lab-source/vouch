@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { collegeFixtures } from './fixtures/college.js';
 import { eventsFixtures } from './fixtures/events.js';
+import { freeNowFixtures } from './fixtures/free-now.js';
 import { gameFixtures } from './fixtures/games.js';
 import { httpFixtures } from './fixtures/http.js';
 import {
@@ -19,6 +20,7 @@ const FIXTURES = new Map(
     ...httpFixtures,
     ...collegeFixtures,
     ...gameFixtures,
+    ...freeNowFixtures,
     ...eventsFixtures,
     ...socketFixtures,
     ...eventFixtures,

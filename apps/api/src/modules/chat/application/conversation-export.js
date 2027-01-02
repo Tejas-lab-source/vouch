@@ -15,6 +15,16 @@ function gameLine(body) {
     return '[game]';
   }
 }
+/** Phase 34: a meeting-plan card as one line (the public place only). @param {string} body */
+function meetLine(body) {
+  try {
+    const card = JSON.parse(body);
+    const place = typeof card.p === 'string' ? ` ${card.p}` : '';
+    return `[meet: ${card.c ?? ''}]${place}`.slice(0, 400);
+  } catch {
+    return '[meet]';
+  }
+}
 const PAGE = 1000;
 
 /**
@@ -52,7 +62,12 @@ export function makeConversationExport({ useCase, read, profiles, clock }) {
         messages: all.slice(0, MAX_MESSAGES).map((m) => ({
           seq: m.seq,
           from: /** @type {'me' | 'them'} */ (m.senderId === me ? 'me' : 'them'),
-          body: m.kind === 'game' ? gameLine(m.body) : String(m.body ?? ''),
+          body:
+            m.kind === 'game'
+              ? gameLine(m.body)
+              : m.kind === 'meet'
+                ? meetLine(m.body)
+                : String(m.body ?? ''),
           createdAt: m.createdAt.toISOString(),
         })),
       };

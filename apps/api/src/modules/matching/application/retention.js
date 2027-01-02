@@ -6,6 +6,8 @@ export const PASS_RETENTION_MS = 30 * 24 * 3600 * 1000;
 export const RADAR_PASS_RETENTION_MS = 180 * 24 * 3600 * 1000;
 export const PARTITIONS = 16;
 const PURGE_BATCH = 5000;
+/** Phase 34: ended Free now hours and expired waves are deleted by the nightly tick. */
+export const FREE_NOW_KEEP_MS = 3600 * 1000;
 
 /**
  * Nightly retention: the tick queues one `matching.purgePasses` per partition; each deletes
@@ -22,6 +24,8 @@ export function makeRetention({ uow, clock, addJob }) {
       for (let partition = 0; partition < PARTITIONS; partition += 1) {
         await addJob('matching.purgePasses', { partition, olderThan, radarOlderThan });
       }
+      // Phase 34: nightly (this tick runs once a day), so nothing is kept past about a day.
+      await uow.run(({ stores }) => stores.free.purge(new Date(now - FREE_NOW_KEEP_MS)));
       return { queued: PARTITIONS };
     },
     /** @param {{ partition: number, olderThan: string, radarOlderThan?: string }} input */

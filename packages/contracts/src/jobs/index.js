@@ -134,6 +134,9 @@ export const JOBS = Object.freeze(
             'profile.cover_missing',
             // Phase 29 (ADR 0136): "Someone liked you on Vouch" (no name, place or distance).
             'radar.like',
+            // Phase 34 (Free now): "Someone waved at you on Vouch" / "...waved back at you".
+            'freenow.wave',
+            'match.free_now',
           ]),
           params: z.record(z.string().regex(/^[a-zA-Z]+$/), z.string().max(200)),
         }),

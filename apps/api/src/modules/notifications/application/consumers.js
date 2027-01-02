@@ -19,7 +19,7 @@ export function makeNotificationConsumers(deps) {
     /**
      * `match.created.v1`: one push to the user who liked first (the other just saw the match
      * on screen).
-     * @param {{ matchId: string, firstLikerId: string, userLow: string, userHigh: string, source?: 'deck' | 'radar' | 'search' }} payload
+     * @param {{ matchId: string, firstLikerId: string, userLow: string, userHigh: string, source?: 'deck' | 'radar' | 'search' | 'free_now' }} payload
      * @param {{ tx: import('postgres').TransactionSql }} context
      */
     async onMatchCreated(payload, { tx }) {
@@ -28,7 +28,13 @@ export function makeNotificationConsumers(deps) {
         {
           userId: payload.firstLikerId,
           // Phase 18: a match that began on Radar says so, with no place or distance in it.
-          template: payload.source === 'radar' ? 'match.radar' : 'match.new',
+          // Phase 34: a Free now wave back says "Someone waved back at you on Vouch".
+          template:
+            payload.source === 'radar'
+              ? 'match.radar'
+              : payload.source === 'free_now'
+                ? 'match.free_now'
+                : 'match.new',
           params: { matchId: payload.matchId },
           dedupeKey: `match:${payload.matchId}`,
           from: other,
@@ -53,6 +59,26 @@ export function makeNotificationConsumers(deps) {
           params: {},
           dedupeKey: `radar-like:${payload.likerId}:${payload.targetId}`,
           from: payload.likerId,
+        },
+        { stores: storesFor(tx) },
+      );
+    },
+
+    /**
+     * `freenow.wave_received.v1` (Phase 34): one generic push to the person waved at, at most
+     * once per sender and target per day (dedupe key), with the matches preference and quiet
+     * hours. No activity, place or time. A later block cancels anything still queued.
+     * @param {{ senderId: string, targetId: string, wavedAt: string }} payload
+     * @param {{ tx: import('postgres').TransactionSql }} context
+     */
+    async onFreeNowWave(payload, { tx }) {
+      await queue(
+        {
+          userId: payload.targetId,
+          template: 'freenow.wave',
+          params: {},
+          dedupeKey: `free-now-wave:${payload.senderId}:${payload.targetId}:${payload.wavedAt.slice(0, 10)}`,
+          from: payload.senderId,
         },
         { stores: storesFor(tx) },
       );
