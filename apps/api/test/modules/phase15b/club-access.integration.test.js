@@ -93,6 +93,7 @@ describe('club access (Phase 15B, Stage 1)', () => {
   it('a new club with a proof and a faculty coordinator: sealed, seen by staff (logged), approved with a reason', async () => {
     const student = await b.signUp();
     await b.registerPush(student.token, 'ExponentPushToken[club-1]');
+    await b.optInPush(student.token, { pushUpdates: true });
     const proof = await upload(student, 'club_proof');
     const asked = await ask(
       student,
@@ -296,6 +297,7 @@ describe('club access (Phase 15B, Stage 1)', () => {
 
     // A reminder 30 days before, then expiry after 12 months (the daily tick).
     await b.registerPush(/** @type {any} */ (users[3]).token, 'ExponentPushToken[club-expiring]');
+    await b.optInPush(/** @type {any} */ (users[3]).token, { pushUpdates: true });
     await b.infra.admin`UPDATE clubs.grants SET expires_at = now() + interval '10 days'
       WHERE user_id = ${users[3]?.id}`;
     const runTick = () => b.app.platform.jobs.add('clubs.tick', {});

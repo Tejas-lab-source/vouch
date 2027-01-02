@@ -490,6 +490,29 @@ export async function startBackend(env = {}, options = {}) {
     call('POST', '/v1/devices', { token, body: { pushToken, platform: 'ios' } });
 
   /**
+   * Phase 33: likes and "Other updates" pushes are off by default. Tests that expect one turn
+   * the switch on through the same endpoint the apps use.
+   * @param {string} token
+   * @param {{ pushLikesDigest?: boolean, pushUpdates?: boolean }} on
+   */
+  const optInPush = async (token, on) => {
+    const res = await call('PUT', '/v1/me/notification-prefs', {
+      token,
+      body: {
+        pushMatches: true,
+        pushMessages: true,
+        pushLikesDigest: false,
+        pushUpdates: false,
+        quietHours: null,
+        timezone: 'Asia/Kolkata',
+        ...on,
+      },
+    });
+    if (res.status !== 200) throw new Error(`optInPush failed: ${res.status}`);
+    return res;
+  };
+
+  /**
    * Two users who matched through the real swipe flow (each served to the other).
    * @param {any} a @param {any} b
    */
@@ -647,6 +670,7 @@ export async function startBackend(env = {}, options = {}) {
     activateProfile,
     socket,
     registerPush,
+    optInPush,
     match,
     createStaff,
     auditRows,

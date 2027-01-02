@@ -38,6 +38,8 @@ export const PUBLISHED_VIEWS = [
   'platform.campus_clusters_v',
   // Phase 26: campuses of active colleges.
   'platform.campuses_v',
+  // Phase 33: college opening dates.
+  'platform.college_openings_v',
   'platform.colleges_v',
   'profiles.candidates_v',
   'profiles.gossip_names_v',

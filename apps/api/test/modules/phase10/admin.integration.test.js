@@ -120,6 +120,8 @@ describe('admin backend: sign-in, roles, audit, flags, panels (Phase 10)', () =>
     expect(ids(forAdmin)).toEqual(
       [
         'admin.audit-log',
+        // Phase 33: college opening dates (admins).
+        'admin.college-openings',
         'admin.deletions',
         'admin.flags',
         'admin.grievances',
