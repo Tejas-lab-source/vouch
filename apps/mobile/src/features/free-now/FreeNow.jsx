@@ -31,7 +31,6 @@ import {
 import { useEffect, useState } from 'react';
 import { Image, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CampusChoices } from '../campus/CampusChoices.jsx';
 
 /** Re-renders twice a minute so "minutes left" and expiry stay right (no request is made). */
 function useTick() {
@@ -48,15 +47,20 @@ function useTick() {
  * it is "free for an hour" on your own campus. Read on open, on pull-to-refresh and when the
  * realtime connection says a wave arrived; the server decides everything it shows.
  */
-export function FreeNowTab() {
+/**
+ * @param {{ campusChoices?: (props: { campuses: any[], value: string | null, onChange: (id: string) => void, label: string }) => import('react').ReactNode }} props
+ * `campusChoices` renders the existing campus choices (passed in by the screen: features do not
+ * import each other).
+ */
+export function FreeNowTab({ campusChoices }) {
   const { space } = useTheme();
   const view = useFreeNow();
   const now = useTick();
   const screen = freeNowScreen(view, { now });
   const actions = useFreeNowActions();
-  const [openWave, setOpenWave] = useState(/** @type {string | null} */ (null));
+  // The opened wave is kept as it was shown, so reading the list again never closes it.
+  const [wave, setOpenWave] = useState(/** @type {any} */ (null));
   const data = /** @type {any} */ (view.data);
-  const wave = data?.waves.find((/** @type {any} */ w) => w.waveId === openWave) ?? null;
   return (
     <ScrollView
       contentContainerStyle={{ padding: space[4], gap: space[4] }}
@@ -79,7 +83,7 @@ export function FreeNowTab() {
           }
         />
       ) : null}
-      {screen === 'campus' ? <CampusStep /> : null}
+      {screen === 'campus' ? <CampusStep campusChoices={campusChoices} /> : null}
       {screen === 'expired' ? (
         <EmptyState title={t('freeNow.expired.title')} body={t('freeNow.expired.body')} />
       ) : null}
@@ -92,7 +96,7 @@ export function FreeNowTab() {
               key={w.waveId}
               variant="secondary"
               title={t('freeNow.incoming.title', { name: w.card.name })}
-              onPress={() => setOpenWave(w.waveId)}
+              onPress={() => setOpenWave(w)}
             />
           ))}
           {screen === 'quiet' ? (
@@ -109,7 +113,8 @@ export function FreeNowTab() {
   );
 }
 
-function CampusStep() {
+/** @param {{ campusChoices?: (props: any) => import('react').ReactNode }} props */
+function CampusStep({ campusChoices }) {
   const campus = useFreeNowCampus();
   const save = useSetCampus();
   const [choice, setChoice] = useState(/** @type {string | null} */ (null));
@@ -120,12 +125,12 @@ function CampusStep() {
       </Text>
       <Text muted>{t('freeNow.campus.body')}</Text>
       {campus.data ? (
-        <CampusChoices
-          campuses={campus.data.campuses}
-          value={choice}
-          onChange={setChoice}
-          label={t('campus.picker.title')}
-        />
+        (campusChoices?.({
+          campuses: campus.data.campuses,
+          value: choice,
+          onChange: setChoice,
+          label: t('campus.picker.title'),
+        }) ?? null)
       ) : (
         <Skeleton height={120} />
       )}

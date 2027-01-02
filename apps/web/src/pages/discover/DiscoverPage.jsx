@@ -1,7 +1,7 @@
 // @ts-check
-import { Slot, useFlags, useMyProfile, useOpening } from '@vouch/features-core';
+import { Slot, useFlags, useMyProfile, useOpening, useSlotItems } from '@vouch/features-core';
 import { useSearchParams } from 'react-router';
-import { FreeNowTab } from '../../app/lazy-pages.jsx';
+import { CampusPicker } from '../../features/campus/CampusPicker.jsx';
 import { t } from '@vouch/i18n';
 import { FaceAccountsNotice } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { DiscoverHeader } from '../../features/discovery-settings/DiscoverHeader.jsx';
@@ -32,7 +32,9 @@ export function DiscoverPage() {
     !(flags['onboarding.v2'] === true && status && status !== 'active');
   // Phase 34: "Free now" is a second tab inside Discover while `free_now.v1` is on (beside
   // Radar, which is untouched). With the flag off nothing here changes.
-  const freeNowOn = flags['free_now.v1'] === true;
+  // The tab comes from the `discover.tabs` slot (registered by the app while the flag is on).
+  const FreeNowTab = useSlotItems('discover.tabs')[0]?.component ?? null;
+  const freeNowOn = FreeNowTab !== null;
   const [params, setParams] = useSearchParams();
   const tab = freeNowOn && params.get('tab') === 'free' ? 'free' : 'deck';
   if (tab === 'free') {
@@ -42,7 +44,9 @@ export function DiscoverPage() {
           tab={tab}
           onChange={(next) => setParams(next === 'free' ? { tab: 'free' } : {})}
         />
-        <FreeNowTab />
+        <FreeNowTab
+          campusPicker={(/** @type {any} */ context) => <CampusPicker context={context} />}
+        />
       </div>
     );
   }

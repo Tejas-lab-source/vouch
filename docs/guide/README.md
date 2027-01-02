@@ -88,6 +88,7 @@ and could not be seen while writing this guide.
 | 37 | [Background jobs, schedules and the outbox](features/37-background-jobs.md) | Working |
 | 38 | [Operator scripts](features/38-operator-scripts.md) | Working |
 | 39 | [Health checks, metrics, logs and error tracking](features/39-health-and-monitoring.md) | Working |
+| 40 | [Free now and Meet here (meet on campus without location)](features/40-free-now-and-meet-here.md) | Built but switched off |
 
 ## Tips
 

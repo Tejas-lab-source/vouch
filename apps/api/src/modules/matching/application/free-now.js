@@ -35,10 +35,13 @@ export function makeFreeNow(deps) {
   const shown = /** @type {import('../adapters/redis/free-shown.js').FreeShown} */ (deps.freeShown);
 
   /**
-   * The signed-in user, active, with `free_now.v1` on for them. FEATURE_DISABLED otherwise.
-   * @param {any} ctx
+   * The signed-in user, active, with `free_now.v1` on for them. FEATURE_DISABLED otherwise, and
+   * FEATURE_RESTRICTED for someone with an open Radar restriction (Free now replaces Radar, so a
+   * person kept off Radar for how they treat people on campus is kept off Free now too; ADR 0147).
+   * "I'm done" stays allowed.
+   * @param {any} ctx @param {{ allowRestricted?: boolean }} [options]
    */
-  async function gate(ctx) {
+  async function gate(ctx, options = {}) {
     const userId = /** @type {string} */ (ctx.actor?.userId);
     const user = await identity.getUser?.(userId);
     if (!user || user.status !== 'active') throw new ServiceError('FORBIDDEN');
@@ -48,7 +51,16 @@ export function makeFreeNow(deps) {
       false,
     );
     if (!on) throw new ServiceError('FEATURE_DISABLED');
+    if (!options.allowRestricted && (await restrictedAmong([user.id])).size > 0) {
+      throw new ServiceError('FEATURE_RESTRICTED');
+    }
     return /** @type {{ id: string }} */ (user);
+  }
+
+  /** Who among these has an open Radar restriction (checked on every read, so it applies at once). @param {readonly string[]} ids */
+  async function restrictedAmong(ids) {
+    if (ids.length === 0 || !safety.restrictions) return new Set();
+    return new Set(await safety.restrictions.restrictedAmong(ids, 'radar'));
   }
 
   /** The account's campus, or CAMPUS_REQUIRED (the app shows the campus picker). @param {string} userId */
@@ -79,7 +91,7 @@ export function makeFreeNow(deps) {
     if (rows.length === 0) return [];
     const ids = rows.map((r) => r.userId);
     const matched = await read((stores) => stores.free.matchedAmong(viewerId, ids));
-    const [passed, genders] = await Promise.all([
+    const [passed, genders, restricted] = await Promise.all([
       /** @type {NonNullable<typeof discovery.eligibleAmong>} */ (discovery.eligibleAmong)(
         viewerId,
         ids,
@@ -89,6 +101,7 @@ export function makeFreeNow(deps) {
         viewerId,
         ...ids,
       ]),
+      restrictedAmong(ids),
     ]);
     const myGender = genders.get(viewerId);
     return rows
@@ -96,6 +109,7 @@ export function makeFreeNow(deps) {
         const isMatched = matched.has(r.userId);
         return (
           passed.has(r.userId) &&
+          !restricted.has(r.userId) &&
           audienceAllows(myAudience, genders.get(r.userId), isMatched) &&
           audienceAllows(r.audience, myGender, isMatched)
         );
@@ -146,7 +160,7 @@ export function makeFreeNow(deps) {
   );
 
   const end = useCase('matching.freeNowEnd', async (_input, ctx) => {
-    const user = await gate(ctx);
+    const user = await gate(ctx, { allowRestricted: true });
     await uow.run(({ stores }) => stores.free.end(user.id, clock.now()));
     return OK;
   });

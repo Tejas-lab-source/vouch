@@ -25,10 +25,8 @@ export function makeRetention({ uow, clock, addJob }) {
         await addJob('matching.purgePasses', { partition, olderThan, radarOlderThan });
       }
       // Phase 34: nightly (this tick runs once a day), so nothing is kept past about a day.
-      const freeNowPurged = await uow.run(({ stores }) =>
-        stores.free.purge(new Date(now - FREE_NOW_KEEP_MS)),
-      );
-      return { queued: PARTITIONS, freeNowPurged };
+      await uow.run(({ stores }) => stores.free.purge(new Date(now - FREE_NOW_KEEP_MS)));
+      return { queued: PARTITIONS };
     },
     /** @param {{ partition: number, olderThan: string, radarOlderThan?: string }} input */
     async purgePasses({ partition, olderThan, radarOlderThan }) {

@@ -30,6 +30,7 @@ import {
   SearchPage,
   SearchSettings,
   FreeNowStarters,
+  FreeNowTab,
   MeetBar,
   MeetCard,
 } from './lazy-pages.jsx';
@@ -193,6 +194,7 @@ export function createWebRegistry() {
       flag: 'free_now.v1',
       slots: {
         'chat.starters': [{ id: 'free-now-starters', order: 5, component: FreeNowStarters }],
+        'discover.tabs': [{ id: 'free-now-tab', component: FreeNowTab }],
       },
     }),
     defineClientFeature({

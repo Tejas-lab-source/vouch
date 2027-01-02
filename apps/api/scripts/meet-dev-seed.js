@@ -66,9 +66,9 @@ export async function addMeetSeed(sql, collegeId) {
       ON CONFLICT (id) DO NOTHING`;
     for (const [i, p] of DEMO_PLACES.entries()) {
       await tx`INSERT INTO chat.meet_places
-        (id, campus_id, name, note, spot, icon, pin_x, pin_y, position, active)
+        (id, campus_id, name, note, spot, icon, pin_x, pin_y, position, active, created_at, updated_at)
         VALUES (${placeId(p.n)}, ${DEMO_CAMPUS_ID}, ${p.name}, ${p.note}, ${p.spot}, ${p.icon},
-                ${p.x}, ${p.y}, ${i}, true)
+                ${p.x}, ${p.y}, ${i}, true, now(), now())
         ON CONFLICT (id) DO NOTHING`;
     }
   });

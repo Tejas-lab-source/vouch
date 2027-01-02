@@ -278,6 +278,35 @@ describe('Free now (Phase 34)', () => {
       );
     });
 
+    it('a Radar restriction removes the person at once and refuses them', async () => {
+      const campus = await newCampus();
+      const [me, kept, a, c, d] = [
+        await person(campus),
+        await person(campus),
+        await person(campus),
+        await person(campus),
+        await person(campus),
+      ];
+      for (const u of [me, kept, a, c, d]) await free(u);
+      await listed(kept);
+      await wave(kept, me);
+      expect(await listed(me)).toContain(kept.publicId);
+      await b.infra.admin`INSERT INTO safety.feature_restrictions
+        (id, user_id, feature, source, trigger, reason, created_by)
+        VALUES (${String(b.app.platform.newId())}, ${kept.id}, 'radar', 'admin', 'admin', 'test',
+                ${String(b.app.platform.newId())})`;
+      // Checked on every read: gone from the list and from waves at once, with no job.
+      expect(await listed(me)).not.toContain(kept.publicId);
+      expect((await view(me)).body.waves).toEqual([]);
+      const refused = await view(kept);
+      expect(refused.status).toBe(403);
+      expect(refused.body.error.code).toBe('FEATURE_RESTRICTED');
+      // "I'm done" still works for them.
+      expect((await b.call('DELETE', '/v1/free-now/session', { token: kept.token })).status).toBe(
+        200,
+      );
+    });
+
     it('waving at someone you were not shown: the same answer, and nothing happens', async () => {
       const campus = await newCampus();
       const elsewhere = await newCampus();

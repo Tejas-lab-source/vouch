@@ -41,7 +41,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
 | 32  | Face sign-up production readiness (no phone; flag off)                            | Report sent                                   | 2026-12-30               | —                          | phases/phase-32-face-production-readiness-report.md  |
 | 33  | Simple Vouch (20 simplicity items; new flags off)                                 | Merged (PR #68), awaiting owner approval      | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
-| 34  | Free now + Meet here (Radar replacement; flags off)                               | In progress                                   | 2027-01-02 (non-stop)    | —                          | phases/phase-34-free-now-completion-report.md        |
+| 34  | Free now + Meet here (Radar replacement; flags off)                               | Report sent, awaiting owner approval          | 2027-01-02 (non-stop)    | —                          | phases/phase-34-free-now-completion-report.md        |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -2118,3 +2118,19 @@ Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is
   mobile equivalents (list only, no map image); admin "Meet places" panel (add, edit, reorder,
   turn off; admins only). Local-only `scripts/meet-dev-seed.js` adds a made-up demo campus and
   four made-up places that match the made-up `campus-maps/demo.svg`. D12: Radar is untouched.
+- Stage 4 (tests, screenshots, docs): web e2e `apps/web/e2e/free-now.spec.js` (flags off →
+  no tab; start → quiet → list → wave → incoming wave → wave back → "You both waved" → Meet
+  picker → ask card → OK → statuses → "You're both here" → "I'm done"; admin Meet places panel),
+  light and dark screenshots in `docs/phases/assets/phase34/`. Fixes found by it: the opened wave
+  is kept in state (a refetch closed the dialog); the lazy `part()` wrapper chose its render path
+  once per mount (it remounted a loaded component and dropped its state); the web chat passed no
+  conversation id to `chat.starters`. D13: feature restrictions — an open **Radar** restriction
+  also keeps a person off Free now (`FEATURE_RESTRICTED`, never listed, waves hidden; checked on
+  every read, no migration). D14: the Discover tab comes from a new `discover.tabs` slot and the
+  campus picker is passed in by the page (import boundaries). The full-suite run also asked for:
+  the two migrations in the migrations test, the new user-id columns in the consistency check's
+  `USER_DATA` plus a column-level grant so the job can read them (migration
+  `20270104100200_platform_free_now_grants`, ids only), the nightly tick's return value unchanged, and a higher per-IP limit in the Phase
+  14 every-route test (it now sends over 1,000 rejected requests a minute). Docs: ADR 0147, data
+  map (`docs/data-model.md`), `docs/legal/privacy-notice-free-now-draft.md`,
+  `docs/guide/features/40-free-now-and-meet-here.md`, completion report.

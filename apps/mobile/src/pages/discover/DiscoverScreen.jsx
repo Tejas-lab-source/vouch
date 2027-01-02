@@ -16,6 +16,7 @@ import { t } from '@vouch/i18n';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FreeNowTab } from '../../features/free-now/FreeNow.jsx';
+import { CampusChoices } from '../../features/campus/CampusChoices.jsx';
 import { PhotoCheckPanel } from '../../widgets/photo-check/PhotoCheck.jsx';
 
 /**
@@ -61,7 +62,7 @@ export function DiscoverScreen() {
     return (
       <>
         {tabs}
-        <FreeNowTab />
+        <FreeNowTab campusChoices={(props) => <CampusChoices {...props} />} />
       </>
     );
   }

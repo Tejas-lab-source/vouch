@@ -38,7 +38,11 @@ describe('security (Phase 14)', () => {
   let adminToken = '';
 
   beforeAll(async () => {
-    b = await startBackend({ CORS_ORIGINS: WEB });
+    // The every-route test sends three rejected requests per route (over 1,000 with Phase 34),
+    // all from one IP within a minute. The global per-IP limit (RATE_LIMIT_IP_MINUTE, tested in
+    // test/platform/client-ip.test.js) would then refuse the next test's sign-up, so it is raised
+    // here only.
+    b = await startBackend({ CORS_ORIGINS: WEB, RATE_LIMIT_IP_MINUTE: '5000' });
     user = await b.signUp();
     adminToken = await (await b.createStaff('admin')).login();
   }, HOOK_TIMEOUT_MS);

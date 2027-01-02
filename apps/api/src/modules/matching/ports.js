@@ -91,7 +91,7 @@
  * @property {{ isActive: (userId: string) => Promise<boolean>, getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]>, photoIdsAt?: (userId: string, indexes: readonly number[]) => Promise<string[]> }} profiles
  * @property {{ isEnabledOr: (key: string, subject: { userId?: string }, fallback: boolean) => Promise<boolean> }} [flags]  Phase 33 (Stage 5).
  * @property {{ wasServed: (viewerId: string, targetId: string) => Promise<boolean>, eligibleAmong?: (viewerId: string, ids: readonly string[], options?: { seenExempt?: ReadonlySet<string> }) => Promise<Map<string, string>>, gendersOf?: (ids: readonly string[]) => Promise<Map<string, number>> }} discovery
- * @property {{ blockPolicy: { isBlocked: (a: string, b: string, options?: { tx?: import('postgres').TransactionSql }) => Promise<boolean> } }} safety
+ * @property {{ blockPolicy: { isBlocked: (a: string, b: string, options?: { tx?: import('postgres').TransactionSql }) => Promise<boolean> }, restrictions?: { restrictedAmong: (ids: readonly string[], feature: 'radar') => Promise<string[]> } }} safety  Phase 34: `restrictions` (Free now honours the Radar restriction).
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {(ms: number) => void} observeLockHold  Pair-lock hold time per like.

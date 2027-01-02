@@ -1,6 +1,6 @@
 // @ts-check
 import { Skeleton } from '@vouch/ui-web';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 
 /**
  * Each feature's strings, as their own chunk (`@vouch/i18n/<feature>` registers them on import).
@@ -95,7 +95,10 @@ function part(load, name) {
   );
   /** @param {Record<string, unknown>} props */
   const Lazy = (props) => {
-    if (Loaded) return <Loaded {...props} />;
+    // Phase 34: the path is chosen once per mount. Switching from the Suspense path to the
+    // loaded component on a later render would remount it and drop its state (an open dialog).
+    const [ready] = useState(() => Loaded !== null);
+    if (ready && Loaded) return <Loaded {...props} />;
     return (
       <Suspense fallback={null}>
         <Component {...props} />

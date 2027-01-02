@@ -8,7 +8,8 @@ import { defineEndpoint } from './endpoint.js';
  * Phase 34 — Free now (flag `free_now.v1`, off by default). "I'm free for an hour" for students
  * on the same campus, a wave, and a wave back that makes an ordinary match. There is NO location
  * anywhere: no position, place, distance or "on campus" claim in any request or response. Every
- * route answers FEATURE_DISABLED while the flag is off.
+ * route answers FEATURE_DISABLED while the flag is off. A person with an open Radar restriction
+ * (Free now replaces Radar; ADR 0147) gets FEATURE_RESTRICTED and is never listed.
  */
 
 export const FreeNowActivity = z
@@ -69,7 +70,13 @@ export const getFreeNow = defineEndpoint({
     'Discover read check in both directions, plus the audience rules. You must be free yourself ' +
     'to see anyone. Shown people are remembered for this hour; only they can be waved at.',
   response: { status: 200, schema: FreeNowView },
-  errors: ['FEATURE_DISABLED', 'FORBIDDEN', 'CAMPUS_REQUIRED', 'RATE_LIMITED'],
+  errors: [
+    'FEATURE_DISABLED',
+    'FEATURE_RESTRICTED',
+    'FORBIDDEN',
+    'CAMPUS_REQUIRED',
+    'RATE_LIMITED',
+  ],
 });
 
 export const startFreeNow = defineEndpoint({
@@ -83,7 +90,13 @@ export const startFreeNow = defineEndpoint({
     'One hour, always. While an hour is running, calling it again returns that hour unchanged.',
   body: z.strictObject({ activity: FreeNowActivity, audience: FreeNowAudience }),
   response: { status: 200, schema: FreeNowMe },
-  errors: ['FEATURE_DISABLED', 'FORBIDDEN', 'CAMPUS_REQUIRED', 'PROFILE_INCOMPLETE'],
+  errors: [
+    'FEATURE_DISABLED',
+    'FEATURE_RESTRICTED',
+    'FORBIDDEN',
+    'CAMPUS_REQUIRED',
+    'PROFILE_INCOMPLETE',
+  ],
 });
 
 export const endFreeNow = defineEndpoint({
@@ -111,7 +124,7 @@ export const waveFreeNow = defineEndpoint({
   body: z.strictObject({ targetId: PublicUserId }),
   idempotency: 'header',
   response: { status: 200, schema: z.strictObject({ ok: z.literal(true) }) },
-  errors: ['FEATURE_DISABLED', 'FORBIDDEN', 'RATE_LIMITED'],
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'FORBIDDEN', 'RATE_LIMITED'],
 });
 
 export const waveBackFreeNow = defineEndpoint({
@@ -128,7 +141,7 @@ export const waveBackFreeNow = defineEndpoint({
       matchId: MatchId.describe('The match (and conversation) to open.'),
     }),
   },
-  errors: ['FEATURE_DISABLED', 'FORBIDDEN', 'NOT_FOUND'],
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'FORBIDDEN', 'NOT_FOUND'],
 });
 
 export const dismissFreeNowWave = defineEndpoint({
@@ -140,7 +153,7 @@ export const dismissFreeNowWave = defineEndpoint({
   summary: 'Phase 34: not now. Hides the wave for this hour; the sender is never told.',
   params: z.strictObject({ id: Uuidv7 }),
   response: { status: 200, schema: z.strictObject({ ok: z.literal(true) }) },
-  errors: ['FEATURE_DISABLED', 'FORBIDDEN'],
+  errors: ['FEATURE_DISABLED', 'FEATURE_RESTRICTED', 'FORBIDDEN'],
 });
 
 export const getFreeNowIntro = defineEndpoint({

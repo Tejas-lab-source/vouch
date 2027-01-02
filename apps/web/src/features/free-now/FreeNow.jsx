@@ -26,7 +26,6 @@ import {
 } from '@vouch/ui-web';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router';
-import { CampusPicker } from '../campus/CampusPicker.jsx';
 
 /** @typedef {import('@vouch/i18n').MessageKey} MessageKey */
 
@@ -61,16 +60,19 @@ function useMinuteTick() {
  * shown: it is "free for an hour" on your own campus. The server decides who is listed, applies
  * the crowd rule and decides who can be waved at; this screen only shows its answers. It is read
  * when it opens, on Refresh, and when the realtime connection says a wave arrived.
+ * `campusPicker` renders the existing campus picker (passed in by the page: features do not
+ * import each other).
+ * @param {{ campusPicker?: (context: any) => import('react').ReactNode }} props
  */
-export function FreeNowTab() {
+export function FreeNowTab({ campusPicker }) {
   const view = useFreeNow();
   const online = useOnline();
   const now = useMinuteTick();
   const screen = freeNowScreen(view, { online, now });
   const actions = useFreeNowActions();
-  const [openWave, setOpenWave] = useState(/** @type {string | null} */ (null));
+  // The opened wave is kept as it was shown, so reading the list again never closes it.
+  const [wave, setOpenWave] = useState(/** @type {any} */ (null));
   const data = /** @type {any} */ (view.data);
-  const wave = data?.waves.find((/** @type {any} */ w) => w.waveId === openWave) ?? null;
 
   return (
     <section className="w-free" aria-labelledby="free-now-title" data-testid="free-now">
@@ -91,7 +93,7 @@ export function FreeNowTab() {
           }
         />
       ) : null}
-      {screen === 'campus' ? <CampusStep /> : null}
+      {screen === 'campus' ? <CampusStep campusPicker={campusPicker} /> : null}
       {screen === 'not_free' ? <StartStep actions={actions} /> : null}
       {screen === 'expired' ? (
         <>
@@ -120,7 +122,7 @@ export function FreeNowTab() {
                     <button
                       type="button"
                       className="w-free__wave"
-                      onClick={() => setOpenWave(w.waveId)}
+                      onClick={() => setOpenWave(w)}
                       data-testid="free-now-wave-open"
                     >
                       <Avatar
@@ -160,7 +162,8 @@ export function FreeNowTab() {
   );
 }
 
-function CampusStep() {
+/** @param {{ campusPicker?: (context: any) => import('react').ReactNode }} props */
+function CampusStep({ campusPicker }) {
   const campus = useFreeNowCampus();
   return (
     <div className="w-stack">
@@ -168,7 +171,7 @@ function CampusStep() {
         {t('freeNow.campus.title')}
       </h2>
       <p className="w-muted">{t('freeNow.campus.body')}</p>
-      {campus.data ? <CampusPicker context={campus.data} /> : <Skeleton height={120} />}
+      {campus.data ? (campusPicker?.(campus.data) ?? null) : <Skeleton height={120} />}
     </div>
   );
 }

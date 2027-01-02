@@ -24182,6 +24182,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
           "FORBIDDEN",
           "CAMPUS_REQUIRED",
           "APP_VERSION_UNSUPPORTED",
@@ -24980,7 +24981,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25053,6 +25054,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
           "FORBIDDEN",
           "CAMPUS_REQUIRED",
           "PROFILE_INCOMPLETE",
@@ -25173,7 +25175,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25365,6 +25367,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
           "FORBIDDEN",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
@@ -25455,7 +25458,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25517,6 +25520,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
           "FORBIDDEN",
           "NOT_FOUND",
           "APP_VERSION_UNSUPPORTED",
@@ -25599,7 +25603,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
@@ -25671,6 +25675,7 @@
           "UNAUTHENTICATED",
           "ACCOUNT_BANNED",
           "FEATURE_DISABLED",
+          "FEATURE_RESTRICTED",
           "FORBIDDEN",
           "APP_VERSION_UNSUPPORTED",
           "RATE_LIMITED",
@@ -25750,7 +25755,7 @@
             }
           },
           "403": {
-            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FORBIDDEN.",
+            "description": "Error codes: ACCOUNT_BANNED, FEATURE_DISABLED, FEATURE_RESTRICTED, FORBIDDEN.",
             "content": {
               "application/json": {
                 "schema": {
