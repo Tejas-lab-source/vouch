@@ -13,6 +13,14 @@ export {
   INSTALL_ID_KEY,
 } from './auth.js';
 export {
+  clearSignupDraft,
+  loadSignupDraft,
+  saveSignupDraft,
+  SIGNUP_DRAFT_KEY,
+  SIGNUP_DRAFT_MAX_AGE_MS,
+  useSignupDraft,
+} from './signup-draft.js';
+export {
   mergeMessages,
   messageState,
   unreadCount,
@@ -140,8 +148,26 @@ export { mergePage, PREFETCH_AT, removeCard, restoreCard, useDeck } from './deck
 export { createEventHub } from './events/index.js';
 export { monitoringOptions, scrubBreadcrumb, scrubEvent } from './monitoring/index.js';
 export { useLikesCount, useMatches, useUnmatch } from './matches/index.js';
+export { BIO_NUDGE_KEY, shouldNudgeBio, useBioNudge } from './simple/bio-nudge.js';
+export { freshMatches, MERGED_TABS, SIMPLE_TAB_IDS, visibleTabs } from './simple/nav.js';
+export {
+  MAX_SHARED,
+  MAX_STARTERS,
+  sharedLabel,
+  sharedThings,
+  starterMessages,
+} from './simple/starters.js';
+export { UNDO_SECONDS, useUndoPass } from './simple/undo.js';
+export { timeLeft, useOpening } from './simple/opening.js';
 export {
   firstBlockingStep,
+  mainPhotoProblem,
+  onboardingMissing,
+  relaxedProfile,
+  SIMPLE_STEPS,
+  SIMPLE_STEP_NUMBER,
+  photosChecking,
+  photosStepDone,
   memoryPrefs,
   MIN_PHOTOS,
   nextOnboardingStep,
@@ -239,6 +265,7 @@ export { isRetryable, useSwipe } from './swipe/index.js';
  * @typedef {import('./profile/index.js').ProfileState} ProfileState
  * @typedef {import('./privacy/index.js').PreviewField} PreviewField
  * @typedef {import('./matches/index.js').MatchSummary} MatchSummary
+ * @typedef {import('./swipe/index.js').LikedItemPick} LikedItemPick
  * @typedef {import('./profile/index.js').OwnProfile} OwnProfile
  * @typedef {import('./analytics/index.js').Analytics} Analytics
  * @typedef {import('./chat/index.js').Message} Message

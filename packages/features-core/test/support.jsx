@@ -53,7 +53,7 @@ export function wrapper(api, extra = {}) {
   let ids = 0;
   const services = /** @type {any} */ ({
     client: api.client,
-    session: {},
+    session: { accessToken: () => 'test-token', subscribe: () => () => {} },
     registry: createFeatureRegistry([]),
     auth: {},
     analytics: {

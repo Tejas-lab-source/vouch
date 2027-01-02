@@ -53,6 +53,11 @@ export function fakeDeps({
 
   /** @type {import('../../../src/modules/identity/ports.js').IdentityStores} */
   const stores = {
+    // Phase 33: the waitlist is covered by the integration tests (real Postgres).
+    waitlist: {
+      upsert: async () => {},
+      remove: async () => 0,
+    },
     // Phase 26: campus use cases are covered by the integration tests (real Postgres).
     campus: {
       contextOf: async () => null,

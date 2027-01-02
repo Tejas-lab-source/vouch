@@ -32,7 +32,7 @@ describe('endpoint definitions', () => {
     // Phase 29D: +2 (Radar Like/Pass and Incoming Likes).
     // Phase 30 owner fix 1: +2 (failed face templates: list, staff retry).
     // Upload fix (ADR 0146): +2 (verification image and media content through the API).
-    expect(ENDPOINTS.length).toBe(321);
+    expect(ENDPOINTS.length).toBe(326);
     for (const endpoint of ENDPOINTS) expect(endpoint.path.startsWith('/v1/')).toBe(true);
     expect(new Set(ENDPOINTS.map((e) => e.id)).size).toBe(ENDPOINTS.length);
     expect(new Set(ENDPOINTS.map((e) => `${e.method} ${e.path}`)).size).toBe(ENDPOINTS.length);

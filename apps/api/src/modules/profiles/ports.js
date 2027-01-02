@@ -43,6 +43,7 @@
  * @property {Date | null} [activationSeenAt]  Phase 24: the success screen was seen.
  * @property {boolean} [verifiedStudentsOnly]  Phase 30 (ADR 0139): "Only show verified students".
  * @property {Date | null} [faceNoticeSeenAt]  Phase 30: the one-time notice about face accounts.
+ * @property {Date | null} [simpleRulesAt]  Phase 33: held to the simple rules (no bio or prompts needed).
  */
 
 /** @typedef {'report' | 'graduation' | 'verification_request' | 'priority_report' | 'reverification' | 'account_deleted' | 'profile_upgrade' | 'no_cover' | 'face_photo'} HiddenReason */
@@ -59,6 +60,7 @@
  * @property {'public' | 'private'} [location]  Phase 20: where the bytes are now.
  * @property {'public' | 'private'} [targetLocation]  Phase 20: where they should be.
  * @property {'match' | 'no_match' | 'no_template' | null} [faceMatch]  Phase 20: the cover check (null = not checked).
+ * @property {number | null} [faceCount]  Phase 33: faces the automatic check found (null = not counted).
  * @property {Date | null} [faceCheckedAt]
  */
 
@@ -82,6 +84,8 @@
  *   update(userId: string, fields: Omit<ProfileRecord, 'userId' | 'collegeId' | 'clusterId' | 'birthDate'>, at: Date): Promise<void>,
  *   setHiddenReasons(userId: string, reasons: HiddenReason[]): Promise<void>,
  *   setOnboarding(userId: string, step: number, completedAt: Date | null, at: Date): Promise<void>,
+ *   setSimpleRules?(userId: string, at: Date): Promise<void>,
+ *   listSimpleCandidates?(afterUserId: string | null, limit: number): Promise<string[]>,
  *   setDiscoverySettings(userId: string, d: { discoveryClusterId: string | null, collegeFilter: 'my_college' | 'all_colleges', collegeVisibility: 'my_college' | 'all_colleges' }, at: Date): Promise<number>,
  *   markActivated(userId: string, at: Date): Promise<boolean>,
  *   markActivationSeen(userId: string, at: Date): Promise<void>,
@@ -103,6 +107,7 @@
  *   setPosition(id: string, position: number, at: Date): Promise<void>,
  *   insert(p: { id: string, userId: string, status: 'pending' | 'approved' | 'rejected', position: number, key1080: string | null, key400: string | null, at: Date }): Promise<void>,
  *   setStatus(id: string, status: PhotoRecord['status'], keys: PhotoKeys | null, at: Date): Promise<void>,
+ *   setFaceCount?(id: string, count: number): Promise<void>,
  *   setDisabled(userId: string, photoIds: readonly string[], at: Date | null): Promise<number>,
  *   approvedForUsers(ids: readonly string[]): Promise<PhotoRecord[]>,
  *   setFaceMatch(id: string, match: 'match' | 'no_match' | 'no_template', at: Date): Promise<void>,
@@ -132,8 +137,10 @@
 /**
  * Redis cache of profile cards, `profiles:card:{userId}`, an hour.
  * @typedef {object} CardCache
- * @property {(userIds: readonly string[]) => Promise<Map<string, any>>} getMany  Entries are `CardEntry`.
- * @property {(cards: readonly { userId: string, card: unknown }[]) => Promise<void>} setMany  `card` is a `CardEntry`.
+ * @property {(userIds: readonly string[]) => Promise<{ found: Map<string, any>, versions: Map<string, string> }>} getMany
+ *   `found` entries are `CardEntry`; `versions` is each person's cache version, read before building.
+ * @property {(cards: readonly { userId: string, card: unknown, version?: string }[]) => Promise<void>} setMany
+ *   `card` is a `CardEntry`; stored only if the person's version is still `version` (Phase 33).
  * @property {(userId: string) => Promise<void>} invalidate
  */
 
@@ -161,7 +168,7 @@
  * @property {import('../../platform/uow.js').UnitOfWork<ProfilesStores>} uow
  * @property {<T>(fn: (stores: ProfilesStores) => Promise<T>, options?: { snapshot?: boolean }) => Promise<T>} read
  * @property {CardCache} cards
- * @property {{ isEnabledOr: (key: string, subject: unknown, fallback: boolean) => Promise<boolean> }} [flags]  Phase 20.
+ * @property {{ isEnabledOr: (key: string, subject: unknown, fallback: boolean) => Promise<boolean>, isSwitchedOn?: (key: string) => Promise<boolean> }} [flags]  Phase 20; `isSwitchedOn` Phase 33.
  * @property {boolean} [privacyDefault]  `PROFILE_PRIVACY_ENABLED`: the flag's default.
  * @property {{ hit: (limits: { key: string, max: number, windowMs: number }[], options?: { failClosed?: boolean }) => Promise<void> }} [rateLimiter]  Phase 24.
  * @property {{ minActive?: number, switchPerDay?: number, clustersDefault?: boolean }} [discoverySettings]  Phase 24 (ADR 0113).

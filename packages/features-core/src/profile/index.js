@@ -17,7 +17,7 @@ import { useServices } from '../react.jsx';
  * The client-side shapes of the profile contracts (`OwnProfile`, `OwnPhoto` in
  * `packages/contracts/src/common/entities.js`), spelled out so screens are type-checked.
  * @typedef {{ w400: string, w1080: string }} PhotoUrls
- * @typedef {{ id: string, position: number, status: 'pending' | 'approved' | 'rejected', urls: PhotoUrls | null }} OwnPhoto
+ * @typedef {{ id: string, position: number, status: 'pending' | 'approved' | 'rejected', urls: PhotoUrls | null, faces?: number | null }} OwnPhoto
  * @typedef {{
  *   userId: string,
  *   status: 'pending' | 'active' | 'hidden',
@@ -90,7 +90,11 @@ export function useUpdateProfile() {
   return useMutation({
     /** @param {NonNullable<Parameters<typeof updateMyProfile>[1]>['body']} body */
     mutationFn: (body) => updateMyProfile(client, { body }),
-    onSuccess: (profile) => {
+    onSuccess: async (profile) => {
+      // Phase 33 (found on a slow network): a profile fetch that started before this save would
+      // land afterwards and put the old answers back (the onboarding step then showed as not
+      // done, with its choices empty). Cancel it first, as the photo moves do.
+      await queryClient.cancelQueries({ queryKey: keys.me() });
       queryClient.setQueryData(keys.me(), profile);
       // The deck depends on preferences (genders, ages).
       void queryClient.invalidateQueries({ queryKey: keys.deck() });

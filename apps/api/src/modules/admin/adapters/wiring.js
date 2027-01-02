@@ -82,6 +82,7 @@ export function buildAdminDeps(ctx) {
     flags: ctx.flags,
     // Phase 30 (ADR 0138): the combined face sign-up check, shown to staff with its blocks.
     faceSignup: ctx.faceSignup,
+    opening: ctx.opening,
     sockets: ctx.sockets,
     panels: ctx.adminPanels,
     subscriptions: ctx.subscriptions,

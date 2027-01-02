@@ -86,12 +86,12 @@ export function FaceSignup({ onBack }) {
       // An expired ticket starts again from the phone; so does a sign-up that now needs one.
       if (code === 'SIGNUP_TICKET_INVALID') {
         const hadPhone = Boolean(state.face?.ticket);
-        setError(t(hadPhone ? errorKey(e) : 'auth.face.phoneNowRequired'));
+        setError(t(hadPhone ? errorKey(e, 'face') : 'auth.face.phoneNowRequired'));
         if (!hadPhone) await config.refetch();
         setState({ step: 'signedOut' });
         return false;
       }
-      setError(t(errorKey(e)));
+      setError(t(errorKey(e, 'face')));
       return false;
     } finally {
       setBusy(false);
@@ -244,7 +244,13 @@ export function FaceSignup({ onBack }) {
         {sent ? (
           <>
             <p className="w-muted">{t('auth.code.sent', { email: state.email })}</p>
-            <OtpInput label={t('auth.code.label')} value={code} onChange={setCode} error={error} />
+            <OtpInput
+              label={t('auth.code.label')}
+              value={code}
+              onChange={setCode}
+              error={error}
+              pasteLabel={t('auth.code.paste')}
+            />
           </>
         ) : (
           <>

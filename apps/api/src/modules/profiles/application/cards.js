@@ -146,10 +146,14 @@ export function makeCardQueries(deps) {
    */
   async function entriesOf(userIds) {
     const unique = [...new Set(userIds)];
-    const cached = await cards.getMany(unique);
+    // The versions are read before the build reads Postgres, so a change that commits during
+    // the build makes the store below a no-op instead of caching the old card.
+    const { found: cached, versions } = await cards.getMany(unique);
     const misses = unique.filter((id) => !cached.has(id));
     const built = await build(misses);
-    await cards.setMany([...built].map(([userId, card]) => ({ userId, card })));
+    await cards.setMany(
+      [...built].map(([userId, card]) => ({ userId, card, version: versions.get(userId) })),
+    );
     return new Map([...cached, ...built]);
   }
 

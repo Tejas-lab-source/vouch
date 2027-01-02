@@ -94,3 +94,18 @@ describe('Hindi Phase 30 strings (phone + face sign-up)', () => {
     }
   });
 });
+
+describe('Phase 33: tap-to-use prompt answers', () => {
+  it('has three valid answers for every prompt', async () => {
+    const { PROMPT_ANSWERS } = await import('../src/prompt-answers.js');
+    const { PROMPT_LABELS } = await import('../src/catalog-labels.js');
+    expect(PROMPT_ANSWERS).toHaveLength(PROMPT_LABELS.length);
+    for (const answers of PROMPT_ANSWERS) {
+      expect(answers).toHaveLength(3);
+      for (const a of answers) {
+        expect(a.trim().length).toBeGreaterThanOrEqual(10);
+        expect(a.length).toBeLessThanOrEqual(200);
+      }
+    }
+  });
+});

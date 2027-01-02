@@ -132,6 +132,16 @@ const EXPECTED_MIGRATIONS = [
   '20270101100500_safety_face_template',
   // Phase 32 (ADR 0145): abandoned face checks.
   '20270102100000_safety_face_abandoned',
+  // Phase 33: Simple Vouch.
+  '20270103100000_notifications_push_updates',
+  '20270103100100_media_face_count',
+  '20270103100100_profiles_photo_face_count',
+  '20270103100200_profiles_simple_rules',
+  '20270103100300_matching_liked_item',
+  '20270103100400_platform_college_openings',
+  '20270103100500_admin_college_openings',
+  '20270103100600_identity_waitlist',
+  '20270103100700_profiles_simple_active_rule',
 ];
 
 /** Every v1 table (excluding partitions), per roadmap Phase 2 Task 5 and the owner's decisions. */
@@ -212,6 +222,7 @@ const EXPECTED_TABLES = [
   'identity.retained_contacts',
   'identity.security_actions',
   'identity.users',
+  'identity.waitlist',
   'matching.matches',
   'matching.swipes',
   'media.uploads',
@@ -220,6 +231,7 @@ const EXPECTED_TABLES = [
   'platform.backup_runs',
   'platform.campus_clusters',
   'platform.campuses',
+  'platform.college_openings',
   'platform.colleges',
   'platform.deletion_tasks',
   'platform.feature_flags',

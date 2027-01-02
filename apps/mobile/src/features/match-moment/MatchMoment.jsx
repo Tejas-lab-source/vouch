@@ -1,5 +1,8 @@
 // @ts-check
 import {
+  sharedLabel,
+  sharedThings,
+  useFlags,
   useMyProfile,
   usePushRegistration,
   useRealtimeEvent,
@@ -124,6 +127,7 @@ export function MatchMomentProvider({ children }) {
               <Text color={colors.textMuted} style={{ textAlign: 'center' }}>
                 {t('match.body', { name: match.user.name })}
               </Text>
+              <MatchShared user={match.user} />
               <View style={{ alignSelf: 'stretch', gap: space[3], marginTop: space[3] }}>
                 <Button
                   title={t('match.message')}
@@ -161,5 +165,22 @@ export function MatchMomentProvider({ children }) {
         <Button variant="ghost" title={t('push.prompt.later')} onPress={() => setAskPush(false)} />
       </Sheet>
     </MatchContext.Provider>
+  );
+}
+
+/**
+ * Phase 33 (Stage 5, `chat.starters.v1`): one or two things you both have, from their card.
+ * @param {{ user: { interests?: readonly number[], languages?: readonly number[] } & Record<string, unknown> }} props
+ */
+function MatchShared({ user }) {
+  const on = useFlags()['chat.starters.v1'] === true;
+  const me = useMyProfile();
+  const { colors } = useTheme();
+  const shared = on ? sharedThings(me.data, user) : [];
+  if (shared.length === 0) return null;
+  return (
+    <Text color={colors.textMuted} style={{ textAlign: 'center' }}>
+      {`${t('profile.card.shared')}: ${shared.map(sharedLabel).join(' · ')}`}
+    </Text>
   );
 }

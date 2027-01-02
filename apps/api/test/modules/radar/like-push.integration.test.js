@@ -41,6 +41,17 @@ describe('radar like push (Phase 29, Stage E)', () => {
     await r.onRadar(user, at(spot, 0));
     const pushToken = `ExponentPushToken[rl-${randomUUID()}]`;
     await b.registerPush(user.token, pushToken);
+    // Phase 33: likes pushes are off by default; these users turned them on.
+    await b.call('PUT', '/v1/me/notification-prefs', {
+      token: user.token,
+      body: {
+        pushMatches: true,
+        pushMessages: true,
+        pushLikesDigest: true,
+        quietHours: null,
+        timezone: 'Asia/Kolkata',
+      },
+    });
     return { ...user, pushToken };
   }
   /** @param {{ token: string }} user */

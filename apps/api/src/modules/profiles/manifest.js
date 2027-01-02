@@ -14,7 +14,7 @@ async function handlersOf(ctx) {
   return byContext.get(ctx);
 }
 
-/** @param {any} ctx @param {'photoVisibility' | 'tick' | 'nightly' | 'collegeClusters'} name */
+/** @param {any} ctx @param {'photoVisibility' | 'tick' | 'nightly' | 'collegeClusters' | 'simpleRecheck'} name */
 async function jobOf(ctx, name) {
   const jobs = (await handlersOf(ctx)).jobs;
   const run = new Map(Object.entries(jobs)).get(name);
@@ -47,13 +47,23 @@ export default defineModule({
       'profiles.privacyTick': (/** @type {any} */ ctx) => jobOf(ctx, 'tick'),
       'profiles.privacyNightly': (/** @type {any} */ ctx) => jobOf(ctx, 'nightly'),
       'profiles.collegeClusters': (/** @type {any} */ ctx) => jobOf(ctx, 'collegeClusters'),
+      'profiles.simpleRecheck': (/** @type {any} */ ctx) => jobOf(ctx, 'simpleRecheck'),
     },
   },
   schedules: [
     { id: 'profiles.privacyTick', cron: '*/5 * * * *', job: 'profiles.privacyTick' },
     { id: 'profiles.privacyNightly', cron: '41 3 * * *', job: 'profiles.privacyNightly' },
     // Phase 24 (D15): a college moved cluster; its students follow within minutes.
-    { id: 'profiles.collegeClusters', cron: '*/10 * * * *', job: 'profiles.collegeClusters' },
+    // Phase 33, Stage 7: skipped while clusters are off, or nobody is online (no profile changes).
+    {
+      id: 'profiles.collegeClusters',
+      cron: '*/10 * * * *',
+      job: 'profiles.collegeClusters',
+      flag: 'discovery.clusters.v1',
+      quiet: 'skip',
+    },
+    // Phase 33: waiting profiles re-checked against the simple rules; no work while the flag is off.
+    { id: 'profiles.simpleRecheck', cron: '17 * * * *', job: 'profiles.simpleRecheck' },
   ],
   contribute: {
     'profiles.cardFields': async () => (await import('./application/prompts.js')).promptsCardStep(),

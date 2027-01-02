@@ -219,6 +219,8 @@ export function makeVerifyOtp(deps) {
                 details: {
                   collegeName: college.name,
                   collegeShortName: college.shortName ?? null,
+                  // Phase 33: the sign-up form shows the invite field only when it is needed.
+                  inviteRequired: await inviteOnly(college.id),
                 },
               }
             : {}),

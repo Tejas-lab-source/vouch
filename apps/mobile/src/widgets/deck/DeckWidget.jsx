@@ -1,5 +1,13 @@
 // @ts-check
-import { Slot, useDeck, useDiscoverySignals, useSwipe } from '@vouch/features-core';
+import {
+  Slot,
+  useDeck,
+  useDiscoverySignals,
+  useFlags,
+  useMyProfile,
+  useSwipe,
+  useUndoPass,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import {
   Button,
@@ -13,8 +21,8 @@ import {
   X,
 } from '@vouch/ui-native';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { AppState, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
@@ -28,6 +36,7 @@ import { ProfileCard } from '../../entities/profile-card/ProfileCard.jsx';
 import { CardSafetyActions } from '../../features/card-safety/CardSafetyActions.jsx';
 import { useShowMatch } from '../../features/match-moment/MatchMoment.jsx';
 import { ScreenHeader } from '../../shared/ui/ScreenHeader.jsx';
+import { WEB_URL } from '../../shared/config/index.js';
 
 /** A swipe counts past this share of the screen width. */
 const THRESHOLD = 0.3;
@@ -69,17 +78,33 @@ export function DeckWidget() {
     onMatch: ({ matchId, card }) => showMatch({ matchId, conversationId: matchId, user: card }),
   });
   const current = deck.current;
+  const flags = useFlags();
+  // Phase 33 (Stage 5): undo the last pass (swipe.undo.v1); like a photo or answer (likes.target.v1).
+  const undo = useUndoPass({ enabled: flags['swipe.undo.v1'] === true });
+  const [picked, setPicked] = useState(
+    /** @type {import('@vouch/features-core').LikedItemPick | null} */ (null),
+  );
+  const currentId = current?.userId;
+  useEffect(() => setPicked(null), [currentId]);
   const x = useSharedValue(0);
-  const latest = useRef({ current, swipe });
-  latest.current = { current, swipe };
+  const pick = flags['likes.target.v1'] === true ? (picked ?? undefined) : undefined;
+  const latest = useRef({ current, swipe, undo, pick });
+  latest.current = { current, swipe, undo, pick };
 
   /** Runs on the JS thread once the card has left: records the swipe. @param {'like' | 'pass'} direction */
   const decide = (direction) => {
-    const card = latest.current.current;
+    const { current: card, swipe: s, undo: u, pick: p } = latest.current;
     x.value = 0;
     if (!card) return;
-    void (direction === 'like' ? latest.current.swipe.like(card) : latest.current.swipe.pass(card));
+    if (direction === 'like') {
+      u.forget();
+      void s.like(card, p);
+    } else {
+      u.remember(card);
+      void s.pass(card);
+    }
   };
+  const undoBar = <Slot name="deck.undo" render={(item) => <item.component undo={undo} />} />;
 
   /**
    * Animates the card out, then records the swipe. A worklet: called from the gesture on the
@@ -144,6 +169,7 @@ export function DeckWidget() {
     return (
       <View style={{ flex: 1, backgroundColor: 'transparent' }}>
         {header}
+        {undoBar}
         <EmptyState
           icon={icons.discover}
           title={
@@ -155,11 +181,15 @@ export function DeckWidget() {
           }
           body={deck.isError ? undefined : t('deck.empty.body')}
           action={
-            <Button
-              variant="secondary"
-              title={t('deck.empty.refresh')}
-              onPress={() => void deck.refetch()}
-            />
+            deck.isError ? (
+              <Button
+                variant="secondary"
+                title={t('deck.empty.refresh')}
+                onPress={() => void deck.refetch()}
+              />
+            ) : (
+              <EmptyDeckActions onRefresh={() => void deck.refetch()} />
+            )
           }
         />
       </View>
@@ -193,6 +223,10 @@ export function DeckWidget() {
             />
           </Animated.View>
         </GestureDetector>
+        <Slot
+          name="deck.likePicker"
+          render={(item) => <item.component card={current} picked={picked} onPick={setPicked} />}
+        />
         <View style={{ flexDirection: 'row', gap: space[9], justifyContent: 'center' }}>
           <IconButton
             icon={X}
@@ -209,7 +243,49 @@ export function DeckWidget() {
             onPress={() => fling('like')}
           />
         </View>
+        {undoBar}
       </ScrollView>
+    </View>
+  );
+}
+
+/**
+ * Phase 33: next steps when there is nobody left: widen the age range, finish the profile
+ * (while something is missing), invite friends, or check again.
+ * @param {{ onRefresh: () => void }} props
+ */
+function EmptyDeckActions({ onRefresh }) {
+  const router = useRouter();
+  const me = useMyProfile();
+  const { space } = useTheme();
+  const completion = me.data?.profileState?.completion;
+  const unfinished =
+    !!completion &&
+    (completion.percent < 100 || completion.optional.some((item) => item.state === 'missing'));
+  return (
+    <View style={{ gap: space[2], alignSelf: 'stretch' }}>
+      <Button
+        variant="secondary"
+        title={t('deck.empty.widen')}
+        onPress={() => router.push('/profile')}
+      />
+      {unfinished ? (
+        <Button
+          variant="secondary"
+          title={t('deck.empty.finish')}
+          onPress={() => router.push('/profile')}
+        />
+      ) : null}
+      <Button
+        variant="secondary"
+        title={t('deck.empty.invite')}
+        onPress={() =>
+          void Share.share({ message: t('deck.empty.invite.text', { url: WEB_URL }) }).catch(
+            () => {},
+          )
+        }
+      />
+      <Button variant="ghost" title={t('deck.empty.refresh')} onPress={onRefresh} />
     </View>
   );
 }

@@ -70,7 +70,11 @@ describe('radar reports and restrictions (Phase 18, Stage 4)', () => {
     const [row] = await b.infra
       .admin`SELECT context, evidence::text AS evidence FROM safety.reports WHERE id = ${res.body.reportId}`;
     expect(row?.context).toBe('radar');
-    expect(row?.evidence).not.toMatch(/lat|lng|geohash|cell|band|angle|nearby|very_close|around/i);
+    // Keys and band values only: a bare substring search also matched random photo keys
+    // (a key containing "lnG" once failed this test).
+    expect(row?.evidence).not.toMatch(
+      /"\w*(lat|lng|lon|geohash|cell|band|angle|distance)\w*"\s*:|"(nearby|very_close|around)"/i,
+    );
   }, 120_000);
 
   it('three reporters in good standing restrict Radar and queue the restriction for review; the profile stays', async () => {

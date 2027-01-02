@@ -707,6 +707,42 @@ export const putFlag = defineEndpoint({
   response: { status: 200, schema: Flag },
 });
 
+/** Phase 33, Stage 6: one college's opening date (null: open, as before). */
+export const CollegeOpening = z.strictObject({
+  id: CollegeId.describe('The college.'),
+  name: z.string().min(1).max(200),
+  opensAt: Timestamp.nullable(),
+  members: z.int().min(0).describe('Active accounts at the college (who would wait).'),
+});
+
+export const listCollegeOpenings = defineEndpoint({
+  id: 'adminListCollegeOpenings',
+  module: 'admin',
+  method: 'GET',
+  path: '/v1/admin/college-openings',
+  auth: 'admin',
+  summary: 'Every active college with its opening date (Phase 33).',
+  response: { status: 200, schema: z.strictObject({ items: z.array(CollegeOpening) }) },
+});
+
+export const putCollegeOpening = defineEndpoint({
+  id: 'adminPutCollegeOpening',
+  module: 'admin',
+  method: 'PUT',
+  path: '/v1/admin/college-openings/{id}',
+  auth: 'admin',
+  summary: 'Set or clear a college’s opening date (Phase 33). Audited.',
+  description:
+    'Until the date passes, members of the college can sign up and edit their profile, but ' +
+    'Discover and swiping answer FEATURE_DISABLED (reason `not_open_yet`). No account is made ' +
+    'inactive. `opensAt: null` opens the college now. Reaches every server within 30 seconds; ' +
+    'connected clients receive `config.changed`.',
+  params: z.strictObject({ id: CollegeId }),
+  body: z.strictObject({ opensAt: Timestamp.nullable() }),
+  response: { status: 200, schema: CollegeOpening },
+  errors: ['NOT_FOUND'],
+});
+
 export const adminLogin = defineEndpoint({
   id: 'adminLogin',
   module: 'admin',
@@ -2153,6 +2189,8 @@ export const adminEndpoints = [
   listAuditLog,
   listFlags,
   putFlag,
+  listCollegeOpenings,
+  putCollegeOpening,
   getFaceSignupStatus,
   listVerificationColleges,
   listFaceTemplateFailures,

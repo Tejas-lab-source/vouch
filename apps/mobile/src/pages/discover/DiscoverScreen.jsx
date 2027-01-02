@@ -1,5 +1,5 @@
 // @ts-check
-import { useFlags, useMyProfile } from '@vouch/features-core';
+import { Slot, useFlags, useMyProfile, useOpening } from '@vouch/features-core';
 import { FaceAccountsNotice } from '../../features/college-privacy/VerifiedOnlySetting.jsx';
 import { DiscoverHeader } from '../../features/discovery-settings/DiscoverHeader.jsx';
 import { PrivacyPrompt } from '../../features/profile-privacy/ProfilePrivacy.jsx';
@@ -11,6 +11,7 @@ import { SafetyNotices } from '../../features/safety-notices/SafetyNotices.jsx';
 import { useScreenshotProtection } from '../../shared/lib/screen-capture.js';
 import { ScreenshotWarning } from '../../shared/ui/ScreenshotWarning.jsx';
 import { DeckWidget } from '../../widgets/deck/DeckWidget.jsx';
+import { PhotoCheckPanel } from '../../widgets/photo-check/PhotoCheck.jsx';
 
 /**
  * Discover: the deck of profiles (Phase 15A: no screenshots of others' profiles on Android; a
@@ -23,12 +24,22 @@ export function DiscoverScreen() {
   const profile = useMyProfile();
   const v2 = flags['onboarding.v2'] === true;
   const status = profile.data?.profileState?.status;
-  const showDeck = !(v2 && status && status !== 'active');
+  // Phase 33 (onboarding.simple.v1): setup finished, photos still being checked.
+  const me = profile.data;
+  const waitingForPhotos =
+    flags['onboarding.simple.v1'] === true &&
+    Boolean(me?.onboarding?.completedAt) &&
+    me?.status === 'pending';
+  // Phase 33 (Stage 6): the college has not opened yet: a countdown instead of the deck.
+  const { opensAt } = useOpening();
+  const showDeck = !opensAt && !waitingForPhotos && !(v2 && status && status !== 'active');
   return (
     <>
       <ScreenshotWarning {...screenshot} />
       <SafetyNotices />
-      {v2 ? <ProfileStatusCard /> : null}
+      {opensAt ? <Slot name="discover.opening" /> : null}
+      {waitingForPhotos && me ? <PhotoCheckPanel profile={me} /> : null}
+      {v2 && !waitingForPhotos ? <ProfileStatusCard /> : null}
       {v2 ? <ActivationScreen /> : null}
       {showDeck ? (
         <>

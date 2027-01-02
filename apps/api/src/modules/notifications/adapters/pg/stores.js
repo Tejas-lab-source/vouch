@@ -13,12 +13,15 @@ export function createNotificationStores(tx) {
           (await tx`SELECT * FROM notifications.prefs WHERE user_id = ${userId}`)[0]
         ) ?? null,
       upsert: async (userId, p, at) => {
+        // Phase 33: an older app that does not send `pushUpdates` keeps the saved value.
         await tx`INSERT INTO notifications.prefs (user_id, push_matches, push_messages, push_likes_digest,
-            quiet_start_minute, quiet_end_minute, timezone, updated_at)
+            push_updates, quiet_start_minute, quiet_end_minute, timezone, updated_at)
           VALUES (${userId}, ${p.pushMatches}, ${p.pushMessages}, ${p.pushLikesDigest},
+            ${p.pushUpdates ?? false},
             ${p.quietHours?.startMinute ?? null}, ${p.quietHours?.endMinute ?? null}, ${p.timezone}, ${at})
           ON CONFLICT (user_id) DO UPDATE SET push_matches = EXCLUDED.push_matches,
             push_messages = EXCLUDED.push_messages, push_likes_digest = EXCLUDED.push_likes_digest,
+            push_updates = ${p.pushUpdates === undefined ? tx`notifications.prefs.push_updates` : tx`EXCLUDED.push_updates`},
             quiet_start_minute = EXCLUDED.quiet_start_minute, quiet_end_minute = EXCLUDED.quiet_end_minute,
             timezone = EXCLUDED.timezone, updated_at = EXCLUDED.updated_at`;
       },

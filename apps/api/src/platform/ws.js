@@ -15,6 +15,8 @@ const normaliseError = (error) => /** @type {AppError} */ (normalise(error));
 
 /** Socket.IO pings every 25 s (ARCHITECTURE.md 9.3); a client that misses 20 s more is gone. */
 const PING_INTERVAL_MS = 25_000;
+/** Phase 33, Stage 7: how often open sockets mark the app as in use. */
+const ACTIVITY_EVERY_MS = 60_000;
 const PING_TIMEOUT_MS = 20_000;
 /**
  * Largest accepted socket message (Phase 14 security review): a chat message is at most a few
@@ -160,6 +162,7 @@ function ackError(error, requestId) {
  *   pressure?: import('./pressure.js').PressureGauge,
  *   metrics?: import('./metrics.js').Metrics,
  *   sessions?: import('./session-liveness.js').SessionLiveness,
+ *   onActivity?: () => void,
  * }} options  `sessions`: the live session check, on the handshake and every event (ADR 0031).
  */
 export function createSocketGateway({
@@ -173,6 +176,7 @@ export function createSocketGateway({
   modules,
   pressure,
   metrics,
+  onActivity,
 }) {
   const trust = createProxyTrust(config.TRUSTED_PROXIES);
   const graceMs = config.SOCKET_REFRESH_GRACE_SECONDS * 1000;
@@ -239,7 +243,16 @@ export function createSocketGateway({
     }
   });
 
+  // Phase 33, Stage 7: an open socket means someone is using the app.
+  const inUse = onActivity
+    ? setInterval(() => {
+        if (io.engine.clientsCount > 0) onActivity();
+      }, ACTIVITY_EVERY_MS)
+    : null;
+  inUse?.unref?.();
+
   io.on('connection', (socket) => {
+    onActivity?.();
     /** @type {import('./auth.js').Principal} */
     const user = socket.data.user;
     /** @type {SocketContext} */
@@ -373,6 +386,7 @@ export function createSocketGateway({
             }),
         ),
       );
+      if (inUse) clearInterval(inUse);
       io.engine.close();
     },
   };

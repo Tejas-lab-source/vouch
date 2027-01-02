@@ -75,6 +75,7 @@
  * @property {() => string} [newId]
  * @property {any} [settings]
  * @property {ModerationProvider} moderation
+ * @property {number} [photoCheckDailyCap]  Phase 33: PHOTO_CHECK_DAILY_CAP (paid providers only).
  * @property {import('./domain/moderation.js').ModerationThresholds} thresholds
  * @property {{ now: () => Date }} clock
  * @property {import('pino').Logger} logger

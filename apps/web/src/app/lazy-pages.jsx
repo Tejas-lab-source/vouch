@@ -14,6 +14,8 @@ const STRINGS = {
   games: () => import('@vouch/i18n/games'),
   college: () => import('@vouch/i18n/college'),
   face: () => import('@vouch/i18n/face'),
+  // Phase 33: strings of the simpler sign-up, profile, chat and launch screens.
+  simple: () => import('@vouch/i18n/simple'),
 };
 
 /**
@@ -101,11 +103,26 @@ function part(load, name) {
   return Object.assign(Lazy, { preload });
 }
 
-export const ChatsPage = page(() => import('../pages/chats/ChatsPage.jsx'), 'ChatsPage');
-export const ChatPage = page(() => import('../pages/chat/ChatPage.jsx'), 'ChatPage');
+export const ChatsPage = page(
+  withStrings(['simple'], () => import('../pages/chats/ChatsPage.jsx')),
+  'ChatsPage',
+);
+// Phase 33: the Profile and Matches tabs load as their own chunks (bundle headroom).
+export const ProfilePage = page(
+  withStrings(['simple'], () => import('../pages/profile/ProfilePage.jsx')),
+  'ProfilePage',
+);
+export const MatchesPage = page(
+  withStrings(['simple'], () => import('../pages/matches/MatchesPage.jsx')),
+  'MatchesPage',
+);
+export const ChatPage = page(
+  withStrings(['simple'], () => import('../pages/chat/ChatPage.jsx')),
+  'ChatPage',
+);
 export const OnboardingPage = page(
   // The last screen shows the discoverability choice, in the search strings.
-  withStrings(['search'], () => import('../pages/onboarding/OnboardingPage.jsx')),
+  withStrings(['search', 'simple'], () => import('../pages/onboarding/OnboardingPage.jsx')),
   'OnboardingPage',
 );
 export const SettingsPage = page(
@@ -168,7 +185,7 @@ export const ClubGuidelinesPage = page(
 );
 
 /** What the idle prefetch loads right after the first render (owner decision D5). */
-export const PREFETCH_ON_IDLE = [ChatsPage, ChatPage, OnboardingPage];
+export const PREFETCH_ON_IDLE = [ChatsPage, ChatPage, OnboardingPage, ProfilePage, MatchesPage];
 
 // Phase 19: Gossip (its own chunk; the tab shows only while `gossip.v1` is on).
 export const GossipPage = page(
@@ -238,4 +255,41 @@ export const GameButton = part(
 export const GameCard = part(
   withStrings(['games'], () => import('../features/games/GameCard.jsx')),
   'GameCard',
+);
+// Phase 33 (Stage 2): Discover while photos are being checked (onboarding.simple.v1).
+export const PhotoCheckPanel = part(
+  withStrings(['simple'], () => import('../widgets/photo-check/PhotoCheck.jsx')),
+  'PhotoCheckPanel',
+);
+
+/** Phase 33 (Stage 5): the easier-to-talk parts, each behind its own flag. */
+export const UndoPass = part(
+  withStrings(['simple'], () => import('../features/simple-talk/UndoPass.jsx')),
+  'UndoPass',
+);
+export const LikeItemPicker = part(
+  withStrings(['simple'], () => import('../features/simple-talk/LikeItemPicker.jsx')),
+  'LikeItemPicker',
+);
+export const ChatStarters = part(
+  withStrings(['simple'], () => import('../features/simple-talk/ChatStarters.jsx')),
+  'ChatStarters',
+);
+export const SharedThings = part(
+  withStrings(['simple'], () => import('../features/simple-talk/SharedThings.jsx')),
+  'SharedThings',
+);
+export const LikedYou = part(
+  withStrings(['simple'], () => import('../features/simple-talk/LikedYou.jsx')),
+  'LikedYou',
+);
+
+// Phase 33 (Stage 6): the college opening countdown and the waitlist (with the `simple` strings).
+export const OpeningCountdown = part(
+  withStrings(['simple'], () => import('../features/launch/Opening.jsx')),
+  'OpeningCountdown',
+);
+export const WaitlistPanel = part(
+  withStrings(['simple'], () => import('../features/launch/Waitlist.jsx')),
+  'WaitlistPanel',
 );

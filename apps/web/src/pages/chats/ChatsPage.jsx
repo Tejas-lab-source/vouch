@@ -1,20 +1,26 @@
 // @ts-check
 import { relativeTime } from '@vouch/domain';
-import { useConversations } from '@vouch/features-core';
+import { useConversations, useFlags } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Avatar, Badge, Button, EmptyState, icons, ListItem, Skeleton } from '@vouch/ui-web';
 import { useNavigate } from 'react-router';
+import { BioNudge } from '../../features/bio-nudge/BioNudge.jsx';
+import { NewMatches } from '../../features/new-matches/NewMatches.jsx';
 import { GraduationBanner } from '../../widgets/graduation-banner/GraduationBanner.jsx';
 
 /** The conversation list: last message, unread count, newest activity first. */
 export function ChatsPage() {
   const list = useConversations();
   const navigate = useNavigate();
+  // Phase 33 (Stage 4): with the three tabs, new matches sit at the top of Chats.
+  const simpleNav = useFlags()['nav.simple.v1'] === true;
   const now = new Date();
   return (
     <div className="w-page">
       <h1 className="w-title">{t('chats.title')}</h1>
       <GraduationBanner />
+      <BioNudge hasMatch={list.conversations.length > 0} />
+      {simpleNav ? <NewMatches /> : null}
       {list.isLoading ? (
         <div aria-busy="true" aria-label={t('common.loading')}>
           <Skeleton height={64} />

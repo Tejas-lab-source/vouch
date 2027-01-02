@@ -183,6 +183,15 @@ export const OwnPhoto = z.strictObject({
   position: z.int().min(0).max(5),
   status: z.enum(['pending', 'approved', 'rejected']),
   urls: PhotoUrls.nullable().describe('Null until the photo is approved.'),
+  faces: z
+    .int()
+    .min(0)
+    .nullable()
+    .optional()
+    .describe(
+      'Phase 33: faces the automatic check found on this photo; null when it did not count them. ' +
+        'The main photo (position 0) should show exactly one.',
+    ),
 });
 
 /** What the profile still needs before it can become active. */
@@ -248,6 +257,8 @@ export const ProfileState = z.strictObject({
             'edit_prompts',
             'choose_privacy',
           ]),
+          // Phase 33 (`onboarding.simple.v1`): false = optional for this profile (bio, prompts).
+          required: z.literal(false).optional(),
         }),
       )
       .length(9),

@@ -49,7 +49,7 @@ export function FaceCheck({ start, finish, onPassed, phoneLink }) {
     try {
       setStarted(await start());
     } catch (e) {
-      setMessage(t(errorKey(e)));
+      setMessage(t(errorKey(e, 'face')));
     } finally {
       setBusy(false);
     }
@@ -68,7 +68,7 @@ export function FaceCheck({ start, finish, onPassed, phoneLink }) {
       else setMessage(t('verify.face.failed', { left: result.attemptsLeftToday }));
     } catch (e) {
       setStarted(null);
-      setMessage(t(errorKey(e)));
+      setMessage(t(errorKey(e, 'face')));
     } finally {
       setBusy(false);
     }
@@ -79,7 +79,7 @@ export function FaceCheck({ start, finish, onPassed, phoneLink }) {
     try {
       setLink((await phoneLink()).url);
     } catch (e) {
-      setMessage(t(errorKey(e)));
+      setMessage(t(errorKey(e, 'face')));
     }
   };
 

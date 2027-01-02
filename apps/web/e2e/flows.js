@@ -115,8 +115,14 @@ export async function onboard(
   // Reorder: the second photo becomes the main one (and stays so after a reload).
   const photos = page.getByRole('img', { name: /^Your photo/ });
   const secondSrc = await photos.nth(1).getAttribute('src');
+  // The new order shows at once (optimistic); wait until the server has saved it before the
+  // reload, or a slow run can reload first and show the old order.
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith('/v1/me/photos/order') && r.request().method() === 'PUT',
+  );
   await page.getByRole('button', { name: 'Move photo 2 earlier' }).click();
   await expect(photos.nth(0)).toHaveAttribute('src', /** @type {string} */ (secondSrc));
+  expect((await saved).ok()).toBe(true);
   // Onboarding resumes where it was after a reload.
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Add your photos' })).toBeVisible();

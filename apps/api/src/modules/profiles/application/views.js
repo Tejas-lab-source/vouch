@@ -1,5 +1,11 @@
 // @ts-check
-import { ageOn, legacyMissing, missingRequirements } from '../domain/profile.js';
+import {
+  ageOn,
+  legacyMissing,
+  MIN_BIO_LENGTH,
+  MIN_PROMPTS,
+  missingRequirements,
+} from '../domain/profile.js';
 import { profileStateOf } from '../domain/profile-state.js';
 import { promptCountOf } from './changes.js';
 
@@ -70,7 +76,10 @@ export function ownProfileView({
       homeState: Boolean(profile.homeState),
       heightCm: profile.heightCm !== null && profile.heightCm !== undefined,
       relationshipStyle: Boolean(profile.relationshipStyle),
+      bio: (profile.bio ?? '').trim().length >= MIN_BIO_LENGTH,
+      prompts: promptCountOf(sections) >= MIN_PROMPTS,
     },
+    Boolean(profile.simpleRulesAt),
   );
   return {
     userId: publicId,
@@ -92,6 +101,8 @@ export function ownProfileView({
       position: p.position,
       status: /** @type {'pending' | 'approved' | 'rejected'} */ (p.status),
       urls: urlsOf(p, url, signedUrl),
+      // Phase 33: null when the automatic check did not count faces.
+      faces: p.status === 'approved' ? (p.faceCount ?? null) : null,
     })),
     sections: sections.map(sectionView),
     missing: legacyMissing(missing),

@@ -40,6 +40,7 @@ See `docs/ROADMAP.md` Part A for the approval protocol.
 | 30  | Phone + face sign-up (second sign-up route; flag off)                             | Approved                                      | 2026-12-28               | 2026-12-29                 | phases/phase-30-face-signup-completion-report.md     |
 | 31  | Face sign-up without phone OTP (setting; flag off)                                | Approved                                      | 2026-12-29               | 2026-12-29 (PR #62)        | phases/phase-31-face-no-phone-completion-report.md   |
 | 32  | Face sign-up production readiness (no phone; flag off)                            | Report sent                                   | 2026-12-30               | —                          | phases/phase-32-face-production-readiness-report.md  |
+| 33  | Simple Vouch (20 simplicity items; new flags off)                                 | In progress                                   | 2027-01-01 (non-stop)    | —                          | phases/phase-33-simple-vouch-report.md               |
 
 ## Phases awaiting owner approval (recorded 2026-12-17, Phase 27 Stage 1)
 
@@ -1724,3 +1725,322 @@ approved Phase 25 complete. Decisions O1–O8 are in `docs/audits/PHASE_26_AUDIT
 - Cleanup after PR #49 and PR #50 merged: the five one-time contracts-diff exceptions are removed
   (`packages/contracts/tooling/exceptions.js` is empty again); the exception mechanism and its
   tests stay. Decision record: `docs/audits/PHASE_26_AUDIT.md`, "Removed (2026-12-17)".
+
+## Phase 33 — Simple Vouch (started 2027-01-01)
+
+Owner message: "Approved: Phase 33 "Simple Vouch". Build all 20 items from your last report", with a
+NON-STOP RULE for this phase (no stopping for approval, questions or progress reports; decide unclear
+things with the safest option and record them here; commit and push after every stage with the exact
+next step). Branch `claude/simple-vouch-179883319530227` (the old `claude/lucid-rubin-foq2uj` on GitHub still holds squashed Phase 29 commits and force-pushing is not allowed, so this phase uses a new branch). New flags, all off by default and with no env var
+(staff switch them in Admin): `onboarding.simple.v1`, `nav.simple.v1`, `chat.starters.v1`,
+`likes.target.v1`, `swipe.undo.v1`, `launch.waitlist.v1`. Flags off = today's behaviour.
+
+### Stage 1 — Quick fixes (done)
+
+- Errors: `errorKey(error, context)`; `VALIDATION_FAILED` says "Enter a valid email address" only on
+  email steps (`context 'email'`), elsewhere "Some details need fixing…". 17 more codes have their own
+  what-happened-and-what-next text; `common.error` now says to check the connection and try again.
+- Code box: a run of six digits in pasted text is used (a whole line from the email works); web
+  has a "Paste code" button where the browser can read the clipboard.
+- Sign-up progress (email, first name, birth date, grad year, route) is kept for one hour in the
+  app's local storage and cleared after sign-up. Never the code, tokens, the invite code or the
+  consent ticks. "Use a different email" goes back a step.
+- Invite field: `SIGNUP_DETAILS_REQUIRED` now says `inviteRequired`; the field shows only when the
+  college needs one, when the server asks (INVITE_CODE_REQUIRED/INVALID), or on the ID-card route.
+- Face sign-up notice shortened to one line (en + hi); the biometric consent text is unchanged.
+- Mobile birth date: tap day, month and year (it was typed as YYYY-MM-DD).
+- Empty deck: no "New people join every day"; buttons to widen the age range, finish the profile
+  (while anything is missing), invite friends, and check again.
+- Notifications: defaults are matches and messages only (likes digest now off by default; saved
+  choices kept). New "Other updates" switch (`pushUpdates`, off) for graduation reminders, the missing
+  cover photo notice and club access/renewal/handover. Always sent: new sign-in, safety warning,
+  verification request, club post moderation outcome (a safety notice) and a club's new post (its
+  own per-club bell is its switch). Migration `20270103100000_notifications_push_updates.sql`.
+- Mobile: with `club.feed` off, Radar, Gossip, Events and Search (when their own flag is on) appear as
+  tabs, since there is no Feed pill row to reach them.
+- Web bundle: Profile and Matches tabs now load as their own chunks (the first download was 198.8 of
+  200 KB).
+
+Decisions (safest option):
+
+- D1 No clipboard library on mobile (a new native module needs a store build): the code box accepts
+  pasted text instead, and iOS/Android one-time-code autofill stays on.
+- D2 The sign-up draft uses local storage with a one-hour limit (survives closing the page, as asked),
+  and stores no code, token, invite or consent.
+- D3 New flags have no env var, so turning one on is an Admin action, never a deploy.
+
+### Stage 2 — Photos don't block (done)
+
+- With `onboarding.simple.v1`: photos that are uploaded and still being checked count towards the 2
+  needed to FINISH setup (server `onboardingRequirementsOf`, client `photosStepDone`; they agree).
+  Who can see the profile is unchanged: it goes live only when 2 photos are approved (the status
+  still counts approved photos only). Flag off: today's rule (2 approved photos before going on).
+- "Checking your photos" state: on the photos step ("Continue while we check") and on Discover
+  (`discover.waiting` slot, web chunk loaded on demand; mobile screen), with 3 illustrated example
+  cards marked "Example" (no names, faces or photos).
+- Automatic checks stay on the existing Rekognition adapter and rules: doubtful labels (50–79%) and
+  faces estimated under 18 go to a person; reported photos already go to the report queue.
+- Repeated provider errors: on the job's last attempt the photo goes to the review queue
+  (`in_review`), no longer rejected as `processing_failed`. Still never approved without a verdict.
+- Daily cost cap `PHOTO_CHECK_DAILY_CAP` (default 1000/UTC day, Rekognition only, atomic Redis
+  counter). Above it, or when the counter cannot be read, the photo is not sent to AWS and goes to a
+  person. No production setting was changed (the default applies).
+- Faces: the adapter already counts faces (DetectFaces for the under-18 check). The count is now kept
+  (`media.uploads.face_count`, `profiles.photos.face_count`, optional `faces` in
+  `photo.approved.v1` and `OwnPhoto`) and the owner sees a tip when the main photo shows no face or
+  more than one person, with how to fix it (make another photo the main one, or add a new one).
+- Migrations: `20270103100100_media_face_count.sql`, `20270103100100_profiles_photo_face_count.sql`.
+
+Decisions (safest option):
+
+- D4 While photos are checked, Discover shows a waiting state and example cards, NOT real people. A
+  person nobody can see browsing others would be one-sided; swiping already needs an active profile.
+- D5 The main-photo face rule is a TIP, not a block. The privacy notice in force says "your profile
+  photos do not have to show your face" and "a photo without a face is never a reason to fail". To
+  make a face required, the owner and lawyer must first ship a notice update; suggested replacement
+  for that sentence: "Your main profile photo should clearly show your face. Our automatic photo
+  check (Amazon Web Services, Mumbai) counts the faces in a photo; it does not recognise who you
+  are, and it is never compared with your face check." Then `mainPhotoFaces` can be made blocking
+  in `onboardingRequirementsOf` in one line.
+- D6 The notice already lists "photo moderation (Amazon Web Services)" as a processor, which covers
+  the automatic check, the age estimate and the face count; no notice change is needed for Stage 2.
+
+### Stage 3 — Four-step profile (done, behind `onboarding.simple.v1`)
+
+- Steps: 1 name (asked only when sign-up did not give one) and gender by tapping; 2 who to meet and
+  what you are looking for on one screen, saved together; 3 two photos (checking ones count, Stage
+  2); 4 three interests; then the finish screen (privacy choice, one tap, as today). The saved step
+  numbers are the long flow's (1, 2, 5, 7, 12), so a person can move between flows safely.
+- The age range keeps its default (18–30) quietly; the finish screen says so and that it can be
+  changed in Settings. Bio, prompts, lifestyle, relationship style and dealbreakers move to Edit
+  profile (nothing deleted; flag off = today's twelve screens).
+- Server rules: new column `profiles.simple_rules_at` (migration `20270103100200`). It is set the
+  first time a person on the flag saves an onboarding step or finishes, and never cleared. A profile
+  with it set does not need a bio or prompts, whatever the flag says later, so switching the flag
+  off never makes anyone inactive (tested). The completion hub keeps its nine items for older
+  clients; bio and prompts carry `required: false` and leave the percentage (additive field).
+- Bio: optional with the flag (empty saves as null), five fill-in-the-blank starters (en + hi).
+  Prompts: three tap-to-use answers per prompt (English, like the prompts); own answer still possible.
+- Gentle bio card on Chats after the first match, only while the bio is empty; "Not now" hides it
+  on that device. Never blocks.
+- Job `profiles.simpleRecheck` (hourly at :17): pending profiles that finished onboarding, or older
+  accounts asked to "update your profile", move to the simple rules when the flag is on for them and
+  go live if they qualify. Locks each row, only ever makes rules easier, reads nothing while the
+  flag is off for everyone (`flags.isSwitchedOn`). Tested: no-op when off, activates, repeat = 0.
+- Ranking with less data: checked. Missing answers already score neutral (0.5) in the lifestyle,
+  style and intent scorers; completeness counts photos only. Simple profiles still have interests
+  and "looking for", so interest and intent matching keep working. No ranking change needed.
+
+Decisions:
+
+- D7 The privacy choice stays required on the finish screen (one tap). It is a consent-like choice
+  from Phase 20, so it is not defaulted away.
+- D8 The simple rules are per profile and permanent, not read from the flag, so any flag change is
+  safe for existing accounts.
+- D9 A non-empty bio must still be 30+ characters to count as filled in; empty is allowed.
+
+### Stage 4 — Three tabs (done, behind `nav.simple.v1`)
+
+- Web and mobile tab bars: with `nav.simple.v1` on, Matches folds into Chats. Chats shows "New
+  matches" (no message yet either way, newest ten) at the top, with "See all" to the Matches page.
+  `visibleTabs` and `freshMatches` in features-core (`simple/nav.js`). Flag off: the bar is unchanged.
+- Every route stays registered, so old links, notification taps and bookmarks (`/matches`, `/feed`,
+  `/radar`, ...) still open their page. The routes of features that are off still show the
+  feature's own "not available" state, and the server refuses them (`FEATURE_DISABLED`, one test
+  per feature already, e.g. events/flags, gossip/ops, radar, search eligibility, games).
+- Links: every in-app link to Events, Gossip, Search, Feed, Radar or the College Hub is already
+  behind that feature's flag (checked: FeedV2 left rail, College Hub tabs, CollegeChip needs
+  `college_hub.v1`, club links only inside club pages). No change was needed.
+- Landing page: dating, matching, chat and safety only. Events/Hangouts stories, the "Made for
+  campus life" cards (Gossip, Radar, Search, Privacy) and the Radar and Gossip FAQs were moved to
+  `apps/landing/kept/campus-life-sections.html` (not built), with where to paste each back. Three
+  drawn "Example" cards (Discover, match, say hi): shapes only, no people, no names.
+- Decisions:
+  - D10 `nav.simple.v1` hides only the Matches tab. Feed, Radar, Gossip, Events and Search still
+    follow their own flags (owner rule: features are hidden only by their existing flags). With
+    those flags off, as in production, the bar has exactly Discover, Chats and Profile.
+  - D11 The landing page promises nothing that is behind a flag that is off (no first-message
+    suggestions, no shared things): it says only people you match with can message you, and you
+    can block or report in one tap.
+  - D12 The landing page has no flag (it is a static page with no scripts); the old sections are
+    kept in the repo instead.
+
+### Stage 5 — Easier to talk (done, behind `chat.starters.v1`, `likes.target.v1`, `swipe.undo.v1`)
+
+- `chat.starters.v1`: in an empty chat, 3–4 tap-to-send first messages (from interests you both
+  have, one of their prompts, then a plain hello). Each is sent through the normal send path, so
+  every chat check (text rules, rate limits, blocks, closed chats) applies. One or two shared
+  things ("In common: Cricket · Hindi") under the chat header and on the match screen.
+- `likes.target.v1`: under the card, optional tap chips "Photo 1..6" and one per answer on the card;
+  no free text. Stored in the new column `matching.swipes.liked_item` (migration
+  `20270103100300`, check constraint on its shape). The other person sees "Asha liked your photo"
+  only in a chat, only after a match (from `GET /v1/matches`), only while the flag is on. Part of
+  the user's data export. Flag off: the server refuses a pick with `FEATURE_DISABLED`.
+- `swipe.undo.v1`: "Undo pass (10)" for 10 seconds after a pass, on web and mobile, also on the
+  empty deck. `POST /v1/swipes/undo {targetId}`; the card comes back on top. Never a like.
+- Tests: API integration (undo in the buffer and after the write job, too late, a like cannot be
+  undone, flag off; liked item on a like, on a pass refused, private card photo dropped, shown after
+  a match only, flag off), features-core unit tests for shared things and starters, all web and
+  mobile tests with the new slots.
+- Decisions:
+  - D13 Starters and shared things are worked out on the device from the other person's card as you
+    see it and your own profile; only interests, then languages. Nothing hidden or private is read,
+    and no new API is needed. A starter is an ordinary message.
+  - D14 A photo like picks by position on the card; the server turns it into the photo id. A private
+    (preview) card takes no photo likes. A pick that does not fit is dropped and the like still
+    counts (the like matters more than the detail). Flag off: `FEATURE_DISABLED`.
+  - D15 Undo: the app shows it for 10 s; the server accepts 15 s (5 s for slow networks). Only a pass
+    is remembered, so a like can never be undone. A pass still in the Redis buffer is kept out of
+    Postgres by a short-lived marker; a pass already written is deleted. Its interaction-log event
+    (ranking signal) stays.
+  - D16 The liked item is shown only after a match, only while `likes.target.v1` is on, and is in
+    the user's data export.
+- Web first download 197.5 KB of 200 KB (the new parts load lazily with the `simple` strings).
+
+### Stage 6 — JIIT launch (done; opening date set by an admin, waitlist behind `launch.waitlist.v1`)
+
+- Opening date per college: new table `platform.college_openings` (migration `20270103100400`,
+  admin grants `20270103100500`). Admin panel "College opening dates" (list with members who would
+  wait; "Set opening date" row form; "Open now" clears it), API `GET/PUT
+/v1/admin/college-openings[/{id}]`, audited as `college.opening`. No row = open, as today.
+- Until the date: `GET /v1/deck`, `POST /v1/swipes` and `POST /v1/swipes/undo` answer
+  `FEATURE_DISABLED` with `details.reason = 'not_open_yet'` and the date (one rule in the use-case
+  chain, `platform/opening.js`). Sign-up, the profile, chats and settings work. `GET /v1/config`
+  carries `opening.opensAt`; web and mobile Discover show a countdown and "Finish my profile"
+  instead of the deck, and open by themselves at zero.
+- Waitlist (`launch.waitlist.v1`, off): after "this college email is not allowed", the same email
+  can be left with one tick (needed) and an optional, unticked "other news" box. `POST /v1/waitlist`
+  (CAPTCHA; 3 per address a day and 10 per IP an hour, joining and removing counted apart; same
+  answer whether or not already listed; nothing stored for an open college) and
+  `POST /v1/waitlist/remove` with the removal code shown once (works while the flag is off).
+  Stored in `identity.waitlist` (migration `20270103100600`): email sealed and found by HMAC, the
+  domain in plain text, `marketing` false unless ticked, consent version. Deleted by the nightly
+  retention after 365 days or once the address signs up. Nothing is ever sent by this code.
+- Tests: `test/modules/phase33/launch.integration.test.js` (6): no date = as before; future date
+  blocks deck and swipe with the date, config shows it, profile works, accounts stay `active`,
+  audited; clearing or a past date opens; only admins; waitlist off → 403, no consent → 400,
+  sealed, same answer twice, open college not stored, wrong code keeps, right code removes (flag
+  off); rate limit 429. features-core `timeLeft` unit test.
+- Decisions:
+  - D17 The opening date is data set by an admin, not a flag: no row means open, so nothing
+    changes until an admin sets one. It stops only Discover and swiping; accounts are never made
+    inactive, and existing matches and chats keep working. The admin list shows how many members
+    would wait before a date is set.
+  - D18 The gate is cheap: whether any college has a future date is cached for 30 s, so while none
+    has, a deck read or swipe costs no query. A change reaches every server within 30 s (config
+    clients are told at once through `config.changed`).
+  - D19 Waitlist is email only, no name or phone. The CAPTCHA and limits reuse the sign-in ones.
+    The opening email itself is not built: sending it is an owner step (no paid email service is
+    added). "Other news" is stored but unused.
+  - D20 The removal code is the deletion proof (no email is sent to confirm). A person who lost
+    it can ask through the grievance page; entries also expire after 365 days.
+- Web first download 198.2 KB of 200 KB.
+
+### Stage 7 — Server awake (done; runbook, quiet time, skipped jobs)
+
+- Runbook `docs/runbooks/server-awake.md` (linked from free-start.md): free evening pinger on
+  `/health` 5 PM–1 AM IST (`*/10 0,17-23 * * *`, Asia/Kolkata), expected hours (pinger only:
+  Render ~250 h, Neon ~255 h ≈ 64 CU-hours at 0.25 CU of the free 100), warnings (80 CU-hours:
+  shorten the window; 100: database stops until next month), Neon autoscaling 0.25–0.5 CU on free,
+  and the cheapest launch-week setup (Render Starter web `ROLE=all` ~$7/month + Neon Launch at
+  $0.106/CU-hour ≈ $5–18 a week + free Key Value ≈ $12–25).
+- Found: the worker ran a `SELECT 1` pressure probe every 250 ms and several 1–10 minute jobs, so
+  the database never rested while the server was awake.
+- Quiet time (`platform/quiet.js`, `QUIET_AFTER_MINUTES`, default 10, 0 = off): any API request
+  (not /health, /ready, metrics) or open socket marks the app in use for 10 minutes through one
+  Redis key. While quiet: no pressure probe; jobs marked `quiet: 'skip'` skip their run. Redis
+  failure counts as in use (nothing skipped).
+- Scheduled jobs can declare `flag` (skip while off for everyone: stored flag, else env default)
+  and `quiet: 'skip'` (+ `quietUnless`). Applied to taste-snapshot (`recs.learning`, quiet),
+  collegeClusters (`discovery.clusters.v1`, quiet), search.tick (`search.v1`, quiet), games sweep
+  (quiet), game nudges (`chat.games.nudges`), face-template tick (quiet unless face sign-up could
+  be on). Metric `vouch_scheduled_job_skipped_total{job,reason}`.
+- Tests: `test/platform/quiet.test.js` (6); all platform unit tests 43 files / 241 passed; the
+  integration tests that use the gated jobs 8 files / 45 passed.
+- Decisions:
+  - D21 Safety work is never slowed: `safety.sla-tick` (every 5 min) keeps running, so Neon is
+    awake whenever Render is. The saving comes from letting Render sleep (pinger only in the
+    evening), not from pausing safety. Also never gated: outbox relay (2 s poll + LISTEN), message
+    delivery, notifications, media review alert, privacy tick, events and gossip ticks, radar sweep
+    and pass batching (both Redis only), daily retention.
+  - D22 Jobs of an off feature skip only when the job does no clean-up of past data (games sweep
+    still runs, so old games end; events tick still runs).
+  - D23 Quiet time is on by default (10 min): it only skips statistics work and the probe, never
+    changes what anyone can do. 0 switches it off.
+  - D24 Pinger, Neon autoscaling and any paid plan are owner steps; nothing in code buys or
+    changes a plan.
+- New setting: `QUIET_AFTER_MINUTES` (default 10), in .env.example and config-inventory.
+
+### Stage 8 — Tests (results below; see the final report in the PR for the full list)
+
+- Journey test `apps/web/e2e/simple.spec.js` (real stack): college email → Discover with all new
+  flags off and all on, at phone (390×844) and laptop (1280×800); an existing account through
+  each new flag on and off; a slow network (1.5 s added to every API call); the opening countdown
+  and the waitlist. Mobile screenshots: `apps/web/e2e-design/simple-mobile.spec.js` (Expo web
+  export, design config).
+- Measured screens, college email → Discover (counts in `docs/phases/assets/phase33/counts.json`):
+  flags off 17 (email, code, details, About you, Who, Ages, Looking for, Photos, Tell us, Enjoy,
+  Personality, More, Style, Dealbreakers, You are in, All set, Discover); flags on 9 (email, code,
+  details, About you, Who + looking for, Photos, Enjoy, You are in, Discover). Typed fields 8 → 4
+  (email, code, date of birth, name). Required answers 15 → 11 (bio, prompt, age range and the
+  separate looking-for screen are no longer required or asked). The target of 6 screens is not met:
+  the three sign-in screens and "You are in" (discoverability, a consent choice) remain.
+- Bugs found and fixed by these tests:
+  - With `onboarding.simple.v1`, saving step 2 failed with a server error: profileState returned
+    `completion.total` 7, the contract fixes it at 9. Now `total`/`done` cover all nine items and
+    `percent` only the required ones (unit test).
+  - A simple profile could not go live: the database rule for an active profile still required a
+    bio. Migration 20270103100700 keeps every other requirement and asks for the bio only on the
+    old rules; its rollback uses NOT VALID so nobody is made inactive (integration test).
+  - On a slow network, a profile fetch that started before a save could land after it and put the
+    old answers back. Profile and onboarding-step saves now cancel it first (unit test that fails
+    without the fix).
+  - The contracts package's own tests had not been updated for the 5 new endpoints (fixtures added).
+  - Older bug, seen in the phone screenshots: the app shell's grid column grew to its widest
+    content, so a long college name in the header chip made every page wider than a 390 px phone
+    (Settings, Sign out, Chats and Profile were off screen, also with every new flag off). Fixed
+    with `minmax(0, 1fr)` and an ellipsis on the chip. The countdown boxes now wrap (web, mobile).
+- Results: web journeys 7 of 7 passed in one run (flags off and on at phone and laptop, existing
+  account through each flag, slow network, opening + waitlist); mobile screenshot run passed.
+  Unit: features-core 190, web 92, mobile 70, admin 30, i18n 38, contracts 2125. API: phase33
+  3 files / 11, profiles + phase16 + phase24 121 passed. Web first download 198.2 of 200 KB.
+  Typecheck, lint, format, boundaries, secrets, contracts check and diff (no breaking changes) clean.
+- Screenshots: `docs/phases/assets/phase33/` (web phone and laptop for every journey screen with
+  flags off and on, opening countdown, waitlist; `mobile-*.png` from the Expo web export).
+- Not tested here: face sign-up journey with the new flags (needs the liveness provider; the
+  existing face-signup e2e and API suites cover it with flags off), real iOS/Android devices (Expo
+  web export only), Hindi screenshots (strings are covered by the i18n key-parity test).
+- Observed, not changed: on mobile Discover the face-verified notice renders above the logo row.
+- CI fixes after the PR opened: `pnpm audit --prod` failed on new ws/js-yaml/glob advisories (also
+  red on main; overrides to patched releases). Older API tests updated for the Phase 33 objects
+  (migrations, tables, view, admin grant, College openings panel) and for push defaults: club and
+  radar tests now opt in to "Other updates" / likes pushes. The wrong-code e2e expects the clearer
+  Stage 1 message. A radar test's no-position check matched a random photo key ("lnG"); it now
+  checks JSON keys and band values. The slow-network journey now waits for sign-up to leave the
+  sign-in page before reading the next screen. The web e2e job hit its 40-minute limit in the
+  second (deployed-shape) pass: each flag change in `simple.spec.js` slept 32 s to outlast the
+  30 s flag cache (13 changes in one test, 7.2 min). The test now deletes the Redis cache key
+  (`platform:flags`) after writing the flag; `simple.spec.js` went from 11.8 min to 2.4 min
+  locally with the same screen counts. No server change. The slow-network journey also waits for a
+  loading screen to show its heading before reading it (it had read a half-loaded page).
+- Card cache race (found by an intermittent CI failure of the privacy test "switching back to public
+  shows everything at once", not caused by this phase's changes): a card build that read a profile
+  just before a change committed could store the old card after the change invalidated it, for up
+  to an hour. In the worse direction a profile just made private could keep showing strangers its
+  full public card. Fixed (D27) with a per-person cache version bumped on every invalidation; a card
+  is stored only if the version is unchanged since the build began. Regression test added. The
+  older "getCards caches it in Redis" test now reads until a build is stored (a photo consumer can
+  invalidate the card mid-read; the fix then rightly declines to cache that build). The shared web
+  onboarding step waits for the photo-order save before reloading (the reorder shows at once and a
+  slow run could reload before the server saved it).
+- Decisions:
+  - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
+    Discover already says when photos are still being checked.
+  - D27 The card cache race is fixed in this phase (not left for later) because it can weaken a
+    privacy choice; the fix changes only how cards are cached, never who may see what.
+  - D26 The 6-screen target is reported as not met rather than removing the date-of-birth/consent
+    screen or the discoverability choice: both are age and consent checks, which this phase must
+    not weaken.
+
+Next step: CI on the PR, then the owner reviews the PR and the final report. Nothing is merged or
+switched on by this phase.

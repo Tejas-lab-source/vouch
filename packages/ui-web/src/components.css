@@ -302,6 +302,10 @@ input[type='radio'] {
   border-color: var(--color-primary-strong);
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
+.v-otp__paste {
+  align-self: flex-start;
+  margin-top: var(--space-2, 8px);
+}
 .v-otp__input[aria-invalid='true'] + .v-otp__boxes .v-otp__box {
   border-color: var(--color-danger-text);
 }

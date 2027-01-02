@@ -77,7 +77,10 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
   (`test/modules/privacy/no-bypass.test.js`) fails if any other module reads cards or the photo table.
 - **Cards.** The Redis entry `profiles:card:v2:{userId}` holds `{mode, full, preview, cover}`, never viewer data or
   signed URLs (photos are `sign:` markers resolved per request). Invalidated on mode, field, cover, photo
-  changes, finished moves and deletion. Match, unmatch, block and ban need no invalidation.
+  changes, finished moves and deletion. Match, unmatch, block and ban need no invalidation. Phase 33: each
+  person also has a version (`profiles:card:ver:{userId}`), bumped by every invalidation; a card is stored
+  only if the version is still the one read before it was built, so a build that read the profile before a
+  change committed cannot put the old card back (for up to an hour) after the change invalidated it.
 - **Cover.** `profiles.coverFaceCheck` is a pipeline owned here and contributed by safety (face match against the
   user's verified template, fail closed). If no eligible cover is left, the profile is hidden (`no_cover`) and the
   owner is notified (push `profile.cover_missing`, no photo data).
@@ -103,6 +106,7 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
   (the success screen is due). Onboarding still ends at the summary step, which emits `profile.onboarded.v1`. `PUT /v1/me/profile/activation-seen` records the one-time
   success screen. Under-18 profiles are never active.
 - **First name at sign-up**: `user.created.v1` may carry `firstName`; it is checked like profile text, else null.
+- **Phase 33**: job `profiles.simpleRecheck` (hourly, :17) moves waiting profiles that finished onboarding (or were asked to update) onto the simple rules when `onboarding.simple.v1` is on for them, and activates those that now qualify. Reads no rows while the flag is off for everyone; safe to repeat.
 - **D15**: job `profiles.collegeClusters` (every 10 min) moves students' home cluster when their college moved
   (`scripts/college-move.js`), and records the onboarding funnel gauges (`vouch_profile_funnel{stage}`).
 - **Admin**: `discoveryOf(userId)` (cluster names, settings, activation) for the staff user view.

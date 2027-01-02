@@ -78,7 +78,9 @@ function ReverifyForm() {
           onPress={() => {
             if (!isEmail(email)) return setError(t('auth.email.invalid'));
             setError(null);
-            sendCode.mutate(email.trim(), { onError: (err) => setError(t(errorKey(err))) });
+            sendCode.mutate(email.trim(), {
+              onError: (err) => setError(t(errorKey(err, 'email'))),
+            });
           }}
         />
       </View>

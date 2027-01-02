@@ -208,10 +208,12 @@ describe('photo moderation through safety.contentChecks (Rekognition adapter, fa
     }, WAIT_MS);
   });
 
-  it('fails closed: with the provider failing, the photo is never approved, and after 3 attempts it is rejected', async () => {
+  it('fails closed: with the provider failing, the photo is never approved; after 3 attempts a person decides', async () => {
     mode = 'down';
     const id = await upload(await signUp());
-    expect(await uploadReaches(id, 'rejected')).toMatchObject({ error_code: 'processing_failed' });
+    // Phase 33 (Stage 2): repeated provider errors send the photo to the review queue, not to
+    // rejection (a provider outage is never the person's fault). It is still never approved.
+    expect(await uploadReaches(id, 'in_review')).toMatchObject({ status: 'in_review' });
     mode = 'clean';
   }, 90_000);
 });

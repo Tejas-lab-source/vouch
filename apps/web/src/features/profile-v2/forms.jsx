@@ -6,9 +6,10 @@ import {
   toggleId,
   useProfileCatalog,
   useSavePrompts,
+  useFlags,
   useUpdateProfile,
 } from '@vouch/features-core';
-import { catalogLabel, enumLabel, t } from '@vouch/i18n';
+import { catalogLabel, enumLabel, promptAnswers, t } from '@vouch/i18n';
 import { Button, Input } from '@vouch/ui-web';
 import { useId, useMemo, useState } from 'react';
 
@@ -116,15 +117,23 @@ export function BioForm({ profile, onSaved, submitLabel = t('common.continue') }
   const update = useUpdateProfile();
   const [bio, setBio] = useState(profile.bio ?? '');
   const id = useId();
+  // Phase 33 (`onboarding.simple.v1`): the bio is optional (empty is fine) and starters help.
+  const simple = useFlags()['onboarding.simple.v1'] === true;
   const length = bio.trim().length;
-  const valid = length >= 30 && length <= 500;
+  const valid = (length >= 30 && length <= 500) || (simple && length === 0);
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (valid) update.mutate({ bio: bio.trim() }, { onSuccess: () => onSaved?.() });
+        if (valid) {
+          update.mutate(
+            { bio: length === 0 ? null : bio.trim() },
+            { onSuccess: () => onSaved?.() },
+          );
+        }
       }}
     >
+      {simple ? <BioStarters onPick={(text) => setBio(text)} /> : null}
       <div className="v-field">
         <label className="v-field__label" htmlFor={id}>
           {t('profile.bio.label')}
@@ -142,7 +151,11 @@ export function BioForm({ profile, onSaved, submitLabel = t('common.continue') }
           {t('profile.bio.hint')}
         </p>
         <p id={`${id}-count`} className="v-field__hint" role="status">
-          {length < 30 ? t('profile.bio.tooShort') : t('profile.bio.counter', { n: length })}
+          {simple && length === 0
+            ? t('simple.optional')
+            : length < 30
+              ? t('profile.bio.tooShort')
+              : t('profile.bio.counter', { n: length })}
         </p>
       </div>
       <ErrorLine error={update.error} />
@@ -151,6 +164,35 @@ export function BioForm({ profile, onSaved, submitLabel = t('common.continue') }
         {submitLabel}
       </Button>
     </form>
+  );
+}
+
+/** @type {readonly import('@vouch/i18n').MessageKey[]} */
+const BIO_STARTERS = [
+  'simple.bio.starter.one',
+  'simple.bio.starter.two',
+  'simple.bio.starter.three',
+  'simple.bio.starter.four',
+  'simple.bio.starter.five',
+];
+
+/**
+ * Phase 33: fill-in-the-blank bio starters. Tapping one puts the start of a sentence in the
+ * box; the person finishes it in their own words.
+ * @param {{ onPick: (text: string) => void }} props
+ */
+function BioStarters({ onPick }) {
+  return (
+    <div className="v-field">
+      <p className="v-field__hint">{t('simple.bio.starters')}</p>
+      <div className="w-tapchips">
+        {BIO_STARTERS.map((key) => (
+          <button key={key} type="button" className="w-tapchip" onClick={() => onPick(t(key))}>
+            {t(key).trim()}…
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -287,6 +329,8 @@ export function PromptsForm({ profile, onSaved, submitLabel = t('common.continue
 /** @param {{ item: { promptId: number, answer: string }, ids: number[], first: boolean, last: boolean, onChange: (i: { promptId: number, answer: string }) => void, onMove: (by: -1 | 1) => void, onRemove: () => void }} props */
 function PromptCard({ item, ids, first, last, onChange, onMove, onRemove }) {
   const id = useId();
+  // Phase 33 (`onboarding.simple.v1`): tap an answer, or keep typing your own.
+  const simple = useFlags()['onboarding.simple.v1'] === true;
   return (
     <div className="w-prompt">
       <div className="v-field">
@@ -322,6 +366,24 @@ function PromptCard({ item, ids, first, last, onChange, onMove, onRemove }) {
           {t('profile.prompts.counter', { n: item.answer.trim().length })}
         </p>
       </div>
+      {simple ? (
+        <div className="v-field">
+          <p className="v-field__hint">{t('simple.prompts.tapAnswer')}</p>
+          <div className="w-tapchips">
+            {promptAnswers(item.promptId).map((answer) => (
+              <button
+                key={answer}
+                type="button"
+                className="w-tapchip"
+                aria-pressed={item.answer === answer}
+                onClick={() => onChange({ ...item, answer })}
+              >
+                {answer}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="w-row">
         <Button variant="ghost" type="button" disabled={first} onClick={() => onMove(-1)}>
           {t('profile.prompts.up')}

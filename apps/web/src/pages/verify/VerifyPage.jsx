@@ -142,7 +142,7 @@ function PhoneStep({ v }) {
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
-        const onError = (/** @type {unknown} */ err) => setError(t(errorKey(err)));
+        const onError = (/** @type {unknown} */ err) => setError(t(errorKey(err, 'face')));
         if (!sent) v.sendPhoneCode.mutate(phone, { onError });
         else if (!isOtp(code)) setError(t('auth.code.invalid'));
         else v.confirmPhone.mutate({ phone, code }, { onError });

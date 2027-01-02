@@ -39,7 +39,7 @@ export function NotificationSettings() {
   const start = timeToMinutes(quiet.start);
   const end = timeToMinutes(quiet.end);
   const valid = !quiet.on || (start !== null && end !== null);
-  /** @param {'pushMatches' | 'pushMessages' | 'pushLikesDigest'} key @param {import('@vouch/i18n').MessageKey} label */
+  /** @param {'pushMatches' | 'pushMessages' | 'pushLikesDigest' | 'pushUpdates'} key @param {import('@vouch/i18n').MessageKey} label */
   const toggle = (key, label) => (
     <label className="w-check">
       <input
@@ -70,6 +70,8 @@ export function NotificationSettings() {
       {toggle('pushMatches', 'settings.notifications.matches')}
       {toggle('pushMessages', 'settings.notifications.messages')}
       {toggle('pushLikesDigest', 'settings.notifications.likes')}
+      {toggle('pushUpdates', 'settings.notifications.updates')}
+      <p className="v-field__hint">{t('settings.notifications.always')}</p>
       <label className="w-check">
         <input
           type="checkbox"

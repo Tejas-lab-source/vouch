@@ -98,7 +98,15 @@ export default defineModule({
     { id: 'safety.retention-tick', cron: '7 4 * * *', job: 'safety.retentionTick' },
     // Phase 15A (ADR 0033): SLA alerts, disable retries, request expiry.
     { id: 'safety.sla-tick', cron: '*/5 * * * *', job: 'safety.slaTick' },
-    { id: 'safety.face-template-tick', cron: '* * * * *', job: 'safety.faceTemplateTick' },
+    // Phase 33, Stage 7: while face sign-up is on this always runs. While it is off (no new
+    // templates) it waits for someone to be online; retries then resume within a minute.
+    {
+      id: 'safety.face-template-tick',
+      cron: '* * * * *',
+      job: 'safety.faceTemplateTick',
+      quiet: 'skip',
+      quietUnless: 'auth.face_signup.v1',
+    },
   ],
   admin: {
     panels: async () => (await import('./adapters/admin/panels.js')).safetyPanels,

@@ -355,4 +355,133 @@ describe('matching (ROLE=all, the 2,000-user seed)', () => {
       await infra.admin`SELECT 1 FROM matching.swipes WHERE swiper_id = ${a.id} OR target_id = ${a.id}`,
     ).toHaveLength(0);
   });
+
+  /** Phase 33: switch a flag for everyone. @param {string} key @param {boolean} on */
+  const setFlag = async (key, on) => {
+    await infra.admin`INSERT INTO platform.feature_flags (key, enabled)
+      VALUES (${key}, ${on}) ON CONFLICT (key) DO UPDATE SET enabled = ${on}`;
+    await app.platform.flags.invalidate();
+  };
+  /** @param {any} from @param {any} to */
+  const undo = async (from, to) => {
+    const response = await app.http.inject({
+      method: 'POST',
+      url: '/v1/swipes/undo',
+      headers: { ...(await auth(from)), 'idempotency-key': randomUUID() },
+      payload: { targetId: to.public_id },
+    });
+    return { status: response.statusCode, body: response.json() };
+  };
+
+  it('Phase 33 swipe.undo.v1: off → FEATURE_DISABLED; on → the last pass comes back, never a like, never an old one', async () => {
+    const [me, x, y, z] = [fresh(), fresh(), fresh(), fresh()];
+    for (const t of [x, y, z]) await serve(me, t);
+    await setFlag('swipe.undo.v1', false);
+    await swipe(me, x, 'pass');
+    expect((await undo(me, x)).body).toMatchObject({ error: { code: 'FEATURE_DISABLED' } });
+    await setFlag('swipe.undo.v1', true);
+    try {
+      // The pass before was for x; a new pass for y replaces it as the last one.
+      await swipe(me, y, 'pass');
+      expect((await undo(me, x)).body).toEqual({ undone: false });
+      expect((await undo(me, y)).body).toEqual({ undone: true });
+      expect(await redis.sismember(`matching:passes:pending:${me.id}`, y.id)).toBe(0);
+      // Whether the 5 s flush already ran or not, the pass for y never lands in Postgres.
+      const handler = (/** @type {string} */ name) =>
+        app.boot.jobs.find((/** @type {any} */ j) => j.name === name).handler;
+      await handler('matching.flushPasses')({ data: {} });
+      await handler('matching.writePasses')({
+        data: { passes: [{ swiperId: me.id, targetId: y.id, swipedAt: new Date().toISOString() }] },
+      });
+      expect(await swipeRows(me, y)).toHaveLength(0);
+      // The same person can be swiped again after the undo.
+      expect((await swipe(me, y, 'like')).status).toBe(200);
+      expect((await swipeRows(me, y)).map((r) => r.direction)).toEqual([1]);
+      // A like cannot be taken back.
+      expect((await undo(me, y)).body).toEqual({ undone: false });
+      expect((await swipeRows(me, y)).map((r) => r.direction)).toEqual([1]);
+      // Too old: more than 15 s ago.
+      await swipe(me, z, 'pass');
+      const raw = await redis.get(`matching:passes:last:${me.id}`);
+      const old = {
+        ...JSON.parse(String(raw)),
+        swipedAt: new Date(Date.now() - 20_000).toISOString(),
+      };
+      await redis.set(`matching:passes:last:${me.id}`, JSON.stringify(old), 'EX', 30);
+      expect((await undo(me, z)).body).toEqual({ undone: false });
+    } finally {
+      await setFlag('swipe.undo.v1', false);
+    }
+  });
+
+  it('Phase 33 likes.target.v1: off → FEATURE_DISABLED; on → a like can point at a prompt, shown only after the match', async () => {
+    const [a, b] = [fresh(), fresh()];
+    await serve(a, b);
+    await serve(b, a);
+    const [card] = await app.boot.apis.get('profiles').getCardsFor(a.id, [b.id]);
+    /** @param {any} likedItem */
+    const likeWith = async (likedItem) => {
+      const response = await app.http.inject({
+        method: 'POST',
+        url: '/v1/swipes',
+        headers: await auth(a),
+        payload: { swipeId: randomUUID(), targetId: b.public_id, direction: 'like', likedItem },
+      });
+      return { status: response.statusCode, body: response.json() };
+    };
+    await setFlag('likes.target.v1', false);
+    expect((await likeWith({ kind: 'photo', index: 0 })).body.error.code).toBe('FEATURE_DISABLED');
+    expect(await swipeRows(a, b)).toHaveLength(0);
+    await setFlag('likes.target.v1', true);
+    try {
+      const prompt = card.prompts?.at(0)?.promptId;
+      const pick = prompt ? { kind: 'prompt', promptId: prompt } : { kind: 'photo', index: 0 };
+      expect((await likeWith(pick)).status).toBe(200);
+      const [row] = await infra.admin`SELECT liked_item FROM matching.swipes
+        WHERE swiper_id = ${a.id} AND target_id = ${b.id}`;
+      expect(row?.liked_item).toMatch(prompt ? `prompt:${prompt}` : /^photo:/);
+      // Before a match b cannot see it: b has no match with a.
+      const before = await app.http.inject({ url: '/v1/matches', headers: await auth(b) });
+      expect(
+        before.json().items.filter((/** @type {any} */ m) => m.user.userId === a.public_id),
+      ).toEqual([]);
+      await swipe(b, a, 'like');
+      const after = await app.http.inject({ url: '/v1/matches', headers: await auth(b) });
+      const page = listMatchesEndpoint.response.schema.parse(after.json());
+      const match = page.items.find((/** @type {any} */ m) => m.user.userId === a.public_id);
+      expect(match?.likedItem).toEqual(
+        prompt ? { kind: 'prompt', promptId: prompt } : expect.objectContaining({ kind: 'photo' }),
+      );
+      // a liked nothing specific of b's... b liked a plainly, so a sees no likedItem.
+      const mine = await app.http.inject({ url: '/v1/matches', headers: await auth(a) });
+      expect(
+        mine.json().items.find((/** @type {any} */ m) => m.user.userId === b.public_id)?.likedItem,
+      ).toBeUndefined();
+      // Flag off again: it is not shown.
+      await setFlag('likes.target.v1', false);
+      const hidden = await app.http.inject({ url: '/v1/matches', headers: await auth(b) });
+      expect(
+        hidden.json().items.find((/** @type {any} */ m) => m.user.userId === a.public_id)
+          ?.likedItem,
+      ).toBeUndefined();
+      // A pass cannot point at anything.
+      const [c] = [fresh()];
+      await serve(a, c);
+      await setFlag('likes.target.v1', true);
+      const bad = await app.http.inject({
+        method: 'POST',
+        url: '/v1/swipes',
+        headers: await auth(a),
+        payload: {
+          swipeId: randomUUID(),
+          targetId: c.public_id,
+          direction: 'pass',
+          likedItem: { kind: 'photo', index: 0 },
+        },
+      });
+      expect(bad.statusCode).toBe(400);
+    } finally {
+      await setFlag('likes.target.v1', false);
+    }
+  });
 });

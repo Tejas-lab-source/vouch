@@ -35,6 +35,49 @@ export const adminPanels = [
     detail: null,
     actions: [],
   },
+  // Phase 33, Stage 6: a college's opening date. Until then its members can sign up and finish
+  // their profile, but not see Discover or swipe. No account is made inactive.
+  {
+    id: 'admin.college-openings',
+    module: 'admin',
+    title: 'College opening dates',
+    roles: ['admin'],
+    list: {
+      endpoint: 'adminListCollegeOpenings',
+      columns: [
+        { field: 'name', label: 'College' },
+        { field: 'opensAt', label: 'Opens (empty: open now)', kind: 'timestamp' },
+        { field: 'members', label: 'Members who would wait' },
+      ],
+    },
+    detail: null,
+    actions: [
+      {
+        id: 'open_now',
+        label: 'Open now (clear the date)',
+        endpoint: 'adminPutCollegeOpening',
+        body: { opensAt: null },
+        confirm: true,
+      },
+    ],
+    forms: [
+      {
+        id: 'set_date',
+        label: 'Set opening date',
+        endpoint: 'adminPutCollegeOpening',
+        target: 'row',
+        fields: [
+          {
+            name: 'opensAt',
+            label: 'Opens at, e.g. 2027-01-20T18:00:00+05:30 (members wait until then)',
+            type: 'text',
+            maxLength: 40,
+            from: 'opensAt',
+          },
+        ],
+      },
+    ],
+  },
   {
     id: 'admin.audit-log',
     module: 'admin',

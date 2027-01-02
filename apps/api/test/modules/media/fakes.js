@@ -6,9 +6,9 @@ export const NOW = new Date('2026-11-22T10:00:00Z');
 
 /**
  * In-memory media dependencies around the real sharp processor.
- * @param {{ verdict?: 'approve' | 'reject' | 'review', onCheck?: () => Promise<void> }} [options]
+ * @param {{ verdict?: 'approve' | 'reject' | 'review', onCheck?: () => Promise<void>, faces?: number | null }} [options]
  */
-export function fakeMediaDeps({ verdict = 'approve', onCheck } = {}) {
+export function fakeMediaDeps({ verdict = 'approve', onCheck, faces = null } = {}) {
   let nowMs = NOW.getTime();
   let ids = 0;
   const state = {
@@ -38,6 +38,8 @@ export function fakeMediaDeps({ verdict = 'approve', onCheck } = {}) {
         u.photoKey ??= photoKey;
         return u.photoKey;
       },
+      setFaceCount: async (id, count) =>
+        void Object.assign(state.uploads.get(id), { faceCount: count }),
       markInReview: async (id) =>
         void Object.assign(state.uploads.get(id), { status: 'in_review', flaggedAt: new Date() }),
       listInReview: async (afterId, limit) =>
@@ -116,7 +118,7 @@ export function fakeMediaDeps({ verdict = 'approve', onCheck } = {}) {
     contentCheck: {
       check: async () => {
         await onCheck?.();
-        return { verdict, reasons: [], provider: 'fake' };
+        return { verdict, reasons: [], provider: 'fake', faces };
       },
     },
     settings: {

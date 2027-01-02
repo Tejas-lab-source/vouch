@@ -5,6 +5,10 @@ import { canonicalPair, decideMatch } from '../domain/pair.js';
 /** What every swipe that does not create or find a match returns, including blocked pairs. */
 const NO_MATCH = Object.freeze({ matched: false, matchId: null });
 
+/** Phase 33 (Stage 5, swipe.undo.v1): the app shows Undo for 10 s; the server allows for latency. */
+export const UNDO_WINDOW_MS = 10_000;
+export const UNDO_GRACE_MS = 5_000;
+
 /** Thrown inside the like transaction to roll it back when the pair turns out to be blocked. */
 class BlockedPair extends Error {}
 
@@ -17,7 +21,31 @@ class BlockedPair extends Error {}
 export function makeSwipe(deps) {
   const { useCase, uow, read, passes, queue, lockPair, identity, profiles, discovery, safety } =
     deps;
-  const { clock, newId, observeLockHold } = deps;
+  const { clock, newId, observeLockHold, flags } = deps;
+
+  /**
+   * Phase 33 (Stage 5, likes.target.v1): turns the liker's pick into what is stored, using only
+   * what the card showed them. A preview card (private profile before a match) takes prompt
+   * likes only for answers it shows, and no photo likes. Anything not on the card gives null.
+   * @param {string} me @param {string} targetId
+   * @param {{ kind: 'photo', index: number } | { kind: 'prompt', promptId: number }} pick
+   * @returns {Promise<string | null>}
+   */
+  async function likedItemOf(me, targetId, pick) {
+    const [card] = await profiles.getCardsFor(me, [targetId]);
+    if (!card) return null;
+    if (pick.kind === 'prompt') {
+      const shown = (card.prompts ?? []).some(
+        (/** @type {{ promptId: number }} */ p) => p.promptId === pick.promptId,
+      );
+      return shown ? `prompt:${pick.promptId}` : null;
+    }
+    if (card.view === 'preview' || pick.index >= card.photos.length || !profiles.photoIdsAt) {
+      return null;
+    }
+    const [photoId] = await profiles.photoIdsAt(targetId, [pick.index]);
+    return photoId ? `photo:${photoId}` : null;
+  }
 
   /**
    * One transaction: insert the like, take the pair lock, re-check the block on the same
@@ -25,15 +53,16 @@ export function makeSwipe(deps) {
    * @param {string} me
    * @param {string} targetId
    * @param {'deck' | 'radar' | 'search'} [source]  Phase 18: a Radar wave is a like that stays silent; Phase 21: a like from Search.
-   * @param {{ announce?: boolean }} [options]  Phase 29 (ADR 0136): announce a new Radar like that made no match (`radar.like_received.v1`, one generic push). Waves never do.
+   * @param {{ announce?: boolean, likedItem?: string | null }} [options]  Phase 29 (ADR 0136): announce a new Radar like that made no match (`radar.like_received.v1`, one generic push). Waves never do. Phase 33: `likedItem` is stored with a new like.
    */
-  async function like(me, targetId, source = 'deck', { announce = false } = {}) {
+  async function like(me, targetId, source = 'deck', { announce = false, likedItem = null } = {}) {
     const at = clock.now();
     /** @type {number | null} */
     let lockedAt = null;
     try {
       const result = await uow.run(async ({ tx, stores, emit }) => {
         const fresh = await stores.swipes.insertLike(me, targetId, at, source);
+        if (fresh && likedItem) await stores.swipes.setLikedItem(me, targetId, likedItem);
         // Phase 16 (ADR 0054): the like is an interaction, once (a repeat finds the row).
         if (fresh) {
           await emit(swipeRecorded, {
@@ -109,9 +138,20 @@ export function makeSwipe(deps) {
 
   const swipe = useCase(
     'matching.swipe',
-    /** @param {{ swipeId: string, targetId: string, direction: 'like' | 'pass' }} input */
+    /** @param {{ swipeId: string, targetId: string, direction: 'like' | 'pass', likedItem?: { kind: 'photo', index: number } | { kind: 'prompt', promptId: number } }} input */
     async (input, ctx) => {
       const me = /** @type {string} */ (ctx.actor?.userId);
+      if (input.likedItem) {
+        if (input.direction !== 'like') {
+          throw new ServiceError('VALIDATION_FAILED', {
+            message: 'Only a like can point at something.',
+          });
+        }
+        // The server refuses a hidden feature (owner rule).
+        if (!(await flags?.isEnabledOr('likes.target.v1', { userId: me }, false))) {
+          throw new ServiceError('FEATURE_DISABLED');
+        }
+      }
       const [target] = await identity.getUsersByPublicIds([input.targetId]);
       if (!target || target.status === 'deleted') throw new ServiceError('NOT_FOUND');
       if (target.id === me) {
@@ -127,9 +167,35 @@ export function makeSwipe(deps) {
         return { matched: true, matchId: existing.id };
       }
       if (!(await discovery.wasServed(me, target.id))) throw new ServiceError('NOT_SERVED');
-      return input.direction === 'like' ? like(me, target.id) : pass(me, target.id);
+      if (input.direction === 'pass') return pass(me, target.id);
+      const likedItem = input.likedItem ? await likedItemOf(me, target.id, input.likedItem) : null;
+      return like(me, target.id, 'deck', { likedItem });
     },
     { idempotent: true },
+  );
+
+  /**
+   * Phase 33 (Stage 5, swipe.undo.v1): takes back the caller's last pass if it was for this
+   * person and is recent. Only passes are kept for undo, so a like can never be taken back.
+   */
+  const undoPass = useCase(
+    'matching.undoPass',
+    /** @param {{ targetId: string }} input */
+    async (input, ctx) => {
+      const me = /** @type {string} */ (ctx.actor?.userId);
+      if (!(await flags?.isEnabledOr('swipe.undo.v1', { userId: me }, false))) {
+        throw new ServiceError('FEATURE_DISABLED');
+      }
+      const [target] = await identity.getUsersByPublicIds([input.targetId]);
+      if (!target || !passes.undoLast) return { undone: false };
+      const notBefore = new Date(clock.now().getTime() - UNDO_WINDOW_MS - UNDO_GRACE_MS);
+      const where = await passes.undoLast(me, target.id, notBefore.toISOString());
+      if (where === 'none') return { undone: false };
+      if (where === 'written') {
+        await uow.run(({ stores }) => stores.swipes.deletePass(me, target.id, notBefore));
+      }
+      return { undone: true };
+    },
   );
 
   /**
@@ -202,5 +268,14 @@ export function makeSwipe(deps) {
   const hasPendingRadarLike = (likerId, userId) =>
     read((stores) => stores.swipes.hasPendingRadarLike(likerId, userId));
 
-  return { swipe, like, waveLike, searchLike, radarSwipe, radarLikesIn, hasPendingRadarLike };
+  return {
+    swipe,
+    undoPass,
+    like,
+    waveLike,
+    searchLike,
+    radarSwipe,
+    radarLikesIn,
+    hasPendingRadarLike,
+  };
 }

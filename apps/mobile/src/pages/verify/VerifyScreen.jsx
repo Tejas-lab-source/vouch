@@ -109,7 +109,7 @@ function PhoneStep({ v }) {
   const [code, setCode] = useState('');
   const [error, setError] = useState(/** @type {string | null} */ (null));
   const sent = v.sendPhoneCode.isSuccess;
-  const onError = (/** @type {unknown} */ err) => setError(t(errorKey(err)));
+  const onError = (/** @type {unknown} */ err) => setError(t(errorKey(err, 'face')));
   return (
     <View>
       <Text variant="h2">{t('verify.phone.title')}</Text>

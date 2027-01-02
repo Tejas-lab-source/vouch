@@ -1,0 +1,343 @@
+{
+  "flags-off-phone": {
+    "screens": 17,
+    "required": 6,
+    "typed": 8,
+    "list": [
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "About you",
+        "typed": 1,
+        "required": 4
+      },
+      {
+        "heading": "Who would you like to meet?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Which ages?",
+        "typed": 2,
+        "required": 0
+      },
+      {
+        "heading": "What are you looking for?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Add your photos",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Tell us about you",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "What do you enjoy?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Show your personality",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "A bit more about you",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Relationship style",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Dealbreakers",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "You are in",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "You are all set",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Discover",
+        "typed": 0,
+        "required": 0
+      }
+    ]
+  },
+  "flags-off-laptop": {
+    "screens": 17,
+    "required": 6,
+    "typed": 8,
+    "list": [
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "About you",
+        "typed": 1,
+        "required": 4
+      },
+      {
+        "heading": "Who would you like to meet?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Which ages?",
+        "typed": 2,
+        "required": 0
+      },
+      {
+        "heading": "What are you looking for?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Add your photos",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Tell us about you",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "What do you enjoy?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Show your personality",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "A bit more about you",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Relationship style",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Dealbreakers",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "You are in",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "You are all set",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Discover",
+        "typed": 0,
+        "required": 0
+      }
+    ]
+  },
+  "flags-on-phone": {
+    "screens": 9,
+    "required": 2,
+    "typed": 4,
+    "list": [
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "About you",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Who would you like to meet?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Add your photos",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "What do you enjoy?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "You are in",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Discover",
+        "typed": 0,
+        "required": 0
+      }
+    ]
+  },
+  "flags-on-laptop": {
+    "screens": 9,
+    "required": 2,
+    "typed": 4,
+    "list": [
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Your campus is full of people you haven't met yet.",
+        "typed": 1,
+        "required": 1
+      },
+      {
+        "heading": "About you",
+        "typed": 1,
+        "required": 0
+      },
+      {
+        "heading": "Who would you like to meet?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Add your photos",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "What do you enjoy?",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "You are in",
+        "typed": 0,
+        "required": 0
+      },
+      {
+        "heading": "Discover",
+        "typed": 0,
+        "required": 0
+      }
+    ]
+  },
+  "existing-account-flag-toggles": {
+    "onboarding.simple.v1:on": {
+      "account": "active",
+      "profile": "active"
+    },
+    "onboarding.simple.v1:off": {
+      "account": "active",
+      "profile": "active"
+    },
+    "nav.simple.v1:on": {
+      "account": "active",
+      "profile": "active"
+    },
+    "nav.simple.v1:off": {
+      "account": "active",
+      "profile": "active"
+    },
+    "chat.starters.v1:on": {
+      "account": "active",
+      "profile": "active"
+    },
+    "chat.starters.v1:off": {
+      "account": "active",
+      "profile": "active"
+    },
+    "likes.target.v1:on": {
+      "account": "active",
+      "profile": "active"
+    },
+    "likes.target.v1:off": {
+      "account": "active",
+      "profile": "active"
+    },
+    "swipe.undo.v1:on": {
+      "account": "active",
+      "profile": "active"
+    },
+    "swipe.undo.v1:off": {
+      "account": "active",
+      "profile": "active"
+    },
+    "launch.waitlist.v1:on": {
+      "account": "active",
+      "profile": "active"
+    },
+    "launch.waitlist.v1:off": {
+      "account": "active",
+      "profile": "active"
+    }
+  },
+  "slow-network-phone": {
+    "screens": 9
+  }
+}

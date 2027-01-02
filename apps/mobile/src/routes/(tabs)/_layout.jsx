@@ -6,6 +6,7 @@ import {
   useOnboarding,
   useSession,
   useSlotItems,
+  visibleTabs,
 } from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { font, Heart, icons, Skeleton, useTheme } from '@vouch/ui-native';
@@ -63,7 +64,8 @@ function OnboardedTabs() {
   // completion hub and the server refuses what a pending profile cannot do.
   const v2 = flags['onboarding.v2'] === true && onboarding.step !== 'upgrade';
   if (onboarding.step && onboarding.step !== 'done' && !v2) return <Redirect href="/onboarding" />;
-  const visible = new Set(tabs.map((tab) => tab.id));
+  // Phase 33 (Stage 4, `nav.simple.v1`): Matches moves into Chats; its route keeps working.
+  const visible = new Set(visibleTabs(tabs, flags['nav.simple.v1'] === true).map((tab) => tab.id));
   return (
     <MatchMomentProvider>
       <NotificationTaps />
@@ -110,7 +112,11 @@ function OnboardedTabs() {
                     : t(/** @type {any} */ (tab.props?.labelKey))
                   : name,
                 // Campus tabs (Radar, Gossip, Events, Search) open from the Feed's Campus row.
-                href: visible.has(name) && !CAMPUS_TABS.has(name) ? undefined : null,
+                // Phase 33: with the Feed off there is no Campus row, so they are tabs instead.
+                href:
+                  visible.has(name) && (!CAMPUS_TABS.has(name) || !visible.has('feed'))
+                    ? undefined
+                    : null,
                 tabBarIcon: ({ color }) => (
                   <Glyph
                     size={icon.sizes.md}

@@ -1,6 +1,13 @@
 // @ts-check
 import { chatSafetyTip } from '@vouch/domain';
-import { Slot, useMarkRead, useMessages, useSendMessage, useSlotItems } from '@vouch/features-core';
+import {
+  Slot,
+  useConversations,
+  useMarkRead,
+  useMessages,
+  useSendMessage,
+  useSlotItems,
+} from '@vouch/features-core';
 import { t } from '@vouch/i18n';
 import { Button, EmptyState, Icon, Lock, Skeleton, Text, useTheme } from '@vouch/ui-native';
 import { useEffect, useMemo, useState } from 'react';
@@ -38,6 +45,9 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
   const { colors, space, radius } = useTheme();
   const chat = useMessages(conversationId);
   const { send, retry } = useSendMessage(conversationId);
+  // Phase 33 (Stage 5): who this chat is with, for shared things and starters.
+  const peer =
+    useConversations().conversations.find((c) => c.conversationId === conversationId)?.user ?? null;
   useMarkRead(conversationId, chat.messages, useForeground());
   const renderers = useSlotItems('chat.messageRenderers');
   const byKind = useMemo(
@@ -179,6 +189,10 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <Slot
+        name="chat.intro"
+        render={(item) => <item.component conversationId={conversationId} user={peer} />}
+      />
       <FlatList
         inverted
         data={rows}
@@ -215,6 +229,12 @@ export function ConversationView({ conversationId, closed = false, onTheirSeqs, 
           <Slot
             name="chat.gameBar"
             render={(item) => <item.component conversationId={conversationId} />}
+          />
+          <Slot
+            name="chat.starters"
+            render={(item) => (
+              <item.component user={peer} empty={rows.length === 0} onSend={send} />
+            )}
           />
           <Composer onSend={send} />
         </>

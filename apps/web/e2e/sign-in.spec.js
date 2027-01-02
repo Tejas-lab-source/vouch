@@ -61,7 +61,9 @@ test('a wrong code is refused with a readable message', async ({ browser }) => {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('textbox', { name: 'Six-digit code' }).fill('000000');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('alert')).toHaveText('That code is not right.');
+  await expect(page.getByRole('alert')).toHaveText(
+    'That code is not right. Check the latest email and try again.',
+  );
   await context.close();
 });
 

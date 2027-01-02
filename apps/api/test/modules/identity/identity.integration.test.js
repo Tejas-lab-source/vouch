@@ -155,7 +155,10 @@ describe('identity module (ROLE=all, real Postgres and Redis)', () => {
     expect(Object.keys(needsDetails.json().error.details).sort()).toEqual([
       'collegeName',
       'collegeShortName',
+      'inviteRequired',
     ]);
+    // Phase 33: the form hides the invite field for a college that does not need one.
+    expect(needsDetails.json().error.details.inviteRequired).toBe(false);
 
     const verified = await post(app, '/v1/auth/verify', {
       email,

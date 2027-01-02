@@ -56,7 +56,14 @@ export default defineModule({
     },
   },
   schedules: [
-    { id: 'search.tick', cron: '*/10 * * * *', job: 'search.tick' },
+    // Phase 33, Stage 7: gauges only; skipped while search is off or nobody is online.
+    {
+      id: 'search.tick',
+      cron: '*/10 * * * *',
+      job: 'search.tick',
+      flag: 'search.v1',
+      quiet: 'skip',
+    },
     { id: 'search.purgeActivity', cron: '23 3 * * *', job: 'search.purgeActivity' },
   ],
   admin: {

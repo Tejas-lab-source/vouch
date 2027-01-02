@@ -573,6 +573,15 @@ export const adminListClubs = (client, input = {}) =>
   client.call(ENDPOINTS.adminListClubs, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/college-openings — Every active college with its opening date (Phase 33).
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listCollegeOpenings.response.schema>>}
+ */
+export const adminListCollegeOpenings = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListCollegeOpenings, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/content-reports — Phase 15B: reports on club posts and clubs, oldest first.
  * @param {ApiClient} client
  * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listContentReports.query>, signal?: AbortSignal }} [input]
@@ -859,6 +868,15 @@ export const adminLogout = (client, input) =>
  */
 export const adminPinPost = (client, input) =>
   client.call(ENDPOINTS.adminPinPost, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/admin/college-openings/{id} — Set or clear a college’s opening date (Phase 33). Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').putCollegeOpening.params>, body: import('zod').input<typeof import('@vouch/contracts').putCollegeOpening.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').putCollegeOpening.response.schema>>}
+ */
+export const adminPutCollegeOpening = (client, input) =>
+  client.call(ENDPOINTS.adminPutCollegeOpening, /** @type {CallInput} */ (input));
 
 /**
  * PUT /v1/admin/events/categories/{key} — Phase 23: create or change a category. A category never changes tier once it has events.
@@ -1860,6 +1878,24 @@ export const inviteToGame = (client, input) =>
   client.call(ENDPOINTS.inviteToGame, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/waitlist — Join the waitlist for a college that is not open yet (email only, with consent).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').joinWaitlist.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').joinWaitlist.response.schema>>}
+ */
+export const joinWaitlist = (client, input) =>
+  client.call(ENDPOINTS.joinWaitlist, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/waitlist/remove — Delete a waitlist entry with its removal code. Works while the waitlist is off too.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').leaveWaitlist.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').leaveWaitlist.response.schema>>}
+ */
+export const leaveWaitlist = (client, input) =>
+  client.call(ENDPOINTS.leaveWaitlist, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/search/like/{targetId} — Phase 21: like someone you found in Search.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').likeFromSearch.params>, body: import('zod').input<typeof import('@vouch/contracts').likeFromSearch.body>, signal?: AbortSignal }} input
@@ -2706,6 +2742,15 @@ export const unblockUser = (client, input) =>
   client.call(ENDPOINTS.unblockUser, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/swipes/undo — Take back your last pass (10 seconds). A like can never be taken back.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').undoPass.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').undoPass.response.schema>>}
+ */
+export const undoPass = (client, input) =>
+  client.call(ENDPOINTS.undoPass, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/clubs/{id}/follow — Phase 25: stop following a club.
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').unfollowClub.params>, signal?: AbortSignal }} input
@@ -3337,6 +3382,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListCollegeOpenings: {
+    id: 'adminListCollegeOpenings',
+    method: 'GET',
+    path: '/v1/admin/college-openings',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListContentReports: {
     id: 'adminListContentReports',
     method: 'GET',
@@ -3560,6 +3612,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/admin/posts/{id}/pin',
     auth: 'admin',
     idempotency: 'header',
+  },
+  adminPutCollegeOpening: {
+    id: 'adminPutCollegeOpening',
+    method: 'PUT',
+    path: '/v1/admin/college-openings/{id}',
+    auth: 'admin',
+    idempotency: 'none',
   },
   adminPutEventCategory: {
     id: 'adminPutEventCategory',
@@ -4326,6 +4385,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  joinWaitlist: {
+    id: 'joinWaitlist',
+    method: 'POST',
+    path: '/v1/waitlist',
+    auth: 'public',
+    idempotency: 'header',
+  },
+  leaveWaitlist: {
+    id: 'leaveWaitlist',
+    method: 'POST',
+    path: '/v1/waitlist/remove',
+    auth: 'public',
+    idempotency: 'header',
+  },
   likeFromSearch: {
     id: 'likeFromSearch',
     method: 'POST',
@@ -4977,6 +5050,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/blocks/{userId}',
     auth: 'user',
     idempotency: 'none',
+  },
+  undoPass: {
+    id: 'undoPass',
+    method: 'POST',
+    path: '/v1/swipes/undo',
+    auth: 'user',
+    idempotency: 'header',
   },
   unfollowClub: {
     id: 'unfollowClub',

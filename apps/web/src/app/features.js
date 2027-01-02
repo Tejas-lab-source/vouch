@@ -2,8 +2,6 @@
 import { createFeatureRegistry, defineClientFeature } from '@vouch/features-core';
 import { TextMessage } from '../entities/message/TextMessage.jsx';
 import { DiscoverPage } from '../pages/discover/DiscoverPage.jsx';
-import { MatchesPage } from '../pages/matches/MatchesPage.jsx';
-import { ProfilePage } from '../pages/profile/ProfilePage.jsx';
 import { ClubAccessRow } from '../features/club-access/ClubAccessRow.jsx';
 import {
   ChatsPage,
@@ -16,7 +14,17 @@ import {
   GameSettings,
   GossipPage,
   GossipSettings,
+  MatchesPage,
+  ProfilePage,
   RadarLikes,
+  PhotoCheckPanel,
+  UndoPass,
+  LikeItemPicker,
+  ChatStarters,
+  SharedThings,
+  LikedYou,
+  OpeningCountdown,
+  WaitlistPanel,
   RadarPage,
   RadarSettings,
   SearchPage,
@@ -56,6 +64,45 @@ export function createWebRegistry() {
           },
         ],
         'settings.rows': [{ id: 'club-access', component: ClubAccessRow }],
+      },
+    }),
+    // Phase 33 (Stage 2): the waiting state on Discover while photos are checked.
+    defineClientFeature({
+      id: 'photo-check',
+      flag: 'onboarding.simple.v1',
+      slots: { 'discover.waiting': [{ id: 'photo-check', component: PhotoCheckPanel }] },
+    }),
+    // Phase 33 (Stage 6): the opening countdown (no flag: shown only while an admin has set a
+    // future date for the college) and the waitlist after a refused college email.
+    defineClientFeature({
+      id: 'launch-opening',
+      slots: { 'discover.opening': [{ id: 'opening', component: OpeningCountdown }] },
+    }),
+    defineClientFeature({
+      id: 'launch-waitlist',
+      flag: 'launch.waitlist.v1',
+      slots: { 'auth.domainNotAllowed': [{ id: 'waitlist', component: WaitlistPanel }] },
+    }),
+    // Phase 33 (Stage 5): easier to talk, each part behind its own flag (default off).
+    defineClientFeature({
+      id: 'swipe-undo',
+      flag: 'swipe.undo.v1',
+      slots: { 'deck.undo': [{ id: 'undo-pass', component: UndoPass }] },
+    }),
+    defineClientFeature({
+      id: 'likes-target',
+      flag: 'likes.target.v1',
+      slots: {
+        'deck.likePicker': [{ id: 'like-item', component: LikeItemPicker }],
+        'chat.intro': [{ id: 'liked-you', order: 20, component: LikedYou }],
+      },
+    }),
+    defineClientFeature({
+      id: 'chat-starters',
+      flag: 'chat.starters.v1',
+      slots: {
+        'chat.intro': [{ id: 'shared-things', order: 10, component: SharedThings }],
+        'chat.starters': [{ id: 'starters', component: ChatStarters }],
       },
     }),
     // Phase 18: Radar, while the `radar.v1` flag is on (it is off in production until the owner says).

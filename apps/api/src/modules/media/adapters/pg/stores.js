@@ -6,7 +6,7 @@
  * @returns {import('../../ports.js').MediaStores}
  */
 export function createMediaStores(tx) {
-  const COLUMNS = tx`id, user_id, raw_key, content_type, max_bytes, status, photo_key, error_code, created_at, purpose`;
+  const COLUMNS = tx`id, user_id, raw_key, content_type, max_bytes, status, photo_key, error_code, created_at, purpose, face_count`;
   return {
     uploads: {
       insert: async (u) => {
@@ -38,6 +38,9 @@ export function createMediaStores(tx) {
           await tx`UPDATE media.uploads SET status = 'processing', photo_key = coalesce(photo_key, ${photoKey})
             WHERE id = ${id} RETURNING photo_key`;
         return /** @type {any} */ (row).photoKey;
+      },
+      setFaceCount: async (id, count) => {
+        await tx`UPDATE media.uploads SET face_count = ${count} WHERE id = ${id}`;
       },
       markInReview: async (id) => {
         await tx`UPDATE media.uploads SET status = 'in_review', processed_at = now() WHERE id = ${id}`;

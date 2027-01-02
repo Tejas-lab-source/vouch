@@ -80,13 +80,48 @@ export function Input({ label, hint, error, id, className, ...rest }) {
 }
 
 /**
+ * The code in typed or pasted text: a run of `length` digits when there is one, otherwise the
+ * digits typed so far. Phase 33.
+ * @param {string} text @param {number} length
+ */
+export function codeFrom(text, length) {
+  const digits = text.replace(/\s+/g, '');
+  // A run of exactly `length` digits (the code in a pasted sentence), else every digit typed.
+  for (const match of digits.matchAll(/\d+/g)) {
+    if (match[0].length === length) return match[0];
+  }
+  return text.replace(/\D/g, '').slice(0, length);
+}
+
+/**
  * A six-digit code field: one input (paste and SMS/email autofill work, screen readers read
  * one field), shown as separate boxes.
- * @param {{ label: string, value: string, onChange: (value: string) => void, length?: number, error?: string | null, autoFocus?: boolean, disabled?: boolean }} props
+ * @param {{ label: string, value: string, onChange: (value: string) => void, length?: number, error?: string | null, autoFocus?: boolean, disabled?: boolean, pasteLabel?: string }} props
  */
-export function OtpInput({ label, value, onChange, length = 6, error, autoFocus, disabled }) {
+export function OtpInput({
+  label,
+  value,
+  onChange,
+  length = 6,
+  error,
+  autoFocus,
+  disabled,
+  pasteLabel,
+}) {
   const id = useId();
   const errorId = error ? `${id}-error` : undefined;
+  // Phase 33: one tap to paste the code from the email (where the browser can read the
+  // clipboard). The first run of `length` digits in the copied text is used.
+  const canPaste =
+    Boolean(pasteLabel) && typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
+  const paste = async () => {
+    try {
+      const digits = codeFrom(await navigator.clipboard.readText(), length);
+      if (digits.length === length) onChange(digits);
+    } catch {
+      // The person refused clipboard access: they can still type or long-press to paste.
+    }
+  };
   return (
     <div className="v-field">
       <label className="v-field__label" htmlFor={id}>
@@ -99,13 +134,13 @@ export function OtpInput({ label, value, onChange, length = 6, error, autoFocus,
           inputMode="numeric"
           autoComplete="one-time-code"
           pattern={`[0-9]{${length}}`}
-          maxLength={length}
           value={value}
           autoFocus={autoFocus}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, length))}
+          // Phase 33: no maxLength, so a pasted line from the email still yields the code.
+          onChange={(event) => onChange(codeFrom(event.target.value, length))}
         />
         <div className="v-otp__boxes" aria-hidden="true">
           {Array.from({ length }, (_, i) => (
@@ -115,6 +150,16 @@ export function OtpInput({ label, value, onChange, length = 6, error, autoFocus,
           ))}
         </div>
       </div>
+      {canPaste ? (
+        <Button
+          variant="ghost"
+          className="v-otp__paste"
+          disabled={disabled}
+          onClick={() => void paste()}
+        >
+          {pasteLabel}
+        </Button>
+      ) : null}
       {error ? (
         <p id={errorId} className="v-field__error" role="alert">
           {error}

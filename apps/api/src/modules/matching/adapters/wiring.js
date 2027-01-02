@@ -29,6 +29,7 @@ export function buildMatchingDeps(ctx) {
     profiles: ctx.deps.profiles,
     discovery: ctx.deps.discovery,
     safety: ctx.deps.safety,
+    flags: ctx.flags,
     clock,
     newId: ctx.newId,
     observeLockHold:

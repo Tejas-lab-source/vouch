@@ -17,6 +17,9 @@ export const COMPLETION_ITEMS = Object.freeze([
   'privacy',
 ]);
 
+/** Phase 33: with the simple rules, the bio and prompts are optional, not required. */
+const SIMPLE_OPTIONAL = Object.freeze(['bio', 'prompts']);
+
 /** Optional answers, shown separately; they never count towards the percentage. */
 export const OPTIONAL_ITEMS = Object.freeze([
   'lifestyle',
@@ -78,13 +81,19 @@ const HIDDEN_ACTION = Object.freeze({
  * }} profile
  * @param {readonly string[]} missing  `missingRequirements` for the profile.
  * @param {{ approved: number, inReview: number }} photos  Approved and still-in-review photos.
- * @param {Record<string, boolean>} optionalDone  Which optional answers are given.
+ * @param {Record<string, boolean>} optionalDone  Which optional answers are given (and, for the
+ *   simple rules, `bio` and `prompts`).
+ * @param {boolean} [simple]  Phase 33: the profile is on the simple rules (bio and prompts optional).
  */
-export function profileStateOf(profile, missing, photos, optionalDone) {
+export function profileStateOf(profile, missing, photos, optionalDone, simple = false) {
   const missingSet = new Set(missing);
   const items = COMPLETION_ITEMS.map((key) => {
     /** @type {'done' | 'missing' | 'in_review'} */
     let state = missingSet.has(key) ? 'missing' : 'done';
+    // Phase 33: optional on the simple rules, so not in `missing`; say whether it is filled in.
+    if (simple && SIMPLE_OPTIONAL.includes(key)) {
+      state = new Map(Object.entries(optionalDone)).get(key) ? 'done' : 'missing';
+    }
     // Photos still being checked do not count (D3), but the student is told they are waiting.
     if (
       key === 'photos' &&
@@ -93,14 +102,24 @@ export function profileStateOf(profile, missing, photos, optionalDone) {
     ) {
       state = 'in_review';
     }
-    return {
+    const item = {
       key,
       state,
       action: /** @type {string} */ (new Map(Object.entries(ACTION_OF)).get(key)),
     };
+    // Phase 33: on the simple rules the bio and prompts are optional (still listed, so older
+    // clients keep their nine items; they are left out of the percentage).
+    return simple && SIMPLE_OPTIONAL.includes(key) ? { ...item, required: false } : item;
   });
+  const required = items.filter((i) => !('required' in i));
+  // The percentage counts only what is required (so a simple profile can reach 100%). `done` and
+  // `total` stay on all nine items (the contract's fixed total, which older clients show as
+  // "n of 9"); on the old rules every item is required, so nothing changes there.
+  const percent = Math.floor(
+    (required.filter((i) => i.state === 'done').length / required.length) * 100,
+  );
   const done = items.filter((i) => i.state === 'done').length;
-  const total = COMPLETION_ITEMS.length;
+  const total = /** @type {9} */ (items.length);
 
   const reasons = new Set(profile.hiddenReasons ?? []);
   const found = HIDDEN_PRIORITY.find(([code]) => reasons.has(code));
@@ -125,7 +144,7 @@ export function profileStateOf(profile, missing, photos, optionalDone) {
   return {
     status,
     completion: {
-      percent: Math.floor((done / total) * 100),
+      percent,
       done,
       total,
       items,

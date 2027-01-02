@@ -1060,6 +1060,43 @@ export function makeAdmin(deps) {
     },
   );
 
+  // Phase 33, Stage 6: college opening dates.
+  /** @param {any} row */
+  const openingView = (row) => ({
+    id: row.collegeId,
+    name: row.name,
+    opensAt: row.opensAt ? new Date(row.opensAt).toISOString() : null,
+    members: Number(row.members ?? 0),
+  });
+  const listCollegeOpenings = reader('listCollegeOpenings', 'admin', async () => ({
+    items: (await read((stores) => stores.openings.list())).map(openingView),
+  }));
+  const putCollegeOpening = action(
+    'putCollegeOpening',
+    'admin',
+    /** @param {{ id: string, opensAt: string | null }} input */
+    async ({ id: collegeId, opensAt }, _staff, trail) => {
+      const row = await uow.run(async ({ stores }) => {
+        const put = await stores.openings.put(
+          collegeId,
+          opensAt === null ? null : new Date(opensAt),
+          clock.now(),
+        );
+        if (!put) throw new ServiceError('NOT_FOUND');
+        await auditIn(stores, trail, {
+          action: 'college.opening',
+          targetType: 'college',
+          targetId: collegeId,
+          details: { opensAt },
+        });
+        return put;
+      });
+      deps.opening?.invalidate();
+      sockets.broadcast('config.changed', {});
+      return openingView(row);
+    },
+  );
+
   /** `admin.retentionTick` (nightly): audit entries older than 2 years; expired sessions. */
   // Phase 15A, Stage 5 (ADR 0036): lawful requests.
   const lawful = makeLawful(/** @type {any} */ (deps), {
@@ -1185,6 +1222,8 @@ export function makeAdmin(deps) {
     listFlags,
     getFaceSignupStatus,
     putFlag,
+    listCollegeOpenings,
+    putCollegeOpening,
     listExperiments,
     startExperiment,
     stopExperiment,

@@ -127,8 +127,31 @@ describe(
       expect(defaults.body).toMatchObject({
         pushMatches: true,
         pushMessages: true,
+        // Phase 33: only matches and messages are on by default.
+        pushLikesDigest: false,
+        pushUpdates: false,
         quietHours: null,
       });
+      // Phase 33: "Other updates" is kept when an older app saves without it.
+      const base = {
+        pushMatches: true,
+        pushMessages: true,
+        pushLikesDigest: false,
+        quietHours: null,
+        timezone: 'Asia/Kolkata',
+      };
+      expect(
+        (
+          await b.call('PUT', '/v1/me/notification-prefs', {
+            token: c.token,
+            body: { ...base, pushUpdates: true },
+          })
+        ).body.pushUpdates,
+      ).toBe(true);
+      expect(
+        (await b.call('PUT', '/v1/me/notification-prefs', { token: c.token, body: base })).body
+          .pushUpdates,
+      ).toBe(true);
       const prefs = await b.call('PUT', '/v1/me/notification-prefs', {
         token: c.token,
         body: {

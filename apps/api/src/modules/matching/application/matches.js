@@ -4,11 +4,23 @@ import { decodeCursor, encodeCursor } from '../domain/cursor.js';
 import { canonicalPair, judgeUnmatch, otherUser } from '../domain/pair.js';
 
 /**
+ * Phase 33: `photo:<id>` / `prompt:<id>` as the API shows it.
+ * @param {string} stored
+ * @returns {{ kind: 'photo', photoId: string } | { kind: 'prompt', promptId: number } | null}
+ */
+export function likedItemView(stored) {
+  const [kind, id] = stored.split(':');
+  if (kind === 'photo' && id) return { kind, photoId: id };
+  if (kind === 'prompt' && /^\d+$/.test(id ?? '')) return { kind, promptId: Number(id) };
+  return null;
+}
+
+/**
  * Matches: unmatch, the match list, the incoming-likes count and the public API queries.
  * @param {import('../ports.js').MatchingDeps} deps
  */
 export function makeMatches(deps) {
-  const { useCase, uow, read, identity, profiles, clock } = deps;
+  const { useCase, uow, read, identity, profiles, clock, flags } = deps;
 
   const unmatch = useCase(
     'matching.unmatch',
@@ -50,10 +62,20 @@ export function makeMatches(deps) {
       );
       const pageRows = rows.slice(0, input.limit);
       const others = pageRows.map((m) => otherUser(m, me));
-      const [cards, users] = await Promise.all([
+      const [cards, users, likedOn] = await Promise.all([
         profiles.getCardsFor(me, others),
         identity.getUsersByIds(others),
+        flags?.isEnabledOr('likes.target.v1', { userId: me }, false) ?? false,
       ]);
+      // Phase 33 (Stage 5): what they liked of mine; these are matches, so it may be shown.
+      const liked = likedOn
+        ? new Map(
+            (await read((stores) => stores.swipes.likedItemsOf(others, me))).map((r) => [
+              r.swiperId,
+              likedItemView(r.likedItem),
+            ]),
+          )
+        : new Map();
       const publicIds = new Map(users.map((u) => [u.id, u.publicId]));
       const cardByPublicId = new Map(cards.map((c) => [c.userId, c]));
       // A match whose other person cannot be shown (inactive, banned) is left out.
@@ -67,6 +89,7 @@ export function makeMatches(deps) {
                 conversationId: m.id,
                 user: card,
                 createdAt: m.createdAt.toISOString(),
+                ...(liked.get(otherUser(m, me)) ? { likedItem: liked.get(otherUser(m, me)) } : {}),
               },
             ]
           : [];

@@ -9,6 +9,13 @@ export const NotificationPrefs = z.strictObject({
   pushMatches: z.boolean(),
   pushMessages: z.boolean(),
   pushLikesDigest: z.boolean(),
+  pushUpdates: z
+    .boolean()
+    .optional()
+    .describe(
+      'Phase 33: graduation reminders, the missing cover photo notice and club updates. Off by ' +
+        'default. Omitted by older apps, which keeps the saved value.',
+    ),
   quietHours: z
     .strictObject({ startMinute: MinuteOfDay, endMinute: MinuteOfDay })
     .nullable()

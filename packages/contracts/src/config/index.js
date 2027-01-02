@@ -69,6 +69,17 @@ export const ConfigResponse = z.strictObject({
       'Phase 24 (ADR 0113): the caller’s home campus cluster and the daily limit on switching the ' +
         'discovery cluster. Never a count of people.',
     ),
+  opening: z
+    .strictObject({
+      opensAt: z.iso.datetime({ offset: true }).describe('When the college opens (future).'),
+    })
+    .nullable()
+    .optional()
+    .describe(
+      'Phase 33, Stage 6: while the signed-in user’s college has not opened yet, its opening date ' +
+        '(set by an admin). Until then Discover and swiping answer FEATURE_DISABLED with reason ' +
+        '`not_open_yet`; signing up and editing the profile work. null or absent: open.',
+    ),
   gossipName: z
     .string()
     .min(1)

@@ -465,6 +465,17 @@ export const EnvSchema = z
       .max(10)
       .default(1)
       .describe('Live sign-ins per account across web and mobile (ADR 0031). 1: one at a time.'),
+    QUIET_AFTER_MINUTES: z.coerce
+      .number()
+      .int()
+      .min(0)
+      .max(120)
+      .default(10)
+      .describe(
+        'Phase 33: minutes without any app use after which background work nobody waits for ' +
+          '(statistics jobs, the database-pressure probe) is skipped. Messages, safety work and ' +
+          'events never wait. 0 switches this off.',
+      ),
     SESSION_REVOCATION_CACHE_SECONDS: z.coerce
       .number()
       .int()
@@ -607,6 +618,17 @@ export const EnvSchema = z
       .describe(
         'Face-check sessions a day, including ones that end in a provider error (those do not use ' +
           'up the FACE_CHECK_ATTEMPTS_PER_DAY attempts).',
+      ),
+    // Phase 33 (Stage 2): the bill guard for automatic photo checks (Rekognition moderation).
+    PHOTO_CHECK_DAILY_CAP: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(1000000)
+      .default(1000)
+      .describe(
+        'Most automatic photo checks per UTC day across the whole service. Above it, photos are ' +
+          'not sent to AWS: they wait for a person in the photo review queue (never approved).',
       ),
     // Phase 32 (ADR 0145): the service-wide bill guard for live face checks.
     FACE_DAILY_CAP: z.coerce

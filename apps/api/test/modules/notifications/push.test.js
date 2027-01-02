@@ -31,6 +31,7 @@ function setup({ now = new Date('2026-12-01T06:00:00Z'), tokens = ['t1', 't2'] }
           pushMatches: p.pushMatches,
           pushMessages: p.pushMessages,
           pushLikesDigest: p.pushLikesDigest,
+          pushUpdates: p.pushUpdates ?? false,
           quietStartMinute: p.quietHours?.startMinute ?? null,
           quietEndMinute: p.quietHours?.endMinute ?? null,
           timezone: p.timezone,
@@ -150,6 +151,25 @@ describe('notification decisions', () => {
   });
 });
 
+describe('Phase 33 defaults', () => {
+  it('only matches and messages are on by default; security and safety always go; the rest wait for "Other updates"', async () => {
+    const { pushes, deliveries } = setup();
+    /** @param {string} template @param {string} key */
+    const q = (template, key) =>
+      pushes.queue({ userId: 'fresh', template, params: {}, dedupeKey: key });
+    expect(await q('security.new_sign_in', 'a')).toBe('queued');
+    expect(await q('safety.warning', 'b')).toBe('queued');
+    expect(await q('verification.request', 'c')).toBe('queued');
+    expect(await q('graduation.reminder', 'd')).toBe('suppressed');
+    expect(await q('profile.cover_missing', 'e')).toBe('suppressed');
+    expect(await q('club.grant_expiring', 'f')).toBe('suppressed');
+    expect(await q('likes.digest', 'g')).toBe('suppressed');
+    expect(
+      [...deliveries.values()].filter((d) => d.status === 'suppressed').map((d) => d.errorCode),
+    ).toEqual(['preference', 'preference', 'preference', 'preference']);
+  });
+});
+
 describe('notification fan-out', () => {
   it('one push reaches every device; a dead token is removed; receipts are checked later', async () => {
     const { pushes, jobs, sent, removed, deliveries } = setup({ tokens: ['t1', 'gone', 't3'] });
@@ -207,6 +227,21 @@ describe('notification fan-out', () => {
         },
       },
     });
+    // Phase 33: the likes digest is off until the person turns it on.
+    expect(await prefsApi.likesDigest()).toEqual({ queued: 0 });
+    deliveries.clear();
+    for (const u of users) {
+      await deps.uow.run((/** @type {any} */ { stores }) =>
+        stores.prefs.upsert(u.userId, {
+          pushMatches: true,
+          pushMessages: true,
+          pushLikesDigest: true,
+          quietHours: null,
+          timezone: 'Asia/Kolkata',
+        }),
+      );
+    }
+    pages.length = 0;
     expect(await prefsApi.likesDigest()).toEqual({ queued: 501 });
     expect(pages.map((p) => p.afterId)).toEqual([null, 'u499']);
     expect(await prefsApi.likesDigest()).toEqual({ queued: 0 });

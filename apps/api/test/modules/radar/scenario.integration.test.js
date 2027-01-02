@@ -43,6 +43,7 @@ describe('Radar 2.0 scenario (Phase 29, Stage G)', () => {
     const user = await r.radarUser();
     const pushToken = `ExponentPushToken[sc-${randomUUID()}]`;
     await b.registerPush(user.token, pushToken);
+    await b.optInPush(user.token, { pushLikesDigest: true });
     return { ...user, pushToken };
   }
   /** @param {{ token: string }} user */

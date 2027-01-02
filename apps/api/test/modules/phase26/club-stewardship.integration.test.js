@@ -265,6 +265,7 @@ describe('club claims, handovers, events and staff tools (Phase 26E)', () => {
       const first = await student();
       const second = await student();
       await b.registerPush(second.token, 'ExponentPushToken[claim-rival]');
+      await b.optInPush(second.token, { pushUpdates: true });
       const a = await claim(first, clubId, { proofUploadId: await proof(first) });
       const c = await claim(second, clubId, { proofUploadId: await proof(second) });
       expect([a.status, c.status]).toEqual([201, 201]);
@@ -306,9 +307,11 @@ describe('club claims, handovers, events and staff tools (Phase 26E)', () => {
     it('nominate an editor, cancel, nominate again; staff approve; roles move', async () => {
       const head = await student();
       await b.registerPush(head.token, 'ExponentPushToken[handover-from]');
+      await b.optInPush(head.token, { pushUpdates: true });
       const clubId = await runningClub(head, 'Handover Club');
       const { editor, memberId } = await editorOf(head, clubId);
       await b.registerPush(editor.token, 'ExponentPushToken[handover-to]');
+      await b.optInPush(editor.token, { pushUpdates: true });
       // Only an admin nominates, and only an editor of this club.
       const byEditor = await call('POST', `/v1/clubs/${clubId}/handover`, editor, {
         memberId,

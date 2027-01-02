@@ -31,9 +31,12 @@ export function makePassBatching({ uow, passes, queue }) {
    * dropped; a pass for a pair already swiped (for example a later like) is a no-op.
    * @param {{ passes: { swiperId: string, targetId: string, swipedAt: string }[] }} input
    */
-  async function writePassesBatch({ passes: batch }) {
+  async function writePassesBatch({ passes: all }) {
+    // Phase 33 (Stage 5, swipe.undo.v1): a pass taken back on its way here is not written.
+    const undone = passes.undoneAmong ? await passes.undoneAmong(all) : new Set();
+    const batch = all.filter((p) => !undone.has(`${p.swiperId}:${p.targetId}`));
     const written = await uow.run(async ({ stores, emitMany }) => {
-      const rows = await stores.swipes.insertPasses(batch);
+      const rows = batch.length === 0 ? [] : await stores.swipes.insertPasses(batch);
       // Phase 16 (ADR 0054): one event per pass actually stored, in the same transaction.
       await emitMany(
         swipeRecorded,
@@ -46,7 +49,7 @@ export function makePassBatching({ uow, passes, queue }) {
       );
       return rows.length;
     });
-    await passes.settle(batch);
+    await passes.settle(all);
     return { written };
   }
 

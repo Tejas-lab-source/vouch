@@ -20,6 +20,16 @@
  * @property {boolean} fallback the default when neither a stored flag nor the env var applies
  */
 
+/** Phase 33: the new flags, all off by default. */
+export const SIMPLE_FLAGS = Object.freeze([
+  'onboarding.simple.v1',
+  'nav.simple.v1',
+  'chat.starters.v1',
+  'likes.target.v1',
+  'swipe.undo.v1',
+  'launch.waitlist.v1',
+]);
+
 /** @type {readonly FlagDefinition[]} */
 export const FLAG_REGISTRY = Object.freeze([
   // Phase 30 (ADR 0138): the stored flag alone never turns face sign-up on; see face-signup.js.
@@ -46,6 +56,9 @@ export const FLAG_REGISTRY = Object.freeze([
   { key: 'recs.tracking', env: 'RECS_TRACKING_ENABLED', fallback: true },
   { key: 'search.cross_college', env: 'SEARCH_CROSS_COLLEGE_ENABLED', fallback: false },
   { key: 'search.v1', env: 'SEARCH_ENABLED', fallback: false },
+  // Phase 33 "Simple Vouch": off unless staff turn them on in Admin (no env default, so no
+  // production setting changes). Off means today's behaviour.
+  ...SIMPLE_FLAGS.map((key) => ({ key, env: null, fallback: false })),
 ]);
 
 /**
