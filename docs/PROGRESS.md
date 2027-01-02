@@ -2011,6 +2011,12 @@ Decisions:
   existing face-signup e2e and API suites cover it with flags off), real iOS/Android devices (Expo
   web export only), Hindi screenshots (strings are covered by the i18n key-parity test).
 - Observed, not changed: on mobile Discover the face-verified notice renders above the logo row.
+- CI fixes after the PR opened: `pnpm audit --prod` failed on new ws/js-yaml/glob advisories (also
+  red on main; overrides to patched releases). Older API tests updated for the Phase 33 objects
+  (migrations, tables, view, admin grant, College openings panel) and for push defaults: club and
+  radar tests now opt in to "Other updates" / likes pushes. The wrong-code e2e expects the clearer
+  Stage 1 message. A radar test's no-position check matched a random photo key ("lnG"); it now
+  checks JSON keys and band values.
 - Decisions:
   - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
     Discover already says when photos are still being checked.
