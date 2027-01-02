@@ -20,11 +20,17 @@ ignoredBuiltDependencies:
 # accept the pinned expo-constants 58.0.15 (newer ones want 58.0.16, released 2026-11-11).
 overrides:
   # Phase 14 security review: pnpm audit --prod (GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249).
-  'glob@>=9.0.0 <14.0.2': ^14.0.2
+  # 2027-01-02: raised to 15.0.14 for the glob advisories patched only in 15.x (via
+  # @fastify/swagger-ui > @fastify/static, which calls glob() with the same API in 15).
+  'glob@>=9.0.0 <15.0.14': ^15.0.14
   # Phase 32: raised for GHSA-p9q2-3w37-w9wr (patched in 11.0.25), via @fastify/swagger-ui > glob.
   'minimatch@>=7.0.0 <11.0.25': ^11.0.25
   # Phase 16 (ADR 0048): pnpm audit --prod on main.
-  'ws@>=8.0.0 <8.23.0': ^8.23.0
+  # 2027-01-02: ws DoS advisories (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-8862-65x6-997w,
+  # GHSA-25qv-j4h4-x525), patch releases of each line; js-yaml GHSA-2xrw-5p2q-h55j via @expo/cli.
+  'ws@>=8.0.0 <8.23.4': ^8.23.4
+  'ws@>=7.0.0 <7.5.16': ^7.5.16
+  'js-yaml@>=4.0.0 <4.3.3': ^4.3.3
   'cross-spawn@>=7.0.0 <7.1.1': ^7.1.1
   'node-forge@<1.5.0': ^1.5.0
   'engine.io@<6.6.13': ^6.6.13
