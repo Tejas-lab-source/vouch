@@ -152,7 +152,7 @@ function setup(options = {}) {
     uow: { run: (fn) => fn(/** @type {any} */ (scope)) },
     read: (fn) => fn(stores),
     cards: {
-      getMany: async () => new Map(),
+      getMany: async () => ({ found: new Map(), versions: new Map() }),
       setMany: async () => {},
       invalidate: async (id) => void state.invalidated.push(id),
     },

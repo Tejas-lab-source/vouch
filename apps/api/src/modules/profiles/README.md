@@ -77,7 +77,10 @@ Flag `profile.privacy.v1` (`PROFILE_PRIVACY_ENABLED`, off in production). ADRs 0
   (`test/modules/privacy/no-bypass.test.js`) fails if any other module reads cards or the photo table.
 - **Cards.** The Redis entry `profiles:card:v2:{userId}` holds `{mode, full, preview, cover}`, never viewer data or
   signed URLs (photos are `sign:` markers resolved per request). Invalidated on mode, field, cover, photo
-  changes, finished moves and deletion. Match, unmatch, block and ban need no invalidation.
+  changes, finished moves and deletion. Match, unmatch, block and ban need no invalidation. Phase 33: each
+  person also has a version (`profiles:card:ver:{userId}`), bumped by every invalidation; a card is stored
+  only if the version is still the one read before it was built, so a build that read the profile before a
+  change committed cannot put the old card back (for up to an hour) after the change invalidated it.
 - **Cover.** `profiles.coverFaceCheck` is a pipeline owned here and contributed by safety (face match against the
   user's verified template, fail closed). If no eligible cover is left, the profile is hidden (`no_cover`) and the
   owner is notified (push `profile.cover_missing`, no photo data).

@@ -125,7 +125,7 @@ async function journey(page, name, shotPrefix) {
   // the app has left sign-in.
   await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 60_000 });
 
-  for (let step = 4; step < 30; step += 1) {
+  for (let step = 4, loading = 0; step < 30; step += 1) {
     await page.waitForLoadState('networkidle').catch(() => {});
     await page.waitForTimeout(400);
     if (
@@ -135,6 +135,16 @@ async function journey(page, name, shotPrefix) {
       const onDiscover = await page.getByRole('navigation').count();
       if (onDiscover > 0 && !(await page.getByRole('button', { name: 'Continue' }).count())) break;
     }
+    // On a slow network the next screen can still be loading (no heading yet): wait for it and
+    // look again, without counting the half-loaded page as a screen.
+    const heading = page.locator('main h1, main h2').filter({ hasText: /\S/ }).first();
+    if ((await heading.count()) === 0 && loading < 3) {
+      loading += 1;
+      step -= 1;
+      await heading.waitFor({ timeout: 60_000 }).catch(() => {});
+      continue;
+    }
+    loading = 0;
     const screen = await record(String(step).padStart(2, '0'));
     const h = screen.heading;
     const cont = page.getByRole('button', { name: 'Continue' });

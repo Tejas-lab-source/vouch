@@ -2021,10 +2021,19 @@ Decisions:
   second (deployed-shape) pass: each flag change in `simple.spec.js` slept 32 s to outlast the
   30 s flag cache (13 changes in one test, 7.2 min). The test now deletes the Redis cache key
   (`platform:flags`) after writing the flag; `simple.spec.js` went from 11.8 min to 2.4 min
-  locally with the same screen counts. No server change.
+  locally with the same screen counts. No server change. The slow-network journey also waits for a
+  loading screen to show its heading before reading it (it had read a half-loaded page).
+- Card cache race (found by an intermittent CI failure of the privacy test "switching back to public
+  shows everything at once", not caused by this phase's changes): a card build that read a profile
+  just before a change committed could store the old card after the change invalidated it, for up
+  to an hour. In the worse direction a profile just made private could keep showing strangers its
+  full public card. Fixed (D27) with a per-person cache version bumped on every invalidation; a card
+  is stored only if the version is unchanged since the build began. Regression test added.
 - Decisions:
   - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
     Discover already says when photos are still being checked.
+  - D27 The card cache race is fixed in this phase (not left for later) because it can weaken a
+    privacy choice; the fix changes only how cards are cached, never who may see what.
   - D26 The 6-screen target is reported as not met rather than removing the date-of-birth/consent
     screen or the discoverability choice: both are age and consent checks, which this phase must
     not weaken.

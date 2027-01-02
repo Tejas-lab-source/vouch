@@ -15,6 +15,7 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import modules from '../../../src/modules/index.js';
 import { createS3Storage } from '../../../src/modules/media/adapters/storage/s3.js';
+import { createCardCache } from '../../../src/modules/profiles/adapters/redis/card-cache.js';
 import { createPlatform, startRole } from '../../../src/platform/boot.js';
 import { loadConfig } from '../../../src/platform/config.js';
 import { createConsumer } from '../../../src/platform/events/consume.js';
@@ -375,6 +376,26 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
     expect(await profilesApi.getCardsFor(other.userId, [other.userId, user.userId])).toHaveLength(
       1,
     );
+  });
+
+  it('a card built from data read before a change is not cached after the change invalidated it', async () => {
+    const redis = app.platform.redis.command;
+    const cache = createCardCache({ redis, logger: createLogger({ level: 'silent' }) });
+    const userId = `race-${Date.now()}`;
+    // A build starts: it reads the version, then (slowly) reads the profile.
+    const { found, versions } = await cache.getMany([userId]);
+    expect(found.has(userId)).toBe(false);
+    // Meanwhile the owner switches to private and the change invalidates the card.
+    await cache.invalidate(userId);
+    // The slow build now stores the old (public) card: refused.
+    await cache.setMany([{ userId, card: { mode: 'public' }, version: versions.get(userId) }]);
+    expect((await cache.getMany([userId])).found.has(userId)).toBe(false);
+    // A build that started after the change stores its card.
+    const fresh = await cache.getMany([userId]);
+    await cache.setMany([
+      { userId, card: { mode: 'private' }, version: fresh.versions.get(userId) },
+    ]);
+    expect((await cache.getMany([userId])).found.get(userId)).toEqual({ mode: 'private' });
   });
 
   it('a non-image file renamed .jpg is rejected, shown to its owner with urls: null, and nothing is published', async () => {

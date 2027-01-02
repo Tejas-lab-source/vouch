@@ -137,8 +137,10 @@
 /**
  * Redis cache of profile cards, `profiles:card:{userId}`, an hour.
  * @typedef {object} CardCache
- * @property {(userIds: readonly string[]) => Promise<Map<string, any>>} getMany  Entries are `CardEntry`.
- * @property {(cards: readonly { userId: string, card: unknown }[]) => Promise<void>} setMany  `card` is a `CardEntry`.
+ * @property {(userIds: readonly string[]) => Promise<{ found: Map<string, any>, versions: Map<string, string> }>} getMany
+ *   `found` entries are `CardEntry`; `versions` is each person's cache version, read before building.
+ * @property {(cards: readonly { userId: string, card: unknown, version?: string }[]) => Promise<void>} setMany
+ *   `card` is a `CardEntry`; stored only if the person's version is still `version` (Phase 33).
  * @property {(userId: string) => Promise<void>} invalidate
  */
 
