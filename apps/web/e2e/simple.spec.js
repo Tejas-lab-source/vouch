@@ -108,6 +108,9 @@ async function journey(page, name, shotPrefix) {
   await page.getByLabel('Date of birth').fill('1990-04-12');
   await page.getByLabel(/I agree to the privacy notice/).check();
   await page.getByRole('button', { name: 'Create my account' }).click();
+  // On a slow network the account takes a few seconds to create: read the next screen only once
+  // the app has left sign-in.
+  await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 60_000 });
 
   for (let step = 4; step < 30; step += 1) {
     await page.waitForLoadState('networkidle').catch(() => {});
