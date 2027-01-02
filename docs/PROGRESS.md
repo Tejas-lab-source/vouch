@@ -1996,6 +1996,21 @@ Decisions:
     old answers back. Profile and onboarding-step saves now cancel it first (unit test that fails
     without the fix).
   - The contracts package's own tests had not been updated for the 5 new endpoints (fixtures added).
+  - Older bug, seen in the phone screenshots: the app shell's grid column grew to its widest
+    content, so a long college name in the header chip made every page wider than a 390 px phone
+    (Settings, Sign out, Chats and Profile were off screen, also with every new flag off). Fixed
+    with `minmax(0, 1fr)` and an ellipsis on the chip. The countdown boxes now wrap (web, mobile).
+- Results: web journeys 7 of 7 passed in one run (flags off and on at phone and laptop, existing
+  account through each flag, slow network, opening + waitlist); mobile screenshot run passed.
+  Unit: features-core 190, web 92, mobile 70, admin 30, i18n 38, contracts 2125. API: phase33
+  3 files / 11, profiles + phase16 + phase24 121 passed. Web first download 198.2 of 200 KB.
+  Typecheck, lint, format, boundaries, secrets, contracts check and diff (no breaking changes) clean.
+- Screenshots: `docs/phases/assets/phase33/` (web phone and laptop for every journey screen with
+  flags off and on, opening countdown, waitlist; `mobile-*.png` from the Expo web export).
+- Not tested here: face sign-up journey with the new flags (needs the liveness provider; the
+  existing face-signup e2e and API suites cover it with flags off), real iOS/Android devices (Expo
+  web export only), Hindi screenshots (strings are covered by the i18n key-parity test).
+- Observed, not changed: on mobile Discover the face-verified notice renders above the logo row.
 - Decisions:
   - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
     Discover already says when photos are still being checked.
@@ -2003,7 +2018,5 @@ Decisions:
     screen or the discoverability choice: both are age and consent checks, which this phase must
     not weaken.
 
-Next step: Stage 8 (tests): full journeys web and mobile (college email and face sign-up) with all
-new flags off and all on; each flag on/off with existing accounts; old clients, provider down, slow
-network; screen/field counts before and after (target 6 screens email → Discover); screenshots of
-every new screen at phone and laptop size; all checks, bundle budget, CI, one PR, final report.
+Next step: CI on the PR, then the owner reviews the PR and the final report. Nothing is merged or
+switched on by this phase.

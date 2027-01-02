@@ -60,6 +60,17 @@ async function mobileSignIn(me, email) {
   await me.getByRole('button', { name: 'Continue', exact: true }).click();
 }
 
+/** Taps a choice, whichever way the screen shows it (radio, checkbox or button). @param {import('@playwright/test').Page} me @param {string} name */
+async function tap(me, name) {
+  const choice = me
+    .getByRole('radio', { name, exact: true })
+    .or(me.getByRole('checkbox', { name, exact: true }))
+    .or(me.getByRole('button', { name, exact: true }))
+    .first();
+  await expect(choice).toBeVisible({ timeout: 30_000 });
+  await choice.click({ timeout: 15_000 });
+}
+
 /** @param {import('@playwright/test').Page} me @param {string} name */
 const shot = (me, name) =>
   me.screenshot({ path: new URL(`mobile-${name}.png`, SHOTS).pathname, fullPage: false });
@@ -110,18 +121,14 @@ test('mobile: the new screens with every new flag on', async ({ browser }) => {
     await shot(me, 'simple-step1-about');
     const first = me.getByLabel('First name', { exact: true });
     if (await first.count()) await first.fill('Riya');
-    await me.getByRole('button', { name: 'Woman', exact: true }).first().click();
+    await tap(me, 'Woman');
     await me.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(me.getByText('Who would you like to meet?').first()).toBeVisible({
       timeout: 20_000,
     });
     await shot(me, 'simple-step2-match');
-    await me.getByRole('button', { name: 'Man', exact: true }).first().click();
-    await me
-      .getByRole('button', { name: 'A long-term relationship' })
-      .first()
-      .click()
-      .catch(() => {});
+    await tap(me, 'Man');
+    await tap(me, 'A long-term relationship');
     await me.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(me.getByText('Add your photos').first()).toBeVisible({ timeout: 20_000 });
     await shot(me, 'simple-step3-photos');
