@@ -75,7 +75,7 @@ export function makeNotificationConsumers(deps) {
       await queue(
         {
           userId: payload.targetId,
-          template: 'free_now.wave',
+          template: 'freenow.wave',
           params: {},
           dedupeKey: `free-now-wave:${payload.senderId}:${payload.targetId}:${payload.wavedAt.slice(0, 10)}`,
           from: payload.senderId,

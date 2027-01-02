@@ -2098,3 +2098,14 @@ Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is
   `matching.retentionTick`; push templates `free_now.wave` + `match.free_now` (pushMatches pref);
   additive `discovery.gendersOf`. D11: wave pushes use the matches preference, since the likes
   digest is off by default (Phase 33) and would silence every wave.
+- Stage 2 (backend Meet here + tests): migration `chat.meet_places`, `chat.meet_plans`,
+  `chat.meet_statuses` (no location column; pins are percent of a map image); message kind `meet`
+  (server-posted only); `chat/application/meet.js` (ask, OK / not today, other place = replace,
+  own status only, cancel, read-time expiry 2 h after the time, close with the chat through the
+  existing close hook); `meet.update` socket event; offline push through the existing chat rule
+  (generic text, no place); statuses purged by the nightly `chat.retentionTick`; staff places
+  through `chat.meetAdmin` wrapped by admin (admin role, audited `meet.place_created/updated`);
+  `domain/meet-maps.js` lists a made-up demo map only. Integration tests:
+  `test/modules/phase34/free-now.integration.test.js` (15) and `meet-here.integration.test.js`
+  (8), 23/23 passing. Template renamed `freenow.wave` (delivery template check allows no
+  underscore in the first part).

@@ -297,11 +297,11 @@ export function createMatchingStores(tx) {
             WHERE sender_id = ${senderId} AND target_id = ${targetId} AND expires_at > ${now}
             ORDER BY created_at DESC LIMIT 1`,
         ),
-      waveForUpdate: async (id) =>
+      findWave: async (id) =>
         first(
           await tx`SELECT id, sender_id, target_id, sender_session_id, activity, expires_at,
               dismissed_session_id, match_id
-            FROM matching.free_waves WHERE id = ${id} FOR UPDATE`,
+            FROM matching.free_waves WHERE id = ${id}`,
         ),
       dismiss: async (id, targetId, targetSessionId) => {
         await tx`UPDATE matching.free_waves SET dismissed_session_id = ${targetSessionId}

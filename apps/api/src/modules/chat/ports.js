@@ -61,6 +61,9 @@
  * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['gameSettings']} gameSettings
  * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['gamePrompts']} gamePrompts
  * @property {ReturnType<typeof import('./adapters/pg/game-stores.js').createGameStores>['gameNudges']} gameNudges
+ * @property {ReturnType<typeof import('./adapters/pg/meet-stores.js').createMeetStores>['meetPlaces']} meetPlaces  Phase 34.
+ * @property {ReturnType<typeof import('./adapters/pg/meet-stores.js').createMeetStores>['meetPlans']} meetPlans  Phase 34.
+ * @property {ReturnType<typeof import('./adapters/pg/meet-stores.js').createMeetStores>['meetStatuses']} meetStatuses  Phase 34.
  * @property {{
  *   sharing(userIds: readonly string[]): Promise<Set<string>>,
  *   put(userId: string, shareReadReceipts: boolean, at: Date): Promise<void>,
@@ -95,6 +98,7 @@
  * @property {() => string} newId  Tombstone ids for deleted members (Phase 14).
  * @property {import('pino').Logger} logger
  * @property {GamesConfig} games
+ * @property {{ enabled: (userId: string) => Promise<boolean> }} [meet]  Phase 34: the `meet_here.v1` flag for this person.
  * @property {(stores: ChatStores, conversationId: string, afterCommit: (fn: () => unknown) => void, emit?: (e: any, p: unknown) => Promise<unknown>) => Promise<unknown>} [onConversationClosed]  Set by wiring: a game ends with its conversation.
  */
 

@@ -46,12 +46,12 @@ export const V1_TEMPLATES = [
     // Phase 34 (Free now): someone waved at you. No name, activity, place or time on the lock
     // screen. Matches preference (a wave is an invitation to match; the likes digest is off by
     // default since Phase 33, which would silence every wave) and quiet hours apply.
-    name: 'free_now.wave',
+    name: 'freenow.wave',
     pref: 'pushMatches',
     render: () => ({
       title: 'Vouch',
       body: 'Someone waved at you on Vouch',
-      data: { type: 'free_now.wave' },
+      data: { type: 'freenow.wave' },
     }),
   },
   {

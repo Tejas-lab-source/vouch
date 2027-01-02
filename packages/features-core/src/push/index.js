@@ -72,6 +72,6 @@ export function notificationTarget(data) {
   // Phase 29E/F: "Someone liked you" from Radar opens Incoming Likes (in Matches).
   if (type === 'radar.like') return { screen: 'radarLikes' };
   // Phase 34: "Someone waved at you" opens Free now (in Discover).
-  if (type === 'free_now.wave') return { screen: 'freeNow' };
+  if (type === 'freenow.wave') return { screen: 'freeNow' };
   return { screen: 'home' };
 }

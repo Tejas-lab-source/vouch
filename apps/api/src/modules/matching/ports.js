@@ -56,7 +56,7 @@
  *   wavedIn(sessionId: string): Promise<Set<string>>,
  *   wavesTo(targetId: string, targetSessionId: string | null, now: Date): Promise<FreeWave[]>,
  *   liveWave(senderId: string, targetId: string, now: Date): Promise<FreeWave | null>,
- *   waveForUpdate(id: string): Promise<FreeWave | null>,
+ *   findWave(id: string): Promise<FreeWave | null>,
  *   dismiss(id: string, targetId: string, targetSessionId: string): Promise<void>,
  *   setMatched(a: string, b: string, matchId: string): Promise<void>,
  *   activityOfMatch(matchId: string, userId: string): Promise<string | null>,

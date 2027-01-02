@@ -9,6 +9,7 @@ import { MESSAGE_FILTERS, messageFilterSteps } from '../application/filters.js';
 import { makeChatRetention } from '../application/retention.js';
 import { makeGames } from '../application/games.js';
 import { makeGameDecks } from '../application/game-decks.js';
+import { makeMeet } from '../application/meet.js';
 import { makeSend } from '../application/send.js';
 import { makeSync } from '../application/sync.js';
 import { createChatStores } from './pg/stores.js';
@@ -50,6 +51,13 @@ export function buildChatDeps(ctx) {
     metrics: ctx.metrics,
     newId: ctx.newId,
     logger: logger.child({ module: 'chat' }),
+    // Phase 34 (Meet here): off unless a stored flag turns it on.
+    meet: {
+      enabled: (/** @type {string} */ userId) =>
+        ctx.flags
+          ? ctx.flags.isEnabledOr('meet_here.v1', { userId }, false).catch(() => false)
+          : Promise.resolve(false),
+    },
     games: {
       // Phase 22 (ADR 0095): off unless a stored flag (allowlist rollout) or the env default turns it on.
       enabled: (userId) =>
@@ -107,17 +115,22 @@ export function buildChatHandlers(deps) {
   });
   const helpers = { ...deps, ...conversations };
   const games = makeGames(helpers);
-  hook.fn = async (stores, id, afterCommit, emit) =>
-    void (await games.endForClosedConversation(stores, id, afterCommit, emit));
+  const meet = makeMeet(/** @type {any} */ (helpers));
+  hook.fn = async (stores, id, afterCommit, emit) => {
+    await games.endForClosedConversation(stores, id, afterCommit, emit);
+    // Phase 34: an open meeting plan closes with its chat (block, unmatch, ban, deletion).
+    await meet.closeMeetForConversation(stores, id, afterCommit);
+  };
   const decks = makeGameDecks(helpers);
   return {
     ...conversations,
     ...games,
     ...decks,
+    ...meet,
     ...makeSend(helpers),
     ...makeSync(helpers),
     consumers: makeChatConsumers(helpers),
-    purgeClosed: makeChatRetention(deps),
+    purgeClosed: makeChatRetention({ ...deps, purgeMeetStatuses: meet.purgeMeetStatuses }),
     exportFor: makeChatExport(deps),
     exportConversation: makeConversationExport(deps),
     presence: deps.presence,

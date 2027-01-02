@@ -1,5 +1,10 @@
 // @ts-check
 import {
+  answerMeet,
+  askMeet,
+  cancelMeet,
+  getMeet,
+  setMeetStatus,
   acceptGame,
   actInGame,
   declineGame,
@@ -54,6 +59,24 @@ export function chatRoutes(handlers) {
       .../** @type {object} */ (request.params),
       ...extra,
     });
+    // Phase 34 (Meet here, flag meet_here.v1). No location in any request or answer.
+    app.route(contractRoute(getMeet, async (r) => handlers.getMeet(r.params, ctx(r))));
+    app.route(
+      contractRoute(askMeet, async (r) =>
+        handlers.askMeet(withId(r, /** @type {object} */ (r.body)), ctx(r)),
+      ),
+    );
+    app.route(
+      contractRoute(answerMeet, async (r) =>
+        handlers.answerMeet(withId(r, /** @type {object} */ (r.body)), ctx(r)),
+      ),
+    );
+    app.route(
+      contractRoute(setMeetStatus, async (r) =>
+        handlers.setMeetStatus(withId(r, /** @type {object} */ (r.body)), ctx(r)),
+      ),
+    );
+    app.route(contractRoute(cancelMeet, async (r) => handlers.cancelMeet(r.params, ctx(r))));
     app.route(
       contractRoute(getConversationGame, async (request) =>
         handlers.getGame(request.params, ctx(request)),

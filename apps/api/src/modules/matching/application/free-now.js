@@ -333,7 +333,7 @@ export function makeFreeNow(deps) {
     const me = await read((stores) => stores.free.session(userId, now));
     if (!me) throw new ServiceError('NOT_FOUND');
     const found = await read(async (stores) => {
-      const w = /** @type {any} */ (await stores.free.waveForUpdate(waveId));
+      const w = /** @type {any} */ (await stores.free.findWave(waveId));
       return w && w.targetId === userId && w.expiresAt > now ? w : null;
     });
     if (!found) throw new ServiceError('NOT_FOUND');
