@@ -2028,7 +2028,11 @@ Decisions:
   just before a change committed could store the old card after the change invalidated it, for up
   to an hour. In the worse direction a profile just made private could keep showing strangers its
   full public card. Fixed (D27) with a per-person cache version bumped on every invalidation; a card
-  is stored only if the version is unchanged since the build began. Regression test added.
+  is stored only if the version is unchanged since the build began. Regression test added. The
+  older "getCards caches it in Redis" test now reads until a build is stored (a photo consumer can
+  invalidate the card mid-read; the fix then rightly declines to cache that build). The shared web
+  onboarding step waits for the photo-order save before reloading (the reorder shows at once and a
+  slow run could reload before the server saved it).
 - Decisions:
   - D25 With `onboarding.simple.v1`, the "You are all set" screen is skipped (web and mobile);
     Discover already says when photos are still being checked.

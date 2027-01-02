@@ -355,10 +355,18 @@ describe('profiles and media (ROLE=all, real Postgres, Redis and S3)', () => {
       await photoReaches(user.token, uploadId, 'approved');
     }
     const profilesApi = app.boot.apis.get('profiles');
-    const [card] = await profilesApi.getCardsFor(user.userId, [user.userId]);
-    expect(ProfileCard.parse(card)).toMatchObject({ userId: user.publicId, name: 'Kabir' });
     const redis = app.platform.redis.command;
     const key = `profiles:card:v2:${user.userId}`;
+    // A background step (a photo consumer) can still invalidate this person's card while the read
+    // builds it; the build is then not cached (it may be stale). Read until one build is stored.
+    /** @type {any} */
+    let card;
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      [card] = await profilesApi.getCardsFor(user.userId, [user.userId]);
+      if ((await redis.exists(key)) === 1) break;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    expect(ProfileCard.parse(card)).toMatchObject({ userId: user.publicId, name: 'Kabir' });
     expect(await redis.ttl(key)).toBeGreaterThan(590);
 
     await app.http.inject({
