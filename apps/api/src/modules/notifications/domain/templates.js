@@ -43,6 +43,28 @@ export const V1_TEMPLATES = [
     }),
   },
   {
+    // Phase 34 (Free now): someone waved at you. No name, activity, place or time on the lock
+    // screen. Matches preference (a wave is an invitation to match; the likes digest is off by
+    // default since Phase 33, which would silence every wave) and quiet hours apply.
+    name: 'free_now.wave',
+    pref: 'pushMatches',
+    render: () => ({
+      title: 'Vouch',
+      body: 'Someone waved at you on Vouch',
+      data: { type: 'free_now.wave' },
+    }),
+  },
+  {
+    // Phase 34 (Free now): your wave was waved back, so a chat is open. No activity or place.
+    name: 'match.free_now',
+    pref: 'pushMatches',
+    render: (p) => ({
+      title: 'Vouch',
+      body: 'Someone waved back at you on Vouch',
+      data: { type: 'match.new', matchId: p.matchId ?? '', conversationId: p.matchId ?? '' },
+    }),
+  },
+  {
     name: 'message.new',
     pref: 'pushMessages',
     render: (p) => ({

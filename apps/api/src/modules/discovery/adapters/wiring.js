@@ -178,7 +178,7 @@ export function buildDiscoveryDeps(ctx) {
     definedOn.add(pipelines);
   }
 
-  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste>, cfApi?: ReturnType<typeof makeCf>, experimentsApi?: ReturnType<typeof makeExperiments> }} */
+  /** @type {import('../ports.js').DiscoveryDeps & import('../ports.js').TrackingDeps & { exposure: typeof exposure, backlog: typeof backlog, coldScorers: import('../../../platform/pipelines.js').PipelineStep[], taste?: import('../ports.js').TasteStore, label?: (feature: string) => string | null, learning?: { minSwipes: number, snapshotMinutes: number }, tasteApi?: ReturnType<typeof makeTaste>, cfApi?: ReturnType<typeof makeCf>, experimentsApi?: ReturnType<typeof makeExperiments>, db?: any }} */
   const deps = {
     useCase: ctx.useCase,
     uow: ctx.unitOfWork('discovery', createDiscoveryStores),
@@ -196,6 +196,8 @@ export function buildDiscoveryDeps(ctx) {
     exposure,
     backlog,
     coldScorers,
+    // Phase 34: raw reads of published views (gendersOf).
+    db,
     // Phase 16 (ADRs 0054–0056): interaction tracking.
     flags: ctx.flags,
     rateLimiter: ctx.rateLimiter,
@@ -248,6 +250,24 @@ export function buildDiscoveryHandlers(deps) {
   return {
     ...makeNextCards(deps),
     eligibleAmong: makeEligibility(deps),
+    /**
+     * Phase 34 (Free now, "Women only"): each person's gender code from the published candidate
+     * view (0 = woman). People without an active profile are absent.
+     * @param {readonly string[]} ids
+     * @returns {Promise<Map<string, number>>}
+     */
+    gendersOf: async (ids) =>
+      ids.length === 0
+        ? new Map()
+        : new Map(
+            /** @type {any[]} */ (
+              await deps.db.read(
+                'discovery',
+                (/** @type {any} */ tx) => tx`SELECT user_id, gender FROM profiles.candidates_v
+                  WHERE user_id = ANY(${[...ids]}::uuid[])`,
+              )
+            ).map((r) => [/** @type {string} */ (r.userId), Number(r.gender)]),
+          ),
     buildDeck: makeBuildDeck(deps),
     consumers: makeDiscoveryConsumers(deps),
     interactions,

@@ -175,6 +175,13 @@ export function configRoute({ config, db, flags, faceSignup, opening, apis, sect
       'launch.waitlist.v1': flags.isEnabledOr
         ? await flags.isEnabledOr('launch.waitlist.v1', subject, false)
         : false,
+      // Phase 34: Free now and Meet here (off unless a stored flag turns them on).
+      'free_now.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('free_now.v1', subject, false)
+        : false,
+      'meet_here.v1': flags.isEnabledOr
+        ? await flags.isEnabledOr('meet_here.v1', subject, false)
+        : false,
       // Phase 16 (ADR 0054, owner decision D5): the clients stop sending signals when it is off.
       'recs.tracking': flags.isEnabledOr
         ? await flags.isEnabledOr('recs.tracking', subject, config.RECS_TRACKING_ENABLED ?? true)

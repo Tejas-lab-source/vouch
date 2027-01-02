@@ -38,6 +38,32 @@
  *   allForUser(userId: string): Promise<MatchRecord[]>,
  *   anonymise(id: string, userLow: string, userHigh: string, at: Date): Promise<void>,
  * }} matches
+ * @property {FreeStores} free  Phase 34: Free now hours and waves.
+ */
+
+/**
+ * Phase 34 (Free now). Rows are camel-cased by the driver.
+ * @typedef {{ userId: string, sessionId: string, campusId: string, activity: string, audience: string, startedAt: Date, endsAt: Date }} FreeSession
+ * @typedef {{ id: string, senderId: string, targetId: string, senderSessionId: string, activity: string, expiresAt: Date, dismissedSessionId?: string | null, matchId: string | null }} FreeWave
+ * @typedef {{
+ *   session(userId: string, now: Date): Promise<FreeSession | null>,
+ *   start(row: { userId: string, sessionId: string, campusId: string, activity: string, audience: string, startedAt: Date, endsAt: Date }): Promise<FreeSession | null>,
+ *   end(userId: string, at: Date): Promise<void>,
+ *   freeOn(campusId: string, viewerId: string, now: Date, limit: number): Promise<{ userId: string, sessionId: string, activity: string, audience: string, endsAt: Date }[]>,
+ *   sessionsOf(ids: readonly string[], now: Date): Promise<FreeSession[]>,
+ *   matchedAmong(userId: string, ids: readonly string[]): Promise<Map<string, string>>,
+ *   insertWave(w: { id: string, senderId: string, targetId: string, sessionId: string, activity: string, at: Date, expiresAt: Date }): Promise<boolean>,
+ *   wavedIn(sessionId: string): Promise<Set<string>>,
+ *   wavesTo(targetId: string, targetSessionId: string | null, now: Date): Promise<FreeWave[]>,
+ *   liveWave(senderId: string, targetId: string, now: Date): Promise<FreeWave | null>,
+ *   waveForUpdate(id: string): Promise<FreeWave | null>,
+ *   dismiss(id: string, targetId: string, targetSessionId: string): Promise<void>,
+ *   setMatched(a: string, b: string, matchId: string): Promise<void>,
+ *   activityOfMatch(matchId: string, userId: string): Promise<string | null>,
+ *   removeBetween(a: string, b: string): Promise<void>,
+ *   removeForUser(userId: string): Promise<void>,
+ *   purge(before: Date): Promise<number>,
+ * }} FreeStores
  */
 
 /**
@@ -61,14 +87,17 @@
  * @property {PassBuffer} passes
  * @property {{ enqueueWrite: (passes: readonly { swiperId: string, targetId: string, swipedAt: string }[]) => Promise<void>, enqueueFlush: () => Promise<void> }} queue
  * @property {(tx: import('postgres').TransactionSql, a: string, b: string) => Promise<void>} lockPair
- * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]> }} identity
+ * @property {{ getUsersByPublicIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string, status: string }[]>, getUsersByIds: (ids: readonly string[]) => Promise<{ id: string, publicId: string }[]>, getUser?: (id: string) => Promise<any>, getUserCampusContext?: (userId: string) => Promise<any> }} identity
  * @property {{ isActive: (userId: string) => Promise<boolean>, getCardsFor: (viewerId: string, ids: readonly string[]) => Promise<any[]>, photoIdsAt?: (userId: string, indexes: readonly number[]) => Promise<string[]> }} profiles
  * @property {{ isEnabledOr: (key: string, subject: { userId?: string }, fallback: boolean) => Promise<boolean> }} [flags]  Phase 33 (Stage 5).
- * @property {{ wasServed: (viewerId: string, targetId: string) => Promise<boolean> }} discovery
+ * @property {{ wasServed: (viewerId: string, targetId: string) => Promise<boolean>, eligibleAmong?: (viewerId: string, ids: readonly string[], options?: { seenExempt?: ReadonlySet<string> }) => Promise<Map<string, string>>, gendersOf?: (ids: readonly string[]) => Promise<Map<string, number>> }} discovery
  * @property {{ blockPolicy: { isBlocked: (a: string, b: string, options?: { tx?: import('postgres').TransactionSql }) => Promise<boolean> } }} safety
  * @property {{ now: () => Date }} clock
  * @property {() => string} newId
  * @property {(ms: number) => void} observeLockHold  Pair-lock hold time per like.
+ * @property {any} [rateLimiter]  Phase 34: Free now limits.
+ * @property {{ emitToUser: (userId: string, event: string, payload: unknown) => void }} [sockets]  Phase 34: `free_now.changed`.
+ * @property {import('./adapters/redis/free-shown.js').FreeShown} [freeShown]  Phase 34: who the latest list showed.
  */
 
 export {};

@@ -2051,7 +2051,7 @@ switched on by this phase.
 Owner message: "Approved: start Phase 34 "Free now + Meet here". The plan below is approved, so
 don't send a Start Plan and wait." Non-stop: no stopping for approval midway. Phase 33 was merged
 (PR #68) before this started; the owner has not written "Approved: Phase 33 complete", so it is
-listed as merged and awaiting approval. Branch `claude/lucid-rubin-foq2uj` from main `5284e82`.
+listed as merged and awaiting approval. Branch `claude/free-now-179886597613241` from main `5284e82` (the assigned `claude/lucid-rubin-foq2uj` already held the squash-merged Phase 29 branch, and force-pushing is not allowed, so a new branch was used).
 
 Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is not changed.
 
@@ -2089,3 +2089,12 @@ Flags (both off by default, no env var): `free_now.v1`, `meet_here.v1`. Radar is
 ### Stage log
 
 - Stage 0 (docs, decisions): this entry.
+- Stage 1 (backend Free now): flags `free_now.v1` + `meet_here.v1` (registry + `/v1/config`, both
+  default off); contracts for both features (Free now endpoints, Meet here endpoints, admin places,
+  socket `free_now.changed` + `meet.update`, event `freenow.wave_received.v1` — event nouns allow no
+  underscore); migration `matching.free_sessions` + `matching.free_waves` (no location column);
+  `matching/application/free-now.js` (gate, list with crowd rule, Redis shown-set, wave, wave back
+  under the pair lock, not now, intro); block/ban/delete consumers; nightly purge in
+  `matching.retentionTick`; push templates `free_now.wave` + `match.free_now` (pushMatches pref);
+  additive `discovery.gendersOf`. D11: wave pushes use the matches preference, since the likes
+  digest is off by default (Phase 33) and would silence every wave.

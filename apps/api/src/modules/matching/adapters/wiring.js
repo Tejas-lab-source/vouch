@@ -2,12 +2,14 @@
 import { lockPair } from '../../../platform/locks.js';
 import { makeMatchingConsumers } from '../application/consumers.js';
 import { makeMatchingExport } from '../application/export.js';
+import { makeFreeNow } from '../application/free-now.js';
 import { makeMatches } from '../application/matches.js';
 import { makePassBatching } from '../application/passes.js';
 import { makeRetention } from '../application/retention.js';
 import { makeSwipe } from '../application/swipe.js';
 import { createMatchingQueue } from './jobs/queue.js';
 import { createMatchingStores } from './pg/stores.js';
+import { createFreeShown } from './redis/free-shown.js';
 import { createPassBuffer } from './redis/pass-buffer.js';
 
 /**
@@ -30,6 +32,10 @@ export function buildMatchingDeps(ctx) {
     discovery: ctx.deps.discovery,
     safety: ctx.deps.safety,
     flags: ctx.flags,
+    // Phase 34 (Free now).
+    rateLimiter: ctx.rateLimiter,
+    sockets: ctx.sockets,
+    freeShown: createFreeShown({ redis: redis.command }),
     clock,
     newId: ctx.newId,
     observeLockHold:
@@ -43,6 +49,7 @@ export function buildMatchingHandlers(deps, ctx) {
   return {
     ...makeSwipe(deps),
     ...makeMatches(deps),
+    ...makeFreeNow(deps),
     batching: makePassBatching(deps),
     retention: makeRetention({ ...deps, addJob: (name, payload) => ctx.jobs.add(name, payload) }),
     consumers: makeMatchingConsumers(deps),

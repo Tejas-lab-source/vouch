@@ -7,9 +7,16 @@
  *   24 hours (`discovery:served:{uid}`); matching validates swipes with it (Phase 8).
  * - `eligibleAmong(viewerId, ids, { seenExempt })`: Phase 18 (Radar): which of `ids` may be shown to
  *   the viewer right now (read check, preferences, dealbreakers); person id → public id.
- * @param {{ nextCards: (viewerId: string) => Promise<{ cards: unknown[] }>, wasServed: (viewerId: string, targetId: string) => Promise<boolean>, eligibleAmong: (viewerId: string, ids: readonly string[], options?: { seenExempt?: ReadonlySet<string> }) => Promise<Map<string, string>>, experiments: { admin: any } }} handlers
+ * - `gendersOf(ids)`: Phase 34 (Free now): person id → gender code (0 = woman), active profiles only.
+ * @param {{ nextCards: (viewerId: string) => Promise<{ cards: unknown[] }>, wasServed: (viewerId: string, targetId: string) => Promise<boolean>, eligibleAmong: (viewerId: string, ids: readonly string[], options?: { seenExempt?: ReadonlySet<string> }) => Promise<Map<string, string>>, gendersOf: (ids: readonly string[]) => Promise<Map<string, number>>, experiments: { admin: any } }} handlers
  */
-export function createDiscoveryApi({ nextCards, wasServed, eligibleAmong, experiments }) {
+export function createDiscoveryApi({
+  nextCards,
+  wasServed,
+  eligibleAmong,
+  gendersOf,
+  experiments,
+}) {
   // `admin`: the staff side of experiments, metrics and the fairness report (Phase 17, ADR 0062).
-  return { nextCards, wasServed, eligibleAmong, admin: experiments.admin };
+  return { nextCards, wasServed, eligibleAmong, gendersOf, admin: experiments.admin };
 }

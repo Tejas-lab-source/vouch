@@ -150,6 +150,15 @@ export const adminCreateLawfulRequest = (client, input) =>
   client.call(ENDPOINTS.adminCreateLawfulRequest, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/admin/meet-places — Phase 34: add a busy, public meeting place to a campus. Audited.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createAdminMeetPlace.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').createAdminMeetPlace.response.schema>>}
+ */
+export const adminCreateMeetPlace = (client, input) =>
+  client.call(ENDPOINTS.adminCreateMeetPlace, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/posts — Phase 15B: Post as Vouch, or as any club (admin). Published at once; audited.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').createAdminPost.body>, signal?: AbortSignal }} input
@@ -735,6 +744,15 @@ export const adminListLawfulRequests = (client, input = {}) =>
   client.call(ENDPOINTS.adminListLawfulRequests, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/admin/meet-places — Phase 34: meeting places by campus, in list order.
+ * @param {ApiClient} client
+ * @param {{ query?: import('zod').input<typeof import('@vouch/contracts').listAdminMeetPlaces.query>, signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').listAdminMeetPlaces.response.schema>>}
+ */
+export const adminListMeetPlaces = (client, input = {}) =>
+  client.call(ENDPOINTS.adminListMeetPlaces, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/admin/deletions/overdue — Account deletions that a module has not finished erasing within 24 hours.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1095,6 +1113,15 @@ export const adminUpdateGossipNickname = (client, input) =>
   client.call(ENDPOINTS.adminUpdateGossipNickname, /** @type {CallInput} */ (input));
 
 /**
+ * PUT /v1/admin/meet-places/{id} — Phase 34: edit, reorder or turn off a meeting place. Audited.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').updateAdminMeetPlace.params>, body: import('zod').input<typeof import('@vouch/contracts').updateAdminMeetPlace.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').updateAdminMeetPlace.response.schema>>}
+ */
+export const adminUpdateMeetPlace = (client, input) =>
+  client.call(ENDPOINTS.adminUpdateMeetPlace, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/admin/clubs/{id}/faculty — Phase 26: mark a club's faculty coordinator as checked by staff (or undo it).
  * @param {ApiClient} client
  * @param {{ params: import('zod').input<typeof import('@vouch/contracts').verifyAdminClubFaculty.params>, body: import('zod').input<typeof import('@vouch/contracts').verifyAdminClubFaculty.body>, signal?: AbortSignal }} input
@@ -1104,6 +1131,15 @@ export const adminVerifyClubFaculty = (client, input) =>
   client.call(ENDPOINTS.adminVerifyClubFaculty, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/conversations/{id}/meet/{planId}/answer — Phase 34: "OK, see you there" or "Not today" (only the person who was asked).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').answerMeet.params>, body: import('zod').input<typeof import('@vouch/contracts').answerMeet.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').answerMeet.response.schema>>}
+ */
+export const answerMeet = (client, input) =>
+  client.call(ENDPOINTS.answerMeet, /** @type {CallInput} */ (input));
+
+/**
  * POST /v1/me/host-application — Phase 23: apply to host events (stores the Host Agreement version).
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').applyAsHost.body>, signal?: AbortSignal }} input
@@ -1111,6 +1147,15 @@ export const adminVerifyClubFaculty = (client, input) =>
  */
 export const applyAsHost = (client, input) =>
   client.call(ENDPOINTS.applyAsHost, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/conversations/{id}/meet — Phase 34: ask to meet at a place, now or in 10 or 20 minutes.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').askMeet.params>, body: import('zod').input<typeof import('@vouch/contracts').askMeet.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').askMeet.response.schema>>}
+ */
+export const askMeet = (client, input) =>
+  client.call(ENDPOINTS.askMeet, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/blocks — Block a user. Both users disappear from each other’s decks, matches and chats.
@@ -1156,6 +1201,15 @@ export const cancelEvent = (client, input) =>
  */
 export const cancelEventJoin = (client, input) =>
   client.call(ENDPOINTS.cancelEventJoin, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/conversations/{id}/meet/{planId}/cancel — Phase 34: "Can't make it". Closes the plan for both.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').cancelMeet.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').cancelMeet.response.schema>>}
+ */
+export const cancelMeet = (client, input) =>
+  client.call(ENDPOINTS.cancelMeet, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/verification/face-check/{id}/result — Phase 15A: read the face check result on the server (never trusted from the client).
@@ -1419,6 +1473,15 @@ export const disableRadarPresence = (client, input = {}) =>
   client.call(ENDPOINTS.disableRadarPresence, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/free-now/waves/{id}/dismiss — Phase 34: not now. Hides the wave for this hour; the sender is never told.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').dismissFreeNowWave.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').dismissFreeNowWave.response.schema>>}
+ */
+export const dismissFreeNowWave = (client, input) =>
+  client.call(ENDPOINTS.dismissFreeNowWave, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/radar/presence — Phase 29: turn Radar on (or renew it). Others can find you once a position arrives.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').enableRadarPresence.body>, signal?: AbortSignal }} input
@@ -1426,6 +1489,15 @@ export const disableRadarPresence = (client, input = {}) =>
  */
 export const enableRadarPresence = (client, input) =>
   client.call(ENDPOINTS.enableRadarPresence, /** @type {CallInput} */ (input));
+
+/**
+ * DELETE /v1/free-now/session — Phase 34: I'm done. Ends your hour at once; your waves end with it.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').endFreeNow.response.schema>>}
+ */
+export const endFreeNow = (client, input = {}) =>
+  client.call(ENDPOINTS.endFreeNow, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/conversations/{id}/game/end — End the game at any time. No score, no penalty.
@@ -1635,6 +1707,24 @@ export const getFeedV2 = (client, input = {}) =>
   client.call(ENDPOINTS.getFeedV2, /** @type {CallInput} */ (input));
 
 /**
+ * GET /v1/free-now — Phase 34: your hour, the people free now on your campus, and waves to you.
+ * @param {ApiClient} client
+ * @param {{ signal?: AbortSignal }} [input]
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFreeNow.response.schema>>}
+ */
+export const getFreeNow = (client, input = {}) =>
+  client.call(ENDPOINTS.getFreeNow, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/free-now/intro/{id} — Phase 34: whether this match began with two waves, and for what ("You both waved").
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getFreeNowIntro.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getFreeNowIntro.response.schema>>}
+ */
+export const getFreeNowIntro = (client, input) =>
+  client.call(ENDPOINTS.getFreeNowIntro, /** @type {CallInput} */ (input));
+
+/**
  * GET /v1/me/game-settings — The caller’s game settings.
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -1669,6 +1759,15 @@ export const getGossipSupport = (client, input = {}) =>
  */
 export const getLikesCount = (client, input = {}) =>
   client.call(ENDPOINTS.getLikesCount, /** @type {CallInput} */ (input));
+
+/**
+ * GET /v1/conversations/{id}/meet — Phase 34: the places you can pick and the open plan in this chat.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').getMeet.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').getMeet.response.schema>>}
+ */
+export const getMeet = (client, input) =>
+  client.call(ENDPOINTS.getMeet, /** @type {CallInput} */ (input));
 
 /**
  * GET /v1/me/campus — Phase 26: my college, my campus, and whether the campus picker must be shown.
@@ -2616,6 +2715,15 @@ export const setGradYear = (client, input) =>
   client.call(ENDPOINTS.setGradYear, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/conversations/{id}/meet/{planId}/status — Phase 34: "I'm on my way" or "I'm here". Each person sets only their own.
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').setMeetStatus.params>, body: import('zod').input<typeof import('@vouch/contracts').setMeetStatus.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').setMeetStatus.response.schema>>}
+ */
+export const setMeetStatus = (client, input) =>
+  client.call(ENDPOINTS.setMeetStatus, /** @type {CallInput} */ (input));
+
+/**
  * PUT /v1/me/campus — Phase 26: pick my campus (once). Later changes need an admin-approved request.
  * @param {ApiClient} client
  * @param {{ body: import('zod').input<typeof import('@vouch/contracts').setMyCampus.body>, signal?: AbortSignal }} input
@@ -2659,6 +2767,15 @@ export const startFaceCheck = (client, input) =>
  */
 export const startFaceCheckFromLink = (client, input) =>
   client.call(ENDPOINTS.startFaceCheckFromLink, /** @type {CallInput} */ (input));
+
+/**
+ * PUT /v1/free-now/session — Phase 34: I'm free for one hour (chai, food, walk or study).
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').startFreeNow.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').startFreeNow.response.schema>>}
+ */
+export const startFreeNow = (client, input) =>
+  client.call(ENDPOINTS.startFreeNow, /** @type {CallInput} */ (input));
 
 /**
  * POST /v1/radar/session — Phase 18: turn Radar on for a while. Nobody is shown until the first position arrives.
@@ -2913,6 +3030,24 @@ export const waveAtRadarCard = (client, input) =>
   client.call(ENDPOINTS.waveAtRadarCard, /** @type {CallInput} */ (input));
 
 /**
+ * POST /v1/free-now/waves/{id}/back — Phase 34: wave back. Makes a normal match (or opens the existing chat).
+ * @param {ApiClient} client
+ * @param {{ params: import('zod').input<typeof import('@vouch/contracts').waveBackFreeNow.params>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').waveBackFreeNow.response.schema>>}
+ */
+export const waveBackFreeNow = (client, input) =>
+  client.call(ENDPOINTS.waveBackFreeNow, /** @type {CallInput} */ (input));
+
+/**
+ * POST /v1/free-now/waves — Phase 34: wave at someone from your latest list.
+ * @param {ApiClient} client
+ * @param {{ body: import('zod').input<typeof import('@vouch/contracts').waveFreeNow.body>, signal?: AbortSignal }} input
+ * @returns {Promise<import('zod').output<typeof import('@vouch/contracts').waveFreeNow.response.schema>>}
+ */
+export const waveFreeNow = (client, input) =>
+  client.call(ENDPOINTS.waveFreeNow, /** @type {CallInput} */ (input));
+
+/**
  * DELETE /v1/me/consents/biometric — Phase 15A: withdraw the biometric consent (the face check).
  * @param {ApiClient} client
  * @param {{ signal?: AbortSignal }} [input]
@@ -3050,6 +3185,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'adminCreateLawfulRequest',
     method: 'POST',
     path: '/v1/admin/lawful-requests',
+    auth: 'admin',
+    idempotency: 'header',
+  },
+  adminCreateMeetPlace: {
+    id: 'adminCreateMeetPlace',
+    method: 'POST',
+    path: '/v1/admin/meet-places',
     auth: 'admin',
     idempotency: 'header',
   },
@@ -3508,6 +3650,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminListMeetPlaces: {
+    id: 'adminListMeetPlaces',
+    method: 'GET',
+    path: '/v1/admin/meet-places',
+    auth: 'admin',
+    idempotency: 'none',
+  },
   adminListOverdueDeletions: {
     id: 'adminListOverdueDeletions',
     method: 'GET',
@@ -3788,6 +3937,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'none',
   },
+  adminUpdateMeetPlace: {
+    id: 'adminUpdateMeetPlace',
+    method: 'PUT',
+    path: '/v1/admin/meet-places/{id}',
+    auth: 'admin',
+    idempotency: 'path',
+  },
   adminVerifyClubFaculty: {
     id: 'adminVerifyClubFaculty',
     method: 'POST',
@@ -3795,10 +3951,24 @@ export const ENDPOINTS = Object.freeze({
     auth: 'admin',
     idempotency: 'header',
   },
+  answerMeet: {
+    id: 'answerMeet',
+    method: 'POST',
+    path: '/v1/conversations/{id}/meet/{planId}/answer',
+    auth: 'user',
+    idempotency: 'path',
+  },
   applyAsHost: {
     id: 'applyAsHost',
     method: 'POST',
     path: '/v1/me/host-application',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  askMeet: {
+    id: 'askMeet',
+    method: 'POST',
+    path: '/v1/conversations/{id}/meet',
     auth: 'user',
     idempotency: 'header',
   },
@@ -3836,6 +4006,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/events/{eventId}/join',
     auth: 'user',
     idempotency: 'none',
+  },
+  cancelMeet: {
+    id: 'cancelMeet',
+    method: 'POST',
+    path: '/v1/conversations/{id}/meet/{planId}/cancel',
+    auth: 'user',
+    idempotency: 'path',
   },
   completeFaceCheck: {
     id: 'completeFaceCheck',
@@ -4040,10 +4217,24 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  dismissFreeNowWave: {
+    id: 'dismissFreeNowWave',
+    method: 'POST',
+    path: '/v1/free-now/waves/{id}/dismiss',
+    auth: 'user',
+    idempotency: 'header',
+  },
   enableRadarPresence: {
     id: 'enableRadarPresence',
     method: 'PUT',
     path: '/v1/radar/presence',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  endFreeNow: {
+    id: 'endFreeNow',
+    method: 'DELETE',
+    path: '/v1/free-now/session',
     auth: 'user',
     idempotency: 'none',
   },
@@ -4196,6 +4387,20 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'none',
   },
+  getFreeNow: {
+    id: 'getFreeNow',
+    method: 'GET',
+    path: '/v1/free-now',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getFreeNowIntro: {
+    id: 'getFreeNowIntro',
+    method: 'GET',
+    path: '/v1/free-now/intro/{id}',
+    auth: 'user',
+    idempotency: 'none',
+  },
   getGameSettings: {
     id: 'getGameSettings',
     method: 'GET',
@@ -4221,6 +4426,13 @@ export const ENDPOINTS = Object.freeze({
     id: 'getLikesCount',
     method: 'GET',
     path: '/v1/me/likes/count',
+    auth: 'user',
+    idempotency: 'none',
+  },
+  getMeet: {
+    id: 'getMeet',
+    method: 'GET',
+    path: '/v1/conversations/{id}/meet',
     auth: 'user',
     idempotency: 'none',
   },
@@ -4959,6 +5171,13 @@ export const ENDPOINTS = Object.freeze({
     auth: 'user',
     idempotency: 'header',
   },
+  setMeetStatus: {
+    id: 'setMeetStatus',
+    method: 'POST',
+    path: '/v1/conversations/{id}/meet/{planId}/status',
+    auth: 'user',
+    idempotency: 'path',
+  },
   setMyCampus: {
     id: 'setMyCampus',
     method: 'PUT',
@@ -4993,6 +5212,13 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/verification/face-check/link/start',
     auth: 'public',
     idempotency: 'header',
+  },
+  startFreeNow: {
+    id: 'startFreeNow',
+    method: 'PUT',
+    path: '/v1/free-now/session',
+    auth: 'user',
+    idempotency: 'none',
   },
   startRadarSession: {
     id: 'startRadarSession',
@@ -5183,6 +5409,20 @@ export const ENDPOINTS = Object.freeze({
     path: '/v1/radar/waves',
     auth: 'user',
     idempotency: 'body',
+  },
+  waveBackFreeNow: {
+    id: 'waveBackFreeNow',
+    method: 'POST',
+    path: '/v1/free-now/waves/{id}/back',
+    auth: 'user',
+    idempotency: 'header',
+  },
+  waveFreeNow: {
+    id: 'waveFreeNow',
+    method: 'POST',
+    path: '/v1/free-now/waves',
+    auth: 'user',
+    idempotency: 'header',
   },
   withdrawBiometricConsent: {
     id: 'withdrawBiometricConsent',

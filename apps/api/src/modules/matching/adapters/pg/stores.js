@@ -202,5 +202,141 @@ export function createMatchingStores(tx) {
           WHERE id = ${id}`;
       },
     },
+    // Phase 34 (Free now): hours and waves. Expiry is always checked here, when read.
+    free: {
+      session: async (userId, now) =>
+        first(
+          await tx`SELECT user_id, session_id, campus_id, activity, audience, started_at, ends_at
+            FROM matching.free_sessions
+            WHERE user_id = ${userId} AND ended_at IS NULL AND ends_at > ${now}`,
+        ),
+      // A new hour replaces an ended one; a running hour is kept (returned unchanged).
+      start: async (row) =>
+        first(
+          await tx`INSERT INTO matching.free_sessions
+              (user_id, session_id, campus_id, activity, audience, started_at, ends_at)
+            VALUES (${row.userId}, ${row.sessionId}, ${row.campusId}, ${row.activity},
+              ${row.audience}, ${row.startedAt}, ${row.endsAt})
+            ON CONFLICT (user_id) DO UPDATE SET session_id = EXCLUDED.session_id,
+              campus_id = EXCLUDED.campus_id, activity = EXCLUDED.activity,
+              audience = EXCLUDED.audience, started_at = EXCLUDED.started_at,
+              ends_at = EXCLUDED.ends_at, ended_at = NULL
+            WHERE matching.free_sessions.ended_at IS NOT NULL
+              OR matching.free_sessions.ends_at <= EXCLUDED.started_at
+            RETURNING user_id, session_id, campus_id, activity, audience, started_at, ends_at`,
+        ),
+      // "I'm done", a ban or a deletion: the hour ends now and the person's own waves with it.
+      end: async (userId, at) => {
+        await tx`UPDATE matching.free_sessions SET ended_at = ${at}
+          WHERE user_id = ${userId} AND ended_at IS NULL`;
+        await tx`UPDATE matching.free_waves SET expires_at = ${at}
+          WHERE sender_id = ${userId} AND expires_at > ${at}`;
+      },
+      // Everyone free now on a campus, except the viewer (at most `limit`, soonest-ending last).
+      freeOn: async (campusId, viewerId, now, limit) =>
+        /** @type {any} */ (
+          await tx`SELECT user_id, session_id, activity, audience, ends_at
+            FROM matching.free_sessions
+            WHERE campus_id = ${campusId} AND ended_at IS NULL AND ends_at > ${now}
+              AND user_id <> ${viewerId}
+            ORDER BY started_at DESC LIMIT ${limit}`
+        ),
+      sessionsOf: async (ids, now) =>
+        ids.length === 0
+          ? []
+          : /** @type {any} */ (
+              await tx`SELECT user_id, session_id, campus_id, activity, audience, ends_at
+                FROM matching.free_sessions
+                WHERE user_id = ANY(${ids}::uuid[]) AND ended_at IS NULL AND ends_at > ${now}`
+            ),
+      // Active matches between `userId` and any of `ids`: other person → match id.
+      matchedAmong: async (userId, ids) =>
+        ids.length === 0
+          ? new Map()
+          : new Map(
+              /** @type {any[]} */ (
+                await tx`SELECT id, CASE WHEN user_low = ${userId} THEN user_high ELSE user_low END AS other
+                  FROM matching.matches
+                  WHERE unmatched_at IS NULL AND anonymised_at IS NULL
+                    AND ((user_low = ${userId} AND user_high = ANY(${ids}::uuid[]))
+                      OR (user_high = ${userId} AND user_low = ANY(${ids}::uuid[])))`
+              ).map((r) => [/** @type {string} */ (r.other), /** @type {string} */ (r.id)]),
+            ),
+      // The wave, once per sender hour and target. True only when it is new.
+      insertWave: async (w) =>
+        (
+          await tx`INSERT INTO matching.free_waves
+              (id, sender_id, target_id, sender_session_id, activity, created_at, expires_at)
+            VALUES (${w.id}, ${w.senderId}, ${w.targetId}, ${w.sessionId}, ${w.activity},
+              ${w.at}, ${w.expiresAt})
+            ON CONFLICT (sender_session_id, target_id) DO NOTHING`
+        ).count === 1,
+      // Whom the sender waved at in this hour (for "Waved").
+      wavedIn: async (sessionId) =>
+        new Set(
+          /** @type {any[]} */ (
+            await tx`SELECT target_id FROM matching.free_waves
+              WHERE sender_session_id = ${sessionId}`
+          ).map((r) => /** @type {string} */ (r.targetId)),
+        ),
+      // Live waves to the target, minus the ones they said "Not now" to in this hour of theirs.
+      wavesTo: async (targetId, targetSessionId, now) =>
+        /** @type {any} */ (
+          await tx`SELECT id, sender_id, sender_session_id, activity, expires_at, match_id
+            FROM matching.free_waves
+            WHERE target_id = ${targetId} AND expires_at > ${now} AND match_id IS NULL
+              AND dismissed_session_id IS DISTINCT FROM ${targetSessionId}
+            ORDER BY created_at DESC LIMIT 50`
+        ),
+      // A live wave from `senderId` to `targetId` (for a wave that meets one coming back).
+      liveWave: async (senderId, targetId, now) =>
+        first(
+          await tx`SELECT id, sender_id, target_id, sender_session_id, activity, expires_at,
+              match_id
+            FROM matching.free_waves
+            WHERE sender_id = ${senderId} AND target_id = ${targetId} AND expires_at > ${now}
+            ORDER BY created_at DESC LIMIT 1`,
+        ),
+      waveForUpdate: async (id) =>
+        first(
+          await tx`SELECT id, sender_id, target_id, sender_session_id, activity, expires_at,
+              dismissed_session_id, match_id
+            FROM matching.free_waves WHERE id = ${id} FOR UPDATE`,
+        ),
+      dismiss: async (id, targetId, targetSessionId) => {
+        await tx`UPDATE matching.free_waves SET dismissed_session_id = ${targetSessionId}
+          WHERE id = ${id} AND target_id = ${targetId}`;
+      },
+      // Both directions of the pair, once they matched.
+      setMatched: async (a, b, matchId) => {
+        await tx`UPDATE matching.free_waves SET match_id = ${matchId}
+          WHERE match_id IS NULL
+            AND ((sender_id = ${a} AND target_id = ${b}) OR (sender_id = ${b} AND target_id = ${a}))`;
+      },
+      activityOfMatch: async (matchId, userId) =>
+        /** @type {string | null} */ (
+          first(
+            await tx`SELECT activity FROM matching.free_waves
+              WHERE match_id = ${matchId} AND (sender_id = ${userId} OR target_id = ${userId})
+              ORDER BY created_at LIMIT 1`,
+          )?.activity ?? null
+        ),
+      removeBetween: async (a, b) => {
+        await tx`DELETE FROM matching.free_waves
+          WHERE (sender_id = ${a} AND target_id = ${b}) OR (sender_id = ${b} AND target_id = ${a})`;
+      },
+      removeForUser: async (userId) => {
+        await tx`DELETE FROM matching.free_waves
+          WHERE sender_id = ${userId} OR target_id = ${userId}`;
+        await tx`DELETE FROM matching.free_sessions WHERE user_id = ${userId}`;
+      },
+      // Nightly: ended or expired hours and waves (kept no longer than about a day).
+      purge: async (before) => {
+        const waves = await tx`DELETE FROM matching.free_waves WHERE expires_at <= ${before}`;
+        const sessions = await tx`DELETE FROM matching.free_sessions
+          WHERE coalesce(ended_at, ends_at) <= ${before}`;
+        return waves.count + sessions.count;
+      },
+    },
   };
 }
